@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { LiveBoard } from "@/components/LiveBoard";
+import { AnimatedNumber, Reveal, Stagger, StaggerItem } from "@/components/Motion";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getStats, listRequests } from "@/lib/db";
@@ -38,73 +39,89 @@ export default async function HomePage() {
       <section className="hero-grid relative overflow-hidden bg-ink text-white">
         <div className="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pb-20 sm:pt-16">
           <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-white/80">
-                <span className="live-dot text-red-400" />
-                Live blood network · 77 districts
-              </div>
+            <Stagger className="relative" delay={0.1} gap={0.09}>
+              <StaggerItem>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-white/80">
+                  <span className="live-dot text-red-400" />
+                  Live blood network · 77 districts
+                </div>
+              </StaggerItem>
 
-              <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
-                Blood, found
-                <br />
-                in minutes.
-              </h1>
-              <p className="nepali mt-3 text-xl font-semibold text-red-300 sm:text-2xl">
-                रगत, मिनेटभरमै। स्टाटस, लाइभ।
-              </p>
+              <StaggerItem>
+                <h1 className="mt-5 text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
+                  Blood, found
+                  <br />
+                  in minutes.
+                </h1>
+              </StaggerItem>
 
-              <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate-300 sm:text-base">
-                Post a request from the web or a WhatsApp message. Share one live
-                link with your groups. The moment blood is arranged, the page
-                flips to <span className="font-semibold text-green-400">FULFILLED</span> and
-                the family&apos;s phone number disappears.
-              </p>
+              <StaggerItem>
+                <p className="nepali mt-3 text-xl font-semibold text-red-300 sm:text-2xl">
+                  रगत, मिनेटभरमै। स्टाटस, लाइभ।
+                </p>
+              </StaggerItem>
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/request"
-                  className="btn min-h-12 flex-1 bg-white px-5 text-[15px] text-ink hover:bg-slate-100 sm:flex-none"
+              <StaggerItem>
+                <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate-300 sm:text-base">
+                  Post a request from the web or a WhatsApp message. Share one live
+                  link with your groups. The moment blood is arranged, the page
+                  flips to{" "}
+                  <span className="font-semibold text-green-400">FULFILLED</span> and
+                  the family&apos;s phone number disappears.
+                </p>
+              </StaggerItem>
+
+              <StaggerItem>
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                  <Link
+                    href="/request"
+                    className="btn min-h-12 flex-1 bg-white px-5 text-[15px] text-ink transition-transform hover:-translate-y-0.5 hover:bg-slate-100 hover:shadow-lg active:translate-y-0 sm:flex-none"
+                  >
+                    <Droplet className="h-4 w-4 text-blood" fill="currentColor" />
+                    Need blood now
+                  </Link>
+                  <Link
+                    href="/donor"
+                    className="btn min-h-12 flex-1 border border-white/20 bg-white/5 px-5 text-[15px] text-white transition-colors hover:border-white/30 hover:bg-white/10 sm:flex-none"
+                  >
+                    <Users className="h-4 w-4" />
+                    Become a donor
+                  </Link>
+                </div>
+              </StaggerItem>
+
+              <StaggerItem>
+                <a
+                  href={`https://wa.me/${botNumber.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-2 text-[13px] text-slate-300 transition hover:text-white"
                 >
-                  <Droplet className="h-4 w-4 text-blood" fill="currentColor" />
-                  Need blood now
-                </Link>
-                <Link
-                  href="/donor"
-                  className="btn min-h-12 flex-1 border border-white/20 bg-white/5 px-5 text-[15px] text-white hover:bg-white/10 sm:flex-none"
-                >
-                  <Users className="h-4 w-4" />
-                  Become a donor
-                </Link>
-              </div>
+                  <MessageCircle className="h-4 w-4 text-green-400" />
+                  Or message the bot on WhatsApp
+                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white">
+                    {botDisplay}
+                  </span>
+                </a>
+              </StaggerItem>
 
-              <a
-                href={`https://wa.me/${botNumber.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 text-[13px] text-slate-300 transition hover:text-white"
-              >
-                <MessageCircle className="h-4 w-4 text-green-400" />
-                Or message the bot on WhatsApp
-                <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white">
-                  {botDisplay}
-                </span>
-              </a>
-
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-400" /> No login, no app
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-green-400" /> Numbers hidden after close
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock3 className="h-3.5 w-3.5 text-green-400" /> Live sync in seconds
-                </span>
-              </div>
-            </div>
+              <StaggerItem>
+                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-slate-400">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-400" /> No login, no app
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5 text-green-400" /> Numbers hidden after close
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock3 className="h-3.5 w-3.5 text-green-400" /> Live sync in seconds
+                  </span>
+                </div>
+              </StaggerItem>
+            </Stagger>
 
             {/* Live board preview card */}
-            <div className="relative">
+            <Reveal className="relative" delay={0.25} y={26}>
               <div className="absolute -inset-3 rounded-3xl bg-gradient-to-tr from-blood/30 via-transparent to-transparent blur-2xl" />
               <div className="relative rounded-2xl border border-white/15 bg-white p-5 text-ink shadow-2xl">
                 <div className="flex items-center justify-between">
@@ -127,7 +144,7 @@ export default async function HomePage() {
                       className="rounded-xl border border-slate-100 bg-paper px-3 py-3"
                     >
                       <p className="tabular text-2xl font-extrabold leading-none text-ink">
-                        {item.value}
+                        <AnimatedNumber value={item.value} />
                       </p>
                       <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                         {item.label}
@@ -187,7 +204,7 @@ export default async function HomePage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -196,7 +213,7 @@ export default async function HomePage() {
 
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+        <Reveal className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
@@ -212,7 +229,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
+          <Stagger className="mt-7 grid gap-4 md:grid-cols-3" gap={0.1}>
             {[
               {
                 icon: Megaphone,
@@ -230,9 +247,9 @@ export default async function HomePage() {
                 copy: "Reply DONE on WhatsApp or tap Mark fulfilled. The board, the share link and donor alerts all stop instantly, and the number is hidden.",
               },
             ].map((item, index) => (
-              <div
+              <StaggerItem
                 key={item.title}
-                className="relative rounded-xl border border-slate-100 bg-paper/70 p-5"
+                className="relative rounded-xl border border-slate-100 bg-paper/70 p-5 transition-colors hover:border-slate-200 hover:bg-paper"
               >
                 <span className="absolute right-4 top-4 font-mono text-[11px] text-slate-300">
                   0{index + 1}
@@ -244,46 +261,48 @@ export default async function HomePage() {
                 <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
                   {item.copy}
                 </p>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
-        </div>
+          </Stagger>
+        </Reveal>
       </section>
 
       {/* CTA band */}
       <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
-        <div className="relative overflow-hidden rounded-2xl bg-blood px-6 py-9 text-white sm:px-10 sm:py-11">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[24px] border-white/10" />
-          <div className="pointer-events-none absolute -bottom-24 right-24 h-52 w-52 rounded-full bg-white/5" />
-          <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-red-100">
-                Emergency? Don&apos;t wait for a group reply.
-              </p>
-              <h2 className="mt-2 max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-                Post the request. Share the link. Stop the phone calls when it&apos;s done.
-              </h2>
-              <p className="mt-2 max-w-lg text-sm text-red-50/90">
-                Works on a 3G connection at the hospital gate — in English, Nepali
-                or Roman Nepali.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-              <Link
-                href="/request"
-                className="btn min-h-12 bg-white px-5 text-[14px] text-blood hover:bg-red-50"
-              >
-                <Plus className="h-4 w-4" /> Post a request
-              </Link>
-              <Link
-                href="/whatsapp"
-                className="btn min-h-12 border border-white/30 bg-white/10 px-5 text-[14px] text-white hover:bg-white/20"
-              >
-                <MessageCircle className="h-4 w-4" /> Try the bot
-              </Link>
+        <Reveal>
+          <div className="relative overflow-hidden rounded-2xl bg-blood px-6 py-9 text-white sm:px-10 sm:py-11">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full border-[24px] border-white/10" />
+            <div className="pointer-events-none absolute -bottom-24 right-24 h-52 w-52 rounded-full bg-white/5" />
+            <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-red-100">
+                  Emergency? Don&apos;t wait for a group reply.
+                </p>
+                <h2 className="mt-2 max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                  Post the request. Share the link. Stop the phone calls when it&apos;s done.
+                </h2>
+                <p className="mt-2 max-w-lg text-sm text-red-50/90">
+                  Works on a 3G connection at the hospital gate — in English, Nepali
+                  or Roman Nepali.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                <Link
+                  href="/request"
+                  className="btn min-h-12 bg-white px-5 text-[14px] text-blood transition-transform hover:-translate-y-0.5 hover:bg-red-50 active:translate-y-0"
+                >
+                  <Plus className="h-4 w-4" /> Post a request
+                </Link>
+                <Link
+                  href="/whatsapp"
+                  className="btn min-h-12 border border-white/30 bg-white/10 px-5 text-[14px] text-white transition-colors hover:bg-white/20"
+                >
+                  <MessageCircle className="h-4 w-4" /> Try the bot
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       <SiteFooter />
