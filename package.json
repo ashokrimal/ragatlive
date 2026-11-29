@@ -11,8 +11,9 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "framer-motion": "^14.14.0",
     "lucide-react": "^0.468.0",
-    "next": "15.5.29",
+    "next": "^15.5.29",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
@@ -22,7 +23,7 @@
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "tailwindcss": "^4.1.12",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.2"
   }
 }
