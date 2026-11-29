@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/lib/db";
+import { toPublicRequest } from "@/lib/serialize";
+import { buildShareMessage } from "@/lib/share";
+import { lastFour } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+type Context = { params: Promise<{ code: string }> };
+
+export async function GET(_request: Request, { params }: Context) {
+  const { code } = await params;
+  const request = await getRequestByCode(code);
+  if (!request) {
+    return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  }
+  return NextResponse.json(
+    { request: toPublicRequest(request) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function PATCH(request: Request, { params }: Context) {
+  const { code } = await params;
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const existing = await getRequestByCode(code);
+  if (!existing) {
+    return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  }
+  if (existing.status !== "ACTIVE") {
+    return NextResponse.json(
+      { error: `This request is already ${existing.status.toLowerCase()}.` },
+      { status: 409 },
+    );
+  }
+
+  const action = body.action;
+  if (action !== "FULFILLED" && action !== "CANCELLED") {
+    return NextResponse.json(
+      { error: "action must be FULFILLED or CANCELLED." },
+      { status: 400 },
+    );
+  }
+
+  if (action === "FULFILLED") {
+    const verify = String(body.verifyLast4 ?? "").replace(/\D/g, "");
+    if (!verify || verify !== lastFour(existing.contactPhone)) {
+      return NextResponse.json(
+        {
+          error:
+            "Those digits don't match the contact number used to post this request.",
+          field: "verifyLast4",
+        },
+        { status: 403 },
+      );
+    }
+  }
+
+  const updated = await setRequestStatus(existing.shortCode, action);
+  if (!updated) {
+    return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  }
+
+  const origin = new URL(request.url).origin;
+  return NextResponse.json({
+    request: toPublicRequest(updated),
+    shareMessage: buildShareMessage(updated, origin),
+  });
+}
+
+/** Used by the WhatsApp bot to close the sender's live request without a code. */
+export async function POST(request: Request) {
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  const waId = String(body.waId ?? "");
+  const found = await getActiveRequestForWaId(waId);
+  if (!found) {
+    return NextResponse.json({ error: "No active request for this number." }, { status: 404 });
+  }
+  const updated = await setRequestStatus(found.shortCode, "FULFILLED");
+  return NextResponse.json({ request: updated ? toPublicRequest(updated) : null });
+}
