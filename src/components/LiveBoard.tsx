@@ -2,10 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Droplet, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowRight,
+  Droplet,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+} from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
 import { BLOOD_GROUPS, type PublicRequest, type Urgency } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { EASE } from "./Motion";
 import { RequestCard } from "./RequestCard";
 
 export interface BoardStats {
@@ -40,6 +48,7 @@ export function LiveBoard({
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const reduce = useReducedMotion();
 
   const refresh = useCallback(async () => {
     try {
@@ -129,7 +138,11 @@ export function LiveBoard({
             {updatedAt && (
               <span className="hidden sm:inline">
                 {" "}
-                · synced {new Date(updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                · synced{" "}
+                {new Date(updatedAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </span>
             )}
           </p>
@@ -161,24 +174,36 @@ export function LiveBoard({
             ["closed", `Closed (${closedCount})`],
             ["all", "All"],
           ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setTab(value)}
-            className={cn(
-              "flex-1 rounded-lg px-3 py-2 text-[13px] font-semibold transition",
-              tab === value
-                ? "bg-ink text-white"
-                : "text-slate-600 hover:bg-slate-100",
-            )}
-          >
-            {label}
-          </button>
-        ))}
+        ).map(([value, label]) => {
+          const active = tab === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setTab(value)}
+              aria-pressed={active}
+              className={cn(
+                "relative flex-1 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors",
+                active ? "text-white" : "text-slate-600 hover:bg-slate-100",
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="board-tab"
+                  className="absolute inset-0 rounded-lg bg-ink"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                />
+              )}
+              <span className="relative">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-4">
+      <motion.div
+        layout
+        className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-4"
+      >
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 sm:w-28">
             <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -242,21 +267,37 @@ export function LiveBoard({
             </select>
           </div>
 
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-[12px] font-semibold text-blood hover:underline"
-            >
-              Clear
-            </button>
-          )}
+          <AnimatePresence>
+            {hasFilters && (
+              <motion.button
+                type="button"
+                onClick={resetFilters}
+                initial={{ opacity: 0, x: 6 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 6 }}
+                className="text-[12px] font-semibold text-blood hover:underline"
+              >
+                Clear
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
-      </div>
+      </motion.div>
 
       <div className="mt-4 flex items-center justify-between text-[12px] text-slate-500">
-        <p>
-          Showing <span className="font-semibold text-ink">{filtered.length}</span>{" "}
+        <p className="flex items-center gap-1">
+          Showing{" "}
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.span
+              key={filtered.length}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="font-semibold text-ink"
+            >
+              {filtered.length}
+            </motion.span>
+          </AnimatePresence>
           request{filtered.length === 1 ? "" : "s"}
           {hasFilters ? " with filters" : ""}
         </p>
@@ -265,42 +306,60 @@ export function LiveBoard({
         </p>
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center">
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-blood-soft text-blood">
-            <Droplet className="h-5 w-5" />
-          </span>
-          <h3 className="mt-4 text-base font-bold text-ink">
-            No requests match this view
-          </h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
-            Try clearing the filters, or post the request you are looking for —
-            it takes 30 seconds.
-          </p>
-          <div className="mt-5 flex justify-center gap-2">
-            {hasFilters && (
-              <button onClick={resetFilters} className="btn btn-outline text-[13px]">
-                Clear filters
-              </button>
-            )}
-            <Link href="/request" className="btn btn-blood text-[13px]">
-              Post a request <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {filtered.map((request, index) => (
-            <div
-              key={request.shortCode}
-              className="animate-rise"
-              style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
-            >
-              <RequestCard request={request} now={now} />
+      <AnimatePresence mode="wait" initial={false}>
+        {filtered.length === 0 ? (
+          <motion.div
+            key="empty"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center"
+          >
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-blood-soft text-blood">
+              <Droplet className="h-5 w-5" />
+            </span>
+            <h3 className="mt-4 text-base font-bold text-ink">
+              No requests match this view
+            </h3>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+              Try clearing the filters, or post the request you are looking for —
+              it takes 30 seconds.
+            </p>
+            <div className="mt-5 flex justify-center gap-2">
+              {hasFilters && (
+                <button onClick={resetFilters} className="btn btn-outline text-[13px]">
+                  Clear filters
+                </button>
+              )}
+              <Link href="/request" className="btn btn-blood text-[13px]">
+                Post a request <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-          ))}
-        </div>
-      )}
+          </motion.div>
+        ) : (
+          <motion.div
+            key="grid"
+            layout
+            className="mt-4 grid gap-4 sm:grid-cols-2"
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              {filtered.map((request) => (
+                <motion.div
+                  key={request.shortCode}
+                  layout
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.28, ease: EASE }}
+                >
+                  <RequestCard request={request} now={now} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
