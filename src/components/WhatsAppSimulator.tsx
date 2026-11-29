@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CheckCheck, Droplet, Send, ShieldCheck } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { EASE } from "./Motion";
 
 interface ChatMessage {
   id: string;
@@ -69,13 +71,14 @@ export function WhatsAppSimulator() {
   const [typing, setTyping] = useState(false);
   const [lastCode, setLastCode] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
-      behavior: "smooth",
+      behavior: reduce ? "auto" : "smooth",
     });
-  }, [messages, typing]);
+  }, [messages, typing, reduce]);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -172,33 +175,60 @@ export function WhatsAppSimulator() {
             Demo session · writes to the same live board
           </div>
 
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={cn(
-                "max-w-[85%] rounded-xl px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-800 shadow-sm",
-                message.role === "user"
-                  ? "ml-auto rounded-tr-sm bg-[#dcf8c6]"
-                  : "rounded-tl-sm bg-white",
-              )}
-            >
-              <RichText text={message.text} />
-              <span className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-400">
-                {message.at}
-                {message.role === "user" && (
-                  <CheckCheck className="h-3 w-3 text-[#34b7f1]" />
+          <AnimatePresence initial={false}>
+            {messages.map((message) => (
+              <motion.div
+                key={message.id}
+                layout={!reduce}
+                initial={
+                  reduce
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 12, scale: 0.97 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.26, ease: EASE }}
+                className={cn(
+                  "max-w-[85%] rounded-xl px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-800 shadow-sm",
+                  message.role === "user"
+                    ? "ml-auto rounded-tr-sm bg-[#dcf8c6]"
+                    : "rounded-tl-sm bg-white",
                 )}
-              </span>
-            </div>
-          ))}
+              >
+                <RichText text={message.text} />
+                <span className="mt-1 flex items-center justify-end gap-1 text-[9px] text-slate-400">
+                  {message.at}
+                  {message.role === "user" && (
+                    <CheckCheck className="h-3 w-3 text-[#34b7f1]" />
+                  )}
+                </span>
+              </motion.div>
+            ))}
 
-          {typing && (
-            <div className="flex w-fit items-center gap-1 rounded-xl rounded-tl-sm bg-white px-3 py-2.5 shadow-sm">
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.25s]" />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.12s]" />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" />
-            </div>
-          )}
+            {typing && (
+              <motion.div
+                key="typing"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2 }}
+                className="flex w-fit items-center gap-1 rounded-xl rounded-tl-sm bg-white px-3 py-2.5 shadow-sm"
+              >
+                {[0, 1, 2].map((dot) => (
+                  <motion.span
+                    key={dot}
+                    className="h-1.5 w-1.5 rounded-full bg-slate-400"
+                    animate={{ y: [0, -3, 0], opacity: [0.5, 1, 0.5] }}
+                    transition={{
+                      duration: 0.9,
+                      repeat: Infinity,
+                      delay: dot * 0.12,
+                      ease: "easeInOut",
+                    }}
+                  />
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Composer */}
@@ -256,15 +286,22 @@ export function WhatsAppSimulator() {
           ))}
         </div>
 
-        {lastCode && (
-          <a
-            href={`/r/${lastCode}`}
-            className="mt-2 flex items-center justify-between rounded-lg border border-green-200 bg-safe-soft px-3 py-2 text-[11px] font-semibold text-green-800"
-          >
-            {lastCode} is live on the board
-            <span>Open →</span>
-          </a>
-        )}
+        <AnimatePresence>
+          {lastCode && (
+            <motion.a
+              key={lastCode}
+              href={`/r/${lastCode}`}
+              initial={{ opacity: 0, y: -8, height: 0 }}
+              animate={{ opacity: 1, y: 0, height: "auto" }}
+              exit={{ opacity: 0, y: -8, height: 0 }}
+              transition={{ duration: 0.3, ease: EASE }}
+              className="mt-2 flex items-center justify-between overflow-hidden rounded-lg border border-green-200 bg-safe-soft px-3 py-2 text-[11px] font-semibold text-green-800"
+            >
+              {lastCode} is live on the board
+              <span>Open →</span>
+            </motion.a>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
