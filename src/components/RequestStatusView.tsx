@@ -28,7 +28,9 @@ import {
   waChatLink,
   waShareLink,
 } from "@/lib/utils";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BloodBadge } from "./BloodBadge";
+import { EASE } from "./Motion";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 
 function prettyPhone(phone: string) {
@@ -60,6 +62,13 @@ export function RequestStatusView({
     typeof window === "undefined" ? "" : window.location.origin;
   const shareUrl = `${origin}/r/${request.shortCode}`;
   const isActive = request.status === "ACTIVE";
+  const reduce = useReducedMotion();
+
+  useEffect(() => {
+    if (!showNewBadge) return;
+    const timer = setTimeout(() => setShowNewBadge(false), 12_000);
+    return () => clearTimeout(timer);
+  }, [showNewBadge]);
 
   useEffect(() => {
     let cancelled = false;
@@ -192,41 +201,68 @@ export function RequestStatusView({
         </div>
       </div>
 
-      {showNewBadge && (
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
-          <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
-          <div className="flex-1">
-            <strong className="font-bold">Your request is live.</strong> Share the
-            link below in your WhatsApp groups — it updates automatically.
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowNewBadge(false)}
-            className="text-green-700 hover:text-green-900"
-            aria-label="Dismiss"
+      <AnimatePresence initial={false}>
+        {showNewBadge && (
+          <motion.div
+            key="new-badge"
+            initial={{ opacity: 0, y: -10, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -10, height: 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="overflow-hidden"
           >
-            ✕
-          </button>
-        </div>
-      )}
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
+              <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+              <div className="flex-1">
+                <strong className="font-bold">Your request is live.</strong> Share
+                the link below in your WhatsApp groups — it updates
+                automatically.
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewBadge(false)}
+                className="text-green-700 hover:text-green-900"
+                aria-label="Dismiss"
+              >
+                ✕
+              </button>
+            </div>
+          </motion.div>
+        )}
 
-      {justFulfilled && (
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
-          <p>
-            Marked fulfilled. The board and every shared link now show{" "}
-            <strong>FULFILLED</strong>, and the contact number is hidden.
-          </p>
-        </div>
-      )}
+        {justFulfilled && (
+          <motion.div
+            key="fulfilled-badge"
+            initial={{ opacity: 0, y: -10, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={{ opacity: 0, y: -10, height: 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="overflow-hidden"
+          >
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
+              <p>
+                Marked fulfilled. The board and every shared link now show{" "}
+                <strong>FULFILLED</strong>, and the contact number is hidden.
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Status banner */}
-      <section
-        className={cn(
-          "mt-4 overflow-hidden rounded-2xl border p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.6)] sm:p-6",
-          banner.wrapper,
-        )}
-      >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.section
+          key={request.status}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.35, ease: EASE }}
+          className={cn(
+            "mt-4 overflow-hidden rounded-2xl border p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.6)] sm:p-6",
+            banner.wrapper,
+          )}
+        >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 grid h-8 w-8 place-items-center rounded-full bg-white/15">
@@ -253,7 +289,29 @@ export function RequestStatusView({
             />
           </div>
         </div>
-      </section>
+
+        {isActive && (
+          <div className="mt-4">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{
+                  width: `${Math.min(
+                    100,
+                    Math.max(3, (hoursLeft(request.expiresAt, now) / 24) * 100),
+                  )}%`,
+                }}
+                transition={{ duration: 0.9, ease: EASE }}
+                className="h-full rounded-full bg-white/80"
+              />
+            </div>
+            <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-white/60">
+              Time left in the 24-hour window
+            </p>
+          </div>
+        )}
+        </motion.section>
+      </AnimatePresence>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_300px]">
         {/* Main detail */}
@@ -391,6 +449,7 @@ export function RequestStatusView({
                       ? "Blood was arranged. The family's number has been removed from this page and from the public board."
                       : "This request is no longer active, so the number is no longer public."}
                   </p>
+
                 </div>
               </div>
             )}
@@ -442,16 +501,30 @@ export function RequestStatusView({
                 calls and hides the phone number.
               </p>
 
-              {!verifyOpen ? (
-                <button
-                  type="button"
-                  onClick={() => setVerifyOpen(true)}
-                  className="btn btn-ink mt-3 min-h-11 w-full text-[13px]"
+              <AnimatePresence mode="wait" initial={false}>
+                {!verifyOpen ? (
+                  <motion.button
+                    key="mark"
+                    type="button"
+                    onClick={() => setVerifyOpen(true)}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2, ease: EASE }}
+                    className="btn btn-ink mt-3 min-h-11 w-full text-[13px]"
+                  >
+                    <CheckCircle2 className="h-4 w-4" /> Mark as fulfilled
+                  </motion.button>
+                ) : (
+                <motion.form
+                  key="verify"
+                  onSubmit={markFulfilled}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.25, ease: EASE }}
+                  className="mt-3"
                 >
-                  <CheckCircle2 className="h-4 w-4" /> Mark as fulfilled
-                </button>
-              ) : (
-                <form onSubmit={markFulfilled} className="mt-3">
                   <label
                     htmlFor="last4"
                     className="text-[11px] font-semibold text-slate-600"
@@ -471,12 +544,20 @@ export function RequestStatusView({
                     placeholder="••••"
                     className="field mt-1.5 h-11 text-center text-lg font-bold tracking-[0.4em]"
                   />
-                  {markError && (
-                    <p className="mt-1.5 flex items-start gap-1 text-[11px] font-medium text-red-600">
-                      <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" />
-                      {markError}
-                    </p>
-                  )}
+                  <AnimatePresence>
+                    {markError && (
+                      <motion.p
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="mt-1.5 flex items-start gap-1 text-[11px] font-medium text-red-600"
+                      >
+                        <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" />
+                        {markError}
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                   <div className="mt-2 flex gap-2">
                     <button
                       type="submit"
@@ -502,8 +583,9 @@ export function RequestStatusView({
                       Cancel
                     </button>
                   </div>
-                </form>
-              )}
+                </motion.form>
+                )}
+              </AnimatePresence>
               <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
                 Posted from WhatsApp? Simply reply <strong>DONE</strong> in the
                 chat instead.
