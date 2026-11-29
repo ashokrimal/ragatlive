@@ -1,0 +1,99 @@
+export const BLOOD_GROUPS = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+] as const;
+
+export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export const URGENCIES = ["CRITICAL", "URGENT", "NORMAL"] as const;
+export type Urgency = (typeof URGENCIES)[number];
+
+export const REQUEST_STATUSES = [
+  "ACTIVE",
+  "FULFILLED",
+  "EXPIRED",
+  "CANCELLED",
+] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+export type RequestSource = "WEB" | "WHATSAPP";
+
+export interface BloodRequest {
+  id: string;
+  shortCode: string;
+  bloodGroup: BloodGroup;
+  unitsNeeded: number;
+  urgency: Urgency;
+  patientName: string | null;
+  hospitalName: string;
+  city: string;
+  district: string;
+  contactPhone: string;
+  requesterWaId: string | null;
+  status: RequestStatus;
+  source: RequestSource;
+  notes: string | null;
+  createdAt: string;
+  fulfilledAt: string | null;
+  expiresAt: string;
+}
+
+export interface Donor {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  phone: string;
+  waId: string | null;
+  city: string;
+  district: string;
+  isAvailable: boolean;
+  lastDonatedAt: string | null;
+  createdAt: string;
+}
+
+export interface WhatsAppSession {
+  waId: string;
+  currentIntent: "IDLE" | "CREATE_REQUEST" | "REGISTER_DONOR";
+  draftPayload: Record<string, unknown>;
+  updatedAt: string;
+}
+
+export interface MessageLog {
+  id: string;
+  waId: string;
+  direction: "IN" | "OUT";
+  body: string;
+  createdAt: string;
+}
+
+export interface Database {
+  requests: BloodRequest[];
+  donors: Donor[];
+  sessions: Record<string, WhatsAppSession>;
+  messages: MessageLog[];
+}
+
+/** Request shape safe to hand to the browser: contact is hidden unless ACTIVE. */
+export interface PublicRequest {
+  shortCode: string;
+  bloodGroup: BloodGroup;
+  unitsNeeded: number;
+  urgency: Urgency;
+  patientName: string | null;
+  hospitalName: string;
+  city: string;
+  district: string;
+  contactPhone: string | null;
+  status: RequestStatus;
+  source: RequestSource;
+  notes: string | null;
+  createdAt: string;
+  fulfilledAt: string | null;
+  expiresAt: string;
+}

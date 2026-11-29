@@ -1,0 +1,85 @@
+import type { BloodGroup } from "./types";
+import { BLOOD_GROUPS } from "./types";
+
+export function cn(...values: Array<string | false | null | undefined>) {
+  return values.filter(Boolean).join(" ");
+}
+
+/** Normalise Nepali mobile numbers to E.164 (+9779XXXXXXXXX). */
+export function normalizePhone(raw: string): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/[^\d]/g, "");
+  let local = digits;
+
+  if (local.startsWith("00977")) local = local.slice(5);
+  else if (local.startsWith("977") && local.length > 10) local = local.slice(3);
+  else if (local.startsWith("0") && local.length === 11) local = local.slice(1);
+
+  if (!/^9[678]\d{8}$/.test(local)) return null;
+  return `+977${local}`;
+}
+
+/** +9779841234567 -> +977 98*****67 */
+export function maskPhone(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/[^\d]/g, "");
+  const local = digits.startsWith("977") ? digits.slice(3) : digits;
+  if (local.length !== 10) return "hidden";
+  return `+977 ${local.slice(0, 2)}${"*".repeat(6)}${local.slice(-2)}`;
+}
+
+export function lastFour(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/[^\d]/g, "");
+  return digits.slice(-4);
+}
+
+export function makeId(): string {
+  return crypto.randomUUID();
+}
+
+/** Human readable short code, e.g. R482 / R1043. */
+export function makeShortCode(taken: Set<string>): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const n = 100 + Math.floor(Math.random() * 9900);
+    const code = `R${n}`;
+    if (!taken.has(code)) return code;
+  }
+  return `R${Date.now().toString().slice(-6)}`;
+}
+
+export function timeAgo(iso: string, now = Date.now()): string {
+  const diff = Math.max(0, now - new Date(iso).getTime());
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min${mins === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hr${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+export function hoursLeft(iso: string, now = Date.now()): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 3600000));
+}
+
+export function isBloodGroup(value: unknown): value is BloodGroup {
+  return typeof value === "string" && (BLOOD_GROUPS as readonly string[]).includes(value);
+}
+
+export function absoluteUrl(path = "") {
+  const base =
+    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
+    "http://localhost:3000";
+  return `${base}${path}`;
+}
+
+export function waShareLink(message: string) {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+export function waChatLink(phone: string, message?: string) {
+  const digits = phone.replace(/[^\d]/g, "");
+  const text = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${digits}${text}`;
+}
