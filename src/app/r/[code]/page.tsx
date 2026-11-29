@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { RequestStatusView } from "@/components/RequestStatusView";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { getRequestByCode } from "@/lib/db";
+import { toPublicRequest } from "@/lib/serialize";
+
+export const dynamic = "force-dynamic";
+
+type PageProps = {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ new?: string }>;
+};
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { code } = await params;
+  const request = await getRequestByCode(code);
+  if (!request) {
+    return { title: "Request not found" };
+  }
+
+  const active = request.status === "ACTIVE";
+  const title = active
+    ? `${request.urgency === "CRITICAL" ? "URGENT: " : ""}${request.bloodGroup} blood needed at ${request.hospitalName}, ${request.city}`
+    : `[${request.status}] ${request.bloodGroup} blood request in ${request.city} is ${request.status === "FULFILLED" ? "complete" : request.status.toLowerCase()}`;
+
+  const description = active
+    ? `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""} of ${request.bloodGroup} needed at ${request.hospitalName}, ${request.city} (${request.district}). Live status, updated in real time.`
+    : `This ${request.bloodGroup} blood request in ${request.city} is ${request.status.toLowerCase()}. Contact details are hidden. See live status on RagatLive.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `/r/${request.shortCode}`,
+      type: "website",
+      siteName: "RagatLive",
+    },
+    twitter: { card: "summary", title, description },
+    alternates: { canonical: `/r/${request.shortCode}` },
+    robots: active ? undefined : { index: false },
+  };
+}
+
+export default async function RequestPage({ params, searchParams }: PageProps) {
+  const { code } = await params;
+  const { new: isNew } = await searchParams;
+  const request = await getRequestByCode(code);
+  if (!request) notFound();
+
+  return (
+    <div className="min-h-screen bg-paper">
+      <SiteHeader />
+      <RequestStatusView
+        initialRequest={toPublicRequest(request)}
+        justCreated={isNew === "1"}
+      />
+      <SiteFooter />
+    </div>
+  );
+}
