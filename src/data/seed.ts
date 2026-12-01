@@ -222,6 +222,13 @@ const DONORS: SeedDonor[] = [
 ];
 
 export function createSeedDatabase(): Database {
+  // These rows imitate real patients, hospitals and phone numbers. They exist
+  // for a local demo only (SEED_DEMO_DATA=1) and must never reach a deployment,
+  // where the board may only show requests that someone actually posted.
+  if (process.env.SEED_DEMO_DATA !== "1") {
+    return { requests: [], donors: [], sessions: {}, messages: [] };
+  }
+
   const requests: BloodRequest[] = REQUESTS.map((r) => ({
     id: makeId(),
     shortCode: r.code,
