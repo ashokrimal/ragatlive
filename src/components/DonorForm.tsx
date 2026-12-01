@@ -199,7 +199,7 @@ export function DonorForm() {
             id="donor-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Aarav Sharma"
+            placeholder="Name, if you want it shown"
             className="field"
           />
         </div>
