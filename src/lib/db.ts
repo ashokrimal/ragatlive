@@ -597,8 +597,10 @@ export async function registerDonor(
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, city, district,
-       is_available, last_donated_at, created_at
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, true, $8, $9)
+       is_available, last_donated_at, eligible_again_at, created_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7,
+       CASE WHEN $8::timestamptz > now() - interval '90 days' THEN false ELSE true END,
+       $8, CASE WHEN $8::timestamptz IS NOT NULL THEN $8::timestamptz + interval '90 days' ELSE NULL END, $9)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
@@ -612,6 +614,7 @@ export async function registerDonor(
        last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
        eligible_again_at = CASE
          WHEN $10 AND EXCLUDED.last_donated_at IS NOT NULL THEN EXCLUDED.last_donated_at + interval '90 days'
+         WHEN donors.last_donated_at > now() - interval '90 days' THEN COALESCE(donors.eligible_again_at, donors.last_donated_at + interval '90 days')
          ELSE donors.eligible_again_at
        END
      RETURNING *`,
