@@ -65,8 +65,10 @@ CREATE TABLE IF NOT EXISTS donors (
   district varchar(100) NOT NULL,
   is_available boolean NOT NULL DEFAULT true,
   last_donated_at timestamptz,
+  eligible_again_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligible_again_at timestamptz;
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
 CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
 
@@ -561,12 +563,21 @@ export async function setDonorAvailability(
   await ready();
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
-        SET is_available = $2
+        SET is_available = CASE WHEN $2 AND last_donated_at > now() - interval '90 days' THEN false ELSE $2 END
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone, isAvailable],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function recordDonorDonation(waId: string): Promise<{ eligibleAgainAt: string } | null> {
+  await ready();
+  const { rows } = await getPool().query<{ eligible_again_at: Date }>(
+    `UPDATE donors SET last_donated_at = now(), eligible_again_at = now() + interval '90 days', is_available = false WHERE wa_id = $1 OR phone = $1 RETURNING eligible_again_at`,
+    [waId],
+  );
+  return rows[0] ? { eligibleAgainAt: iso(rows[0].eligible_again_at) } : null;
 }
 
 export async function getSession(
