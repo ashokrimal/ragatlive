@@ -111,7 +111,7 @@ export async function parseWhatsAppMessage(message: string): Promise<WhatsAppPar
       replyLanguage: fallback.replyLanguage === "ne" ? "ne" : result.replyLanguage,
     };
   } catch (error) {
-    console.error("[ragatlive] Gemini parser unavailable; using deterministic parser", error instanceof Error ? error.message : "unknown error");
+    console.error("[ragatlive] Gemini parser unavailable; using deterministic parser", { name: error instanceof Error ? error.name : "UnknownError" });
     return fallback;
   }
 }
