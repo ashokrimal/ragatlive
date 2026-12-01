@@ -31,8 +31,9 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     replies: result.replies,
+    interactive: result.interactive ?? null,
     code: result.code ?? null,
     activeRequest: active ? toPublicRequest(active) : null,
-    botNumber: process.env.WHATSAPP_BOT_NUMBER ?? "+9779800000000",
+    botNumber: process.env.WHATSAPP_BOT_NUMBER ?? "",
   });
 }
