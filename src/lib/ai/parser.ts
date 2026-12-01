@@ -57,6 +57,7 @@ const DEVANAGARI_PLACES: Array<[string, string]> = [
   ["काठमाडौ", "Kathmandu"],
   ["पोखरा", "Kaski"],
   ["बुटवल", "Rupandehi"],
+  ["बटुवल", "Rupandehi"],
   ["भैरहवा", "Rupandehi"],
   ["विराटनगर", "Morang"],
   ["बिराटनगर", "Morang"],
@@ -121,9 +122,20 @@ function extractHospital(text: string): { hospital: string | null; district?: st
   );
   if (!match) return { hospital: null };
 
-  const raw = match[1]
+  let raw = match[1]
     .replace(/^(at|in|to|from|hospital|the)\s+/i, "")
     .trim();
+  // A city placed before a hospital name is a location, not part of the
+  // hospital's name (e.g. "Butwal Lumbini hospital").
+  const location = extractLocation(text);
+  const placeNames = [location.city, location.district].filter((value): value is string => Boolean(value));
+  const words = raw.split(/\s+/);
+  if (words.length > 1) {
+    raw = words.filter((word) =>
+      !placeNames.some((place) => word.toLowerCase() === place.toLowerCase()),
+    ).join(" ").trim();
+  }
+  if (!raw) raw = match[1].trim();
   const name = raw.replace(/\b\w/g, (c) => c.toUpperCase());
   return { hospital: `${name} Hospital`.replace(/\s+Hospital\s+Hospital/i, " Hospital") };
 }
