@@ -99,6 +99,10 @@ export async function handleIncomingMessage(
 
   await logMessage(waId, "IN", text);
 
+  if (/^(hi|hello|namaste|hey|help|start|नमस्ते)$/i.test(text)) {
+    return { replies: [HELP] };
+  }
+
   // Interactive menu IDs are deterministic and never sent to Gemini.
   const selectedGroup = groupFromInteractiveId(text);
   const confirmMatch = text.match(/^confirm\s*#?\s*(R?\d{3,6})$/i);
@@ -202,7 +206,10 @@ export async function handleIncomingMessage(
     parsed.intent = session.currentIntent;
   }
 
-  const isInteractive = Boolean(selectedGroup || fulfillMatch || cancelMatch);
+  const isInteractive = Boolean(
+    selectedGroup || fulfillMatch || cancelMatch ||
+    parsed.intent === "MARK_FULFILLED" || parsed.intent === "STATUS_CHECK"
+  );
   const aiParsed = isInteractive
     ? null
     : await parseWhatsAppMessage(text);
