@@ -103,6 +103,7 @@ export async function POST(request: Request) {
         city: donor.city,
         district: donor.district,
         isAvailable: donor.isAvailable,
+        status: donor.status,
         lastDonatedAt: donor.lastDonatedAt,
         eligibleNow: isEligibleToDonate(donor.lastDonatedAt),
       },
@@ -142,6 +143,7 @@ export async function PATCH(request: Request) {
       district: donor.district,
       city: donor.city,
       isAvailable: donor.isAvailable,
+      status: donor.status,
     },
   });
 }
