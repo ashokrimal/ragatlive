@@ -605,8 +605,15 @@ export async function registerDonor(
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
-       is_available = true,
-       last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
+       is_available = CASE
+         WHEN COALESCE(EXCLUDED.last_donated_at, donors.last_donated_at) > now() - interval '90 days' THEN false
+         ELSE true
+       END,
+       last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
+       eligible_again_at = CASE
+         WHEN $10 AND EXCLUDED.last_donated_at IS NOT NULL THEN EXCLUDED.last_donated_at + interval '90 days'
+         ELSE donors.eligible_again_at
+       END
      RETURNING *`,
     [
       makeId(),
