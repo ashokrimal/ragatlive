@@ -160,8 +160,9 @@ export async function handleIncomingMessage(
   if (resumeCommand) {
     const donor = await setDonorAvailability(waId, true);
     if (!donor) return { replies: ["I couldn't find a donor profile for this WhatsApp number. Send REGISTER DONOR first."] };
-    if (!donor.isAvailable && donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now()) {
-      return { replies: [`Your 90-day donation cooldown is active. Alerts can resume after ${dateLabel(donor.eligibleAgainAt)}.`] };
+    if (!donor.isAvailable && donor.lastDonatedAt && Date.now() - new Date(donor.lastDonatedAt).getTime() < 90 * 24 * 60 * 60 * 1000) {
+      const eligible = donor.eligibleAgainAt ?? new Date(new Date(donor.lastDonatedAt).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
+      return { replies: [`Your 90-day donation cooldown is active. Alerts can resume after ${dateLabel(eligible)}.`] };
     }
     return { replies: ["Your donor alerts are active again. Thank you for being part of RagatLive."] };
   }
