@@ -115,12 +115,12 @@ export function DonorForm() {
             <div>
               <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
                 <BellRing className="h-4 w-4 text-safe" />
-                Available for alerts
+                Available to donate
               </p>
               <p className="mt-0.5 text-[11px] text-slate-500">
                 {available
-                  ? "You may get one WhatsApp alert per matching request."
-                  : "Paused — you won't receive donor alerts."}
+                  ? "Your details are used to match requests in your district. Your number is never published."
+                  : "Paused — you won't be matched with new requests."}
               </p>
             </div>
             <button
@@ -149,15 +149,15 @@ export function DonorForm() {
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-900">
               <Droplet className="mt-0.5 h-4 w-4 shrink-0" />
               You told us you donated in the last 90 days, so you&apos;ll be
-              excluded from alerts until the cooldown ends. Thank you for
+              left out of matching until the cooldown ends. Thank you for
               donating.
             </div>
           )}
 
           <div className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-500">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
-            Your number is never shown publicly. Families only see requests you
-            choose to respond to; matching alerts go out once per request.
+            Your number is never shown publicly. It is only used to match you with
+            a compatible request in your district.
           </div>
 
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
@@ -165,7 +165,7 @@ export function DonorForm() {
               See live requests
             </Link>
             <Link href="/whatsapp" className="btn btn-outline flex-1 text-[13px]">
-              Manage via WhatsApp
+              WhatsApp bot
             </Link>
           </div>
           <button
@@ -305,7 +305,7 @@ export function DonorForm() {
           className="mt-0.5 h-4 w-4 accent-[#dc2626]"
         />
         <span className="text-[12px] leading-relaxed text-slate-600">
-          I donated whole blood in the last 90 days — exclude me from alerts
+          I donated whole blood in the last 90 days — leave me out of matching
           until I&apos;m eligible again.
         </span>
       </label>
@@ -330,7 +330,7 @@ export function DonorForm() {
         {submitting ? "Saving…" : "Register as a donor"}
       </button>
       <p className="mt-2 text-center text-[11px] text-slate-400">
-        No account. You can pause alerts any time.
+        No account. You can pause matching any time.
       </p>
     </form>
   );
@@ -364,13 +364,13 @@ export function ManageAlerts() {
         error?: string;
       };
       if (!res.ok || !data.donor) {
-        setMessage(data.error ?? "Could not update your alerts.");
+        setMessage(data.error ?? "Could not update your details.");
         return;
       }
       setMessage(
         data.donor.isAvailable
-          ? "Alerts are back on — you may receive matching requests."
-          : "Alerts paused. You can turn them back on any time.",
+          ? "Matching is back on — requests in your district can include you."
+          : "Matching paused. You can turn it back on any time.",
       );
     } catch {
       setMessage("Network error — try again.");
@@ -383,7 +383,7 @@ export function ManageAlerts() {
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <p className="text-[12px] font-bold text-ink">Already registered?</p>
       <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-        Pause or resume WhatsApp alerts with the number you registered.
+        Pause or resume matching with the number you registered.
       </p>
       <input
         inputMode="numeric"
