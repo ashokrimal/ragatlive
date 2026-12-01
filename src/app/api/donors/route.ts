@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/lib/blood-logic";
 import { listDonors, registerDonor, setDonorAvailability } from "@/lib/db";
+import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { BLOOD_GROUPS, type BloodGroup } from "@/lib/types";
 import { isBloodGroup, normalizePhone } from "@/lib/utils";
 
@@ -58,6 +59,27 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Please fix the highlighted fields.", errors },
       { status: 400 },
+    );
+  }
+
+  const perPhone = await rateLimit(
+    `donor:${phone}`,
+    LIMITS.registerDonorPerPhone,
+  );
+  if (!perPhone.allowed) {
+    return rateLimited(
+      perPhone,
+      "Too many registrations from this number. Please try again shortly.",
+    );
+  }
+  const perIp = await rateLimit(
+    `donor-ip:${clientIp(request)}`,
+    LIMITS.registerDonorPerIp,
+  );
+  if (!perIp.allowed) {
+    return rateLimited(
+      perIp,
+      "Too many registrations from this connection. Please try again shortly.",
     );
   }
 
