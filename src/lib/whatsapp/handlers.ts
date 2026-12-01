@@ -15,7 +15,9 @@ import {
   getSession,
   logMessage,
   registerDonor,
+  recordDonorDonation,
   saveSession,
+  setDonorAvailability,
   setRequestStatus,
 } from "@/lib/db";
 import { buildShareMessage } from "@/lib/share";
@@ -51,7 +53,26 @@ export async function handleIncomingMessage(
   if (!text) return { replies: ["Please send a message so I can help."] };
 
   await logMessage(waId, "IN", text);
+  const command = text.match(/^(FULFILL|CANCEL|PAUSE|RESUME)_([A-Z0-9]+)$/i);
+  if (command?.[1].toUpperCase() === "PAUSE" || /^(pause|stop alerts)$/i.test(text)) {
+    const donor = await setDonorAvailability(waId, false);
+    return { replies: [donor ? "Donor alerts are paused. Reply RESUME when you want to receive matching requests again." : "I could not find a donor profile for this WhatsApp number. Send REGISTER DONOR first."] };
+  }
+  if (command?.[1].toUpperCase() === "RESUME" || /^(resume|start alerts)$/i.test(text)) {
+    const donor = await setDonorAvailability(waId, true);
+    if (!donor) return { replies: ["I could not find a donor profile for this WhatsApp number. Send REGISTER DONOR first."] };
+    if (!donor.isAvailable && donor.lastDonatedAt && Date.now() - new Date(donor.lastDonatedAt).getTime() < 90 * 24 * 60 * 60 * 1000) {
+      const eligible = new Date(new Date(donor.lastDonatedAt).getTime() + 90 * 24 * 60 * 60 * 1000).toLocaleDateString("en-NP");
+      return { replies: ["Your 90-day donation cooldown is still active. Alerts can resume after " + eligible + "."] };
+    }
+    return { replies: ["Your donor alerts are active again. Thank you for being part of RagatLive."] };
+  }
+  if (/^(donated|i donated|maile rakta dan gare|रक्तदान गरेँ|रक्तदान गरें)$/i.test(text)) {
+    const donation = await recordDonorDonation(waId);
+    return { replies: [donation ? "Thank you for donating! Your donor alerts are paused for 90 days, until " + new Date(donation.eligibleAgainAt).toLocaleDateString("en-NP") + "." : "I could not find a donor profile for this WhatsApp number. Please register as a donor first."] };
+  }
   const parsed = parseMessage(text);
+  if (command?.[1].toUpperCase() === "FULFILL") parsed.intent = "MARK_FULFILLED";
   const aiParsed = await parseWhatsAppMessage(text);
   if (["CREATE_REQUEST", "REGISTER_DONOR", "MARK_FULFILLED", "STATUS_CHECK"].includes(aiParsed.intent)) {
     parsed.intent = aiParsed.intent as typeof parsed.intent;
