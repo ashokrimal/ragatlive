@@ -10,7 +10,6 @@ import {
   countRecentActiveRequestsForWaId,
   createRequest,
   getActiveRequestForWaId,
-  getDonorByWhatsApp,
   getRequestByCode,
   getSession,
   logMessage,
