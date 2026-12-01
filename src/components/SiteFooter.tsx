@@ -46,6 +46,11 @@ export function SiteFooter() {
             </li>
             <li>Self-hostable · regional instances</li>
             <li>English · नेपाली · Roman Nepali</li>
+            <li>
+              <a className="hover:text-blood" href="/support">
+                Support the project
+              </a>
+            </li>
             <li className="pt-2 text-xs text-slate-400">
               Contact numbers are hidden automatically once a request closes.
             </li>
