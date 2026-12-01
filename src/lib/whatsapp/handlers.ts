@@ -8,6 +8,7 @@ import {
 } from "@/lib/ai/parser";
 import {
   clearSession,
+  countRecentActiveRequestsForWaId,
   createRequest,
   getActiveRequestForWaId,
   getRequestByCode,
@@ -134,6 +135,11 @@ export async function handleIncomingMessage(
       };
     }
 
+    const activeRecentRequests = await countRecentActiveRequestsForWaId(waId);
+    if (activeRecentRequests >= 3) {
+      return { replies: ["You already have 3 active blood requests from this number in the last 24 hours. Please update or close an existing request before creating another."] };
+    }
+
     const request = await createRequest({
       bloodGroup: draft.bloodGroup as BloodGroup,
       unitsNeeded: draft.unitsNeeded ?? 1,
@@ -145,6 +151,7 @@ export async function handleIncomingMessage(
       contactPhone: draft.contactPhone!,
       requesterWaId: waId,
       source: "WHATSAPP",
+      expiresInHours: 12,
     });
 
     await clearSession(waId);
