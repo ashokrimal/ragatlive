@@ -29,11 +29,11 @@ const schema = {
   type: Type.OBJECT,
   properties: {
     intent: { type: Type.STRING, enum: ["CREATE_REQUEST", "REGISTER_DONOR", "MARK_FULFILLED", "LOG_DONATION", "PAUSE_DONOR", "RESUME_DONOR", "HELP", "UNKNOWN"] },
-    bloodGroup: { type: Type.STRING, enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "null"] },
+    bloodGroup: { type: Type.STRING, enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], nullable: true },
     cityOrDistrict: { type: Type.STRING, nullable: true },
     hospital: { type: Type.STRING, nullable: true },
     units: { type: Type.INTEGER, nullable: true },
-    urgency: { type: Type.STRING, enum: ["CRITICAL", "URGENT", "NORMAL", "null"] },
+    urgency: { type: Type.STRING, enum: ["CRITICAL", "URGENT", "NORMAL"], nullable: true },
     requestCode: { type: Type.STRING, nullable: true },
     missingFields: { type: Type.ARRAY, items: { type: Type.STRING, enum: ["bloodGroup", "cityOrDistrict", "hospital"] } },
     replyLanguage: { type: Type.STRING, enum: ["en", "ne"] },
