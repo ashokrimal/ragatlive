@@ -649,27 +649,49 @@ export async function setDonorAvailability(
   return rows[0] ? mapDonor(rows[0]) : null;
 }
 
-export async function recordDonorDonation(waId: string): Promise<{ eligibleAgainAt: string } | null> {
+export async function recordDonorDonation(
+  waId: string,
+): Promise<{ eligibleAgainAt: string; alreadyInCooldown: boolean } | null> {
   await ready();
   const pool = getPool();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<{ eligible_again_at: Date }>(
-      `UPDATE donors SET last_donated_at = now(), eligible_again_at = now() + interval '90 days', is_available = false
-        WHERE wa_id = $1 OR phone = $1 RETURNING eligible_again_at`,
+      `UPDATE donors
+          SET last_donated_at = now(),
+              eligible_again_at = now() + interval '90 days',
+              is_available = false
+        WHERE (wa_id = $1 OR phone = $1)
+          AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        RETURNING eligible_again_at`,
       [waId],
     );
+
     if (!rows[0]) {
+      const existing = await client.query<{ eligible_again_at: Date | null; last_donated_at: Date | null }>(
+        `SELECT eligible_again_at, last_donated_at FROM donors
+          WHERE wa_id = $1 OR phone = $1 LIMIT 1`,
+        [waId],
+      );
       await client.query("ROLLBACK");
-      return null;
+      const donor = existing.rows[0];
+      if (!donor) return null;
+      const eligible = donor.eligible_again_at ??
+        (donor.last_donated_at
+          ? new Date(donor.last_donated_at.getTime() + 90 * 24 * 60 * 60 * 1000)
+          : null);
+      return eligible
+        ? { eligibleAgainAt: iso(eligible), alreadyInCooldown: true }
+        : null;
     }
+
     await client.query(
       `INSERT INTO ragatlive_counters (counter_key, counter_value) VALUES ('lives_saved', 1)
        ON CONFLICT (counter_key) DO UPDATE SET counter_value = ragatlive_counters.counter_value + 1`,
     );
     await client.query("COMMIT");
-    return { eligibleAgainAt: iso(rows[0].eligible_again_at) };
+    return { eligibleAgainAt: iso(rows[0].eligible_again_at), alreadyInCooldown: false };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => undefined);
     throw error;
