@@ -38,7 +38,7 @@ export interface BloodRequest {
   requesterWaId: string | null;
   status: RequestStatus;
   source: RequestSource;
-  isVerified: boolean;
+  isVerified?: boolean;
   notes: string | null;
   createdAt: string;
   fulfilledAt: string | null;
