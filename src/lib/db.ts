@@ -449,7 +449,7 @@ export async function registerDonorResponse(code: string, waId: string): Promise
   await touch();
   const donor = await getDonorByWhatsApp(waId);
   if (!donor) return { accepted: false, requesterPhone: null, reason: "REGISTER" };
-  if (!donor.isAvailable || (donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now())) {
+  if (!donor.isAvailable || (donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now()) || (donor.lastDonatedAt && Date.now() - new Date(donor.lastDonatedAt).getTime() < 90 * 24 * 60 * 60 * 1000)) {
     return { accepted: false, requesterPhone: null, reason: "COOLDOWN" };
   }
   const request = await getRequestByCode(code);
