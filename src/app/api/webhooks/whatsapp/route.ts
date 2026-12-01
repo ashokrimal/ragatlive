@@ -33,9 +33,9 @@ interface MetaWebhookBody {
   }>;
 }
 
-function validSignature(rawBody: string, signature: string | null, appSecret: string): boolean {
+function validSignature(rawBody: Buffer, signature: string | null, appSecret: string): boolean {
   if (!signature || !/^sha256=[a-f0-9]{64}$/i.test(signature)) return false;
-  const expected = createHmac("sha256", appSecret).update(rawBody, "utf8").digest();
+  const expected = createHmac("sha256", appSecret).update(rawBody).digest();
   const supplied = Buffer.from(signature.slice(7), "hex");
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
@@ -61,14 +61,14 @@ export async function POST(request: Request) {
   }
 
   // Verify the exact bytes Meta signed. Never parse or re-serialize before this check.
-  const rawBody = await request.text();
+  const rawBody = Buffer.from(await request.arrayBuffer());
   if (!validSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
   let body: MetaWebhookBody;
   try {
-    body = JSON.parse(rawBody) as MetaWebhookBody;
+    body = JSON.parse(rawBody.toString("utf8")) as MetaWebhookBody;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
