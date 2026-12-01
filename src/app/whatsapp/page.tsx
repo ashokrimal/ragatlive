@@ -5,8 +5,10 @@ import {
   Bot,
   CheckCircle2,
   Code2,
+  Droplet,
   MessageCircle,
   Radio,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -23,20 +25,32 @@ const flows = [
   {
     icon: MessageCircle,
     title: "Create a request",
-    example: "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint 9841234567",
-    copy: "Blood group, units, hospital, district, urgency and phone are extracted — even from messy Roman Nepali.",
+    example: "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint",
+    copy: "The bot collects missing details, publishes a 12-hour request and returns a live tracking link with action buttons.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Verify a web request",
+    example: "Confirm #R482",
+    copy: "The family confirms from the same WhatsApp number used on the website form. The request then appears on the live board.",
+  },
+  {
+    icon: Droplet,
+    title: "Respond as a donor",
+    example: "Donate #R482",
+    copy: "Registered, eligible and blood-compatible donors receive the family contact privately in WhatsApp.",
   },
   {
     icon: CheckCircle2,
     title: "Close it with DONE",
     example: "DONE",
-    copy: "Matches the sender to their live request, flips the web page to FULFILLED and hides the number instantly.",
+    copy: "The requester's most recent active request is marked fulfilled and the public contact number is hidden.",
   },
   {
     icon: Radio,
-    title: "Register as a donor",
-    example: "Register donor A+ Kathmandu",
-    copy: "Adds you to the matching pool for your district, with the 90-day cooldown applied automatically.",
+    title: "Register and manage alerts",
+    example: "Register donor A+ Kathmandu · PAUSE · RESUME",
+    copy: "Register a blood group and location, pause or resume visibility, and log donations with the 90-day cooldown.",
   },
 ];
 

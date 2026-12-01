@@ -34,12 +34,17 @@ npm run build
 | Verified "Mark fulfilled" (last 4 digits of the contact number) | ✅ |
 | Donor registration `/donor`, availability toggle, 90-day cooldown | ✅ |
 | WhatsApp bot simulator `/whatsapp` (create / DONE / donor / status) | ✅ |
-| Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
+| Meta webhook signature verification + duplicate-message protection | ✅ |
+| WhatsApp Cloud API v26.0 text, list and reply-button messages | ✅ |
+| Gemini structured-output parser with rule-based fallback | ✅ |
+| Web request phone verification (`Confirm #R482`) | ✅ |
+| Donor response handshake (`Donate #R482`) | ✅ |
+| 90-day donation logging and lives-saved counter | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
 | Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
 | Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
-| LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
+| Automated donor alert broadcasts / approved templates | Not wired (requires consent, approved templates and policy setup) |
 
 ### API
 

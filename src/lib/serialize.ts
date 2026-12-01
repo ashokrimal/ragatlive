@@ -11,7 +11,7 @@ export function toPublicRequest(request: BloodRequest): PublicRequest {
     hospitalName: request.hospitalName,
     city: request.city,
     district: request.district,
-    contactPhone: request.status === "ACTIVE" ? request.contactPhone : null,
+    contactPhone: request.status === "ACTIVE" && request.isVerified ? request.contactPhone : null,
     status: request.status,
     source: request.source,
     notes: request.notes,

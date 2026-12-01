@@ -38,11 +38,14 @@ export interface BloodRequest {
   requesterWaId: string | null;
   status: RequestStatus;
   source: RequestSource;
+  isVerified?: boolean;
   notes: string | null;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
 }
+
+export type DonorStatus = "ACTIVE" | "COOLDOWN" | "PAUSED";
 
 export interface Donor {
   id: string;
@@ -53,7 +56,9 @@ export interface Donor {
   city: string;
   district: string;
   isAvailable: boolean;
+  status?: DonorStatus;
   lastDonatedAt: string | null;
+  eligibleAgainAt?: string | null;
   createdAt: string;
 }
 

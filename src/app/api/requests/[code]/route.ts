@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/lib/db";
+import { getRequestByCode, setRequestStatus } from "@/lib/db";
 import { toPublicRequest } from "@/lib/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { buildShareMessage } from "@/lib/share";
@@ -12,7 +12,7 @@ type Context = { params: Promise<{ code: string }> };
 export async function GET(_request: Request, { params }: Context) {
   const { code } = await params;
   const request = await getRequestByCode(code);
-  if (!request) {
+  if (!request || !request.isVerified) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
   return NextResponse.json(
@@ -31,7 +31,7 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   const existing = await getRequestByCode(code);
-  if (!existing) {
+  if (!existing || !existing.isVerified) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
   if (existing.status !== "ACTIVE") {
@@ -87,19 +87,3 @@ export async function PATCH(request: Request, { params }: Context) {
   });
 }
 
-/** Used by the WhatsApp bot to close the sender's live request without a code. */
-export async function POST(request: Request) {
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-  const waId = String(body.waId ?? "");
-  const found = await getActiveRequestForWaId(waId);
-  if (!found) {
-    return NextResponse.json({ error: "No active request for this number." }, { status: 404 });
-  }
-  const updated = await setRequestStatus(found.shortCode, "FULFILLED");
-  return NextResponse.json({ request: updated ? toPublicRequest(updated) : null });
-}

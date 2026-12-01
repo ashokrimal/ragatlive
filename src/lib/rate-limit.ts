@@ -137,7 +137,7 @@ export async function rateLimit(
         state.redisWarned = true;
         console.warn(
           "[ragatlive] Upstash Redis unavailable, using the in-memory limiter",
-          error,
+          { name: error instanceof Error ? error.name : "UnknownError" },
         );
       }
     }
@@ -173,5 +173,6 @@ export const LIMITS = {
   fulfilAttemptPerCode: { limit: 10, windowMs: 10 * 60_000 },
   registerDonorPerPhone: { limit: 5, windowMs: 10 * 60_000 },
   registerDonorPerIp: { limit: 20, windowMs: 10 * 60_000 },
-  whatsappMessagePerSender: { limit: 30, windowMs: 60_000 },
+  whatsappMessagePerSender: { limit: 20, windowMs: 60 * 60_000 },
+  whatsappSimulatorPerIp: { limit: 30, windowMs: 60_000 },
 } satisfies Record<string, RateLimitOptions>;
