@@ -121,6 +121,9 @@ export async function POST(request: Request) {
           await sendTextMessage(from, "I can't process voice notes yet. Please type your request.");
           continue;
         }
+        if (message.type !== "text" && message.type !== "interactive" && message.type !== "button") {
+          continue;
+        }
         if (!text) continue;
 
         try {
