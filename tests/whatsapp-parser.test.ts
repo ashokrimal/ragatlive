@@ -15,6 +15,7 @@ test("trilingual parser uses deterministic fallback when Gemini is not configure
     assert.equal(romanized.intent, "CREATE_REQUEST");
     assert.equal(romanized.bloodGroup, "O+");
     assert.equal(romanized.cityOrDistrict, "Butwal");
+    assert.equal(romanized.replyLanguage, "ne");
 
     const nepali = await parseWhatsAppMessage("काठमाडौंमा ओ नेगेटिभ रगत चाहियो");
     assert.equal(nepali.intent, "CREATE_REQUEST");
