@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   ArrowRight,
   BellRing,
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Become a blood donor",
   description:
-    "Register as a voluntary blood donor in Nepal. One WhatsApp alert per matching request, only in your district, with a 90-day donation cooldown.",
+    "Register as a voluntary blood donor in Nepal. Your number stays private, matching uses your blood group and district, and a 90-day cooldown keeps the list accurate.",
 };
 
 export default async function DonorPage() {
@@ -45,17 +46,16 @@ export default async function DonorPage() {
               <HeartPulse className="h-3 w-3" /> Donor network
             </p>
             <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-              Give blood. Get one quiet ping
-              <br className="hidden sm:block" /> when it actually matters.
+              Give blood.
+              <br className="hidden sm:block" /> Be reachable when it matters.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-              Register in under a minute with just a phone number. When a request
-              matches your blood group and district — and you&apos;re past the
-              90-day cooldown — you&apos;ll get a single WhatsApp message with the
-              live link.
+              Register in under a minute with just a phone number. Donor details
+              stay private, matching uses only your blood group and district, and
+              donors inside the 90-day cooldown are left out.
             </p>
             <p className="nepali mt-2 text-[13px] text-slate-500">
-              रक्तदाता बन्नुहोस् — एउटा सन्देश, एउटा जीवन।
+              रक्तदाता बन्नुहोस् — तपाईंको नम्बर सार्वजनिक हुँदैन।
             </p>
           </div>
 
@@ -93,7 +93,7 @@ export default async function DonorPage() {
                   </span>
                   <span>
                     <strong className="text-ink">Same district only.</strong> A
-                    request in Butwal never pings a donor in Kathmandu.
+                    request in Butwal never matches a donor in Kathmandu.
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -102,7 +102,7 @@ export default async function DonorPage() {
                   </span>
                   <span>
                     <strong className="text-ink">Compatible groups.</strong> O−
-                    donors are asked for every group; AB+ donors only for AB+.
+                    donors can help every group; AB+ donors only AB+.
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -110,8 +110,8 @@ export default async function DonorPage() {
                     <Clock3 className="h-3.5 w-3.5" />
                   </span>
                   <span>
-                    <strong className="text-ink">90-day cooldown.</strong> After
-                    donating, alerts pause automatically until you&apos;re eligible.
+                    <strong className="text-ink">90-day cooldown.</strong> Anyone
+                    who donated in the last 90 days is held out of matching.
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -160,18 +160,16 @@ export default async function DonorPage() {
         <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-[13px] font-bold text-ink">
-              Prefer WhatsApp? Register with one message.
+              No account, no app, nothing to install.
             </p>
             <p className="mt-0.5 text-[12px] text-slate-500">
-              <span className="rounded bg-paper px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
-                Register donor O+ Butwal
-              </span>{" "}
-              — the bot handles the rest.
+              Name, blood group, district and a phone number — and you can pause
+              matching at any time.
             </p>
           </div>
-          <a href="/whatsapp" className="btn btn-outline min-h-10 text-[12px]">
-            See the bot <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          <Link href="/" className="btn btn-outline min-h-10 text-[12px]">
+            See live requests <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </main>
 
