@@ -335,7 +335,7 @@ export function RequestForm() {
                 id="patient"
                 value={form.patientName}
                 onChange={(event) => update("patientName", event.target.value)}
-                placeholder="e.g. Sita Gurung"
+                placeholder="Patient name, if you want it shown"
                 className="field h-11"
               />
             </div>
@@ -350,7 +350,7 @@ export function RequestForm() {
               value={form.notes}
               onChange={(event) => update("notes", event.target.value.slice(0, 300))}
               rows={3}
-              placeholder="e.g. Emergency surgery at 8 AM, platelets also needed."
+              placeholder="Anything a donor should know — ward, timing, what the hospital asked for."
               className="field resize-none"
             />
             <p className="mt-1 text-right text-[11px] text-slate-400">
