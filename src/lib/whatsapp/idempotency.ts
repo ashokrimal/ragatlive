@@ -7,8 +7,12 @@ function getPool() {
   const connectionString =
     process.env.DATABASE_URL_POOLED ||
     process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL;
+    process.env.POSTGRES_URL ||
+    process.env.PRISMA_DATABASE_URL;
   if (!connectionString) throw new Error("A PostgreSQL connection string is required for webhook idempotency.");
+  if (connectionString.startsWith("prisma+postgres://")) {
+    throw new Error("WhatsApp idempotency requires a pooled PostgreSQL TCP URL, not Prisma Accelerate.");
+  }
   pool ??= new Pool({
     connectionString,
     max: 1,
