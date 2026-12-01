@@ -247,6 +247,9 @@ export async function handleIncomingMessage(
     if (!request || request.status !== "ACTIVE") {
       return { replies: ["I couldn't find an active request on this number. Send HELP for instructions."] };
     }
+    if (!request.isVerified) {
+      return { replies: [`Please verify request ${request.shortCode} first by sending Confirm #${request.shortCode} from this WhatsApp number.`] };
+    }
     if (normalizePhone(request.requesterWaId ?? request.contactPhone) !== waId) {
       return { replies: [`Only the family who posted ${request.shortCode} can update it from this WhatsApp number.`] };
     }
