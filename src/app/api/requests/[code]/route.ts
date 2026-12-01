@@ -12,7 +12,7 @@ type Context = { params: Promise<{ code: string }> };
 export async function GET(_request: Request, { params }: Context) {
   const { code } = await params;
   const request = await getRequestByCode(code);
-  if (!request) {
+  if (!request || !request.isVerified) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
   return NextResponse.json(
@@ -31,7 +31,7 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   const existing = await getRequestByCode(code);
-  if (!existing) {
+  if (!existing || !existing.isVerified) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
   if (existing.status !== "ACTIVE") {
