@@ -116,6 +116,10 @@ function extractHospital(text: string): { hospital: string | null; district?: st
   if (known) {
     return { hospital: known.hospital, district: known.district, city: known.city };
   }
+  if (/\blumbini\s+(?:provincial\s+)?hospital\b/i.test(lower)) {
+    const lumbini = ALL_HOSPITALS.find((h) => h.hospital.toLowerCase() === "lumbini provincial hospital");
+    if (lumbini) return { hospital: lumbini.hospital, district: lumbini.district, city: lumbini.city };
+  }
 
   const match = text.match(
     /([A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F.'-]*(?:\s+[A-Za-z\u0900-\u097F][A-Za-z\u0900-\u097F.'-]*){0,3})\s+(?:hospital|aspatal|aspataal|clinic|medical\s+college|teaching\s+hospital|अस्पताल)/i,
