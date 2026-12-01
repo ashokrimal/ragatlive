@@ -37,6 +37,7 @@ npm run build
 | Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
+| Installable app (PWA) — manifest, icons, install button, offline page | ✅ |
 | Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
 | Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
 | LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
@@ -82,6 +83,17 @@ Requests expire 24 hours after they are posted: every read runs an
 `UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
 and `GET /api/cron/expire` does the same sweep on a schedule. Once a request is no
 longer `ACTIVE`, its contact number is hidden from every response.
+
+### Installable app
+
+`public/manifest.webmanifest` plus `public/icons/*` make RagatLive installable
+from Chrome/Edge/Android (and “Add to Home Screen” on iOS), with `display:
+standalone`, a red theme colour and shortcuts to `/request` and `/donor`.
+`public/sw.js` is registered from `src/components/PwaInstall.tsx` in production
+only; it precaches the offline page and memoises `/_next/static` assets.
+Navigations are network-first and `/api/*` is never cached, because a stale
+`ACTIVE`/`FULFILLED` state would be misleading. Offline navigations land on
+`/offline`, which says live requests need a connection.
 
 The pool is cached on `globalThis` so hot reloads and warm serverless instances
 reuse connections; `pg` is listed in `serverExternalPackages` so Next.js does not
