@@ -64,7 +64,7 @@ function deterministicFallback(message: string): WhatsAppParseResult {
     urgency: parsed.urgency,
     requestCode: message.match(/\bR?\d{3,6}\b/i)?.[0]?.toUpperCase() ?? null,
     missingFields,
-    replyLanguage: /[\u0900-\u097f]/.test(message) ? "ne" : "en",
+    replyLanguage: /[\u0900-\u097f]/.test(message) || /\b(ragat|chahiyo|chahincha|chahinchha|bhetiyo|milisakyo|maile|garna|dina)\b/i.test(message) ? "ne" : "en",
   };
 }
 
