@@ -137,7 +137,7 @@ export async function rateLimit(
         state.redisWarned = true;
         console.warn(
           "[ragatlive] Upstash Redis unavailable, using the in-memory limiter",
-          error,
+          { name: error instanceof Error ? error.name : "UnknownError" },
         );
       }
     }
