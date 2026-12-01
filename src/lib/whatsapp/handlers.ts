@@ -29,7 +29,7 @@ const HELP = [
   "🩸 *RagatLive* — blood requests, live on the web.",
   "",
   "Try one of these:",
-  "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 9841234567_",
+  "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
   "• _Register donor A+ Kathmandu_",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
@@ -81,7 +81,7 @@ export async function handleIncomingMessage(
     await clearSession(waId);
     const replies = [
       `✅ Thank you! ${request.shortCode} is now marked FULFILLED on the website.`,
-      `Contact number hidden: ${maskPhone(updated?.contactPhone)}. Donor alerts have stopped.`,
+      `Contact number hidden: ${maskPhone(updated?.contactPhone)}. The request is closed on the site.`,
       `Share the good news: ${link(origin, request.shortCode)}`,
     ];
     await logMessage(waId, "OUT", replies.join("\n"));
@@ -114,7 +114,7 @@ export async function handleIncomingMessage(
         replies: [
           `I have:${known ? `\n${known}` : " nothing yet"}`,
           `Please send: *${missing.join(", ")}*.`,
-          "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 9841234567_",
+          "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 98XXXXXXXX_",
         ],
       };
     }
@@ -183,8 +183,8 @@ export async function handleIncomingMessage(
 
     const replies = [
       `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
-      "You'll only be messaged when a matching request is posted nearby — one alert per request, never spam.",
-      "Donated in the last 90 days? Reply *PAUSE* and we'll hold alerts until you're eligible.",
+      "Your number stays private — it is never shown on the site or to other donors.",
+      `Donated in the last 90 days? Change your availability any time at ${origin}/donor`,
       `See live requests: ${origin}/`,
     ];
     await logMessage(waId, "OUT", replies.join("\n"));

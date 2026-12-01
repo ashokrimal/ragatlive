@@ -19,7 +19,7 @@ export function normalizePhone(raw: string): string | null {
   return `+977${local}`;
 }
 
-/** +9779841234567 -> +977 98*****67 */
+/** +977 98XX XXX XXX -> +977 98*****XX */
 export function maskPhone(phone: string | null | undefined): string | null {
   if (!phone) return null;
   const digits = phone.replace(/[^\d]/g, "");

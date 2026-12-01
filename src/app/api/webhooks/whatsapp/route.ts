@@ -83,7 +83,7 @@ export async function POST(request: Request) {
           if (message.type === "audio") {
             await sendWhatsAppText(
               from,
-              "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 9841234567",
+              "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
             );
           }
           continue;
