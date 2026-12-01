@@ -521,11 +521,15 @@ export async function registerDonorResponse(code: string, waId: string): Promise
   if (!canDonateTo(donor.bloodGroup, request.bloodGroup)) {
     return { accepted: false, requesterPhone: null, reason: "INCOMPATIBLE" };
   }
-  await getPool().query(
+  const response = await getPool().query(
     `INSERT INTO donor_responses (id, request_code, donor_wa_id)
-      VALUES ($1, $2, $3) ON CONFLICT (request_code, donor_wa_id) DO NOTHING`,
+      VALUES ($1, $2, $3) ON CONFLICT (request_code, donor_wa_id) DO NOTHING
+      RETURNING id`,
     [makeId(), request.shortCode, waId],
   );
+  if (response.rowCount !== 1) {
+    return { accepted: false, requesterPhone: null, reason: "ALREADY_RESPONDED" };
+  }
   return { accepted: true, requesterPhone: request.contactPhone };
 }
 
