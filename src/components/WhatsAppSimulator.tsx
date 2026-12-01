@@ -6,11 +6,16 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { EASE } from "./Motion";
 
+type ChatInteractive =
+  | { type: "buttons"; body: string; buttons: Array<{ id: string; title: string }> }
+  | { type: "list"; body: string; buttonText: string; sections: Array<{ title: string; rows: Array<{ id: string; title: string; description?: string }> }> };
+
 interface ChatMessage {
   id: string;
   role: "bot" | "user";
   text: string;
   at: string;
+  interactive?: ChatInteractive;
 }
 
 const GREETING =
@@ -101,6 +106,7 @@ export function WhatsAppSimulator() {
         replies?: string[];
         code?: string | null;
         error?: string;
+        interactive?: ChatInteractive | null;
       };
       const replies = data.replies ?? [
         data.error ?? "The bot is unavailable right now.",
@@ -110,6 +116,18 @@ export function WhatsAppSimulator() {
         setMessages((prev) => [
           ...prev,
           { id: crypto.randomUUID(), role: "bot", text: reply, at: timestamp() },
+        ]);
+      }
+      if (data.interactive) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            role: "bot",
+            text: data.interactive!.body,
+            at: timestamp(),
+            interactive: data.interactive!,
+          },
         ]);
       }
     } catch {
@@ -201,6 +219,45 @@ export function WhatsAppSimulator() {
                     <CheckCheck className="h-3 w-3 text-[#34b7f1]" />
                   )}
                 </span>
+                {message.role === "bot" && message.interactive?.type === "buttons" && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {message.interactive.buttons.map((button) => (
+                      <button
+                        key={button.id}
+                        type="button"
+                        disabled={typing}
+                        onClick={() => void send(button.id)}
+                        className="rounded-lg border border-[#0b806f]/30 bg-[#e9f7f2] px-2.5 py-1.5 text-[11px] font-semibold text-[#075e54] disabled:opacity-50"
+                      >
+                        {button.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {message.role === "bot" && message.interactive?.type === "list" && (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-[10px] font-semibold text-slate-500">{message.interactive.buttonText}</p>
+                    {message.interactive.sections.map((section) => (
+                      <div key={section.title}>
+                        <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">{section.title}</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {section.rows.map((row) => (
+                            <button
+                              key={row.id}
+                              type="button"
+                              disabled={typing}
+                              onClick={() => void send(row.id)}
+                              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] font-semibold text-slate-700 disabled:opacity-50"
+                            >
+                              {row.title}
+                              {row.description && <span className="block text-[9px] font-normal text-slate-400">{row.description}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </motion.div>
             ))}
 
