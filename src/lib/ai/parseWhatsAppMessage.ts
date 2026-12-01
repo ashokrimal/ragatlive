@@ -1,6 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { parseMessage } from "@/lib/ai/parser";
-import { isBloodGroup, type BloodGroup } from "@/lib/utils";
+import { isBloodGroup } from "@/lib/utils";
+import type { BloodGroup } from "@/lib/types";
 
 export type WhatsAppIntent =
   | "CREATE_REQUEST"
