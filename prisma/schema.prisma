@@ -88,3 +88,16 @@ model RagatLiveCounter {
 
   @@map("ragatlive_counters")
 }
+
+
+model WhatsAppMessageStatus {
+  wamid            String   @id @db.VarChar(255)
+  status           String   @db.VarChar(20)
+  statusTimestamp  DateTime @map("status_timestamp") @db.Timestamptz(6)
+  errorCode        String?  @map("error_code") @db.VarChar(50)
+  errorTitle       String?  @map("error_title") @db.VarChar(255)
+  updatedAt        DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([updatedAt(sort: Desc)], map: "whatsapp_message_statuses_updated_idx")
+  @@map("whatsapp_message_statuses")
+}
