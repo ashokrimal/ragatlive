@@ -11,7 +11,8 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "./types";
-import { makeId, makeShortCode, maskPhone } from "./utils";
+import { makeId, makeShortCode, maskPhone, normalizePhone } from "./utils";
+import { canDonateTo } from "./blood-logic";
 
 /**
  * PostgreSQL-backed store. The JSON file store that used to live here lost
@@ -44,11 +45,13 @@ CREATE TABLE IF NOT EXISTS blood_requests (
   requester_wa_id varchar(30),
   status varchar(12) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','FULFILLED','EXPIRED','CANCELLED')),
   source varchar(10) NOT NULL DEFAULT 'WEB' CHECK (source IN ('WEB','WHATSAPP')),
+  is_verified boolean NOT NULL DEFAULT true,
   notes text,
   created_at timestamptz NOT NULL DEFAULT now(),
   fulfilled_at timestamptz,
   expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours')
 );
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS is_verified boolean NOT NULL DEFAULT true;
 CREATE UNIQUE INDEX IF NOT EXISTS blood_requests_short_code_key ON blood_requests (upper(short_code));
 CREATE INDEX IF NOT EXISTS blood_requests_status_created_idx ON blood_requests (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS blood_requests_contact_phone_idx ON blood_requests (contact_phone);
@@ -88,6 +91,20 @@ CREATE TABLE IF NOT EXISTS message_logs (
 );
 CREATE INDEX IF NOT EXISTS message_logs_created_idx ON message_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS message_logs_wa_id_idx ON message_logs (wa_id);
+
+CREATE TABLE IF NOT EXISTS donor_responses (
+  id uuid PRIMARY KEY,
+  request_code varchar(8) NOT NULL,
+  donor_wa_id varchar(30) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (request_code, donor_wa_id)
+);
+CREATE INDEX IF NOT EXISTS donor_responses_request_idx ON donor_responses (request_code);
+CREATE TABLE IF NOT EXISTS ragatlive_counters (
+  counter_key varchar(50) PRIMARY KEY,
+  counter_value bigint NOT NULL DEFAULT 0
+);
+INSERT INTO ragatlive_counters (counter_key, counter_value) VALUES ('lives_saved', 0) ON CONFLICT (counter_key) DO NOTHING;
 `;
 
 type GlobalState = {
@@ -269,6 +286,7 @@ interface RequestRow {
   requester_wa_id: string | null;
   status: RequestStatus;
   source: RequestSource;
+  is_verified: boolean;
   notes: string | null;
   created_at: Date;
   fulfilled_at: Date | null;
@@ -285,6 +303,7 @@ interface DonorRow {
   district: string;
   is_available: boolean;
   last_donated_at: Date | null;
+  eligible_again_at: Date | null;
   created_at: Date;
 }
 
@@ -322,6 +341,7 @@ function mapRequest(row: RequestRow): BloodRequest {
     requesterWaId: row.requester_wa_id,
     status: row.status,
     source: row.source,
+    isVerified: row.is_verified,
     notes: row.notes,
     createdAt: iso(row.created_at),
     fulfilledAt: row.fulfilled_at ? iso(row.fulfilled_at) : null,
@@ -340,6 +360,7 @@ function mapDonor(row: DonorRow): Donor {
     district: row.district,
     isAvailable: row.is_available,
     lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
+    eligibleAgainAt: row.eligible_again_at ? iso(row.eligible_again_at) : null,
     createdAt: iso(row.created_at),
   };
 }
@@ -375,7 +396,7 @@ async function touch(): Promise<void> {
 export async function listRequests(): Promise<BloodRequest[]> {
   await touch();
   const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests ORDER BY created_at DESC`,
+    `SELECT * FROM blood_requests WHERE is_verified = true ORDER BY created_at DESC`,
   );
   return rows.map(mapRequest);
 }
@@ -399,6 +420,51 @@ export async function countRecentActiveRequestsForWaId(waId: string): Promise<nu
     [waId],
   );
   return Number(rows[0]?.count ?? 0);
+}
+
+export async function verifyRequestByWhatsApp(code: string, waId: string): Promise<BloodRequest | null> {
+  await touch();
+  const phone = normalizePhone(waId);
+  if (!phone) return null;
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests SET is_verified = true
+      WHERE upper(short_code) = $1 AND contact_phone = $2 AND status = 'ACTIVE'
+      RETURNING *`,
+    [code.trim().toUpperCase(), phone],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export async function getDonorByWhatsApp(waId: string): Promise<Donor | null> {
+  await ready();
+  const phone = normalizePhone(waId);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE wa_id = $1 OR phone = $2 LIMIT 1`,
+    [waId, phone ?? waId],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function registerDonorResponse(code: string, waId: string): Promise<{ accepted: boolean; requesterPhone: string | null; reason?: string }> {
+  await touch();
+  const donor = await getDonorByWhatsApp(waId);
+  if (!donor) return { accepted: false, requesterPhone: null, reason: "REGISTER" };
+  if (!donor.isAvailable || (donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now())) {
+    return { accepted: false, requesterPhone: null, reason: "COOLDOWN" };
+  }
+  const request = await getRequestByCode(code);
+  if (!request || request.status !== "ACTIVE" || !request.isVerified) {
+    return { accepted: false, requesterPhone: null, reason: "NOT_FOUND" };
+  }
+  if (!canDonateTo(donor.bloodGroup, request.bloodGroup)) {
+    return { accepted: false, requesterPhone: null, reason: "INCOMPATIBLE" };
+  }
+  await getPool().query(
+    `INSERT INTO donor_responses (id, request_code, donor_wa_id)
+      VALUES ($1, $2, $3) ON CONFLICT (request_code, donor_wa_id) DO NOTHING`,
+    [makeId(), request.shortCode, waId],
+  );
+  return { accepted: true, requesterPhone: request.contactPhone };
 }
 
 export async function getActiveRequestForWaId(
@@ -428,6 +494,7 @@ export interface CreateRequestInput {
   source?: RequestSource;
   notes?: string | null;
   expiresInHours?: number;
+  isVerified?: boolean;
 }
 
 export async function createRequest(
@@ -449,8 +516,8 @@ export async function createRequest(
         `INSERT INTO blood_requests (
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
-           status, source, notes, created_at, fulfilled_at, expires_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15)
+           status, source, is_verified, notes, created_at, fulfilled_at, expires_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,$15,NULL,$16)
          RETURNING *`,
         [
           makeId(),
@@ -465,6 +532,7 @@ export async function createRequest(
           input.contactPhone,
           input.requesterWaId ?? input.contactPhone,
           input.source ?? "WEB",
+          input.isVerified ?? (input.source === "WHATSAPP"),
           input.notes?.trim() || null,
           now.toISOString(),
           new Date(now.getTime() + Math.max(1, Math.min(REQUEST_TTL_HOURS, input.expiresInHours ?? REQUEST_TTL_HOURS)) * 3600_000).toISOString(),
@@ -573,11 +641,31 @@ export async function setDonorAvailability(
 
 export async function recordDonorDonation(waId: string): Promise<{ eligibleAgainAt: string } | null> {
   await ready();
-  const { rows } = await getPool().query<{ eligible_again_at: Date }>(
-    `UPDATE donors SET last_donated_at = now(), eligible_again_at = now() + interval '90 days', is_available = false WHERE wa_id = $1 OR phone = $1 RETURNING eligible_again_at`,
-    [waId],
-  );
-  return rows[0] ? { eligibleAgainAt: iso(rows[0].eligible_again_at) } : null;
+  const pool = getPool();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ eligible_again_at: Date }>(
+      `UPDATE donors SET last_donated_at = now(), eligible_again_at = now() + interval '90 days', is_available = false
+        WHERE wa_id = $1 OR phone = $1 RETURNING eligible_again_at`,
+      [waId],
+    );
+    if (!rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    await client.query(
+      `INSERT INTO ragatlive_counters (counter_key, counter_value) VALUES ('lives_saved', 1)
+       ON CONFLICT (counter_key) DO UPDATE SET counter_value = ragatlive_counters.counter_value + 1`,
+    );
+    await client.query("COMMIT");
+    return { eligibleAgainAt: iso(rows[0].eligible_again_at) };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function getSession(
@@ -656,6 +744,7 @@ export async function getStats() {
     donors: string;
     available_donors: string;
     districts_covered: string;
+    lives_saved: string;
   }>(
     `SELECT
        count(*) FILTER (WHERE status = 'ACTIVE')::text AS active_requests,
@@ -663,8 +752,9 @@ export async function getStats() {
        count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
        (SELECT count(*) FROM donors)::text AS donors,
        (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
-       (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
-     FROM blood_requests`,
+       (SELECT count(DISTINCT district) FROM blood_requests WHERE is_verified = true)::text AS districts_covered,
+       (SELECT counter_value FROM ragatlive_counters WHERE counter_key = 'lives_saved')::text AS lives_saved
+     FROM blood_requests WHERE is_verified = true`,
   );
   const row = rows[0];
   return {
@@ -674,5 +764,6 @@ export async function getStats() {
     availableDonors: Number(row?.available_donors ?? 0),
     districtsCovered: Number(row?.districts_covered ?? 0),
     fulfilledTotal: Number(row?.fulfilled_total ?? 0),
+    livesSaved: Number(row?.lives_saved ?? 0),
   };
 }
