@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { expireStale } from "@/lib/db";
+import { pruneProcessedWhatsAppMessages } from "@/lib/whatsapp/idempotency";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(request: Request) {
   }
 
   const expired = await expireStale();
+  await pruneProcessedWhatsAppMessages();
   return NextResponse.json({
     ok: true,
     expired,
