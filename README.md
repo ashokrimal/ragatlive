@@ -14,8 +14,9 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. The first request seeds a local data store at
-`.data/db.json` with sample requests and donors — no database server required.
+Point `DATABASE_URL` at any PostgreSQL instance (Neon, Supabase, Vercel Postgres or
+local) and open <http://localhost:3000>. On first use the app creates the tables and
+seeds sample requests and donors if the database is empty.
 
 ```bash
 npm test        # blood compatibility + trilingual parser (23 cases)
@@ -36,7 +37,7 @@ npm run build
 | Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
-| Request / donor persistence | JSON file store (`src/lib/db.ts`) |
+| Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
 | LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
 
 ### API
@@ -52,7 +53,7 @@ npm run build
 ## Architecture
 
 ```
-src/lib/db.ts            JSON persistence + 24h expiry + short codes
+src/lib/db.ts            PostgreSQL persistence + 24h expiry + short codes
 src/lib/blood-logic.ts   ABO/Rh matrix, 90-day cooldown
 src/lib/ai/parser.ts     rule-first intent/entity extraction (no AI cost)
 src/lib/whatsapp/        bot state machine + Cloud API client
@@ -66,18 +67,24 @@ returns `ParsedMessage` can replace it without touching the webhook or UI.
 Matching decisions (compatible groups, cooldown) live in `blood-logic.ts` and are
 covered by tests.
 
-### Swapping the store for PostgreSQL/Supabase
+### Database
 
-`src/lib/db.ts` is the only persistence module. Replace its functions with Prisma
-or Drizzle calls using the schema in the blueprint (`blood_requests`, `donors`,
-`whatsapp_sessions`); route handlers and the bot use that interface only.
-Supabase Realtime can replace the 10-second polling in `LiveBoard` and
-`RequestStatusView` without changing the page structure.
+`src/lib/db.ts` is the only persistence module and talks to PostgreSQL through
+`pg`. Tables follow the blueprint schema: `blood_requests`, `donors`,
+`whatsapp_sessions` and `message_logs`. The app creates them with
+`CREATE TABLE IF NOT EXISTS` on first use, and seeds the demo data only when both
+`blood_requests` and `donors` are empty (guarded by an advisory lock, so two
+cold-starting instances cannot double-seed).
 
-> **Serverless note:** the JSON store is written under the project directory, so on
-> Vercel it is read-only and per-instance. Hosted deployments should wire the
-> Postgres/Supabase store first — the UI works, but posted requests will not persist
-> across instances.
+Requests expire 24 hours after they are posted: every read runs an
+`UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
+and `GET /api/cron/expire` does the same sweep on a schedule. Once a request is no
+longer `ACTIVE`, its contact number is hidden from every response.
+
+The pool is cached on `globalThis` so hot reloads and warm serverless instances
+reuse connections; `pg` is listed in `serverExternalPackages` so Next.js does not
+bundle the driver. Supabase Realtime could replace the 10-second polling in
+`LiveBoard` and `RequestStatusView` without changing the page structure.
 
 ## WhatsApp Cloud API setup
 
@@ -106,7 +113,8 @@ would be sent; the `/whatsapp` demo remains fully functional.
 
 Phase 4 items still open from the blueprint: rate limiting backed by Redis,
 scheduled donor-alert broadcasts through approved WhatsApp templates, and
-`docker-compose.yml` / Prisma migration tooling. The demo uses a file-backed store
-that is intentionally simple; it is not suitable for multi-instance production.
+`docker-compose.yml` / Prisma migration tooling. Schema changes are applied with
+idempotent DDL in `src/lib/db.ts`; move to Prisma or Drizzle migrations before the
+schema starts to evolve.
 
 MIT licensed. Designed for low-bandwidth mobile networks in Nepal.
