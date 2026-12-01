@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { RequestStatusView } from "@/components/RequestStatusView";
+import { RequestVerificationWait } from "@/components/RequestVerificationWait";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getRequestByCode } from "@/lib/db";
