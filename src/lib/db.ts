@@ -186,6 +186,11 @@ function getPool(): Pool {
 async function initialize(): Promise<void> {
   const pool = getPool();
   await pool.query(SCHEMA_SQL);
+  // Remove plaintext phone numbers and message bodies written by older versions.
+  await pool.query(
+    `UPDATE message_logs SET wa_id = 'redacted', body = '[message content redacted]'
+      WHERE wa_id <> 'redacted' OR body <> '[message content redacted]'`,
+  );
 
   const client = await pool.connect();
   try {
