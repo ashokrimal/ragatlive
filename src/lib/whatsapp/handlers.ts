@@ -143,6 +143,7 @@ export async function handleIncomingMessage(
         REGISTER: "Please register as a donor first. Send: Register donor O+ Butwal.",
         COOLDOWN: "Your donor profile is paused or within the 90-day recovery period, so this request cannot be accepted yet.",
         INCOMPATIBLE: "Your registered blood group is not listed as compatible with this request.",
+        ALREADY_RESPONDED: "You've already responded to this request. The family contact was shared in your earlier confirmation.",
         NOT_FOUND: "This request is no longer active or has not been verified yet.",
       };
       return { replies: [replies[result.reason ?? "NOT_FOUND"]] };
