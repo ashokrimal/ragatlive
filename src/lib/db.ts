@@ -388,6 +388,17 @@ export async function getRequestByCode(code: string): Promise<BloodRequest | nul
   return rows[0] ? mapRequest(rows[0]) : null;
 }
 
+export async function countRecentActiveRequestsForWaId(waId: string): Promise<number> {
+  await ready();
+  const { rows } = await getPool().query<{ count: string }>(
+    `SELECT count(*)::text AS count FROM blood_requests
+      WHERE requester_wa_id = $1 AND status = 'ACTIVE'
+        AND created_at >= now() - interval '24 hours'`,
+    [waId],
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
 export async function getActiveRequestForWaId(
   waId: string,
 ): Promise<BloodRequest | null> {
@@ -414,6 +425,7 @@ export interface CreateRequestInput {
   requesterWaId?: string | null;
   source?: RequestSource;
   notes?: string | null;
+  expiresInHours?: number;
 }
 
 export async function createRequest(
@@ -453,7 +465,7 @@ export async function createRequest(
           input.source ?? "WEB",
           input.notes?.trim() || null,
           now.toISOString(),
-          new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
+          new Date(now.getTime() + Math.max(1, Math.min(REQUEST_TTL_HOURS, input.expiresInHours ?? REQUEST_TTL_HOURS)) * 3600_000).toISOString(),
         ],
       );
       return mapRequest(rows[0]);
@@ -562,7 +574,7 @@ export async function getSession(
 ): Promise<WhatsAppSession | null> {
   await ready();
   const { rows } = await getPool().query<SessionRow>(
-    `SELECT * FROM whatsapp_sessions WHERE wa_id = $1`,
+    `SELECT * FROM whatsapp_sessions WHERE wa_id = $1 AND updated_at > now() - interval '30 minutes'`,
     [waId],
   );
   const row = rows[0];
