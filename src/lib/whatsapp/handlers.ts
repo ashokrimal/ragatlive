@@ -366,16 +366,21 @@ export async function handleIncomingMessage(
       waId,
     });
     await clearSession(waId);
+    const donorReplies = [
+      `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
+      donor.isAvailable
+        ? "Your details are used only to match nearby blood requests. You can pause or resume alerts at any time."
+        : `Your profile is saved, but donor alerts are paused for the 90-day recovery period${donor.eligibleAgainAt ? ` until ${dateLabel(donor.eligibleAgainAt)}` : ""}.`,
+    ];
     return {
-      replies: [
-        `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
-        "Your details are used only to match nearby blood requests. You can pause or resume alerts at any time.",
-      ],
-      interactive: {
-        type: "buttons",
-        body: "Manage your donor alerts.",
-        buttons: [{ id: "PAUSE_ALERTS", title: "Pause Alerts" }],
-      },
+      replies: donorReplies,
+      ...(donor.isAvailable ? {
+        interactive: {
+          type: "buttons" as const,
+          body: "Manage your donor alerts.",
+          buttons: [{ id: "PAUSE_ALERTS", title: "Pause Alerts" }],
+        },
+      } : {}),
     };
   }
 
