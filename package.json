@@ -28,6 +28,7 @@
     "@types/react-dom": "^19.0.2",
     "tailwindcss": "^4.1.12",
     "tsx": "^4.23.15",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "prisma": "^6.19.0"
   }
 }
