@@ -51,7 +51,7 @@ async function sendPayload(to: string, payload: Record<string, unknown>): Promis
   } catch (error) {
     console.error(
       "[ragatlive] WhatsApp send failed",
-      error instanceof Error ? error.message : "unknown error",
+      error instanceof Error ? error.name : "UnknownError",
     );
     return false;
   }
