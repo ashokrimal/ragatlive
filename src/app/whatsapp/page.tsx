@@ -5,8 +5,10 @@ import {
   Bot,
   CheckCircle2,
   Code2,
+  Droplet,
   MessageCircle,
   Radio,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
