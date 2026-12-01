@@ -22,9 +22,9 @@ model BloodRequest {
   status         String    @default("ACTIVE") @db.VarChar(12)
   source         String    @default("WEB") @db.VarChar(10)
   notes          String?
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  fulfilledAt    DateTime? @map("fulfilled_at") @db.Timestamptz
-  expiresAt      DateTime  @default(dbgenerated("(now() + interval '24 hours')")) @map("expires_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  fulfilledAt    DateTime? @map("fulfilled_at") @db.Timestamptz(6)
+  expiresAt      DateTime  @default(dbgenerated("(now() + interval '24 hours')")) @map("expires_at") @db.Timestamptz(6)
 
   @@index([status, createdAt(sort: Desc)], map: "blood_requests_status_created_idx")
   @@index([contactPhone], map: "blood_requests_contact_phone_idx")
@@ -42,9 +42,9 @@ model Donor {
   city           String    @db.VarChar(100)
   district       String    @db.VarChar(100)
   isAvailable    Boolean   @default(true) @map("is_available")
-  lastDonatedAt  DateTime? @map("last_donated_at") @db.Timestamptz
-  eligibleAgainAt DateTime? @map("eligible_again_at") @db.Timestamptz
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  lastDonatedAt  DateTime? @map("last_donated_at") @db.Timestamptz(6)
+  eligibleAgainAt DateTime? @map("eligible_again_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([district, bloodGroup], map: "donors_district_group_idx")
   @@index([waId], map: "donors_wa_id_idx")
@@ -55,14 +55,14 @@ model ConversationState {
   waId         String   @id @map("wa_id") @db.VarChar(30)
   currentIntent String  @map("current_intent") @db.VarChar(50)
   draftPayload Json     @default("{}") @map("draft_payload")
-  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@map("whatsapp_sessions")
 }
 
 model ProcessedWebhookMessage {
   wamid      String   @id @db.VarChar(255)
-  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
 
   @@index([processedAt], map: "processed_webhook_messages_processed_at_idx")
   @@map("processed_webhook_messages")
