@@ -28,8 +28,12 @@ export default async function HomePage() {
   const spotlight =
     requests.find((r) => r.status === "ACTIVE" && r.urgency === "CRITICAL") ??
     requests.find((r) => r.status === "ACTIVE");
-  const botNumber = process.env.WHATSAPP_BOT_NUMBER ?? "+9779800000000";
-  const botDisplay = "+977 98-0000-0000";
+  // Only a real, configured number is ever shown — no stand-in number.
+  const botDigits = (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
+  const botNumber = botDigits.length >= 10 ? botDigits : null;
+  const botDisplay = botNumber
+    ? `+${botNumber.slice(0, 3)} ${botNumber.slice(3, 5)}-${botNumber.slice(5, 9)}-${botNumber.slice(9)}`
+    : null;
 
   return (
     <div className="min-h-screen">
@@ -90,20 +94,22 @@ export default async function HomePage() {
                 </div>
               </StaggerItem>
 
-              <StaggerItem>
-                <a
-                  href={`https://wa.me/${botNumber.replace(/\D/g, "")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 text-[13px] text-slate-300 transition hover:text-white"
-                >
-                  <MessageCircle className="h-4 w-4 text-green-400" />
-                  Or message the bot on WhatsApp
-                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white">
-                    {botDisplay}
-                  </span>
-                </a>
-              </StaggerItem>
+              {botNumber && botDisplay && (
+                <StaggerItem>
+                  <a
+                    href={`https://wa.me/${botNumber}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 text-[13px] text-slate-300 transition hover:text-white"
+                  >
+                    <MessageCircle className="h-4 w-4 text-green-400" />
+                    Or message the bot on WhatsApp
+                    <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white">
+                      {botDisplay}
+                    </span>
+                  </a>
+                </StaggerItem>
+              )}
 
               <StaggerItem>
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-slate-400">
@@ -189,19 +195,11 @@ export default async function HomePage() {
                   </div>
                 )}
 
-                <div className="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
-                  <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-paper px-3 py-2 text-[12px] text-slate-700">
-                    <span className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                      WhatsApp · 9841•••567
-                    </span>
-                    O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint
-                  </div>
-                  <div className="ml-auto max-w-[92%] rounded-2xl rounded-tr-sm bg-[#dcf8c6] px-3 py-2 text-[12px] text-slate-800">
-                    <span className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-green-800/70">
-                      RagatLive bot
-                    </span>
-                    ✅ R482 is live. Reply DONE when blood is arranged.
-                  </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-[11px] text-slate-500">
+                  <span>Counts above are read live from the board.</span>
+                  <Link href="/request" className="inline-flex items-center gap-0.5 font-semibold text-blood">
+                    Post a request <ArrowRight className="h-3 w-3" />
+                  </Link>
                 </div>
               </div>
             </Reveal>
@@ -239,12 +237,12 @@ export default async function HomePage() {
               {
                 icon: Share2,
                 title: "Share one live link",
-                copy: "ragat.live/r/R482 unfurls with the blood group, hospital and urgency in WhatsApp — and updates itself, no refresh needed.",
+                copy: "Each request gets a short live link that unfurls with the blood group, hospital and urgency in WhatsApp — and updates itself, no refresh needed.",
               },
               {
                 icon: CheckCircle2,
                 title: "Close it once, everywhere",
-                copy: "Reply DONE on WhatsApp or tap Mark fulfilled. The board, the share link and donor alerts all stop instantly, and the number is hidden.",
+                copy: "Reply DONE on WhatsApp or tap Mark fulfilled. The board and the shared link update instantly, and the contact number is hidden.",
               },
             ].map((item, index) => (
               <StaggerItem
@@ -297,7 +295,7 @@ export default async function HomePage() {
                   href="/whatsapp"
                   className="btn min-h-12 border border-white/30 bg-white/10 px-5 text-[14px] text-white transition-colors hover:bg-white/20"
                 >
-                  <MessageCircle className="h-4 w-4" /> Try the bot
+                  <MessageCircle className="h-4 w-4" /> WhatsApp bot
                 </Link>
               </div>
             </div>
