@@ -38,6 +38,7 @@ npm run build
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
 | Installable app (PWA) — manifest, icons, install button, offline page | ✅ |
+| `/contributors` — contributors, roles and shipped features auto-fetched from GitHub | ✅ |
 | Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
 | Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
 | LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
@@ -51,6 +52,17 @@ npm run build
 - `GET|POST /api/cron/expire` — expire stale requests (`CRON_SECRET` optional)
 - `GET|POST /api/webhooks/whatsapp` — Meta verification + inbound messages
 - `POST /api/whatsapp/simulate` — same handler, no credentials, for the demo chat
+
+### Contributors page
+
+`/contributors` lists everyone GitHub credits with commits, and derives each
+person's role and the features they shipped from the repository itself: the
+contributors endpoint supplies totals and avatars, and the last 100 commits are
+mapped to feature labels in `src/lib/contributors.ts`. Both calls are cached for
+an hour; if GitHub is unreachable or rate-limited the page says so and links to
+the GitHub contributor graph instead of failing. Set `GITHUB_TOKEN` to raise the
+anonymous rate limit, and `NEXT_PUBLIC_REPO_OWNER` / `NEXT_PUBLIC_REPO_NAME` to
+point a fork at its own repository.
 
 ## Architecture
 
