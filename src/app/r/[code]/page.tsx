@@ -78,6 +78,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
             <p className="mt-3 text-xs text-slate-500">
               If WhatsApp opens another number, switch to the phone number you provided on the request form.
             </p>
+            <RequestVerificationWait code={request.shortCode} />
           </div>
         </main>
         <SiteFooter />
