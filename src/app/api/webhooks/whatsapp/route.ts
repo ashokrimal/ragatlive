@@ -3,6 +3,7 @@ import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
 import { sendListMessage, sendReplyButtons, sendTextMessage } from "@/lib/whatsapp/client";
 import { claimWhatsAppMessage } from "@/lib/whatsapp/idempotency";
+import { recordWhatsAppMessageStatus } from "@/lib/db";
 import { verifyWhatsAppSignature } from "@/lib/whatsapp/signature";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ interface MetaWebhookBody {
   entry?: Array<{
     changes?: Array<{
       value?: {
-        statuses?: Array<{ id?: string; status?: string; timestamp?: string }>;
+        statuses?: Array<{ id?: string; status?: string; timestamp?: string; errors?: Array<{ code?: string | number; title?: string }> }>;
         messages?: MetaMessage[];
       };
     }>;
@@ -78,11 +79,25 @@ export async function POST(request: Request) {
       // Delivery/read/failure status callbacks are acknowledged without AI or message handling.
       if (change.value?.statuses?.length) {
         for (const status of change.value.statuses) {
-          console.info("[ragatlive] WhatsApp delivery status", {
-            id: status.id,
-            status: status.status,
-            timestamp: status.timestamp,
-          });
+          if (
+            status.id &&
+            (status.status === "sent" || status.status === "delivered" ||
+              status.status === "read" || status.status === "failed")
+          ) {
+            try {
+              await recordWhatsAppMessageStatus({
+                wamid: status.id,
+                status: status.status,
+                timestamp: status.timestamp,
+                errorCode: status.errors?.[0]?.code,
+                errorTitle: status.errors?.[0]?.title,
+              });
+            } catch (error) {
+              console.error("[ragatlive] could not persist WhatsApp delivery status", {
+                name: error instanceof Error ? error.name : "UnknownError",
+              });
+            }
+          }
         }
       }
 
