@@ -45,6 +45,8 @@ export interface BloodRequest {
   expiresAt: string;
 }
 
+export type DonorStatus = "ACTIVE" | "COOLDOWN" | "PAUSED";
+
 export interface Donor {
   id: string;
   name: string;
@@ -54,6 +56,7 @@ export interface Donor {
   city: string;
   district: string;
   isAvailable: boolean;
+  status?: DonorStatus;
   lastDonatedAt: string | null;
   eligibleAgainAt?: string | null;
   createdAt: string;
