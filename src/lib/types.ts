@@ -38,6 +38,7 @@ export interface BloodRequest {
   requesterWaId: string | null;
   status: RequestStatus;
   source: RequestSource;
+  isVerified: boolean;
   notes: string | null;
   createdAt: string;
   fulfilledAt: string | null;
@@ -54,6 +55,7 @@ export interface Donor {
   district: string;
   isAvailable: boolean;
   lastDonatedAt: string | null;
+  eligibleAgainAt?: string | null;
   createdAt: string;
 }
 
