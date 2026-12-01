@@ -15,11 +15,12 @@ npm run dev
 ```
 
 Point `DATABASE_URL` at any PostgreSQL instance (Neon, Supabase, Vercel Postgres or
-local) and open <http://localhost:3000>. On first use the app creates the tables and
-seeds sample requests and donors if the database is empty.
+local) and open <http://localhost:3000>. On first use the app creates the tables. The board starts empty and only ever
+shows real requests; the demo rows in `src/data/seed.ts` are opt-in for local
+screenshots via `SEED_DEMO_DATA=1` and are never written otherwise.
 
 ```bash
-npm test        # blood compatibility + trilingual parser (23 cases)
+npm test        # blood compatibility, parser, contributors (29 cases)
 npm run typecheck
 npm run build
 ```
@@ -29,11 +30,11 @@ npm run build
 | Area | Status |
 | --- | --- |
 | Live board `/` with district / group / urgency filters, 10s live refresh | ✅ |
-| Shareable status page `/r/R482` with dynamic OpenGraph tags + live sync | ✅ |
+| Shareable status page `/r/<code>` with dynamic OpenGraph tags + live sync | ✅ |
 | Post form `/request` (4 fields, units, urgency, privacy) | ✅ |
 | Verified "Mark fulfilled" (last 4 digits of the contact number) | ✅ |
 | Donor registration `/donor`, availability toggle, 90-day cooldown | ✅ |
-| WhatsApp bot simulator `/whatsapp` (create / DONE / donor / status) | ✅ |
+| `/whatsapp` — the live bot number and the messages it understands (hidden until a number is configured) | ✅ |
 | Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
@@ -48,10 +49,9 @@ npm run build
 - `GET /api/requests` — filtered list, contact only for `ACTIVE`
 - `POST /api/requests` — create (max 3 active per phone)
 - `GET|PATCH /api/requests/[code]` — read / fulfil (verify last 4) or cancel
-- `GET|POST|PATCH /api/donors` — aggregates / register / pause alerts
+- `GET|POST|PATCH /api/donors` — aggregates / register / pause matching
 - `GET|POST /api/cron/expire` — expire stale requests (`CRON_SECRET` optional)
 - `GET|POST /api/webhooks/whatsapp` — Meta verification + inbound messages
-- `POST /api/whatsapp/simulate` — same handler, no credentials, for the demo chat
 
 ### Contributors page
 
@@ -87,9 +87,10 @@ covered by tests.
 `src/lib/db.ts` is the only persistence module and talks to PostgreSQL through
 `pg`. Tables follow the blueprint schema: `blood_requests`, `donors`,
 `whatsapp_sessions` and `message_logs`. The app creates them with
-`CREATE TABLE IF NOT EXISTS` on first use, and seeds the demo data only when both
-`blood_requests` and `donors` are empty (guarded by an advisory lock, so two
-cold-starting instances cannot double-seed).
+`CREATE TABLE IF NOT EXISTS` on first use. Demo rows are written only when
+`SEED_DEMO_DATA=1` and both `blood_requests` and `donors` are empty (guarded by an
+advisory lock, so two cold-starting instances cannot double-seed), so a real
+deployment never shows an invented patient or an invented phone number.
 
 Requests expire 24 hours after they are posted: every read runs an
 `UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
@@ -140,18 +141,21 @@ emergency post.
 3. Add `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` to `.env.local`
    (see `.env.example`).
 4. Subscribe to the `messages` field. Incoming text is parsed, posted, and replied
-   to through the same handlers the demo page uses.
+   to through the same handlers used on the web.
+5. Set `WHATSAPP_BOT_NUMBER` to the bot's WhatsApp number (E.164). That exact
+   number is the only one `/` and `/whatsapp` will ever display.
 
 Without credentials the webhook still accepts requests and logs the reply that
-would be sent; the `/whatsapp` demo remains fully functional.
+would be sent, and `/whatsapp` says plainly that no number is connected instead
+of showing a stand-in one.
 
 ## Privacy notes
 
 - `contactPhone` is `null` in every API response and page once a request is no
   longer `ACTIVE`; the server also expires requests after 24 hours.
 - Donor phone numbers are never returned by the donor API, and are never shown on
-  the board. Donors only receive alerts for their own district and compatible
-  groups.
+  the board. The registry stores group, district and availability only; automatic
+  donor alerts are not wired yet (see below).
 - Fulfilling a request from the web requires the last four digits of the contact
   number; from WhatsApp, it requires the requester's own WhatsApp ID.
 
