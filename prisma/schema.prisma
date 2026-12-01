@@ -43,6 +43,7 @@ model Donor {
   city           String    @db.VarChar(100)
   district       String    @db.VarChar(100)
   isAvailable    Boolean   @default(true) @map("is_available")
+  status         String    @default("ACTIVE") @db.VarChar(10)
   lastDonatedAt  DateTime? @map("last_donated_at") @db.Timestamptz(6)
   eligibleAgainAt DateTime? @map("eligible_again_at") @db.Timestamptz(6)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
