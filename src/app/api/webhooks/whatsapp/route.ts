@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
 
@@ -61,6 +62,16 @@ export async function POST(request: Request) {
       for (const message of change.value?.messages ?? []) {
         const from = message.from;
         if (!from) continue;
+
+        // One sender cannot flood the bot (and our outbound quota).
+        const allowed = await rateLimit(
+          `wa:${from}`,
+          LIMITS.whatsappMessagePerSender,
+        );
+        if (!allowed.allowed) {
+          console.warn(`[ragatlive] rate limited WhatsApp sender ${from}`);
+          continue;
+        }
 
         const text =
           message.text?.body ??

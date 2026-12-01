@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createRequest, getStats, listRequests } from "@/lib/db";
 import { toPublicRequest } from "@/lib/serialize";
 import { buildShareMessage } from "@/lib/share";
+import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/lib/types";
 import { isBloodGroup, normalizePhone } from "@/lib/utils";
 
@@ -71,6 +72,28 @@ export async function POST(request: Request) {
   }
   if (Object.keys(errors).length > 0 || !phone) {
     return NextResponse.json({ error: "Please fix the highlighted fields.", errors }, { status: 400 });
+  }
+
+  // Spam guard: a short window per number and per client address.
+  const perPhone = await rateLimit(
+    `create:${phone}`,
+    LIMITS.createRequestPerPhone,
+  );
+  if (!perPhone.allowed) {
+    return rateLimited(
+      perPhone,
+      "Too many requests from this number. Please wait a few minutes and try again.",
+    );
+  }
+  const perIp = await rateLimit(
+    `create-ip:${clientIp(request)}`,
+    LIMITS.createRequestPerIp,
+  );
+  if (!perIp.allowed) {
+    return rateLimited(
+      perIp,
+      "Too many requests from this connection. Please wait a few minutes and try again.",
+    );
   }
 
   // Basic anti-spam: no more than 3 live requests per phone number.

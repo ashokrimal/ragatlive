@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/lib/db";
 import { toPublicRequest } from "@/lib/serialize";
+import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { buildShareMessage } from "@/lib/share";
 import { lastFour } from "@/lib/utils";
 
@@ -49,6 +50,18 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   if (action === "FULFILLED") {
+    // Stop someone brute-forcing the last four digits of the contact number.
+    const attempt = await rateLimit(
+      `verify:${existing.shortCode}:${clientIp(request)}`,
+      LIMITS.fulfilAttemptPerCode,
+    );
+    if (!attempt.allowed) {
+      return rateLimited(
+        attempt,
+        "Too many attempts for this request. Please wait a few minutes.",
+      );
+    }
+
     const verify = String(body.verifyLast4 ?? "").replace(/\D/g, "");
     if (!verify || verify !== lastFour(existing.contactPhone)) {
       return NextResponse.json(

@@ -1,5 +1,4 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { Pool, type PoolClient } from "pg";
 import { createSeedDatabase } from "@/data/seed";
 import type {
   BloodGroup,
@@ -14,56 +13,336 @@ import type {
 } from "./types";
 import { makeId, makeShortCode } from "./utils";
 
-const DATA_DIR = path.join(process.cwd(), ".data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
-const REQUEST_TTL_HOURS = 24;
+/**
+ * PostgreSQL-backed store. The JSON file store that used to live here lost
+ * every write on a serverless cold start (read-only project dir, per-instance
+ * filesystem), so posted requests vanished. Postgres is the shared, durable
+ * source of truth for the web app and the WhatsApp bot alike.
+ *
+ * Schema, seed data and behaviour are unchanged:
+ *   blood_requests / donors / whatsapp_sessions / message_logs
+ *   ACTIVE requests expire 24h after they are posted.
+ */
 
-type GlobalCache = {
-  db?: Database;
-  queue?: Promise<unknown>;
+export const REQUEST_TTL_HOURS = 24;
+
+/** Advisory lock so two cold-starting instances never seed at the same time. */
+const SEED_LOCK_KEY = 7_412_001;
+
+const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS blood_requests (
+  id uuid PRIMARY KEY,
+  short_code varchar(8) NOT NULL,
+  blood_group varchar(3) NOT NULL CHECK (blood_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  units_needed integer NOT NULL DEFAULT 1 CHECK (units_needed BETWEEN 1 AND 10),
+  urgency varchar(10) NOT NULL DEFAULT 'URGENT' CHECK (urgency IN ('CRITICAL','URGENT','NORMAL')),
+  patient_name varchar(100),
+  hospital_name varchar(150) NOT NULL,
+  city varchar(100) NOT NULL,
+  district varchar(100) NOT NULL,
+  contact_phone varchar(20) NOT NULL,
+  requester_wa_id varchar(30),
+  status varchar(12) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','FULFILLED','EXPIRED','CANCELLED')),
+  source varchar(10) NOT NULL DEFAULT 'WEB' CHECK (source IN ('WEB','WHATSAPP')),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  fulfilled_at timestamptz,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS blood_requests_short_code_key ON blood_requests (upper(short_code));
+CREATE INDEX IF NOT EXISTS blood_requests_status_created_idx ON blood_requests (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS blood_requests_contact_phone_idx ON blood_requests (contact_phone);
+CREATE INDEX IF NOT EXISTS blood_requests_requester_wa_id_idx ON blood_requests (requester_wa_id);
+CREATE INDEX IF NOT EXISTS blood_requests_district_idx ON blood_requests (district);
+
+CREATE TABLE IF NOT EXISTS donors (
+  id uuid PRIMARY KEY,
+  name varchar(100) NOT NULL,
+  blood_group varchar(3) NOT NULL CHECK (blood_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  phone varchar(20) NOT NULL UNIQUE,
+  wa_id varchar(30),
+  city varchar(100) NOT NULL,
+  district varchar(100) NOT NULL,
+  is_available boolean NOT NULL DEFAULT true,
+  last_donated_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
+CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
+
+CREATE TABLE IF NOT EXISTS whatsapp_sessions (
+  wa_id varchar(30) PRIMARY KEY,
+  current_intent varchar(50) NOT NULL,
+  draft_payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS message_logs (
+  id uuid PRIMARY KEY,
+  wa_id varchar(30) NOT NULL,
+  direction varchar(3) NOT NULL CHECK (direction IN ('IN','OUT')),
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS message_logs_created_idx ON message_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS message_logs_wa_id_idx ON message_logs (wa_id);
+`;
+
+type GlobalState = {
+  pool?: Pool;
+  ready?: Promise<void>;
 };
 
-const globalCache = globalThis as unknown as { __ragatLive?: GlobalCache };
-const cache: GlobalCache = (globalCache.__ragatLive ??= {});
-let writeQueue: Promise<unknown> = cache.queue ?? Promise.resolve();
+const state: GlobalState = ((
+  globalThis as unknown as { __ragatLiveDb?: GlobalState }
+).__ragatLiveDb ??= {});
 
-async function persist(db: Database) {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmp = `${DB_FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(db, null, 2), "utf8");
-  await fs.rename(tmp, DB_FILE);
+/**
+ * Connection string, pooled first. The Prisma Postgres integration on Vercel
+ * sets DATABASE_URL (direct TCP, only ~10 connections on the free plan) and
+ * DATABASE_URL_POOLED; application traffic must use the pooled endpoint.
+ */
+function connectionString(): string {
+  const candidates = [
+    process.env.DATABASE_URL_POOLED,
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.PRISMA_DATABASE_URL,
+  ];
+  for (const candidate of candidates) {
+    const url = candidate?.trim();
+    if (!url) continue;
+    if (url.startsWith("prisma+postgres://")) {
+      throw new Error(
+        "The configured database URL uses Prisma Accelerate (prisma+postgres://), which the pg driver cannot use. Use the pooled TCP string instead (DATABASE_URL_POOLED or the Prisma Console pooled connection string).",
+      );
+    }
+    if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
+      return url;
+    }
+  }
+  return "";
 }
 
-function save(db: Database) {
-  writeQueue = writeQueue
-    .catch(() => undefined)
-    .then(() => persist(db))
-    .catch((error) => {
-      console.error("[ragatlive] failed to persist database", error);
-    });
-  cache.queue = writeQueue;
-  return writeQueue;
-}
-
-async function load(): Promise<Database> {
-  if (cache.db) return cache.db;
-
+function sslFor(url: string): boolean | { rejectUnauthorized: boolean } | undefined {
+  let mode: string | null = null;
   try {
-    const raw = await fs.readFile(DB_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Database;
-    parsed.sessions ??= {};
-    parsed.messages ??= [];
-    cache.db = parsed;
+    mode = new URL(url).searchParams.get("sslmode");
   } catch {
-    const seeded = createSeedDatabase();
-    cache.db = seeded;
-    await save(seeded);
+    mode = null;
+  }
+  // Prisma Postgres requires TLS (sslmode=require); local Postgres does not.
+  if (mode === "disable") return false;
+  if (mode === "verify-full") return { rejectUnauthorized: true };
+  if (mode) return { rejectUnauthorized: false };
+  if (/@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(url)) return false;
+  // Managed Postgres (Prisma, Neon, Supabase, Vercel) presents a CA we do not ship.
+  return { rejectUnauthorized: false };
+}
+
+function getPool(): Pool {
+  if (state.pool) return state.pool;
+  const url = connectionString();
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL is not set. Add the PostgreSQL connection string (Neon, Supabase, Vercel Postgres or local) to the environment.",
+    );
+  }
+  state.pool = new Pool({
+    connectionString: url,
+    // Small pools per serverless instance; the pooled endpoint multiplexes them.
+    max: Number(process.env.PGPOOL_MAX ?? 3),
+    ssl: sslFor(url),
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    allowExitOnIdle: true,
+  });
+  state.pool.on("error", (error) => {
+    console.error("[ragatlive] idle postgres client error", error);
+  });
+  return state.pool;
+}
+
+/** Create tables once per process, then seed only an entirely empty database. */
+async function initialize(): Promise<void> {
+  const pool = getPool();
+  await pool.query(SCHEMA_SQL);
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock($1)", [SEED_LOCK_KEY]);
+    const { rows } = await client.query<{ requests: string; donors: string }>(
+      `SELECT (SELECT count(*) FROM blood_requests)::text AS requests,
+              (SELECT count(*) FROM donors)::text AS donors`,
+    );
+    const empty =
+      Number(rows[0]?.requests ?? "0") === 0 && Number(rows[0]?.donors ?? "0") === 0;
+    if (empty) await seed(client);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function seed(client: PoolClient): Promise<void> {
+  const db = createSeedDatabase();
+
+  for (const request of db.requests) {
+    await client.query(
+      `INSERT INTO blood_requests (
+         id, short_code, blood_group, units_needed, urgency, patient_name,
+         hospital_name, city, district, contact_phone, requester_wa_id,
+         status, source, notes, created_at, fulfilled_at, expires_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+       ON CONFLICT DO NOTHING`,
+      [
+        request.id,
+        request.shortCode,
+        request.bloodGroup,
+        request.unitsNeeded,
+        request.urgency,
+        request.patientName,
+        request.hospitalName,
+        request.city,
+        request.district,
+        request.contactPhone,
+        request.requesterWaId,
+        request.status,
+        request.source,
+        request.notes,
+        request.createdAt,
+        request.fulfilledAt,
+        request.expiresAt,
+      ],
+    );
   }
 
-  return cache.db;
+  for (const donor of db.donors) {
+    await client.query(
+      `INSERT INTO donors (
+         id, name, blood_group, phone, wa_id, city, district,
+         is_available, last_donated_at, created_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (phone) DO NOTHING`,
+      [
+        donor.id,
+        donor.name,
+        donor.bloodGroup,
+        donor.phone,
+        donor.waId,
+        donor.city,
+        donor.district,
+        donor.isAvailable,
+        donor.lastDonatedAt,
+        donor.createdAt,
+      ],
+    );
+  }
 }
 
-/** Expire stale ACTIVE requests (24h TTL). Mutates in memory; caller persists. */
+function ready(): Promise<void> {
+  state.ready ??= initialize().catch((error) => {
+    // Do not cache a failed init: the next request retries against the database.
+    state.ready = undefined;
+    throw error;
+  });
+  return state.ready;
+}
+
+interface RequestRow {
+  id: string;
+  short_code: string;
+  blood_group: BloodGroup;
+  units_needed: number;
+  urgency: Urgency;
+  patient_name: string | null;
+  hospital_name: string;
+  city: string;
+  district: string;
+  contact_phone: string;
+  requester_wa_id: string | null;
+  status: RequestStatus;
+  source: RequestSource;
+  notes: string | null;
+  created_at: Date;
+  fulfilled_at: Date | null;
+  expires_at: Date;
+}
+
+interface DonorRow {
+  id: string;
+  name: string;
+  blood_group: BloodGroup;
+  phone: string;
+  wa_id: string | null;
+  city: string;
+  district: string;
+  is_available: boolean;
+  last_donated_at: Date | null;
+  created_at: Date;
+}
+
+interface SessionRow {
+  wa_id: string;
+  current_intent: WhatsAppSession["currentIntent"];
+  draft_payload: Record<string, unknown>;
+  updated_at: Date;
+}
+
+interface MessageRow {
+  id: string;
+  wa_id: string;
+  direction: MessageLog["direction"];
+  body: string;
+  created_at: Date;
+}
+
+function iso(value: Date | string): string {
+  return (value instanceof Date ? value : new Date(value)).toISOString();
+}
+
+function mapRequest(row: RequestRow): BloodRequest {
+  return {
+    id: row.id,
+    shortCode: row.short_code,
+    bloodGroup: row.blood_group,
+    unitsNeeded: row.units_needed,
+    urgency: row.urgency,
+    patientName: row.patient_name,
+    hospitalName: row.hospital_name,
+    city: row.city,
+    district: row.district,
+    contactPhone: row.contact_phone,
+    requesterWaId: row.requester_wa_id,
+    status: row.status,
+    source: row.source,
+    notes: row.notes,
+    createdAt: iso(row.created_at),
+    fulfilledAt: row.fulfilled_at ? iso(row.fulfilled_at) : null,
+    expiresAt: iso(row.expires_at),
+  };
+}
+
+function mapDonor(row: DonorRow): Donor {
+  return {
+    id: row.id,
+    name: row.name,
+    bloodGroup: row.blood_group,
+    phone: row.phone,
+    waId: row.wa_id,
+    city: row.city,
+    district: row.district,
+    isAvailable: row.is_available,
+    lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
+    createdAt: iso(row.created_at),
+  };
+}
+
+/** Expire stale ACTIVE requests (24h TTL) in memory. Kept for callers/tests. */
 export function expireStaleRequests(db: Database, now = Date.now()): boolean {
   let changed = false;
   for (const request of db.requests) {
@@ -75,36 +354,52 @@ export function expireStaleRequests(db: Database, now = Date.now()): boolean {
   return changed;
 }
 
-async function read(): Promise<Database> {
-  const db = await load();
-  if (expireStaleRequests(db)) await save(db);
-  return db;
+async function expireDueRequests(): Promise<number> {
+  const result = await getPool().query(
+    `UPDATE blood_requests
+        SET status = 'EXPIRED'
+      WHERE status = 'ACTIVE'
+        AND expires_at <= now()`,
+  );
+  return result.rowCount ?? 0;
+}
+
+/** Ensure the schema exists and apply the 24h TTL before any read. */
+async function touch(): Promise<void> {
+  await ready();
+  await expireDueRequests();
 }
 
 export async function listRequests(): Promise<BloodRequest[]> {
-  const db = await read();
-  return [...db.requests].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  await touch();
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests ORDER BY created_at DESC`,
   );
+  return rows.map(mapRequest);
 }
 
 export async function getRequestByCode(code: string): Promise<BloodRequest | null> {
-  const db = await read();
+  await touch();
   const normalized = code.trim().toUpperCase();
-  return (
-    db.requests.find((r) => r.shortCode.toUpperCase() === normalized) ?? null
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
+    [normalized],
   );
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 export async function getActiveRequestForWaId(
   waId: string,
 ): Promise<BloodRequest | null> {
-  const db = await read();
-  return (
-    db.requests.find(
-      (r) => r.requesterWaId === waId && r.status === "ACTIVE",
-    ) ?? null
+  await touch();
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests
+      WHERE requester_wa_id = $1 AND status = 'ACTIVE'
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [waId],
   );
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 export interface CreateRequestInput {
@@ -124,57 +419,79 @@ export interface CreateRequestInput {
 export async function createRequest(
   input: CreateRequestInput,
 ): Promise<BloodRequest> {
-  const db = await read();
-  const taken = new Set(db.requests.map((r) => r.shortCode));
+  await touch();
+  const pool = getPool();
+  const taken = await pool.query<{ short_code: string }>(
+    `SELECT short_code FROM blood_requests`,
+  );
+  const codes = new Set(taken.rows.map((row) => row.short_code));
   const now = new Date();
-  const request: BloodRequest = {
-    id: makeId(),
-    shortCode: makeShortCode(taken),
-    bloodGroup: input.bloodGroup,
-    unitsNeeded: Math.min(10, Math.max(1, input.unitsNeeded ?? 1)),
-    urgency: input.urgency ?? "URGENT",
-    patientName: input.patientName?.trim() || null,
-    hospitalName: input.hospitalName.trim(),
-    city: input.city.trim(),
-    district: input.district.trim(),
-    contactPhone: input.contactPhone,
-    requesterWaId: input.requesterWaId ?? input.contactPhone,
-    status: "ACTIVE",
-    source: input.source ?? "WEB",
-    notes: input.notes?.trim() || null,
-    createdAt: now.toISOString(),
-    fulfilledAt: null,
-    expiresAt: new Date(
-      now.getTime() + REQUEST_TTL_HOURS * 3600_000,
-    ).toISOString(),
-  };
+  const unitsNeeded = Math.min(10, Math.max(1, Math.round(input.unitsNeeded ?? 1)));
 
-  db.requests.unshift(request);
-  await save(db);
-  return request;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const shortCode = makeShortCode(codes);
+    try {
+      const { rows } = await pool.query<RequestRow>(
+        `INSERT INTO blood_requests (
+           id, short_code, blood_group, units_needed, urgency, patient_name,
+           hospital_name, city, district, contact_phone, requester_wa_id,
+           status, source, notes, created_at, fulfilled_at, expires_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15)
+         RETURNING *`,
+        [
+          makeId(),
+          shortCode,
+          input.bloodGroup,
+          unitsNeeded,
+          input.urgency ?? "URGENT",
+          input.patientName?.trim() || null,
+          input.hospitalName.trim(),
+          input.city.trim(),
+          input.district.trim(),
+          input.contactPhone,
+          input.requesterWaId ?? input.contactPhone,
+          input.source ?? "WEB",
+          input.notes?.trim() || null,
+          now.toISOString(),
+          new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
+        ],
+      );
+      return mapRequest(rows[0]);
+    } catch (error) {
+      // 23505 = unique_violation on the short code: draw another one.
+      if ((error as { code?: string }).code === "23505") {
+        codes.add(shortCode);
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new Error("Could not allocate a unique short code; please retry.");
 }
 
 export async function setRequestStatus(
   code: string,
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
-  const db = await read();
-  const request = db.requests.find(
-    (r) => r.shortCode.toUpperCase() === code.trim().toUpperCase(),
+  await touch();
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET status = $2::text,
+            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END
+      WHERE upper(short_code) = $1
+      RETURNING *`,
+    [code.trim().toUpperCase(), status],
   );
-  if (!request) return null;
-
-  request.status = status;
-  request.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
-  await save(db);
-  return request;
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 export async function listDonors(): Promise<Donor[]> {
-  const db = await read();
-  return [...db.donors].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  await ready();
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors ORDER BY created_at DESC`,
   );
+  return rows.map(mapDonor);
 }
 
 export interface RegisterDonorInput {
@@ -190,60 +507,72 @@ export interface RegisterDonorInput {
 export async function registerDonor(
   input: RegisterDonorInput,
 ): Promise<Donor> {
-  const db = await read();
-  const existing = db.donors.find((d) => d.phone === input.phone);
+  await ready();
+  const name = input.name.trim();
+  const hasLastDonated = input.lastDonatedAt !== undefined;
   const now = new Date().toISOString();
 
-  if (existing) {
-    existing.name = input.name || existing.name;
-    existing.bloodGroup = input.bloodGroup;
-    existing.city = input.city;
-    existing.district = input.district;
-    existing.waId = input.waId ?? existing.waId;
-    existing.isAvailable = true;
-    if (input.lastDonatedAt !== undefined) {
-      existing.lastDonatedAt = input.lastDonatedAt;
-    }
-    await save(db);
-    return existing;
-  }
-
-  const donor: Donor = {
-    id: makeId(),
-    name: input.name.trim() || "Volunteer donor",
-    bloodGroup: input.bloodGroup,
-    phone: input.phone,
-    waId: input.waId ?? input.phone,
-    city: input.city,
-    district: input.district,
-    isAvailable: true,
-    lastDonatedAt: input.lastDonatedAt ?? null,
-    createdAt: now,
-  };
-  db.donors.unshift(donor);
-  await save(db);
-  return donor;
+  const { rows } = await getPool().query<DonorRow>(
+    `INSERT INTO donors (
+       id, name, blood_group, phone, wa_id, city, district,
+       is_available, last_donated_at, created_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, true, $8, $9)
+     ON CONFLICT (phone) DO UPDATE SET
+       name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
+       blood_group = EXCLUDED.blood_group,
+       city = EXCLUDED.city,
+       district = EXCLUDED.district,
+       wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       is_available = true,
+       last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
+     RETURNING *`,
+    [
+      makeId(),
+      name,
+      input.bloodGroup,
+      input.phone,
+      input.waId ?? input.phone,
+      input.city,
+      input.district,
+      input.lastDonatedAt ?? null,
+      now,
+      hasLastDonated,
+    ],
+  );
+  return mapDonor(rows[0]);
 }
 
 export async function setDonorAvailability(
   phone: string,
   isAvailable: boolean,
 ): Promise<Donor | null> {
-  const db = await read();
-  const donor = db.donors.find(
-    (d) => d.phone === phone || d.waId === phone,
+  await ready();
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = $2
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, isAvailable],
   );
-  if (!donor) return null;
-  donor.isAvailable = isAvailable;
-  await save(db);
-  return donor;
+  return rows[0] ? mapDonor(rows[0]) : null;
 }
 
 export async function getSession(
   waId: string,
 ): Promise<WhatsAppSession | null> {
-  const db = await read();
-  return db.sessions[waId] ?? null;
+  await ready();
+  const { rows } = await getPool().query<SessionRow>(
+    `SELECT * FROM whatsapp_sessions WHERE wa_id = $1`,
+    [waId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    waId: row.wa_id,
+    currentIntent: row.current_intent,
+    draftPayload: row.draft_payload ?? {},
+    updatedAt: iso(row.updated_at),
+  };
 }
 
 export async function saveSession(
@@ -251,20 +580,21 @@ export async function saveSession(
   intent: WhatsAppSession["currentIntent"],
   draftPayload: Record<string, unknown>,
 ): Promise<void> {
-  const db = await read();
-  db.sessions[waId] = {
-    waId,
-    currentIntent: intent,
-    draftPayload,
-    updatedAt: new Date().toISOString(),
-  };
-  await save(db);
+  await ready();
+  await getPool().query(
+    `INSERT INTO whatsapp_sessions (wa_id, current_intent, draft_payload, updated_at)
+     VALUES ($1, $2, $3::jsonb, now())
+     ON CONFLICT (wa_id) DO UPDATE SET
+       current_intent = EXCLUDED.current_intent,
+       draft_payload = EXCLUDED.draft_payload,
+       updated_at = now()`,
+    [waId, intent, JSON.stringify(draftPayload ?? {})],
+  );
 }
 
 export async function clearSession(waId: string): Promise<void> {
-  const db = await read();
-  delete db.sessions[waId];
-  await save(db);
+  await ready();
+  await getPool().query(`DELETE FROM whatsapp_sessions WHERE wa_id = $1`, [waId]);
 }
 
 export async function logMessage(
@@ -272,43 +602,53 @@ export async function logMessage(
   direction: MessageLog["direction"],
   body: string,
 ): Promise<void> {
-  const db = await read();
-  db.messages.push({
-    id: makeId(),
-    waId,
-    direction,
-    body,
-    createdAt: new Date().toISOString(),
-  });
-  if (db.messages.length > 500) db.messages.splice(0, db.messages.length - 500);
-  await save(db);
+  await ready();
+  const pool = getPool();
+  await pool.query<MessageRow>(
+    `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
+     VALUES ($1, $2, $3, $4, now())`,
+    [makeId(), waId, direction, body],
+  );
+  // Keep the log small, as the file store did (last 500 messages).
+  await pool.query(
+    `DELETE FROM message_logs
+      WHERE id IN (
+        SELECT id FROM message_logs ORDER BY created_at DESC, id DESC OFFSET 500
+      )`,
+  );
 }
 
 export async function expireStale(): Promise<number> {
-  const db = await load();
-  let count = 0;
-  for (const request of db.requests) {
-    if (
-      request.status === "ACTIVE" &&
-      new Date(request.expiresAt).getTime() <= Date.now()
-    ) {
-      request.status = "EXPIRED";
-      count++;
-    }
-  }
-  if (count > 0) await save(db);
-  return count;
+  await ready();
+  return expireDueRequests();
 }
 
 export async function getStats() {
-  const db = await read();
-  const active = db.requests.filter((r) => r.status === "ACTIVE");
+  await touch();
+  const { rows } = await getPool().query<{
+    active_requests: string;
+    critical_requests: string;
+    fulfilled_total: string;
+    donors: string;
+    available_donors: string;
+    districts_covered: string;
+  }>(
+    `SELECT
+       count(*) FILTER (WHERE status = 'ACTIVE')::text AS active_requests,
+       count(*) FILTER (WHERE status = 'ACTIVE' AND urgency = 'CRITICAL')::text AS critical_requests,
+       count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
+       (SELECT count(*) FROM donors)::text AS donors,
+       (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
+       (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
+     FROM blood_requests`,
+  );
+  const row = rows[0];
   return {
-    activeRequests: active.length,
-    criticalRequests: active.filter((r) => r.urgency === "CRITICAL").length,
-    donors: db.donors.length,
-    availableDonors: db.donors.filter((d) => d.isAvailable).length,
-    districtsCovered: new Set(db.requests.map((r) => r.district)).size,
-    fulfilledTotal: db.requests.filter((r) => r.status === "FULFILLED").length,
+    activeRequests: Number(row?.active_requests ?? 0),
+    criticalRequests: Number(row?.critical_requests ?? 0),
+    donors: Number(row?.donors ?? 0),
+    availableDonors: Number(row?.available_donors ?? 0),
+    districtsCovered: Number(row?.districts_covered ?? 0),
+    fulfilledTotal: Number(row?.fulfilled_total ?? 0),
   };
 }

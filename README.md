@@ -14,8 +14,9 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. The first request seeds a local data store at
-`.data/db.json` with sample requests and donors — no database server required.
+Point `DATABASE_URL` at any PostgreSQL instance (Neon, Supabase, Vercel Postgres or
+local) and open <http://localhost:3000>. On first use the app creates the tables and
+seeds sample requests and donors if the database is empty.
 
 ```bash
 npm test        # blood compatibility + trilingual parser (23 cases)
@@ -36,7 +37,8 @@ npm run build
 | Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
-| Request / donor persistence | JSON file store (`src/lib/db.ts`) |
+| Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
+| Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
 | LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
 
 ### API
@@ -52,7 +54,8 @@ npm run build
 ## Architecture
 
 ```
-src/lib/db.ts            JSON persistence + 24h expiry + short codes
+src/lib/db.ts            PostgreSQL persistence + 24h expiry + short codes
+src/lib/rate-limit.ts    Upstash Redis fixed-window limits (in-memory fallback)
 src/lib/blood-logic.ts   ABO/Rh matrix, 90-day cooldown
 src/lib/ai/parser.ts     rule-first intent/entity extraction (no AI cost)
 src/lib/whatsapp/        bot state machine + Cloud API client
@@ -66,18 +69,44 @@ returns `ParsedMessage` can replace it without touching the webhook or UI.
 Matching decisions (compatible groups, cooldown) live in `blood-logic.ts` and are
 covered by tests.
 
-### Swapping the store for PostgreSQL/Supabase
+### Database
 
-`src/lib/db.ts` is the only persistence module. Replace its functions with Prisma
-or Drizzle calls using the schema in the blueprint (`blood_requests`, `donors`,
-`whatsapp_sessions`); route handlers and the bot use that interface only.
-Supabase Realtime can replace the 10-second polling in `LiveBoard` and
-`RequestStatusView` without changing the page structure.
+`src/lib/db.ts` is the only persistence module and talks to PostgreSQL through
+`pg`. Tables follow the blueprint schema: `blood_requests`, `donors`,
+`whatsapp_sessions` and `message_logs`. The app creates them with
+`CREATE TABLE IF NOT EXISTS` on first use, and seeds the demo data only when both
+`blood_requests` and `donors` are empty (guarded by an advisory lock, so two
+cold-starting instances cannot double-seed).
 
-> **Serverless note:** the JSON store is written under the project directory, so on
-> Vercel it is read-only and per-instance. Hosted deployments should wire the
-> Postgres/Supabase store first — the UI works, but posted requests will not persist
-> across instances.
+Requests expire 24 hours after they are posted: every read runs an
+`UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
+and `GET /api/cron/expire` does the same sweep on a schedule. Once a request is no
+longer `ACTIVE`, its contact number is hidden from every response.
+
+The pool is cached on `globalThis` so hot reloads and warm serverless instances
+reuse connections; `pg` is listed in `serverExternalPackages` so Next.js does not
+bundle the driver. Supabase Realtime could replace the 10-second polling in
+`LiveBoard` and `RequestStatusView` without changing the page structure.
+
+On Vercel with the Prisma Postgres integration, `DATABASE_URL_POOLED` is preferred
+over the direct `DATABASE_URL` so serverless instances share the pooler; a
+`prisma+postgres://` (Accelerate) URL is rejected with a clear error because
+`pg` cannot speak that protocol. Direct Prisma refresh connections to
+`db.prisma.io` are capped at ~10, so the per-instance pool defaults to 3
+(`PGPOOL_MAX`).
+
+### Rate limiting
+
+`src/lib/rate-limit.ts` uses Upstash Redis (`UPSTASH_REDIS_REST_URL`,
+`UPSTASH_REDIS_REST_TOKEN`) for fixed-window counters that are shared across
+every serverless instance: 5 posts per number and 20 per address per 10 minutes,
+5 donor registrations per number, 10 fulfil attempts per request code, and 30
+WhatsApp messages per sender per minute. Exceeding a limit returns `429` with
+`Retry-After`.
+
+Without the Upstash variables — or if the REST call fails — the limiter falls
+back to a process-local window and logs once, so an outage never blocks an
+emergency post.
 
 ## WhatsApp Cloud API setup
 
@@ -104,9 +133,10 @@ would be sent; the `/whatsapp` demo remains fully functional.
 
 ## Scope and next steps
 
-Phase 4 items still open from the blueprint: rate limiting backed by Redis,
-scheduled donor-alert broadcasts through approved WhatsApp templates, and
-`docker-compose.yml` / Prisma migration tooling. The demo uses a file-backed store
-that is intentionally simple; it is not suitable for multi-instance production.
+Phase 4 items still open from the blueprint: scheduled donor-alert broadcasts
+through approved WhatsApp templates and `docker-compose.yml` / Prisma migration
+tooling. Schema changes are applied with
+idempotent DDL in `src/lib/db.ts`; move to Prisma or Drizzle migrations before the
+schema starts to evolve.
 
 MIT licensed. Designed for low-bandwidth mobile networks in Nepal.
