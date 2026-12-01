@@ -174,4 +174,5 @@ export const LIMITS = {
   registerDonorPerPhone: { limit: 5, windowMs: 10 * 60_000 },
   registerDonorPerIp: { limit: 20, windowMs: 10 * 60_000 },
   whatsappMessagePerSender: { limit: 20, windowMs: 60 * 60_000 },
+  whatsappSimulatorPerIp: { limit: 30, windowMs: 60_000 },
 } satisfies Record<string, RateLimitOptions>;
