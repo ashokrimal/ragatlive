@@ -810,7 +810,7 @@ export async function clearSession(waId: string): Promise<void> {
 }
 
 export async function logMessage(
-  waId: string,
+  _waId: string,
   direction: MessageLog["direction"],
   body: string,
 ): Promise<void> {
