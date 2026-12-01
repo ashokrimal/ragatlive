@@ -21,6 +21,7 @@ model BloodRequest {
   requesterWaId  String?   @map("requester_wa_id") @db.VarChar(30)
   status         String    @default("ACTIVE") @db.VarChar(12)
   source         String    @default("WEB") @db.VarChar(10)
+  isVerified     Boolean   @default(true) @map("is_verified")
   notes          String?
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   fulfilledAt    DateTime? @map("fulfilled_at") @db.Timestamptz(6)
@@ -66,4 +67,23 @@ model ProcessedWebhookMessage {
 
   @@index([processedAt], map: "processed_webhook_messages_processed_at_idx")
   @@map("processed_webhook_messages")
+}
+
+
+model DonorResponse {
+  id          String   @id @db.Uuid
+  requestCode String   @map("request_code") @db.VarChar(8)
+  donorWaId   String   @map("donor_wa_id") @db.VarChar(30)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([requestCode, donorWaId])
+  @@index([requestCode], map: "donor_responses_request_idx")
+  @@map("donor_responses")
+}
+
+model RagatLiveCounter {
+  counterKey   String @id @map("counter_key") @db.VarChar(50)
+  counterValue BigInt @default(0) @map("counter_value")
+
+  @@map("ragatlive_counters")
 }
