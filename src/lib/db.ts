@@ -11,7 +11,7 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "./types";
-import { makeId, makeShortCode, maskPhone, normalizePhone } from "./utils";
+import { makeId, makeShortCode, normalizePhone } from "./utils";
 import { canDonateTo } from "./blood-logic";
 
 /**
@@ -820,7 +820,7 @@ export async function logMessage(
   await pool.query<MessageRow>(
     `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
      VALUES ($1, $2, $3, $4, now())`,
-    [makeId(), maskPhone(waId) ?? "unknown", direction, "[message content redacted]"],
+    [makeId(), "redacted", direction, "[message content redacted]"],
   );
   // Keep the log small, as the file store did (last 500 messages).
   await pool.query(
