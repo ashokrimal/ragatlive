@@ -16,11 +16,17 @@ test("trilingual parser uses deterministic fallback when Gemini is not configure
     assert.equal(romanized.bloodGroup, "O+");
     assert.equal(romanized.cityOrDistrict, "Butwal");
     assert.equal(romanized.replyLanguage, "ne");
+    assert.equal(romanized.hospital, "Lumbini Hospital");
 
     const nepali = await parseWhatsAppMessage("काठमाडौंमा ओ नेगेटिभ रगत चाहियो");
     assert.equal(nepali.intent, "CREATE_REQUEST");
     assert.equal(nepali.bloodGroup, "O-");
     assert.equal(nepali.replyLanguage, "ne");
+
+    const alternateButwal = await parseWhatsAppMessage("बटुवलमा ओ पोजिटिभ रगत चाहियो");
+    assert.equal(alternateButwal.intent, "CREATE_REQUEST");
+    assert.equal(alternateButwal.bloodGroup, "O+");
+    assert.equal(alternateButwal.cityOrDistrict, "Butwal");
   } finally {
     if (previous === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previous;
