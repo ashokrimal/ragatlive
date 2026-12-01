@@ -38,6 +38,7 @@ npm run build
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
 | `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
 | Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
+| Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
 | LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
 
 ### API
@@ -54,6 +55,7 @@ npm run build
 
 ```
 src/lib/db.ts            PostgreSQL persistence + 24h expiry + short codes
+src/lib/rate-limit.ts    Upstash Redis fixed-window limits (in-memory fallback)
 src/lib/blood-logic.ts   ABO/Rh matrix, 90-day cooldown
 src/lib/ai/parser.ts     rule-first intent/entity extraction (no AI cost)
 src/lib/whatsapp/        bot state machine + Cloud API client
@@ -86,6 +88,26 @@ reuse connections; `pg` is listed in `serverExternalPackages` so Next.js does no
 bundle the driver. Supabase Realtime could replace the 10-second polling in
 `LiveBoard` and `RequestStatusView` without changing the page structure.
 
+On Vercel with the Prisma Postgres integration, `DATABASE_URL_POOLED` is preferred
+over the direct `DATABASE_URL` so serverless instances share the pooler; a
+`prisma+postgres://` (Accelerate) URL is rejected with a clear error because
+`pg` cannot speak that protocol. Direct Prisma refresh connections to
+`db.prisma.io` are capped at ~10, so the per-instance pool defaults to 3
+(`PGPOOL_MAX`).
+
+### Rate limiting
+
+`src/lib/rate-limit.ts` uses Upstash Redis (`UPSTASH_REDIS_REST_URL`,
+`UPSTASH_REDIS_REST_TOKEN`) for fixed-window counters that are shared across
+every serverless instance: 5 posts per number and 20 per address per 10 minutes,
+5 donor registrations per number, 10 fulfil attempts per request code, and 30
+WhatsApp messages per sender per minute. Exceeding a limit returns `429` with
+`Retry-After`.
+
+Without the Upstash variables — or if the REST call fails — the limiter falls
+back to a process-local window and logs once, so an outage never blocks an
+emergency post.
+
 ## WhatsApp Cloud API setup
 
 1. Create a Meta app with the WhatsApp product and a test number.
@@ -111,9 +133,9 @@ would be sent; the `/whatsapp` demo remains fully functional.
 
 ## Scope and next steps
 
-Phase 4 items still open from the blueprint: rate limiting backed by Redis,
-scheduled donor-alert broadcasts through approved WhatsApp templates, and
-`docker-compose.yml` / Prisma migration tooling. Schema changes are applied with
+Phase 4 items still open from the blueprint: scheduled donor-alert broadcasts
+through approved WhatsApp templates and `docker-compose.yml` / Prisma migration
+tooling. Schema changes are applied with
 idempotent DDL in `src/lib/db.ts`; move to Prisma or Drizzle migrations before the
 schema starts to evolve.
 
