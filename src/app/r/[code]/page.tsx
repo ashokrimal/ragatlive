@@ -50,6 +50,25 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const request = await getRequestByCode(code);
   if (!request) notFound();
 
+  if (!request.isVerified && request.status !== "ACTIVE") {
+    return (
+      <div className="min-h-screen bg-paper">
+        <SiteHeader />
+        <main className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+          <div className="card p-6 sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Request not published</p>
+            <h1 className="mt-3 text-2xl font-extrabold text-ink">Verification window closed</h1>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+              Request {request.shortCode} expired or was closed before WhatsApp verification. It was never published to the live board. Please create a new request if blood is still needed.
+            </p>
+            <a href="/request" className="btn btn-blood mt-6 min-h-12 w-full">Post a new request</a>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
   if (!request.isVerified) {
     const botNumber = (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/[^\d]/g, "");
     const message = encodeURIComponent(`Confirm #${request.shortCode}`);
