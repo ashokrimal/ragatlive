@@ -11,7 +11,7 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "./types";
-import { makeId, makeShortCode } from "./utils";
+import { makeId, makeShortCode, maskPhone } from "./utils";
 
 /**
  * PostgreSQL-backed store. The JSON file store that used to live here lost
@@ -627,10 +627,11 @@ export async function logMessage(
 ): Promise<void> {
   await ready();
   const pool = getPool();
+  // Message logs retain direction and time only; redact both sender number and body.
   await pool.query<MessageRow>(
     `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
      VALUES ($1, $2, $3, $4, now())`,
-    [makeId(), waId, direction, body],
+    [makeId(), maskPhone(waId) ?? "unknown", direction, "[message content redacted]"],
   );
   // Keep the log small, as the file store did (last 500 messages).
   await pool.query(
