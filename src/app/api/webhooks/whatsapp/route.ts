@@ -96,7 +96,7 @@ export async function POST(request: Request) {
           if (!firstDelivery) continue;
         } catch (error) {
           // Fail closed: a database outage must not turn retries into duplicate requests.
-          console.error("[ragatlive] could not claim WhatsApp message ID", error instanceof Error ? error.message : "unknown error");
+          console.error("[ragatlive] could not claim WhatsApp message ID", { name: error instanceof Error ? error.name : "UnknownError" });
           return NextResponse.json({ error: "Temporary webhook processing failure." }, { status: 503 });
         }
 
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
         } catch (error) {
           console.error("[ragatlive] WhatsApp message handler failed", {
             wamid,
-            error: error instanceof Error ? error.message : "unknown error",
+            error: error instanceof Error ? error.name : "UnknownError",
           });
         }
       }
