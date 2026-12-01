@@ -1,3 +1,4 @@
+import { parseWhatsAppMessage } from "@/lib/ai/parseWhatsAppMessage";
 import {
   draftMissing,
   mergeDraft,
@@ -50,6 +51,20 @@ export async function handleIncomingMessage(
 
   await logMessage(waId, "IN", text);
   const parsed = parseMessage(text);
+  const aiParsed = await parseWhatsAppMessage(text);
+  if (["CREATE_REQUEST", "REGISTER_DONOR", "MARK_FULFILLED", "STATUS_CHECK"].includes(aiParsed.intent)) {
+    parsed.intent = aiParsed.intent as typeof parsed.intent;
+  }
+  parsed.bloodGroup = aiParsed.bloodGroup ?? parsed.bloodGroup;
+  parsed.hospitalName = aiParsed.hospital ?? parsed.hospitalName;
+  parsed.unitsNeeded = aiParsed.units ?? parsed.unitsNeeded;
+  parsed.urgency = aiParsed.urgency ?? parsed.urgency;
+  // Only enrich a location when the deterministic Nepal location catalogue recognizes it.
+  if (aiParsed.cityOrDistrict && !parsed.district) {
+    const locationParsed = parseMessage(`${text} ${aiParsed.cityOrDistrict}`);
+    parsed.city = locationParsed.city ?? parsed.city;
+    parsed.district = locationParsed.district ?? parsed.district;
+  }
   const session = await getSession(waId);
 
   // 1. Closing a request -------------------------------------------------------
