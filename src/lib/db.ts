@@ -78,6 +78,11 @@ UPDATE donors SET status = CASE
   WHEN last_donated_at > now() - interval '90 days' THEN 'COOLDOWN'
   WHEN is_available THEN 'ACTIVE'
   ELSE 'PAUSED'
+END
+WHERE status IS DISTINCT FROM CASE
+  WHEN last_donated_at > now() - interval '90 days' THEN 'COOLDOWN'
+  WHEN is_available THEN 'ACTIVE'
+  ELSE 'PAUSED'
 END;
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
 CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
