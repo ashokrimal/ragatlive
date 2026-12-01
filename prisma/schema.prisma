@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BloodRequest {
+  id             String    @id @db.Uuid
+  shortCode      String    @unique(map: "blood_requests_short_code_key") @map("short_code") @db.VarChar(8)
+  bloodGroup     String    @map("blood_group") @db.VarChar(3)
+  unitsNeeded    Int       @default(1) @map("units_needed")
+  urgency        String    @default("URGENT") @db.VarChar(10)
+  patientName    String?   @map("patient_name") @db.VarChar(100)
+  hospitalName  String    @map("hospital_name") @db.VarChar(150)
+  city           String    @db.VarChar(100)
+  district       String    @db.VarChar(100)
+  contactPhone   String    @map("contact_phone") @db.VarChar(20)
+  requesterWaId  String?   @map("requester_wa_id") @db.VarChar(30)
+  status         String    @default("ACTIVE") @db.VarChar(12)
+  source         String    @default("WEB") @db.VarChar(10)
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  fulfilledAt    DateTime? @map("fulfilled_at") @db.Timestamptz
+  expiresAt      DateTime  @default(dbgenerated("(now() + interval '24 hours')")) @map("expires_at") @db.Timestamptz
+
+  @@index([status, createdAt(sort: Desc)], map: "blood_requests_status_created_idx")
+  @@index([contactPhone], map: "blood_requests_contact_phone_idx")
+  @@index([requesterWaId], map: "blood_requests_requester_wa_id_idx")
+  @@index([district], map: "blood_requests_district_idx")
+  @@map("blood_requests")
+}
+
+model Donor {
+  id             String    @id @db.Uuid
+  name           String    @db.VarChar(100)
+  bloodGroup     String    @map("blood_group") @db.VarChar(3)
+  phone          String    @unique @db.VarChar(20)
+  waId           String?   @map("wa_id") @db.VarChar(30)
+  city           String    @db.VarChar(100)
+  district       String    @db.VarChar(100)
+  isAvailable    Boolean   @default(true) @map("is_available")
+  lastDonatedAt  DateTime? @map("last_donated_at") @db.Timestamptz
+  eligibleAgainAt DateTime? @map("eligible_again_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([district, bloodGroup], map: "donors_district_group_idx")
+  @@index([waId], map: "donors_wa_id_idx")
+  @@map("donors")
+}
+
+model ConversationState {
+  waId         String   @id @map("wa_id") @db.VarChar(30)
+  currentIntent String  @map("current_intent") @db.VarChar(50)
+  draftPayload Json     @default("{}") @map("draft_payload")
+  updatedAt    DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  @@map("whatsapp_sessions")
+}
+
+model ProcessedWebhookMessage {
+  wamid      String   @id @db.VarChar(255)
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz
+
+  @@index([processedAt], map: "processed_webhook_messages_processed_at_idx")
+  @@map("processed_webhook_messages")
+}
