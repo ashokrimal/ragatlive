@@ -1,9 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
 import { sendListMessage, sendReplyButtons, sendTextMessage } from "@/lib/whatsapp/client";
 import { claimWhatsAppMessage } from "@/lib/whatsapp/idempotency";
+import { verifyWhatsAppSignature } from "@/lib/whatsapp/signature";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -33,12 +33,6 @@ interface MetaWebhookBody {
   }>;
 }
 
-function validSignature(rawBody: Buffer, signature: string | null, appSecret: string): boolean {
-  if (!signature || !/^sha256=[a-f0-9]{64}$/i.test(signature)) return false;
-  const expected = createHmac("sha256", appSecret).update(rawBody).digest();
-  const supplied = Buffer.from(signature.slice(7), "hex");
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
-}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -62,7 +56,7 @@ export async function POST(request: Request) {
 
   // Verify the exact bytes Meta signed. Never parse or re-serialize before this check.
   const rawBody = Buffer.from(await request.arrayBuffer());
-  if (!validSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
+  if (!verifyWhatsAppSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
