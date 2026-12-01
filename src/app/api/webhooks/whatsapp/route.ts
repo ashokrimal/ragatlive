@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
-import { sendTextMessage } from "@/lib/whatsapp/client";
+import { sendListMessage, sendReplyButtons, sendTextMessage } from "@/lib/whatsapp/client";
 import { claimWhatsAppMessage } from "@/lib/whatsapp/idempotency";
 
 export const dynamic = "force-dynamic";
@@ -132,6 +132,11 @@ export async function POST(request: Request) {
         try {
           const result = await handleIncomingMessage(from, text, origin);
           for (const reply of result.replies) await sendTextMessage(from, reply);
+          if (result.interactive?.type === "buttons") {
+            await sendReplyButtons(from, result.interactive.body, result.interactive.buttons);
+          } else if (result.interactive?.type === "list") {
+            await sendListMessage(from, result.interactive.body, result.interactive.buttonText, result.interactive.sections);
+          }
         } catch (error) {
           console.error("[ragatlive] WhatsApp message handler failed", {
             wamid,
