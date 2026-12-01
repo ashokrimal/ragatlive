@@ -177,7 +177,7 @@ function getPool(): Pool {
     allowExitOnIdle: true,
   });
   state.pool.on("error", (error) => {
-    console.error("[ragatlive] idle postgres client error", error);
+    console.error("[ragatlive] idle postgres client error", { name: error.name, code: (error as { code?: string }).code });
   });
   return state.pool;
 }
@@ -412,7 +412,7 @@ export async function getRequestByCode(code: string): Promise<BloodRequest | nul
 }
 
 export async function countRecentActiveRequestsForWaId(waId: string): Promise<number> {
-  await ready();
+  await touch();
   const { rows } = await getPool().query<{ count: string }>(
     `SELECT count(*)::text AS count FROM blood_requests
       WHERE requester_wa_id = $1 AND status = 'ACTIVE'
