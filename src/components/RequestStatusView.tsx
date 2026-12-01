@@ -43,9 +43,11 @@ function prettyPhone(phone: string) {
 export function RequestStatusView({
   initialRequest,
   justCreated = false,
+  whatsappBotNumber = "",
 }: {
   initialRequest: PublicRequest;
   justCreated?: boolean;
+  whatsappBotNumber?: string;
 }) {
   const [request, setRequest] = useState(initialRequest);
   const [now, setNow] = useState(Date.now());
@@ -61,6 +63,9 @@ export function RequestStatusView({
   const origin =
     typeof window === "undefined" ? "" : window.location.origin;
   const shareUrl = `${origin}/r/${request.shortCode}`;
+  const donateWhatsAppUrl = whatsappBotNumber
+    ? waChatLink(whatsappBotNumber, `Donate #${request.shortCode}`)
+    : waShareLink(`Donate #${request.shortCode}`);
   const isActive = request.status === "ACTIVE";
   const reduce = useReducedMotion();
 
@@ -489,6 +494,16 @@ export function RequestStatusView({
               The WhatsApp preview shows the blood group, hospital and live status
               automatically.
             </p>
+            {isActive && (
+              <a
+                href={donateWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline mt-3 min-h-11 w-full text-[13px]"
+              >
+                <MessageCircle className="h-4 w-4 text-safe" /> Respond as donor on WhatsApp
+              </a>
+            )}
           </div>
 
           {isActive ? (
