@@ -67,11 +67,18 @@ CREATE TABLE IF NOT EXISTS donors (
   city varchar(100) NOT NULL,
   district varchar(100) NOT NULL,
   is_available boolean NOT NULL DEFAULT true,
+  status varchar(10) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','COOLDOWN','PAUSED')),
   last_donated_at timestamptz,
   eligible_again_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligible_again_at timestamptz;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS status varchar(10) NOT NULL DEFAULT 'ACTIVE';
+UPDATE donors SET status = CASE
+  WHEN last_donated_at > now() - interval '90 days' THEN 'COOLDOWN'
+  WHEN is_available THEN 'ACTIVE'
+  ELSE 'PAUSED'
+END;
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
 CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
 
@@ -307,6 +314,7 @@ interface DonorRow {
   city: string;
   district: string;
   is_available: boolean;
+  status: Donor["status"];
   last_donated_at: Date | null;
   eligible_again_at: Date | null;
   created_at: Date;
@@ -364,6 +372,7 @@ function mapDonor(row: DonorRow): Donor {
     city: row.city,
     district: row.district,
     isAvailable: row.is_available,
+    status: row.status,
     lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
     eligibleAgainAt: row.eligible_again_at ? iso(row.eligible_again_at) : null,
     createdAt: iso(row.created_at),
@@ -454,7 +463,7 @@ export async function registerDonorResponse(code: string, waId: string): Promise
   await touch();
   const donor = await getDonorByWhatsApp(waId);
   if (!donor) return { accepted: false, requesterPhone: null, reason: "REGISTER" };
-  if (!donor.isAvailable || (donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now()) || (donor.lastDonatedAt && Date.now() - new Date(donor.lastDonatedAt).getTime() < 90 * 24 * 60 * 60 * 1000)) {
+  if (donor.status !== "ACTIVE" || !donor.isAvailable || (donor.eligibleAgainAt && new Date(donor.eligibleAgainAt).getTime() > Date.now()) || (donor.lastDonatedAt && Date.now() - new Date(donor.lastDonatedAt).getTime() < 90 * 24 * 60 * 60 * 1000)) {
     return { accepted: false, requesterPhone: null, reason: "COOLDOWN" };
   }
   const request = await getRequestByCode(code);
@@ -602,9 +611,10 @@ export async function registerDonor(
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, city, district,
-       is_available, last_donated_at, eligible_again_at, created_at
+       is_available, status, last_donated_at, eligible_again_at, created_at
      ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7,
        CASE WHEN $8::timestamptz > now() - interval '90 days' THEN false ELSE true END,
+       CASE WHEN $8::timestamptz > now() - interval '90 days' THEN 'COOLDOWN' ELSE 'ACTIVE' END,
        $8, CASE WHEN $8::timestamptz IS NOT NULL THEN $8::timestamptz + interval '90 days' ELSE NULL END, $9)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
@@ -615,6 +625,10 @@ export async function registerDonor(
        is_available = CASE
          WHEN COALESCE(EXCLUDED.last_donated_at, donors.last_donated_at) > now() - interval '90 days' THEN false
          ELSE true
+       END,
+       status = CASE
+         WHEN COALESCE(EXCLUDED.last_donated_at, donors.last_donated_at) > now() - interval '90 days' THEN 'COOLDOWN'
+         ELSE 'ACTIVE'
        END,
        last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
        eligible_again_at = CASE
@@ -646,7 +660,8 @@ export async function setDonorAvailability(
   await ready();
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
-        SET is_available = CASE WHEN $2 AND last_donated_at > now() - interval '90 days' THEN false ELSE $2 END
+        SET is_available = CASE WHEN $2 AND last_donated_at > now() - interval '90 days' THEN false ELSE $2 END,
+            status = CASE WHEN last_donated_at > now() - interval '90 days' THEN 'COOLDOWN' WHEN $2 THEN 'ACTIVE' ELSE 'PAUSED' END
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone, isAvailable],
@@ -666,7 +681,8 @@ export async function recordDonorDonation(
       `UPDATE donors
           SET last_donated_at = now(),
               eligible_again_at = now() + interval '90 days',
-              is_available = false
+              is_available = false,
+              status = 'COOLDOWN'
         WHERE (wa_id = $1 OR phone = $1)
           AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
         RETURNING eligible_again_at`,
