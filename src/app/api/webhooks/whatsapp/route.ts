@@ -1,29 +1,24 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import { sendTextMessage } from "@/lib/whatsapp/client";
+import { claimWhatsAppMessage } from "@/lib/whatsapp/idempotency";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
-/** Meta webhook verification handshake. */
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const mode = url.searchParams.get("hub.mode");
-  const token = url.searchParams.get("hub.verify_token");
-  const challenge = url.searchParams.get("hub.challenge");
-  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
-
-  if (mode === "subscribe" && token && expected && token === expected) {
-    return new Response(challenge ?? "", { status: 200 });
-  }
-
-  return NextResponse.json(
-    {
-      error: "Verification failed.",
-      hint: "Set WHATSAPP_VERIFY_TOKEN and subscribe the app to this callback URL.",
-    },
-    { status: 403 },
-  );
+interface MetaMessage {
+  id?: string;
+  from?: string;
+  type?: string;
+  text?: { body?: string };
+  button?: { text?: string; payload?: string };
+  interactive?: {
+    type?: string;
+    button_reply?: { id?: string; title?: string };
+    list_reply?: { id?: string; title?: string };
+  };
 }
 
 interface MetaWebhookBody {
@@ -31,76 +26,121 @@ interface MetaWebhookBody {
   entry?: Array<{
     changes?: Array<{
       value?: {
-        metadata?: { display_phone_number?: string };
-        messages?: Array<{
-          from?: string;
-          type?: string;
-          text?: { body?: string };
-          button?: { text?: string };
-          interactive?: {
-            button_reply?: { title?: string };
-            list_reply?: { title?: string };
-          };
-        }>;
+        statuses?: Array<{ id?: string; status?: string; timestamp?: string }>;
+        messages?: MetaMessage[];
       };
     }>;
   }>;
 }
 
+function validSignature(rawBody: string, signature: string | null, appSecret: string): boolean {
+  if (!signature || !/^sha256=[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", appSecret).update(rawBody, "utf8").digest();
+  const supplied = Buffer.from(signature.slice(7), "hex");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+  const expected = process.env.WHATSAPP_VERIFY_TOKEN;
+
+  if (mode === "subscribe" && token && expected && token === expected && challenge) {
+    return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+  }
+  return NextResponse.json({ error: "Verification failed." }, { status: 403 });
+}
+
 export async function POST(request: Request) {
+  const appSecret = process.env.WHATSAPP_APP_SECRET;
+  if (!appSecret) {
+    console.error("[ragatlive] WHATSAPP_APP_SECRET is not configured.");
+    return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
+  }
+
+  // Verify the exact bytes Meta signed. Never parse or re-serialize before this check.
+  const rawBody = await request.text();
+  if (!validSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
+    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  }
+
   let body: MetaWebhookBody;
   try {
-    body = (await request.json()) as MetaWebhookBody;
+    body = JSON.parse(rawBody) as MetaWebhookBody;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const origin = new URL(request.url).origin;
+  if (body.object !== "whatsapp_business_account") {
+    return NextResponse.json({ received: true });
+  }
+
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
 
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
+      // Delivery/read/failure status callbacks are acknowledged without AI or message handling.
+      if (change.value?.statuses?.length) {
+        for (const status of change.value.statuses) {
+          console.info("[ragatlive] WhatsApp delivery status", {
+            id: status.id,
+            status: status.status,
+            timestamp: status.timestamp,
+          });
+        }
+      }
+
       for (const message of change.value?.messages ?? []) {
         const from = message.from;
-        if (!from) continue;
+        const wamid = message.id;
+        if (!from || !wamid) continue;
 
-        // One sender cannot flood the bot (and our outbound quota).
-        const allowed = await rateLimit(
-          `wa:${from}`,
-          LIMITS.whatsappMessagePerSender,
-        );
+        try {
+          const firstDelivery = await claimWhatsAppMessage(wamid);
+          if (!firstDelivery) continue;
+        } catch (error) {
+          // Fail closed: a database outage must not turn retries into duplicate requests.
+          console.error("[ragatlive] could not claim WhatsApp message ID", error instanceof Error ? error.message : "unknown error");
+          return NextResponse.json({ error: "Temporary webhook processing failure." }, { status: 503 });
+        }
+
+        const allowed = await rateLimit(`wa:${from}`, LIMITS.whatsappMessagePerSender);
         if (!allowed.allowed) {
-          console.warn(`[ragatlive] rate limited WhatsApp sender ${from}`);
+          console.warn("[ragatlive] WhatsApp sender rate limited", { senderSuffix: from.slice(-4) });
           continue;
         }
 
-        const text =
+        // Interactive IDs are deterministic commands; do not send button titles to NLP.
+        const interactiveId =
+          message.interactive?.button_reply?.id ??
+          message.interactive?.list_reply?.id ??
+          message.button?.payload;
+        const text = interactiveId ??
           message.text?.body ??
           message.button?.text ??
           message.interactive?.button_reply?.title ??
           message.interactive?.list_reply?.title;
 
-        if (!text || message.type === "audio") {
-          if (message.type === "audio") {
-            await sendWhatsAppText(
-              from,
-              "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 9841234567",
-            );
-          }
+        if (message.type === "audio") {
+          await sendTextMessage(from, "I can't process voice notes yet. Please type your request.");
           continue;
         }
+        if (!text) continue;
 
         try {
           const result = await handleIncomingMessage(from, text, origin);
-          for (const reply of result.replies) {
-            await sendWhatsAppText(from, reply);
-          }
+          for (const reply of result.replies) await sendTextMessage(from, reply);
         } catch (error) {
-          console.error("[ragatlive] webhook handler failed", error);
+          console.error("[ragatlive] WhatsApp message handler failed", {
+            wamid,
+            error: error instanceof Error ? error.message : "unknown error",
+          });
         }
       }
     }
   }
 
-  // Meta requires a fast 200 regardless of downstream failures.
   return NextResponse.json({ received: true });
 }
