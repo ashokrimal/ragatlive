@@ -170,7 +170,9 @@ export async function handleIncomingMessage(
     const donation = await recordDonorDonation(waId);
     return {
       replies: [donation
-        ? `Thank you for donating! Your donor alerts are paused for the 90-day recovery period, until ${dateLabel(donation.eligibleAgainAt)}.`
+        ? donation.alreadyInCooldown
+          ? `Your donation is already recorded. Your 90-day cooldown ends on ${dateLabel(donation.eligibleAgainAt)}.`
+          : `Thank you for donating! Your donor alerts are paused for the 90-day recovery period, until ${dateLabel(donation.eligibleAgainAt)}.`
         : "I couldn't find a donor profile for this WhatsApp number. Please register as a donor first."],
     };
   }
@@ -206,7 +208,9 @@ export async function handleIncomingMessage(
     if (aiParsed.intent === "LOG_DONATION") {
       const donation = await recordDonorDonation(waId);
       return { replies: [donation
-        ? `Thank you for donating! Your 90-day cooldown ends on ${dateLabel(donation.eligibleAgainAt)}.`
+        ? donation.alreadyInCooldown
+          ? `Your donation is already recorded. Your 90-day cooldown ends on ${dateLabel(donation.eligibleAgainAt)}.`
+          : `Thank you for donating! Your 90-day cooldown ends on ${dateLabel(donation.eligibleAgainAt)}.`
         : "Please register as a donor before logging a donation."] };
     }
     if (aiParsed.intent === "PAUSE_DONOR") {
