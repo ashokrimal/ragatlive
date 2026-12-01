@@ -97,20 +97,46 @@ const state: GlobalState = ((
   globalThis as unknown as { __ragatLiveDb?: GlobalState }
 ).__ragatLiveDb ??= {});
 
+/**
+ * Connection string, pooled first. The Prisma Postgres integration on Vercel
+ * sets DATABASE_URL (direct TCP, only ~10 connections on the free plan) and
+ * DATABASE_URL_POOLED; application traffic must use the pooled endpoint.
+ */
 function connectionString(): string {
-  return (
-    process.env.DATABASE_URL ??
-    process.env.POSTGRES_URL ??
-    process.env.POSTGRES_PRISMA_URL ??
-    ""
-  ).trim();
+  const candidates = [
+    process.env.DATABASE_URL_POOLED,
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.PRISMA_DATABASE_URL,
+  ];
+  for (const candidate of candidates) {
+    const url = candidate?.trim();
+    if (!url) continue;
+    if (url.startsWith("prisma+postgres://")) {
+      throw new Error(
+        "The configured database URL uses Prisma Accelerate (prisma+postgres://), which the pg driver cannot use. Use the pooled TCP string instead (DATABASE_URL_POOLED or the Prisma Console pooled connection string).",
+      );
+    }
+    if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
+      return url;
+    }
+  }
+  return "";
 }
 
 function sslFor(url: string): boolean | { rejectUnauthorized: boolean } | undefined {
-  // Let the driver parse an explicit sslmode when the URL carries one.
-  if (/[?&]sslmode=/i.test(url)) return undefined;
+  let mode: string | null = null;
+  try {
+    mode = new URL(url).searchParams.get("sslmode");
+  } catch {
+    mode = null;
+  }
+  // Prisma Postgres requires TLS (sslmode=require); local Postgres does not.
+  if (mode === "disable") return false;
+  if (mode === "verify-full") return { rejectUnauthorized: true };
+  if (mode) return { rejectUnauthorized: false };
   if (/@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(url)) return false;
-  // Managed Postgres (Neon, Supabase, Vercel) presents a CA we do not ship.
+  // Managed Postgres (Prisma, Neon, Supabase, Vercel) presents a CA we do not ship.
   return { rejectUnauthorized: false };
 }
 
@@ -124,7 +150,8 @@ function getPool(): Pool {
   }
   state.pool = new Pool({
     connectionString: url,
-    max: Number(process.env.PGPOOL_MAX ?? 5),
+    // Small pools per serverless instance; the pooled endpoint multiplexes them.
+    max: Number(process.env.PGPOOL_MAX ?? 3),
     ssl: sslFor(url),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
