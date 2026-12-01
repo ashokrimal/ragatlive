@@ -111,6 +111,15 @@ CREATE TABLE IF NOT EXISTS donor_responses (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (request_code, donor_wa_id)
 );
+CREATE TABLE IF NOT EXISTS whatsapp_message_statuses (
+  wamid varchar(255) PRIMARY KEY,
+  status varchar(20) NOT NULL CHECK (status IN ('sent','delivered','read','failed')),
+  status_timestamp timestamptz NOT NULL,
+  error_code varchar(50),
+  error_title varchar(255),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS whatsapp_message_statuses_updated_idx ON whatsapp_message_statuses (updated_at DESC);
 CREATE INDEX IF NOT EXISTS donor_responses_request_idx ON donor_responses (request_code);
 CREATE TABLE IF NOT EXISTS ragatlive_counters (
   counter_key varchar(50) PRIMARY KEY,
@@ -462,6 +471,40 @@ export async function getDonorByWhatsApp(waId: string): Promise<Donor | null> {
     [waId, phone ?? waId],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function recordWhatsAppMessageStatus(input: {
+  wamid: string;
+  status: "sent" | "delivered" | "read" | "failed";
+  timestamp?: string | null;
+  errorCode?: string | number | null;
+  errorTitle?: string | null;
+}): Promise<void> {
+  if (!input.wamid || input.wamid.length > 255) return;
+  await ready();
+  const seconds = Number(input.timestamp);
+  const statusAt = Number.isFinite(seconds) && seconds > 0
+    ? new Date(seconds * 1000)
+    : new Date();
+  await getPool().query(
+    `INSERT INTO whatsapp_message_statuses
+       (wamid, status, status_timestamp, error_code, error_title)
+     VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (wamid) DO UPDATE SET
+       status = EXCLUDED.status,
+       status_timestamp = EXCLUDED.status_timestamp,
+       error_code = EXCLUDED.error_code,
+       error_title = EXCLUDED.error_title,
+       updated_at = now()
+     WHERE EXCLUDED.status_timestamp >= whatsapp_message_statuses.status_timestamp`,
+    [
+      input.wamid,
+      input.status,
+      statusAt.toISOString(),
+      input.errorCode == null ? null : String(input.errorCode).slice(0, 50),
+      input.errorTitle?.slice(0, 255) ?? null,
+    ],
+  );
 }
 
 export async function registerDonorResponse(code: string, waId: string): Promise<{ accepted: boolean; requesterPhone: string | null; reason?: string }> {
