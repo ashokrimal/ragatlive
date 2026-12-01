@@ -44,7 +44,7 @@ const schema = {
 function deterministicFallback(message: string): WhatsAppParseResult {
   const parsed = parseMessage(message);
   const lower = message.toLowerCase();
-  let intent: WhatsAppIntent = parsed.intent;
+  let intent: WhatsAppIntent = parsed.intent === "STATUS_CHECK" ? "UNKNOWN" : parsed.intent;
   if (/\b(donated|i donated|रक्तदान गरेँ|रक्तदान गरें)\b/i.test(message)) intent = "LOG_DONATION";
   else if (/\b(pause|stop alerts)\b|अलर्ट बन्द/i.test(message)) intent = "PAUSE_DONOR";
   else if (/\b(resume|start alerts)\b|अलर्ट खोल/i.test(message)) intent = "RESUME_DONOR";
