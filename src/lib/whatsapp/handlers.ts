@@ -60,12 +60,12 @@ function normalizeCode(raw: string | undefined): string | null {
   return null;
 }
 
-function bloodGroupMenu(flow: "REQUEST" | "DONOR"): BotInteractive {
+function bloodGroupMenu(flow: "REQUEST" | "DONOR", nepali = false): BotInteractive {
   return {
     type: "list",
-    body: flow === "REQUEST"
-      ? "Which blood group is needed? Choose one option."
-      : "Choose your blood group to register as a donor.",
+    body: nepali
+      ? flow === "REQUEST" ? "कुन रक्त समूह चाहिएको हो? एउटा विकल्प छान्नुहोस्।" : "दाता दर्ताका लागि आफ्नो रक्त समूह छान्नुहोस्।"
+      : flow === "REQUEST" ? "Which blood group is needed? Choose one option." : "Choose your blood group to register as a donor.",
     buttonText: "Choose blood group",
     sections: [{
       title: "Blood groups",
@@ -206,6 +206,7 @@ export async function handleIncomingMessage(
   const aiParsed = isInteractive
     ? null
     : await parseWhatsAppMessage(text);
+  const nepaliReply = aiParsed?.replyLanguage === "ne" || session?.draftPayload.replyLanguage === "ne";
 
   if (aiParsed) {
     if (aiParsed.intent === "LOG_DONATION") {
@@ -277,18 +278,22 @@ export async function handleIncomingMessage(
     if (!draft.hospitalName) missing.push("hospital name");
 
     if (missing.length) {
-      await saveSession(waId, "CREATE_REQUEST", draft as Record<string, unknown>);
+      await saveSession(waId, "CREATE_REQUEST", { ...draft, replyLanguage: nepaliReply ? "ne" : "en" });
       if (!draft.bloodGroup) {
         return {
           replies: ["Let's create your blood request."],
-          interactive: bloodGroupMenu("REQUEST"),
+          interactive: bloodGroupMenu("REQUEST", nepaliReply),
         };
       }
       return {
         replies: [
-          missing.includes("hospital name") && missing.includes("city or district")
-            ? "Which city or district and which hospital should donors go to? You can send both in one message."
-            : `Please send the ${missing[0]}.`,
+          nepaliReply
+            ? missing.includes("hospital name") && missing.includes("city or district")
+              ? "कुन शहर वा जिल्ला र कुन अस्पतालमा रगत चाहिएको हो? दुवै एउटै सन्देशमा पठाउनुहोस्।"
+              : missing[0] === "hospital name" ? "कृपया अस्पतालको नाम पठाउनुहोस्।" : "कृपया आफ्नो शहर वा जिल्ला पठाउनुहोस्।"
+            : missing.includes("hospital name") && missing.includes("city or district")
+              ? "Which city or district and which hospital should donors go to? You can send both in one message."
+              : `Please send the ${missing[0]}.`,
         ],
       };
     }
@@ -342,14 +347,14 @@ export async function handleIncomingMessage(
     draft.contactPhone = normalizePhone(waId) ?? draft.contactPhone ?? null;
 
     if (!draft.bloodGroup || !draft.district) {
-      await saveSession(waId, "REGISTER_DONOR", draft as Record<string, unknown>);
+      await saveSession(waId, "REGISTER_DONOR", { ...draft, replyLanguage: nepaliReply ? "ne" : "en" });
       if (!draft.bloodGroup) {
         return {
           replies: ["Let's register you as a volunteer donor."],
-          interactive: bloodGroupMenu("DONOR"),
+          interactive: bloodGroupMenu("DONOR", nepaliReply),
         };
       }
-      return { replies: ["Which city or district are you in? Please send your city or district name."] };
+      return { replies: [nepaliReply ? "तपाईं कुन शहर वा जिल्लामा हुनुहुन्छ? कृपया नाम पठाउनुहोस्।" : "Which city or district are you in? Please send your city or district name."] };
     }
 
     const donor = await registerDonor({
