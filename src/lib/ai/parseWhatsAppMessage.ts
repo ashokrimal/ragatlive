@@ -108,6 +108,7 @@ export async function parseWhatsAppMessage(message: string): Promise<WhatsAppPar
       ...result,
       bloodGroup: result.bloodGroup ?? fallback.bloodGroup,
       requestCode: result.requestCode ?? fallback.requestCode,
+      replyLanguage: fallback.replyLanguage === "ne" ? "ne" : result.replyLanguage,
     };
   } catch (error) {
     console.error("[ragatlive] Gemini parser unavailable; using deterministic parser", error instanceof Error ? error.message : "unknown error");
