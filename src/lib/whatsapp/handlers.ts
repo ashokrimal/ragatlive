@@ -195,7 +195,10 @@ export async function handleIncomingMessage(
 
   // Continue an unfinished 30-minute flow even when the next message is only
   // a blood group, place, or hospital name and contains no intent keyword.
-  if (parsed.intent === "UNKNOWN" && session?.currentIntent) {
+  if (
+    parsed.intent === "UNKNOWN" &&
+    (session?.currentIntent === "CREATE_REQUEST" || session?.currentIntent === "REGISTER_DONOR")
+  ) {
     parsed.intent = session.currentIntent;
   }
 
