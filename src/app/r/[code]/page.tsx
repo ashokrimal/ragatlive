@@ -89,7 +89,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-paper">
       <SiteHeader />
-      <RequestStatusView initialRequest={toPublicRequest(request)} justCreated={isNew === "1"} />
+      <RequestStatusView initialRequest={toPublicRequest(request)} justCreated={isNew === "1"} whatsappBotNumber={process.env.WHATSAPP_BOT_NUMBER ?? ""} />
       <SiteFooter />
     </div>
   );
