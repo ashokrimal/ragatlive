@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { alertConfig } from "@/lib/alerts";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DonorPage() {
+  const alerts = alertConfig();
   const donors = await listDonors();
   const available = donors.filter(
     (d) => d.isAvailable && isEligibleToDonate(d.lastDonatedAt),
@@ -112,6 +114,17 @@ export default async function DonorPage() {
                   <span>
                     <strong className="text-ink">90-day cooldown.</strong> Anyone
                     who donated in the last 90 days is held out of matching.
+                  </span>
+                </li>
+                <li className="flex gap-2.5">
+                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-blood-soft text-blood">
+                    <BellRing className="h-3.5 w-3.5" />
+                  </span>
+                  <span>
+                    <strong className="text-ink">At most one alert per request.</strong>{" "}
+                    {alerts.configured
+                      ? "When a matching request is posted in your district you get one WhatsApp message with its live link — never a repeat for the same request."
+                      : "Donor alerts are not enabled on this deployment yet; the live board is the source of truth."}
                   </span>
                 </li>
                 <li className="flex gap-2.5">
