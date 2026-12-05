@@ -5,6 +5,7 @@ import {
   parseMessage,
   type RequestDraft,
 } from "@/lib/ai/parser";
+import { dispatchDonorAlerts } from "@/lib/alerts";
 import {
   clearSession,
   createRequest,
@@ -133,12 +134,19 @@ export async function handleIncomingMessage(
     });
 
     await clearSession(waId);
+    const alerts = await dispatchDonorAlerts(request, origin);
     const replies = [
       `✅ *${request.shortCode} is live* — ${request.bloodGroup} · ${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`,
       `${request.hospitalName}, ${request.city} (${request.district})`,
       "",
       `Live page: ${link(origin, request.shortCode)}`,
       "",
+      ...(alerts.sent > 0
+        ? [
+            `📣 ${alerts.sent} matching donor${alerts.sent === 1 ? "" : "s"} in ${request.district} alerted on WhatsApp.`,
+            "",
+          ]
+        : []),
       "Forward this to your groups:",
       buildShareMessage(request, origin),
       "",

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { dispatchDonorAlerts } from "@/lib/alerts";
 import { createRequest, getStats, listRequests } from "@/lib/db";
 import { toPublicRequest } from "@/lib/serialize";
 import { buildShareMessage } from "@/lib/share";
@@ -126,12 +127,18 @@ export async function POST(request: Request) {
   });
 
   const origin = new URL(request.url).origin;
+
+  // Notify matching donors when a template is approved. A failed alert never
+  // blocks the post itself.
+  const alerts = await dispatchDonorAlerts(created, origin);
+
   return NextResponse.json(
     {
       request: toPublicRequest(created),
       shareUrl: `${origin}/r/${created.shortCode}`,
       shareMessage: buildShareMessage(created, origin),
       availableGroups: BLOOD_GROUPS,
+      donorAlerts: { configured: alerts.configured, sent: alerts.sent },
     },
     { status: 201 },
   );
