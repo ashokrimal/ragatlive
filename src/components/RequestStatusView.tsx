@@ -29,6 +29,7 @@ import {
   waShareLink,
 } from "@/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AbuseReport } from "./AbuseReport";
 import { BloodBadge } from "./BloodBadge";
 import { EASE } from "./Motion";
 import { StatusPill, UrgencyPill } from "./StatusPill";
@@ -169,7 +170,7 @@ export function RequestStatusView({
             wrapper: "border-slate-300 bg-slate-700 text-white",
             icon: <Lock className="h-4 w-4" />,
             title: "Request cancelled",
-            subtitle: "The family closed this request",
+            subtitle: "This request is no longer open",
           }
         : {
             wrapper: "border-slate-300 bg-slate-600 text-white",
@@ -609,6 +610,8 @@ export function RequestStatusView({
               </Link>
             </div>
           )}
+
+          {isActive && <AbuseReport shortCode={request.shortCode} />}
         </aside>
       </div>
 
