@@ -15,12 +15,12 @@ npm run dev
 ```
 
 Point `DATABASE_URL` at any PostgreSQL instance (Neon, Supabase, Vercel Postgres or
-local) and open <http://localhost:3000>. On first use the app creates the tables. The board starts empty and only ever
-shows real requests; the demo rows in `src/data/seed.ts` are opt-in for local
-screenshots via `SEED_DEMO_DATA=1` and are never written otherwise.
+local) and open <http://localhost:3000>. On first use the app creates the tables.
+The board starts empty and only ever shows requests somebody actually posted —
+there is no demo data path in the code at all.
 
 ```bash
-npm test        # blood compatibility, parser, contributors (29 cases)
+npm test        # blood compatibility, parser, alerts, contributors (34 cases)
 npm run typecheck
 npm run build
 ```
@@ -37,12 +37,15 @@ npm run build
 | `/whatsapp` — the live bot number and the messages it understands (hidden until a number is configured) | ✅ |
 | Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
 | Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
-| `POST /api/cron/expire` — 24h auto-expiry + phone hiding | ✅ |
+| `POST /api/cron/expire` — 24h auto-expiry + phone hiding, scheduled by `vercel.json` | ✅ |
+| Donor WhatsApp alerts — compatible groups, same district, one per donor per request | ✅ (needs an approved template) |
+| Abuse reports — public flagging, auto-close after 3 distinct reporters | ✅ |
+| `GET /api/health` — database probe + configuration flags for monitoring | ✅ |
 | Installable app (PWA) — manifest, icons, install button, offline page | ✅ |
 | `/contributors` — contributors, roles and shipped features auto-fetched from GitHub | ✅ |
 | Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
 | Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
-| LLM fallback parser, Supabase realtime, donor alert broadcast | Not wired (see below) |
+| LLM fallback parser, Supabase realtime | Not wired |
 
 ### API
 
@@ -50,8 +53,10 @@ npm run build
 - `POST /api/requests` — create (max 3 active per phone)
 - `GET|PATCH /api/requests/[code]` — read / fulfil (verify last 4) or cancel
 - `GET|POST|PATCH /api/donors` — aggregates / register / pause matching
-- `GET|POST /api/cron/expire` — expire stale requests (`CRON_SECRET` optional)
+- `GET|POST /api/cron/expire` — expire stale requests (`CRON_SECRET`)
 - `GET|POST /api/webhooks/whatsapp` — Meta verification + inbound messages
+- `POST /api/reports` — flag a request; `GET` lists reports for moderators
+- `GET /api/health` — 200/503 health probe
 
 ### Contributors page
 
@@ -68,12 +73,13 @@ point a fork at its own repository.
 
 ```
 src/lib/db.ts            PostgreSQL persistence + 24h expiry + short codes
+src/lib/alerts.ts        donor matching + one-alert-per-donor dispatch
 src/lib/rate-limit.ts    Upstash Redis fixed-window limits (in-memory fallback)
 src/lib/blood-logic.ts   ABO/Rh matrix, 90-day cooldown
 src/lib/ai/parser.ts     rule-first intent/entity extraction (no AI cost)
 src/lib/whatsapp/        bot state machine + Cloud API client
-src/data/               all 77 districts, cities, referral hospitals, seed data
-src/app/api/            webhook, board, status, donors, cron
+src/data/               all 77 districts, cities and referral hospitals
+src/app/api/            webhook, board, status, donors, reports, health, cron
 ```
 
 The parser is deterministic and free, which is the blueprint's "rule-first fast
@@ -86,16 +92,63 @@ covered by tests.
 
 `src/lib/db.ts` is the only persistence module and talks to PostgreSQL through
 `pg`. Tables follow the blueprint schema: `blood_requests`, `donors`,
-`whatsapp_sessions` and `message_logs`. The app creates them with
-`CREATE TABLE IF NOT EXISTS` on first use. Demo rows are written only when
-`SEED_DEMO_DATA=1` and both `blood_requests` and `donors` are empty (guarded by an
-advisory lock, so two cold-starting instances cannot double-seed), so a real
-deployment never shows an invented patient or an invented phone number.
+`whatsapp_sessions`, `message_logs`, `donor_alerts` and `abuse_reports`. The app
+creates them with `CREATE TABLE IF NOT EXISTS` on first use. No sample rows are
+inserted, ever: every patient, donor and phone number in the database was posted
+by a real person.
 
 Requests expire 24 hours after they are posted: every read runs an
 `UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
-and `GET /api/cron/expire` does the same sweep on a schedule. Once a request is no
-longer `ACTIVE`, its contact number is hidden from every response.
+and `GET /api/cron/expire` does the same sweep. `vercel.json` schedules that
+sweep daily at 03:00 UTC (the Hobby plan does not allow more frequent crons);
+because every read also expires due rows, the board stays correct between runs.
+Set `CRON_SECRET` and Vercel sends it as a Bearer token automatically. Once a
+request is no longer `ACTIVE`, its contact number is hidden from every response.
+
+### Donor alerts
+
+When a request is posted, `src/lib/alerts.ts` selects donors who can actually
+help: same district, a compatible blood group, available, past the 90-day
+cooldown, and not the requester's own number. `DONOR_ALERT_MAX` (default 25)
+caps how many people one request can reach.
+
+WhatsApp forbids free-form business-initiated messages, so alerts are sent only
+as an approved template. The deployment is considered configured when
+`WHATSAPP_ALERT_TEMPLATE` and the Cloud API credentials are present; until then
+the dispatch sends nothing, records nothing and `/donor` says alerts are off.
+The template body must take four parameters in order:
+
+```
+{{1}} blood ({{2}}) is needed at {{3}}. Live status and contact: {{4}}
+```
+
+`WHATSAPP_ALERT_TEMPLATE_LANG` selects the template language (default `en`).
+Each send is claimed in `donor_alerts` first, under a unique
+`(request_id, phone)` index, so a webhook retry, a double submit or two
+instances handling the same post can never alert the same donor twice. Sends
+run five at a time, and a failure is recorded on the row instead of failing the
+request itself.
+
+### Abuse reports
+
+Anyone on a live request page can flag it as fake, a wrong number, a duplicate,
+abusive or other, with an optional note and an optional number for follow-up.
+A number — or an address, if the report is anonymous — counts once per request,
+and only **three distinct reporters** close a request. Closing sets it to
+`CANCELLED`, which hides the contact number and removes it from the active
+board, so a fake listing stops collecting calls quickly while one person cannot
+take down someone's real request. Reports are stored in `abuse_reports` and listed
+for moderators at `GET /api/reports?code=R482` with
+`Authorization: Bearer $REPORTS_SECRET` (or `$CRON_SECRET`); without a secret
+that route returns 404.
+
+### Health check
+
+`GET /api/health` probes PostgreSQL with one round trip and returns `200` with
+`status: "ok"`, or `503` with `status: "degraded"` and the error when the
+database does not answer. It also reports booleans for the WhatsApp credentials,
+the bot number, the donor-alert template and the cron secret — never their
+values — so uptime monitoring can catch configuration drift.
 
 ### Installable app
 
@@ -125,9 +178,9 @@ over the direct `DATABASE_URL` so serverless instances share the pooler; a
 `src/lib/rate-limit.ts` uses Upstash Redis (`UPSTASH_REDIS_REST_URL`,
 `UPSTASH_REDIS_REST_TOKEN`) for fixed-window counters that are shared across
 every serverless instance: 5 posts per number and 20 per address per 10 minutes,
-5 donor registrations per number, 10 fulfil attempts per request code, and 30
-WhatsApp messages per sender per minute. Exceeding a limit returns `429` with
-`Retry-After`.
+5 donor registrations per number, 10 fulfil attempts per request code, 5 abuse
+reports per number and 10 per address per hour, and 30 WhatsApp messages per
+sender per minute. Exceeding a limit returns `429` with `Retry-After`.
 
 Without the Upstash variables — or if the REST call fails — the limiter falls
 back to a process-local window and logs once, so an outage never blocks an
@@ -154,17 +207,19 @@ of showing a stand-in one.
 - `contactPhone` is `null` in every API response and page once a request is no
   longer `ACTIVE`; the server also expires requests after 24 hours.
 - Donor phone numbers are never returned by the donor API, and are never shown on
-  the board. The registry stores group, district and availability only; automatic
-  donor alerts are not wired yet (see below).
+  the board. Alerts go out one-to-one through an approved WhatsApp template, and
+  each donor receives at most one per request.
 - Fulfilling a request from the web requires the last four digits of the contact
   number; from WhatsApp, it requires the requester's own WhatsApp ID.
+- Abuse reports never expose the reporter's number publicly; only a moderator
+  holding the report secret can read them.
 
 ## Scope and next steps
 
-Phase 4 items still open from the blueprint: scheduled donor-alert broadcasts
-through approved WhatsApp templates and `docker-compose.yml` / Prisma migration
-tooling. Schema changes are applied with
-idempotent DDL in `src/lib/db.ts`; move to Prisma or Drizzle migrations before the
-schema starts to evolve.
+Still open from the blueprint: `docker-compose.yml` and Prisma/Drizzle migration
+tooling. Schema changes are applied with idempotent DDL in `src/lib/db.ts`; move
+to migrations before the schema starts to evolve. Donor alerts deliver the
+single request link today; a reminder or follow-up message would need its own
+approved template and a scheduled job.
 
 MIT licensed. Designed for low-bandwidth mobile networks in Nepal.
