@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 
 const links = [
@@ -27,6 +28,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           <Link href="/request" className="btn btn-blood min-h-10 px-3.5 text-[13px] sm:px-4">
             <Plus className="h-4 w-4" strokeWidth={2.6} />
             Need blood
