@@ -11,6 +11,12 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "./types";
+import {
+  DEFAULT_FILTERS,
+  MAX_PAGE_SIZE,
+  resolveRequestStatus,
+} from "./request-filters";
+import type { RequestFilters } from "./request-filters";
 import { makeId, makeShortCode } from "./utils";
 
 /**
@@ -218,6 +224,8 @@ interface RequestRow {
   created_at: Date;
   fulfilled_at: Date | null;
   expires_at: Date;
+  /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
+  total_count?: string;
 }
 
 interface DonorRow {
@@ -265,7 +273,7 @@ function mapRequest(row: RequestRow): BloodRequest {
     district: row.district,
     contactPhone: row.contact_phone,
     requesterWaId: row.requester_wa_id,
-    status: row.status,
+    status: resolveRequestStatus(row.status, row.expires_at),
     source: row.source,
     notes: row.notes,
     createdAt: iso(row.created_at),
@@ -311,22 +319,90 @@ async function expireDueRequests(): Promise<number> {
   return result.rowCount ?? 0;
 }
 
-/** Ensure the schema exists and apply the 24h TTL before any read. */
-async function touch(): Promise<void> {
-  await ready();
-  await expireDueRequests();
+/**
+ * SQL predicate for each status view. ACTIVE rows are matched against their
+ * TTL, so an expired request stops being active the moment its 24 hours are up
+ * even if the cron sweep has not stamped it yet — no write on the read path.
+ */
+function statusPredicate(status: RequestFilters["status"]): string {
+  switch (status) {
+    case "all":
+      return "TRUE";
+    case "active":
+    case "ACTIVE":
+      return "(status = 'ACTIVE' AND expires_at > now())";
+    case "closed":
+      return "(status <> 'ACTIVE' OR expires_at <= now())";
+    case "EXPIRED":
+      return "(status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))";
+    default:
+      // FULFILLED or CANCELLED: a whitelisted literal, never caller text.
+      return `status = '${status}'`;
+  }
 }
 
-export async function listRequests(): Promise<BloodRequest[]> {
-  await touch();
+export interface RequestPage {
+  requests: BloodRequest[];
+  /** Rows matching the same filters, for the "x of y" count and paging. */
+  total: number;
+}
+
+/**
+ * One page of the board, filtered and paged in SQL. `count(*) OVER ()` returns
+ * the filtered total in the same round trip, so the client can say "x of y"
+ * and ask for the next page without a second query.
+ */
+export async function listRequests(
+  filters: RequestFilters = DEFAULT_FILTERS,
+): Promise<RequestPage> {
+  await ready();
+
+  const conditions = [statusPredicate(filters.status)];
+  const values: unknown[] = [];
+
+  if (filters.district) {
+    values.push(filters.district);
+    conditions.push(`district = $${values.length}`);
+  }
+  if (filters.bloodGroup) {
+    values.push(filters.bloodGroup);
+    conditions.push(`blood_group = $${values.length}`);
+  }
+  if (filters.urgency) {
+    values.push(filters.urgency);
+    conditions.push(`urgency = $${values.length}`);
+  }
+
+  // Clamp again here: this is where the SQL LIMIT is decided, whatever the
+  // caller passed (the query-string parser already normalises the URL).
+  values.push(Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit)));
+  const limitParam = `$${values.length}`;
+  values.push(Math.max(0, filters.offset));
+  const offsetParam = `$${values.length}`;
+
   const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests ORDER BY created_at DESC`,
+    `SELECT blood_requests.*, count(*) OVER () AS total_count
+       FROM blood_requests
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
+               CASE urgency
+                 WHEN 'CRITICAL' THEN 0
+                 WHEN 'URGENT' THEN 1
+                 ELSE 2
+               END,
+               created_at DESC
+      LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    values,
   );
-  return rows.map(mapRequest);
+
+  return {
+    requests: rows.map(mapRequest),
+    total: Number(rows[0]?.total_count ?? 0),
+  };
 }
 
 export async function getRequestByCode(code: string): Promise<BloodRequest | null> {
-  await touch();
+  await ready();
   const normalized = code.trim().toUpperCase();
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
@@ -338,15 +414,34 @@ export async function getRequestByCode(code: string): Promise<BloodRequest | nul
 export async function getActiveRequestForWaId(
   waId: string,
 ): Promise<BloodRequest | null> {
-  await touch();
+  await ready();
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests
-      WHERE requester_wa_id = $1 AND status = 'ACTIVE'
+      WHERE requester_wa_id = $1
+        AND status = 'ACTIVE'
+        AND expires_at > now()
       ORDER BY created_at DESC
       LIMIT 1`,
     [waId],
   );
   return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+/**
+ * Live requests already posted from this number. Counted in SQL so the anti-spam
+ * guard on POST no longer loads the whole table.
+ */
+export async function countActiveRequestsForPhone(phone: string): Promise<number> {
+  await ready();
+  const { rows } = await getPool().query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM blood_requests
+      WHERE status = 'ACTIVE'
+        AND expires_at > now()
+        AND (contact_phone = $1 OR requester_wa_id = $1)`,
+    [phone],
+  );
+  return Number(rows[0]?.count ?? 0);
 }
 
 export interface CreateRequestInput {
@@ -366,7 +461,7 @@ export interface CreateRequestInput {
 export async function createRequest(
   input: CreateRequestInput,
 ): Promise<BloodRequest> {
-  await touch();
+  await ready();
   const pool = getPool();
   const taken = await pool.query<{ short_code: string }>(
     `SELECT short_code FROM blood_requests`,
@@ -421,7 +516,7 @@ export async function setRequestStatus(
   code: string,
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
-  await touch();
+  await ready();
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -769,18 +864,20 @@ export async function listAbuseReports(
 }
 
 export async function getStats() {
-  await touch();
+  await ready();
   const { rows } = await getPool().query<{
     active_requests: string;
     critical_requests: string;
+    closed_requests: string;
     fulfilled_total: string;
     donors: string;
     available_donors: string;
     districts_covered: string;
   }>(
     `SELECT
-       count(*) FILTER (WHERE status = 'ACTIVE')::text AS active_requests,
-       count(*) FILTER (WHERE status = 'ACTIVE' AND urgency = 'CRITICAL')::text AS critical_requests,
+       count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active_requests,
+       count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
+       count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
        count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
        (SELECT count(*) FROM donors)::text AS donors,
        (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
@@ -791,6 +888,7 @@ export async function getStats() {
   return {
     activeRequests: Number(row?.active_requests ?? 0),
     criticalRequests: Number(row?.critical_requests ?? 0),
+    closedRequests: Number(row?.closed_requests ?? 0),
     donors: Number(row?.donors ?? 0),
     availableDonors: Number(row?.available_donors ?? 0),
     districtsCovered: Number(row?.districts_covered ?? 0),
