@@ -13,6 +13,8 @@ import {
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
 import { BLOOD_GROUPS, type BloodGroup } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { fill, translateServerMessage } from "@/lib/i18n";
+import { useLang } from "./LanguageProvider";
 
 interface DonorResult {
   name: string;
@@ -36,6 +38,7 @@ export function DonorForm() {
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const { lang, t } = useLang();
 
   const districtInfo = DISTRICTS.find((d) => d.name === district);
 
@@ -43,10 +46,10 @@ export function DonorForm() {
     event.preventDefault();
     setFormError(null);
     const next: Record<string, string> = {};
-    if (!bloodGroup) next.bloodGroup = "Choose your blood group.";
-    if (!district) next.district = "Choose your district.";
+    if (!bloodGroup) next.bloodGroup = t.donorForm.errBloodGroup;
+    if (!district) next.district = t.donorForm.errDistrict;
     if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, "")))
-      next.contactPhone = "Enter a valid Nepali mobile number.";
+      next.contactPhone = t.donorForm.errPhone;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -70,14 +73,23 @@ export function DonorForm() {
         errors?: Record<string, string>;
       };
       if (!res.ok || !data.donor) {
-        setErrors(data.errors ?? {});
-        setFormError(data.error ?? "Could not save your details. Try again.");
+        setErrors(
+          Object.fromEntries(
+            Object.entries(data.errors ?? {}).map(([field, message]) => [
+              field,
+              translateServerMessage(lang, message),
+            ]),
+          ),
+        );
+        setFormError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
         return;
       }
       setResult(data.donor);
       setAvailable(data.donor.isAvailable);
     } catch {
-      setFormError("Network error — check your connection and try again.");
+      setFormError(t.donorForm.errNetwork);
     } finally {
       setSubmitting(false);
     }
@@ -104,9 +116,13 @@ export function DonorForm() {
           <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15">
             <Check className="h-5 w-5" strokeWidth={3} />
           </span>
-          <h2 className="mt-3 text-xl font-extrabold">You&apos;re on the donor list.</h2>
+          <h2 className="mt-3 text-xl font-extrabold">{t.donorForm.savedTitle}</h2>
           <p className="mt-1 text-[13px] text-green-50/90">
-            {result.bloodGroup} donor · {result.city}, {result.district}
+            {fill(t.donorForm.savedLine, {
+              group: result.bloodGroup,
+              city: result.city,
+              district: result.district,
+            })}
           </p>
         </div>
 
@@ -115,19 +131,17 @@ export function DonorForm() {
             <div>
               <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
                 <BellRing className="h-4 w-4 text-safe" />
-                Available to donate
+                {t.donorForm.availableTitle}
               </p>
               <p className="mt-0.5 text-[11px] text-slate-500">
-                {available
-                  ? "Your details are used to match requests in your district. Your number is never published."
-                  : "Paused — you won't be matched with new requests."}
+                {available ? t.donorForm.availableBody : t.donorForm.pausedBody}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={available}
-              aria-label="Toggle donor availability"
+              aria-label={t.donorForm.toggleAria}
               onClick={toggleAvailability}
               disabled={toggling}
               className={cn(
@@ -148,24 +162,21 @@ export function DonorForm() {
           {!result.eligibleNow && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-900">
               <Droplet className="mt-0.5 h-4 w-4 shrink-0" />
-              You told us you donated in the last 90 days, so you&apos;ll be
-              left out of matching until the cooldown ends. Thank you for
-              donating.
+              {t.donorForm.cooldownNotice}
             </div>
           )}
 
           <div className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-500">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
-            Your number is never shown publicly. It is only used to match you with
-            a compatible request in your district.
+            {t.donorForm.privacy}
           </div>
 
           <div className="flex flex-col gap-2 pt-1 sm:flex-row">
             <Link href="/" className="btn btn-blood flex-1 text-[13px]">
-              See live requests
+              {t.donorForm.seeRequests}
             </Link>
             <Link href="/whatsapp" className="btn btn-outline flex-1 text-[13px]">
-              WhatsApp bot
+              {t.donorForm.whatsappBot}
             </Link>
           </div>
           <button
@@ -181,7 +192,7 @@ export function DonorForm() {
             }}
             className="text-[12px] font-medium text-slate-400 underline hover:text-slate-600"
           >
-            Register another donor
+            {t.donorForm.registerAnother}
           </button>
         </div>
       </div>
@@ -193,19 +204,20 @@ export function DonorForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="donor-name">
-            Name <span className="font-normal normal-case">(optional)</span>
+            {t.donorForm.name}{" "}
+            <span className="font-normal normal-case">{t.common.optional}</span>
           </label>
           <input
             id="donor-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Name, if you want it shown"
+            placeholder={t.donorForm.namePlaceholder}
             className="field"
           />
         </div>
         <div>
           <label className="label" htmlFor="donor-phone">
-            Mobile / WhatsApp number
+            {t.donorForm.phone}
           </label>
           <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
             <span className="flex items-center border-r border-slate-200 bg-slate-50 px-3 text-[13px] font-semibold text-slate-500">
@@ -225,7 +237,7 @@ export function DonorForm() {
       </div>
 
       <div className="mt-5">
-        <span className="label">Your blood group</span>
+        <span className="label">{t.donorForm.bloodGroup}</span>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
           {BLOOD_GROUPS.map((group) => {
             const selected = bloodGroup === group;
@@ -253,7 +265,7 @@ export function DonorForm() {
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="donor-district">
-            District
+            {t.donorForm.district}
           </label>
           <select
             id="donor-district"
@@ -264,7 +276,7 @@ export function DonorForm() {
             }}
             className="field"
           >
-            <option value="">Select district</option>
+            <option value="">{t.donorForm.selectDistrict}</option>
             {PROVINCES.map((province) => (
               <optgroup key={province} label={province}>
                 {DISTRICTS.filter((d) => d.province === province).map((d) => (
@@ -279,14 +291,14 @@ export function DonorForm() {
         </div>
         <div>
           <label className="label" htmlFor="donor-city">
-            City / town
+            {t.donorForm.city}
           </label>
           <input
             id="donor-city"
             list="donor-city-options"
             value={city}
             onChange={(event) => setCity(event.target.value)}
-            placeholder={districtInfo?.cities[0] ?? "e.g. Butwal"}
+            placeholder={districtInfo?.cities[0] ?? t.donorForm.cityPlaceholder}
             className="field"
           />
           <datalist id="donor-city-options">
@@ -305,8 +317,7 @@ export function DonorForm() {
           className="mt-0.5 h-4 w-4 accent-[#dc2626]"
         />
         <span className="text-[12px] leading-relaxed text-slate-600">
-          I donated whole blood in the last 90 days — leave me out of matching
-          until I&apos;m eligible again.
+          {t.donorForm.donatedRecently}
         </span>
       </label>
 
@@ -327,10 +338,10 @@ export function DonorForm() {
         ) : (
           <Droplet className="h-4 w-4" />
         )}
-        {submitting ? "Saving…" : "Register as a donor"}
+        {submitting ? t.donorForm.submitting : t.donorForm.submit}
       </button>
       <p className="mt-2 text-center text-[11px] text-slate-400">
-        No account. You can pause matching any time.
+        {t.donorForm.noAccountShort}
       </p>
     </form>
   );
@@ -349,6 +360,7 @@ export function ManageAlerts() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"pause" | "resume" | null>(null);
+  const { lang, t } = useLang();
 
   async function update(isAvailable: boolean) {
     setBusy(isAvailable ? "resume" : "pause");
@@ -364,16 +376,18 @@ export function ManageAlerts() {
         error?: string;
       };
       if (!res.ok || !data.donor) {
-        setMessage(data.error ?? "Could not update your details.");
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageError),
+        );
         return;
       }
       setMessage(
         data.donor.isAvailable
-          ? "Matching is back on — requests in your district can include you."
-          : "Matching paused. You can turn it back on any time.",
+          ? t.donorForm.manageSaved
+          : t.donorForm.managePaused,
       );
     } catch {
-      setMessage("Network error — try again.");
+      setMessage(t.donorForm.manageNetwork);
     } finally {
       setBusy(null);
     }
@@ -381,9 +395,9 @@ export function ManageAlerts() {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-[12px] font-bold text-ink">Already registered?</p>
+      <p className="text-[12px] font-bold text-ink">{t.donorForm.manageTitle}</p>
       <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-        Pause or resume matching with the number you registered.
+        {t.donorForm.manageBody}
       </p>
       <input
         inputMode="numeric"
@@ -400,7 +414,7 @@ export function ManageAlerts() {
           className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          Pause
+          {t.donorForm.pause}
         </button>
         <button
           type="button"
@@ -409,7 +423,7 @@ export function ManageAlerts() {
           className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          Resume
+          {t.donorForm.resume}
         </button>
       </div>
       {message && (
