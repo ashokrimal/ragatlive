@@ -32,7 +32,6 @@ export function SiteFooter() {
             <li><Link className="hover:text-blood" href="/">Live request board</Link></li>
             <li><Link className="hover:text-blood" href="/request">Post a request</Link></li>
             <li><Link className="hover:text-blood" href="/donor">Register as a donor</Link></li>
-            <li><Link className="hover:text-blood" href="/whatsapp">WhatsApp bot</Link></li>
           </ul>
         </div>
 

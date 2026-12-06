@@ -6,7 +6,6 @@ import {
   Droplet,
   MapPin,
   Megaphone,
-  MessageCircle,
   Plus,
   Share2,
   ShieldCheck,
@@ -32,13 +31,6 @@ export default async function HomePage() {
   const spotlight =
     requests.find((r) => r.status === "ACTIVE" && r.urgency === "CRITICAL") ??
     requests.find((r) => r.status === "ACTIVE");
-  // Only a real, configured number is ever shown — no stand-in number.
-  const botDigits = (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
-  const botNumber = botDigits.length >= 10 ? botDigits : null;
-  const botDisplay = botNumber
-    ? `+${botNumber.slice(0, 3)} ${botNumber.slice(3, 5)}-${botNumber.slice(5, 9)}-${botNumber.slice(9)}`
-    : null;
-
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -97,23 +89,6 @@ export default async function HomePage() {
                   </Link>
                 </div>
               </StaggerItem>
-
-              {botNumber && botDisplay && (
-                <StaggerItem>
-                  <a
-                    href={`https://wa.me/${botNumber}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center gap-2 text-[13px] text-slate-300 transition hover:text-white"
-                  >
-                    <MessageCircle className="h-4 w-4 text-green-400" />
-                    Or message the bot on WhatsApp
-                    <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[12px] text-white">
-                      {botDisplay}
-                    </span>
-                  </a>
-                </StaggerItem>
-              )}
 
               <StaggerItem>
                 <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-slate-400">
@@ -298,12 +273,6 @@ export default async function HomePage() {
                   className="btn min-h-12 bg-white px-5 text-[14px] text-blood transition-transform hover:-translate-y-0.5 hover:bg-red-50 active:translate-y-0"
                 >
                   <Plus className="h-4 w-4" /> Post a request
-                </Link>
-                <Link
-                  href="/whatsapp"
-                  className="btn min-h-12 border border-white/30 bg-white/10 px-5 text-[14px] text-white transition-colors hover:bg-white/20"
-                >
-                  <MessageCircle className="h-4 w-4" /> WhatsApp bot
                 </Link>
               </div>
             </div>
