@@ -7,10 +7,14 @@
  *   - the last 100 commits give messages, which are mapped to the features
  *     that person actually shipped, plus their first/last activity
  *
- * Both requests are cached for an hour and degrade to an "unavailable" state
- * instead of failing the page, so a GitHub outage or an exhausted rate limit
- * never breaks the site. Set GITHUB_TOKEN to raise the anonymous rate limit.
+ * Both requests are cached for an hour, and the assembled report is cached for
+ * the same hour in the Next.js data cache, so a busy day costs at most two
+ * GitHub calls per hour instead of two per page view. The page degrades to an
+ * "unavailable" state instead of failing, so a GitHub outage or an exhausted
+ * rate limit never breaks the site. Set GITHUB_TOKEN to raise the rate limit.
  */
+
+import { unstable_cache } from "next/cache";
 
 const API = "https://api.github.com";
 
@@ -39,17 +43,17 @@ interface GitHubCommit {
 
 /** Commit messages that mean "this area of the product was built or changed". */
 const FEATURE_RULES: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /postgres|persistence|database|\bdb\b|migration|prisma/i, label: "PostgreSQL persistence" },
+  { pattern: /postgres|persistence|database|\\bdb\\b|migration|prisma/i, label: "PostgreSQL persistence" },
   { pattern: /rate.?limit|redis|upstash|throttl/i, label: "Rate limiting" },
-  { pattern: /whatsapp|webhook|bot\b|parser/i, label: "WhatsApp bot & parser" },
-  { pattern: /\bpwa\b|manifest|service.?worker|offline|install|icon/i, label: "Installable app" },
+  { pattern: /whatsapp|webhook|bot\\b|parser/i, label: "WhatsApp bot & parser" },
+  { pattern: /\\bpwa\\b|manifest|service.?worker|offline|install|icon/i, label: "Installable app" },
   { pattern: /donor|eligib|cooldown|blood.?group|compatib/i, label: "Donor network" },
-  { pattern: /board|live|feed|card|request form|status page|\/r\//i, label: "Live request board" },
+  { pattern: /board|live|feed|card|request form|status page|\\/r\\//i, label: "Live request board" },
   { pattern: /seed|district|province|hospital|location|nepal/i, label: "Nepal location data" },
-  { pattern: /design|style|layout|responsive|tailwind|motion|ui\b/i, label: "Interface design" },
-  { pattern: /readme|docs?|\.env|comment|document/i, label: "Documentation" },
+  { pattern: /design|style|layout|responsive|tailwind|motion|ui\\b/i, label: "Interface design" },
+  { pattern: /readme|docs?|\\.env|comment|document/i, label: "Documentation" },
   { pattern: /test|spec|assert|coverage/i, label: "Test coverage" },
-  { pattern: /deploy|vercel|config|build|next\.config/i, label: "Build & deployment" },
+  { pattern: /deploy|vercel|config|build|next\\.config/i, label: "Build & deployment" },
   { pattern: /support|redirect|contributor/i, label: "Support & community" },
 ];
 
@@ -108,7 +112,7 @@ export function inferRole(input: {
 }
 
 function isBotLogin(login: string, type?: string): boolean {
-  return type === "Bot" || /\[bot\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
+  return type === "Bot" || /\\[bot\\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
 }
 
 async function github<T>(path: string): Promise<T | null> {
@@ -171,7 +175,7 @@ export function buildContributorReport(
       const recentWork = history
         .slice()
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-        .map((commit) => commit.message.split("\n")[0].trim())
+        .map((commit) => commit.message.split("\\n")[0].trim())
         .filter(Boolean)
         .slice(0, 3)
         .map((subject) => (subject.length > 90 ? `${subject.slice(0, 87)}…` : subject));
@@ -202,8 +206,8 @@ export function buildContributorReport(
   };
 }
 
-/** Fetch (and cache) the live contributor report. */
-export async function getContributors(): Promise<ContributorReport> {
+/** Fetch the live contributor report from GitHub. */
+async function fetchContributorReport(): Promise<ContributorReport> {
   const [people, commits] = await Promise.all([
     github<GitHubContributor[]>(`/repos/${REPO_OWNER}/${REPO_NAME}/contributors?per_page=100`),
     github<GitHubCommit[]>(`/repos/${REPO_OWNER}/${REPO_NAME}/commits?per_page=${COMMIT_SAMPLE}`),
@@ -227,6 +231,18 @@ export async function getContributors(): Promise<ContributorReport> {
     })),
   );
 }
+
+/**
+ * The report every caller shares, cached for an hour in the Next.js data cache
+ * and tagged so it can be refreshed on demand. `fetchedAt` is the time the
+ * cached report was built, not the time it was served, which is what the page
+ * shows next to "Auto-fetched from GitHub".
+ */
+export const getContributors = unstable_cache(
+  fetchContributorReport,
+  ["contributor-report", REPO_OWNER, REPO_NAME],
+  { revalidate: REVALIDATE_SECONDS, tags: ["contributors"] },
+);
 
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const ISSUES_URL = `${REPO_URL}/issues`;
