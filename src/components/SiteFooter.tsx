@@ -32,7 +32,7 @@ export function SiteFooter() {
             <li><Link className="hover:text-blood" href="/">Live request board</Link></li>
             <li><Link className="hover:text-blood" href="/request">Post a request</Link></li>
             <li><Link className="hover:text-blood" href="/donor">Register as a donor</Link></li>
-            <li><Link className="hover:text-blood" href="/whatsapp">Try the WhatsApp bot</Link></li>
+            <li><Link className="hover:text-blood" href="/whatsapp">WhatsApp bot</Link></li>
           </ul>
         </div>
 
@@ -46,6 +46,11 @@ export function SiteFooter() {
             </li>
             <li>Self-hostable · regional instances</li>
             <li>English · नेपाली · Roman Nepali</li>
+            <li>
+              <Link className="hover:text-blood" href="/contributors">
+                Contributors
+              </Link>
+            </li>
             <li>
               <a className="hover:text-blood" href="/support">
                 Support the project

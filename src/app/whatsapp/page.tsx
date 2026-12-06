@@ -2,41 +2,56 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
-  Code2,
+  Droplet,
   MessageCircle,
   Radio,
-  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { WhatsAppSimulator } from "@/components/WhatsAppSimulator";
+
+/**
+ * WhatsApp entry point.
+ *
+ * Only a configured number is ever shown. There is no simulated chat here and
+ * no stand-in number: either the real bot is connected and we show its number,
+ * or the page says so plainly and points at the web flow that works today.
+ */
+
+const digits = (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
+const BOT_NUMBER = digits.length >= 10 ? digits : null;
+const BOT_LINK = BOT_NUMBER ? `https://wa.me/${BOT_NUMBER}` : null;
+const BOT_DISPLAY = BOT_NUMBER
+  ? `+${BOT_NUMBER.slice(0, 3)} ${BOT_NUMBER.slice(3, 5)}-${BOT_NUMBER.slice(5, 9)}-${BOT_NUMBER.slice(9)}`
+  : null;
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "WhatsApp bot",
   description:
-    "Post a blood request, register as a donor, or close a request with DONE — straight from WhatsApp. Try the bot in the browser.",
+    "Post a blood request, register as a donor, or close a request with DONE from WhatsApp. This page shows the live bot number and the messages it understands.",
 };
 
 const flows = [
   {
     icon: MessageCircle,
     title: "Create a request",
-    example: "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint 9841234567",
+    example: "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint 98XXXXXXXX",
     copy: "Blood group, units, hospital, district, urgency and phone are extracted — even from messy Roman Nepali.",
   },
   {
     icon: CheckCircle2,
     title: "Close it with DONE",
     example: "DONE",
-    copy: "Matches the sender to their live request, flips the web page to FULFILLED and hides the number instantly.",
+    copy: "Matches the sender to their live request, flips the web page to FULFILLED and hides the number.",
   },
   {
     icon: Radio,
     title: "Register as a donor",
     example: "Register donor A+ Kathmandu",
-    copy: "Adds you to the matching pool for your district, with the 90-day cooldown applied automatically.",
+    copy: "Adds you to the donor registry with your group and district, and the 90-day cooldown applied.",
   },
 ];
 
@@ -46,75 +61,164 @@ export default function WhatsAppPage() {
       <SiteHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
-        <div className="grid gap-10 lg:grid-cols-[1fr_430px] lg:gap-14">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
-              <Bot className="h-3 w-3" /> Omnichannel entry
-            </p>
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-              The same request,
-              <br className="hidden sm:block" /> from a WhatsApp message.
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-              Nobody at a hospital gate wants to install an app. This bot reads
-              the message people already know how to send, posts it to the live
-              board, and keeps both sides in sync. Try a real conversation here.
-            </p>
+        {BOT_LINK && BOT_DISPLAY ? (
+          <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
+                <MessageCircle className="h-3 w-3" /> Live on WhatsApp
+              </p>
+              <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+                Send one message.
+                <br className="hidden sm:block" /> It becomes a live request.
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+                The bot reads the message people already know how to send, posts
+                it to the live board, and keeps the page and the chat in sync.
+                There is nothing to install and no account to create.
+              </p>
 
-            <div className="mt-6 space-y-3">
-              {flows.map((flow) => (
-                <div
-                  key={flow.title}
-                  className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4"
+              <div className="mt-6 flex flex-wrap gap-3">
+                <a
+                  href={BOT_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-blood text-[13px]"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blood-soft text-blood">
-                    <flow.icon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-[13px] font-bold text-ink">{flow.title}</p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                      {flow.copy}
-                    </p>
-                    <p className="mt-2 rounded-md bg-paper px-2 py-1 font-mono text-[10.5px] leading-relaxed text-slate-500">
-                      {flow.example}
-                    </p>
+                  <MessageCircle className="h-4 w-4" />
+                  Open WhatsApp · {BOT_DISPLAY}
+                </a>
+                <Link href="/request" className="btn btn-outline text-[13px]">
+                  Post on the web instead <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <div className="mt-7 space-y-3">
+                {flows.map((flow) => (
+                  <div
+                    key={flow.title}
+                    className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4"
+                  >
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blood-soft text-blood">
+                      <flow.icon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-[13px] font-bold text-ink">{flow.title}</p>
+                      <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+                        {flow.copy}
+                      </p>
+                      <p className="mt-2 rounded-md bg-paper px-2 py-1 font-mono text-[10.5px] leading-relaxed text-slate-500">
+                        {flow.example}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <div className="mt-5 rounded-xl border border-slate-200 bg-ink p-4 text-white">
-              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.11em] text-slate-300">
-                <Code2 className="h-3.5 w-3.5" /> Same handler, real webhook
-              </p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-300">
-                This demo calls <span className="font-mono text-white">/api/whatsapp/simulate</span>,
-                which runs the exact handler behind{" "}
-                <span className="font-mono text-white">/api/webhooks/whatsapp</span>.
-                Point Meta&apos;s Cloud API at the webhook and it works unchanged.
-              </p>
-            </div>
+            <aside className="space-y-4">
+              <div className="card p-5">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  <ShieldCheck className="h-3.5 w-3.5" /> What you can count on
+                </p>
+                <ul className="mt-3 space-y-2.5 text-[12px] leading-relaxed text-slate-600">
+                  <li>Every message in the chat is answered by the bot itself.</li>
+                  <li>A request is live on the board the moment it is accepted.</li>
+                  <li>Reply DONE and the contact number disappears immediately.</li>
+                  <li>Your number is never shown on the board or to donors.</li>
+                </ul>
+              </div>
 
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/request" className="btn btn-blood text-[13px]">
-                Post on the web instead <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/" className="btn btn-outline text-[13px]">
-                See the live board
-              </Link>
-            </div>
+              <div className="card p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  Number
+                </p>
+                <p className="tabular mt-2 text-lg font-extrabold text-ink">
+                  {BOT_DISPLAY}
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                  This is the only number RagatLive uses. Messages from any other
+                  number are not from this project.
+                </p>
+              </div>
+            </aside>
           </div>
+        ) : (
+          <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-700">
+                <Droplet className="h-3 w-3" /> Not connected to a number yet
+              </p>
+              <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+                The WhatsApp bot
+                <br className="hidden sm:block" /> has no number yet.
+              </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+                We would rather say this plainly than show a number that does not
+                answer. The web flow works today: post a request, watch it live,
+                and close it with the last four digits of your number.
+              </p>
 
-          <div className="lg:pt-2">
-            <div className="mb-3 flex items-center justify-between text-[11px] text-slate-500">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Interactive demo
-              </span>
-              <span>No credentials needed</span>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/request" className="btn btn-blood text-[13px]">
+                  <Droplet className="h-4 w-4" />
+                  Post a request on the web
+                </Link>
+                <Link href="/" className="btn btn-outline text-[13px]">
+                  See the live board
+                </Link>
+              </div>
+
+              <div className="mt-7 card p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  What works today
+                </p>
+                <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-slate-600">
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+                    Post a request in four fields and share one live link.
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+                    Mark it fulfilled and the contact number is hidden everywhere.
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+                    Register as a donor with your group and district, privately.
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+                    Requests expire on their own after 24 hours.
+                  </li>
+                </ul>
+              </div>
             </div>
-            <WhatsAppSimulator />
+
+            <aside>
+              <div className="card p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  Why this page says so
+                </p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
+                  A blood request is urgent. A phone number that nobody answers
+                  wastes the one thing a family at the hospital gate cannot spare,
+                  so we only display a WhatsApp number once it is really live.
+                </p>
+                <p className="mt-3 text-[12px] leading-relaxed text-slate-500">
+                  If you are helping run RagatLive and want the bot enabled, point
+                  Meta&apos;s Cloud API at{" "}
+                  <span className="font-mono text-[11px] text-slate-600">
+                    /api/webhooks/whatsapp
+                  </span>{" "}
+                  and set{" "}
+                  <span className="font-mono text-[11px] text-slate-600">
+                    WHATSAPP_BOT_NUMBER
+                  </span>
+                  .
+                </p>
+              </div>
+            </aside>
           </div>
-        </div>
+        )}
       </main>
 
       <SiteFooter />

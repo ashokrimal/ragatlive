@@ -1,5 +1,5 @@
-import { Pool, type PoolClient } from "pg";
-import { createSeedDatabase } from "@/data/seed";
+import { Pool } from "pg";
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "./blood-logic";
 import type {
   BloodGroup,
   BloodRequest,
@@ -19,15 +19,13 @@ import { makeId, makeShortCode } from "./utils";
  * filesystem), so posted requests vanished. Postgres is the shared, durable
  * source of truth for the web app and the WhatsApp bot alike.
  *
- * Schema, seed data and behaviour are unchanged:
+ * Schema:
  *   blood_requests / donors / whatsapp_sessions / message_logs
+ *   donor_alerts / abuse_reports
  *   ACTIVE requests expire 24h after they are posted.
  */
 
 export const REQUEST_TTL_HOURS = 24;
-
-/** Advisory lock so two cold-starting instances never seed at the same time. */
-const SEED_LOCK_KEY = 7_412_001;
 
 const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS blood_requests (
@@ -86,6 +84,31 @@ CREATE TABLE IF NOT EXISTS message_logs (
 );
 CREATE INDEX IF NOT EXISTS message_logs_created_idx ON message_logs (created_at DESC);
 CREATE INDEX IF NOT EXISTS message_logs_wa_id_idx ON message_logs (wa_id);
+
+CREATE TABLE IF NOT EXISTS donor_alerts (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  phone varchar(20) NOT NULL,
+  status varchar(10) NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT','FAILED')),
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (request_id, phone)
+);
+CREATE INDEX IF NOT EXISTS donor_alerts_request_idx ON donor_alerts (request_id);
+
+CREATE TABLE IF NOT EXISTS abuse_reports (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  short_code varchar(8) NOT NULL,
+  reason varchar(20) NOT NULL,
+  details text,
+  reporter_phone varchar(20),
+  reporter_key varchar(80) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS abuse_reports_code_idx ON abuse_reports (upper(short_code));
+-- One report per person per request, so a single reporter cannot take a request down.
+CREATE UNIQUE INDEX IF NOT EXISTS abuse_reports_reporter_key ON abuse_reports (upper(short_code), reporter_key);
 `;
 
 type GlobalState = {
@@ -163,85 +186,9 @@ function getPool(): Pool {
   return state.pool;
 }
 
-/** Create tables once per process, then seed only an entirely empty database. */
+/** Create the tables once per process. No sample rows are ever written. */
 async function initialize(): Promise<void> {
-  const pool = getPool();
-  await pool.query(SCHEMA_SQL);
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock($1)", [SEED_LOCK_KEY]);
-    const { rows } = await client.query<{ requests: string; donors: string }>(
-      `SELECT (SELECT count(*) FROM blood_requests)::text AS requests,
-              (SELECT count(*) FROM donors)::text AS donors`,
-    );
-    const empty =
-      Number(rows[0]?.requests ?? "0") === 0 && Number(rows[0]?.donors ?? "0") === 0;
-    if (empty) await seed(client);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-async function seed(client: PoolClient): Promise<void> {
-  const db = createSeedDatabase();
-
-  for (const request of db.requests) {
-    await client.query(
-      `INSERT INTO blood_requests (
-         id, short_code, blood_group, units_needed, urgency, patient_name,
-         hospital_name, city, district, contact_phone, requester_wa_id,
-         status, source, notes, created_at, fulfilled_at, expires_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
-       ON CONFLICT DO NOTHING`,
-      [
-        request.id,
-        request.shortCode,
-        request.bloodGroup,
-        request.unitsNeeded,
-        request.urgency,
-        request.patientName,
-        request.hospitalName,
-        request.city,
-        request.district,
-        request.contactPhone,
-        request.requesterWaId,
-        request.status,
-        request.source,
-        request.notes,
-        request.createdAt,
-        request.fulfilledAt,
-        request.expiresAt,
-      ],
-    );
-  }
-
-  for (const donor of db.donors) {
-    await client.query(
-      `INSERT INTO donors (
-         id, name, blood_group, phone, wa_id, city, district,
-         is_available, last_donated_at, created_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       ON CONFLICT (phone) DO NOTHING`,
-      [
-        donor.id,
-        donor.name,
-        donor.bloodGroup,
-        donor.phone,
-        donor.waId,
-        donor.city,
-        donor.district,
-        donor.isAvailable,
-        donor.lastDonatedAt,
-        donor.createdAt,
-      ],
-    );
-  }
+  await getPool().query(SCHEMA_SQL);
 }
 
 function ready(): Promise<void> {
@@ -621,6 +568,204 @@ export async function logMessage(
 export async function expireStale(): Promise<number> {
   await ready();
   return expireDueRequests();
+}
+
+/** Health-check probe: one round trip that also creates the schema if needed. */
+export async function pingDatabase(): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+}> {
+  const startedAt = Date.now();
+  try {
+    await ready();
+    await getPool().query("SELECT 1");
+    return { ok: true, latencyMs: Date.now() - startedAt };
+  } catch (error) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      error: (error as Error).message,
+    };
+  }
+}
+
+// --- Donor alerts ----------------------------------------------------------
+
+export interface AlertCandidate {
+  phone: string;
+  waId: string | null;
+  bloodGroup: BloodGroup;
+  district: string;
+}
+
+/**
+ * Donors who can actually help with this request: same district, compatible
+ * group, opted in, and past the 90-day cooldown. The requester's own number is
+ * never alerted. Ordered so people who have not donated in a long time (or
+ * never) go first, then the limit keeps a single request from becoming a
+ * broadcast to the whole network.
+ */
+export async function listAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): Promise<AlertCandidate[]> {
+  await ready();
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+
+  const { rows } = await getPool().query<{
+    phone: string;
+    wa_id: string | null;
+    blood_group: BloodGroup;
+    district: string;
+  }>(
+    `SELECT phone, wa_id, blood_group, district
+       FROM donors
+      WHERE district = $1
+        AND is_available
+        AND blood_group = ANY($2::text[])
+        AND phone <> $3
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+      ORDER BY last_donated_at NULLS FIRST, created_at ASC
+      LIMIT $4`,
+    [request.district, groups, request.contactPhone, limit],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    waId: row.wa_id,
+    bloodGroup: row.blood_group,
+    district: row.district,
+  }));
+}
+
+/**
+ * Claim a batch of donors for one request. The unique (request_id, phone) index
+ * makes this idempotent: a retry, a double POST or a webhook replay can never
+ * send the same donor a second alert for the same request.
+ */
+export async function claimDonorAlerts(
+  requestId: string,
+  phones: string[],
+): Promise<string[]> {
+  if (phones.length === 0) return [];
+  await ready();
+  const { rows } = await getPool().query<{ phone: string }>(
+    `INSERT INTO donor_alerts (id, request_id, phone)
+     SELECT gen_random_uuid(), $1::uuid, t.phone
+       FROM unnest($2::varchar[]) AS t(phone)
+     ON CONFLICT (request_id, phone) DO NOTHING
+     RETURNING phone`,
+    [requestId, phones],
+  );
+  return rows.map((row) => row.phone);
+}
+
+export async function markDonorAlert(
+  requestId: string,
+  phone: string,
+  ok: boolean,
+  error?: string,
+): Promise<void> {
+  await getPool().query(
+    `UPDATE donor_alerts
+        SET status = $3, error = $4
+      WHERE request_id = $1 AND phone = $2`,
+    [requestId, phone, ok ? "SENT" : "FAILED", error?.slice(0, 500) ?? null],
+  );
+}
+
+// --- Abuse reports ---------------------------------------------------------
+
+export interface AbuseReportInput {
+  requestId: string;
+  shortCode: string;
+  reason: string;
+  details: string | null;
+  reporterPhone: string | null;
+  /** Normalised reporter identity: their number, or their address if anonymous. */
+  reporterKey: string;
+}
+
+/** Record one report. Returns false when this reporter already reported it. */
+export async function recordAbuseReport(
+  input: AbuseReportInput,
+): Promise<boolean> {
+  await ready();
+  const { rowCount } = await getPool().query(
+    `INSERT INTO abuse_reports (
+       id, request_id, short_code, reason, details, reporter_phone, reporter_key
+     ) VALUES (gen_random_uuid(), $1, upper($2), $3, $4, $5, $6)
+     ON CONFLICT (upper(short_code), reporter_key) DO NOTHING`,
+    [
+      input.requestId,
+      input.shortCode,
+      input.reason,
+      input.details?.slice(0, 500) ?? null,
+      input.reporterPhone,
+      input.reporterKey,
+    ],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+/** Distinct reporters, not raw rows, decide when a request is taken down. */
+export async function countAbuseReports(shortCode: string): Promise<number> {
+  await ready();
+  const { rows } = await getPool().query<{ reports: string }>(
+    `SELECT count(DISTINCT reporter_key)::text AS reports
+       FROM abuse_reports WHERE upper(short_code) = upper($1)`,
+    [shortCode],
+  );
+  return Number(rows[0]?.reports ?? 0);
+}
+
+/** Hide an abusive/fake request: CANCELLED closes it and hides its number. */
+export async function cancelForAbuse(shortCode: string): Promise<boolean> {
+  const { rowCount } = await getPool().query(
+    `UPDATE blood_requests
+        SET status = 'CANCELLED'
+      WHERE upper(short_code) = upper($1) AND status = 'ACTIVE'`,
+    [shortCode],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export interface AbuseReportRow {
+  shortCode: string;
+  reason: string;
+  details: string | null;
+  reporterPhone: string | null;
+  createdAt: string;
+}
+
+/** Moderator view of reports, newest first. */
+export async function listAbuseReports(
+  shortCode?: string,
+  limit = 100,
+): Promise<AbuseReportRow[]> {
+  await ready();
+  const { rows } = await getPool().query<{
+    short_code: string;
+    reason: string;
+    details: string | null;
+    reporter_phone: string | null;
+    created_at: Date;
+  }>(
+    `SELECT short_code, reason, details, reporter_phone, created_at
+       FROM abuse_reports
+      ${shortCode ? "WHERE upper(short_code) = upper($2)" : ""}
+      ORDER BY created_at DESC
+      LIMIT $1`,
+    shortCode ? [limit, shortCode] : [limit],
+  );
+  return rows.map((row) => ({
+    shortCode: row.short_code,
+    reason: row.reason,
+    details: row.details,
+    reporterPhone: row.reporter_phone,
+    createdAt: iso(row.created_at),
+  }));
 }
 
 export async function getStats() {
