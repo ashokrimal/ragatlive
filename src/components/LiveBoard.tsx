@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
-import { BLOOD_GROUPS, type PublicRequest, type Urgency } from "@/lib/types";
+import type { BoardTab } from "@/lib/request-filters";
+import { BLOOD_GROUPS, type PublicRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EASE } from "./Motion";
 import { RequestCard } from "./RequestCard";
@@ -19,62 +20,111 @@ import { RequestCard } from "./RequestCard";
 export interface BoardStats {
   activeRequests: number;
   criticalRequests: number;
+  closedRequests: number;
   donors: number;
   availableDonors: number;
   fulfilledTotal: number;
 }
 
-type Tab = "active" | "closed" | "all";
-
-const URGENCY_ORDER: Record<Urgency, number> = {
-  CRITICAL: 0,
-  URGENT: 1,
-  NORMAL: 2,
+type BoardResponse = {
+  requests: PublicRequest[];
+  stats: BoardStats;
+  total: number;
 };
+
+const PAGE_SIZE = 60;
+
+function boardQuery(
+  tab: BoardTab,
+  district: string,
+  bloodGroup: string,
+  urgency: string,
+  offset: number,
+): string {
+  const params = new URLSearchParams({
+    status: tab,
+    limit: String(PAGE_SIZE),
+    offset: String(offset),
+  });
+  if (district !== "all") params.set("district", district);
+  if (bloodGroup !== "all") params.set("bloodGroup", bloodGroup);
+  if (urgency !== "all") params.set("urgency", urgency);
+  return params.toString();
+}
 
 export function LiveBoard({
   initialRequests,
   initialStats,
+  initialTotal,
 }: {
   initialRequests: PublicRequest[];
   initialStats: BoardStats;
+  initialTotal: number;
 }) {
   const [requests, setRequests] = useState(initialRequests);
   const [stats, setStats] = useState(initialStats);
+  const [total, setTotal] = useState(initialTotal);
   const [district, setDistrict] = useState("all");
   const [bloodGroup, setBloodGroup] = useState("all");
   const [urgency, setUrgency] = useState("all");
-  const [tab, setTab] = useState<Tab>("active");
+  const [tab, setTab] = useState<BoardTab>("active");
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const reduce = useReducedMotion();
+
+  const requestSeq = useRef(0);
+
+  // Filters live on the server now, so every view is one paged query.
+  const loadPage = useCallback(
+    async (offset: number) => {
+      const seq = ++requestSeq.current;
+      const query = boardQuery(tab, district, bloodGroup, urgency, offset);
+      const res = await fetch(`/api/requests?${query}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as BoardResponse;
+      // A newer filter change or poll already won: drop this stale response.
+      if (seq !== requestSeq.current) return;
+      setRequests((previous) =>
+        offset > 0 ? [...previous, ...data.requests] : data.requests,
+      );
+      setStats(data.stats);
+      setTotal(data.total);
+      setNow(Date.now());
+      setUpdatedAt(Date.now());
+    },
+    [tab, district, bloodGroup, urgency],
+  );
 
   const refresh = useCallback(async () => {
     try {
       setRefreshing(true);
-      const res = await fetch("/api/requests", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        requests: PublicRequest[];
-        stats: BoardStats;
-      };
-      setRequests(data.requests);
-      setStats(data.stats);
-      setNow(Date.now());
-      setUpdatedAt(Date.now());
+      await loadPage(0);
     } catch {
       /* keep last known state */
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [loadPage]);
+
+  const firstRun = useRef(true);
+  useEffect(() => {
+    // The first render already came with this view's first page from the server.
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    void refresh();
+  }, [refresh]);
 
   useEffect(() => {
-    const interval = setInterval(refresh, 10_000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 10_000);
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -84,36 +134,21 @@ export function LiveBoard({
     };
   }, [refresh]);
 
-  const districtsInUse = useMemo(
-    () =>
-      Array.from(new Set(requests.map((r) => r.district))).sort((a, b) =>
-        a.localeCompare(b),
-      ),
-    [requests],
-  );
+  async function loadMore() {
+    try {
+      setLoadingMore(true);
+      await loadPage(requests.length);
+    } catch {
+      /* keep what is already on screen */
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
-  const filtered = useMemo(() => {
-    const list = requests.filter((r) => {
-      if (tab === "active" && r.status !== "ACTIVE") return false;
-      if (tab === "closed" && r.status === "ACTIVE") return false;
-      if (district !== "all" && r.district !== district) return false;
-      if (bloodGroup !== "all" && r.bloodGroup !== bloodGroup) return false;
-      if (urgency !== "all" && r.urgency !== urgency) return false;
-      return true;
-    });
-    return list.sort((a, b) => {
-      if (a.status !== b.status) return a.status === "ACTIVE" ? -1 : 1;
-      const urgencyDiff =
-        (URGENCY_ORDER[a.urgency] ?? 3) - (URGENCY_ORDER[b.urgency] ?? 3);
-      if (urgencyDiff !== 0) return urgencyDiff;
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
-  }, [requests, tab, district, bloodGroup, urgency]);
-
-  const activeCount = requests.filter((r) => r.status === "ACTIVE").length;
-  const closedCount = requests.length - activeCount;
   const hasFilters =
     district !== "all" || bloodGroup !== "all" || urgency !== "all";
+  const activeCount = stats.activeRequests;
+  const closedCount = stats.closedRequests;
 
   function resetFilters() {
     setDistrict("all");
@@ -172,7 +207,7 @@ export function LiveBoard({
           [
             ["active", `Active (${activeCount})`],
             ["closed", `Closed (${closedCount})`],
-            ["all", "All"],
+            ["all", `All (${activeCount + closedCount})`],
           ] as const
         ).map(([value, label]) => {
           const active = tab === value;
@@ -223,9 +258,7 @@ export function LiveBoard({
               <option value="all">All districts</option>
               {PROVINCES.map((province) => (
                 <optgroup key={province} label={province}>
-                  {DISTRICTS.filter(
-                    (d) => d.province === province && districtsInUse.includes(d.name),
-                  ).map((d) => (
+                  {DISTRICTS.filter((d) => d.province === province).map((d) => (
                     <option key={d.name} value={d.name}>
                       {d.name}
                     </option>
@@ -289,16 +322,16 @@ export function LiveBoard({
           Showing{" "}
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
-              key={filtered.length}
+              key={requests.length}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               className="font-semibold text-ink"
             >
-              {filtered.length}
+              {requests.length}
             </motion.span>
           </AnimatePresence>
-          request{filtered.length === 1 ? "" : "s"}
+          of {total} request{total === 1 ? "" : "s"}
           {hasFilters ? " with filters" : ""}
         </p>
         <p className="hidden items-center gap-1.5 sm:flex">
@@ -307,7 +340,7 @@ export function LiveBoard({
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        {filtered.length === 0 ? (
+        {requests.length === 0 ? (
           <motion.div
             key="empty"
             initial={{ opacity: 0, y: 10 }}
@@ -344,7 +377,7 @@ export function LiveBoard({
             className="mt-4 grid gap-4 sm:grid-cols-2"
           >
             <AnimatePresence mode="popLayout" initial={false}>
-              {filtered.map((request) => (
+              {requests.map((request) => (
                 <motion.div
                   key={request.shortCode}
                   layout
@@ -360,6 +393,21 @@ export function LiveBoard({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {requests.length > 0 && requests.length < total && (
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="btn btn-outline min-h-11 px-5 text-[13px]"
+          >
+            {loadingMore
+              ? "Loading…"
+              : `Load more (${total - requests.length} left)`}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

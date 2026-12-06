@@ -23,7 +23,11 @@ import { timeAgo } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [requests, stats] = await Promise.all([listRequests(), getStats()]);
+  const [page, stats] = await Promise.all([
+    listRequests({ status: "active", limit: 60, offset: 0 }),
+    getStats(),
+  ]);
+  const requests = page.requests;
   const publicRequests = requests.map(toPublicRequest);
   const spotlight =
     requests.find((r) => r.status === "ACTIVE" && r.urgency === "CRITICAL") ??
@@ -207,7 +211,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <LiveBoard initialRequests={publicRequests} initialStats={stats} />
+      <LiveBoard
+        initialRequests={publicRequests}
+        initialStats={stats}
+        initialTotal={page.total}
+      />
 
       {/* How it works */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">

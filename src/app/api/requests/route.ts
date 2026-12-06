@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { dispatchDonorAlerts } from "@/lib/alerts";
-import { createRequest, getStats, listRequests } from "@/lib/db";
+import {
+  countActiveRequestsForPhone,
+  createRequest,
+  getStats,
+  listRequests,
+} from "@/lib/db";
+import { parseRequestFilters } from "@/lib/request-filters";
 import { toPublicRequest } from "@/lib/serialize";
 import { buildShareMessage } from "@/lib/share";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
@@ -9,29 +15,20 @@ import { isBloodGroup, normalizePhone } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Filtered, paged board. Filtering happens in SQL: the board polls this every
+ * 10 seconds, so it must never scan or serialise the whole table.
+ */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const district = url.searchParams.get("district");
-  const bloodGroup = url.searchParams.get("bloodGroup");
-  const status = url.searchParams.get("status");
-  const urgency = url.searchParams.get("urgency");
-
-  let requests = await listRequests();
-  if (district && district !== "all") {
-    requests = requests.filter((r) => r.district === district);
-  }
-  if (bloodGroup && bloodGroup !== "all") {
-    requests = requests.filter((r) => r.bloodGroup === bloodGroup);
-  }
-  if (status && status !== "all") {
-    requests = requests.filter((r) => r.status === status);
-  }
-  if (urgency && urgency !== "all") {
-    requests = requests.filter((r) => r.urgency === urgency);
-  }
+  const filters = parseRequestFilters(url.searchParams);
+  const [page, stats] = await Promise.all([
+    listRequests(filters),
+    getStats(),
+  ]);
 
   return NextResponse.json(
-    { requests: requests.map(toPublicRequest), stats: await getStats() },
+    { requests: page.requests.map(toPublicRequest), stats, total: page.total },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -98,11 +95,8 @@ export async function POST(request: Request) {
   }
 
   // Basic anti-spam: no more than 3 live requests per phone number.
-  const existing = await listRequests();
-  const activeForPhone = existing.filter(
-    (r) => r.status === "ACTIVE" && r.contactPhone === phone,
-  );
-  if (activeForPhone.length >= 3) {
+  const activeForPhone = await countActiveRequestsForPhone(phone);
+  if (activeForPhone >= 3) {
     return NextResponse.json(
       {
         error:
