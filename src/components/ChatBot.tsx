@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bot, ChevronDown, MessageCircle, Send, X } from "lucide-react";
-
-type Role = "bot" | "user";
+import { useLang } from "./LanguageProvider";
 
 interface ChatLink {
   label: string;
@@ -12,119 +11,47 @@ interface ChatLink {
 }
 
 interface ChatMessage {
-  role: Role;
+  role: "bot" | "user";
   text: string;
   links?: ChatLink[];
 }
 
-const GREETING: ChatMessage = {
-  role: "bot",
-  text: "Hi — I'm the RagatLive assistant. I can help you post a request, register as a donor, or explain how the board works. Pick a question below or type your own.",
-  links: [
-    { label: "Post a request", href: "/request" },
-    { label: "Become a donor", href: "/donor" },
-    { label: "Live board", href: "/" },
-  ],
-};
-
-const QUICK_REPLIES = [
-  "I need blood now",
-  "How do I register as a donor?",
-  "How does a request close?",
-  "Is my phone number safe?",
-  "What blood groups can donate to whom?",
-  "How long does a request stay live?",
-];
-
-function replyFor(input: string): ChatMessage {
-  const q = input.toLowerCase().trim();
-
-  if (/(need|urgent|emergency|ragat|blood).*(now|urgent|emergency)|need blood|blood needed/.test(q)) {
-    return {
-      role: "bot",
-      text: "Post a request in four fields — blood group, units, hospital, city/district — plus your phone. You get one short live link to share in WhatsApp groups. The moment blood is arranged, mark it fulfilled and your number disappears.",
-      links: [
-        { label: "Post a request", href: "/request" },
-        { label: "See the live board", href: "/" },
-      ],
-    };
-  }
-  if (/donor|register|donate/.test(q)) {
-    return {
-      role: "bot",
-      text: "Register with your name, blood group, district and phone. You only get alerted for compatible groups in your district, at most once per request, and only after a 90-day gap since your last donation.",
-      links: [{ label: "Become a donor", href: "/donor" }],
-    };
-  }
-  if (/close|done|fulfil|fulfill|arranged/.test(q)) {
-    return {
-      role: "bot",
-      text: "Reply DONE on WhatsApp or tap 'Mark fulfilled' on the request page using the last four digits of the contact number. The board flips to FULFILLED and the contact number is hidden everywhere.",
-      links: [{ label: "Live board", href: "/" }],
-    };
-  }
-  if (/number|phone|safe|privacy|hidden/.test(q)) {
-    return {
-      role: "bot",
-      text: "Your contact number is shown only while a request is ACTIVE. Once it is fulfilled, cancelled or expired, it is hidden from the board and from shared links. RagatLive never asks for a password or account.",
-    };
-  }
-  if (/compatib|group|who can donate|o\+|a\+|b\+/.test(q)) {
-    return {
-      role: "bot",
-      text: "O- can donate to anyone; AB+ can receive from anyone. A donor must be the same district and a compatible group. Exact compatibility is checked when alerting donors.",
-      links: [{ label: "Become a donor", href: "/donor" }],
-    };
-  }
-  if (/long|expire|hours|24|ttl|stay live/.test(q)) {
-    return {
-      role: "bot",
-      text: "An ACTIVE request expires automatically after 24 hours. You can also close it early once blood is arranged.",
-    };
-  }
-  if (/report|abuse|fake|scam/.test(q)) {
-    return {
-      role: "bot",
-      text: "Every request page has a 'Report' button. Reports are reviewed and a request is taken down only after multiple distinct reporters — one person cannot remove a request alone.",
-    };
-  }
-  if (/how|work|step/.test(q)) {
-    return {
-      role: "bot",
-      text: "Three steps: post a request in 30 seconds, share one live link, close it once blood is arranged. No login, no app install. Works on a 3G connection.",
-      links: [{ label: "Post a request", href: "/request" }],
-    };
-  }
-  if (/district|77|nepal|where/.test(q)) {
-    return {
-      role: "bot",
-      text: "RagatLive covers all 77 districts of Nepal. Pick your district when posting; donors are matched within the same district.",
-    };
-  }
-  if (/contributor|github|open source/.test(q)) {
-    return {
-      role: "bot",
-      text: "RagatLive is open source under the MIT licence. You can see contributors and the code on GitHub.",
-      links: [{ label: "Contributors", href: "/contributors" }],
-    };
-  }
-
-  return {
-    role: "bot",
-    text: "I'm not sure about that yet. Try one of the quick questions, or post a request / register as a donor directly.",
-    links: [
-      { label: "Post a request", href: "/request" },
-      { label: "Become a donor", href: "/donor" },
-      { label: "Live board", href: "/" },
-    ],
-  };
-}
-
+/**
+ * A fixed-reply assistant. It answers from a dictionary and links to the real
+ * pages — no model, no key, no network call — so it can never promise something
+ * the site does not do. Every reply exists in English and Nepali, and switches
+ * with the language toggle.
+ */
 export function ChatBot() {
+  const { t } = useLang();
+  const chat = t.chat;
+
+  const links = {
+    post: { label: chat.linkPost, href: "/request" },
+    donor: { label: chat.linkDonor, href: "/donor" },
+    board: { label: chat.linkBoard, href: "/" },
+    contributors: { label: chat.linkContributors, href: "/contributors" },
+  };
+
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([GREETING]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    { role: "bot", text: chat.greeting, links: [links.post, links.donor, links.board] },
+  ]);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Language can change while the panel is open. Only the untouched greeting is
+  // rewritten; a conversation already in progress keeps its own language.
+  const greetingRef = useRef(chat.greeting);
+  useEffect(() => {
+    if (greetingRef.current === chat.greeting) return;
+    greetingRef.current = chat.greeting;
+    setMessages((previous) =>
+      previous.length <= 1
+        ? [{ role: "bot", text: chat.greeting, links: [links.post, links.donor, links.board] }]
+        : previous,
+    );
+  }, [chat.greeting, links.post, links.donor, links.board]);
 
   useEffect(() => {
     if (open && scrollRef.current) {
@@ -132,12 +59,82 @@ export function ChatBot() {
     }
   }, [messages, open]);
 
+  function replyFor(raw: string): ChatMessage {
+    const q = raw.toLowerCase().trim();
+
+    // Both the English wording and the Nepali/Roman Nepali a person is likely
+    // to type, so the same question lands in the same answer.
+    if (
+      /(need|urgent|emergency|blood).*(now|urgent|emergency)|need blood|blood needed|रगत.*(चाहि|चाहियो|जरुरी)|अहिले.*रगत|रक्त.*चाहि/.test(
+        q,
+      )
+    ) {
+      return {
+        role: "bot",
+        text: chat.needNow,
+        links: [links.post, links.board],
+      };
+    }
+    if (/donor|register|donate|रक्तदाता|दर्ता|रगत दिन|रक्तदान/.test(q)) {
+      return { role: "bot", text: chat.donorAnswer, links: [links.donor] };
+    }
+    if (/close|done|fulfil|fulfill|arranged|सकियो|मिल्यो|पूरा|बन्द/.test(q)) {
+      return { role: "bot", text: chat.closeAnswer, links: [links.board] };
+    }
+    if (/number|phone|safe|privacy|hidden|नम्बर|फोन|सुरक्षित|गोप्य/.test(q)) {
+      return { role: "bot", text: chat.phoneAnswer };
+    }
+    if (
+      /compatib|group|who can donate|o\+|a\+|b\+|समूह|कुन.*(दिन|लिन)|मिल्ने/.test(q)
+    ) {
+      return { role: "bot", text: chat.groupsAnswer, links: [links.donor] };
+    }
+    if (/long|expire|hours|24|ttl|stay live|म्याद|कति बेर|घण्टा|२४/.test(q)) {
+      return { role: "bot", text: chat.expiryAnswer };
+    }
+    if (/report|abuse|fake|scam|रिपोर्ट|झुटो|ठगी/.test(q)) {
+      return { role: "bot", text: chat.reportAnswer };
+    }
+    if (/how|work|step|कसरी|कसरि/.test(q)) {
+      return { role: "bot", text: chat.howAnswer, links: [links.post] };
+    }
+    if (/district|77|nepal|where|जिल्ला|नेपाल|७७/.test(q)) {
+      return { role: "bot", text: chat.districtAnswer };
+    }
+    if (/contributor|github|open source|योगदान/.test(q)) {
+      return {
+        role: "bot",
+        text: chat.contributorsAnswer,
+        links: [links.contributors],
+      };
+    }
+
+    return {
+      role: "bot",
+      text: chat.fallback,
+      links: [links.post, links.donor, links.board],
+    };
+  }
+
   function send(text: string) {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    setMessages((prev) => [...prev, { role: "user", text: trimmed }, replyFor(trimmed)]);
+    if (!trimmed) return; 
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", text: trimmed },
+      replyFor(trimmed),
+    ]);
     setInput("");
   }
+
+  const quickReplies = [
+    chat.quickNow,
+    chat.quickDonor,
+    chat.quickClose,
+    chat.quickPhone,
+    chat.quickGroups,
+    chat.quickExpiry,
+  ];
 
   return (
     <>
@@ -145,17 +142,17 @@ export function ChatBot() {
         <div
           className="fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-6"
           role="dialog"
-          aria-label="RagatLive assistant"
+          aria-label={chat.title}
         >
           <div className="flex items-center justify-between bg-blood px-4 py-3 text-white">
             <div className="flex items-center gap-2">
               <Bot className="h-4 w-4" />
-              <span className="text-sm font-bold">RagatLive assistant</span>
+              <span className="text-sm font-bold">{chat.title}</span>
             </div>
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close assistant"
+              onClick={} => setOpen(false)}
+              aria-label={chat.close}
               className="rounded-md p-1 text-white/80 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
@@ -196,7 +193,7 @@ export function ChatBot() {
 
           <div className="border-t border-slate-100 bg-white p-3">
             <div className="mb-2 flex flex-wrap gap-1.5">
-              {QUICK_REPLIES.map((q) => (
+              {quickReplies.map((q) => (
                 <button
                   key={q}
                   type="button"
@@ -217,13 +214,13 @@ export function ChatBot() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask a question…"
-                aria-label="Ask the assistant"
+                placeholder={chat.askPlaceholder}
+                aria-label={chat.askPlaceholder}
                 className="h-9 flex-1 rounded-lg border border-slate-200 bg-paper px-3 text-[13px] outline-none focus:border-blood"
               />
               <button
                 type="submit"
-                aria-label="Send"
+                aria-label={chat.send}
                 className="grid h-9 w-9 place-items-center rounded-lg bg-blood text-white hover:bg-red-700"
               >
                 <Send className="h-4 w-4" />
@@ -236,7 +233,7 @@ export function ChatBot() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? "Close assistant" : "Open assistant"}
+        aria-label={open ? chat.close : chat.open}
         className="fixed bottom-4 right-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-blood text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:shadow-xl sm:right-6"
       >
         {open ? <ChevronDown className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
