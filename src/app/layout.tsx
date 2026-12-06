@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { ChatBot } from "@/components/ChatBot";
 import { PwaInstall } from "@/components/PwaInstall";
 import "./globals.css";
 
@@ -71,6 +72,7 @@ export default function RootLayout({
       <body>
         {children}
         <PwaInstall />
+        <ChatBot />
       </body>
     </html>
   );
