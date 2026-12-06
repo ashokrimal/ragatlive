@@ -63,11 +63,14 @@ npm run build
 `/contributors` lists everyone GitHub credits with commits, and derives each
 person's role and the features they shipped from the repository itself: the
 contributors endpoint supplies totals and avatars, and the last 100 commits are
-mapped to feature labels in `src/lib/contributors.ts`. Both calls are cached for
-an hour; if GitHub is unreachable or rate-limited the page says so and links to
-the GitHub contributor graph instead of failing. Set `GITHUB_TOKEN` to raise the
-anonymous rate limit, and `NEXT_PUBLIC_REPO_OWNER` / `NEXT_PUBLIC_REPO_NAME` to
-point a fork at its own repository.
+mapped to feature labels in `src/lib/contributors.ts`. Those responses and the
+assembled report are cached for an hour, and `/contributors` is revalidated
+hourly, so a visit renders from cache instead of calling GitHub — at most two
+GitHub requests per hour. If GitHub is unreachable or rate-limited the page says
+so and links to the GitHub contributor graph instead of failing. Set
+`GITHUB_TOKEN` to raise the anonymous rate limit, and
+`NEXT_PUBLIC_REPO_OWNER` / `NEXT_PUBLIC_REPO_NAME` to point a fork at its own
+repository.
 
 ## Architecture
 
