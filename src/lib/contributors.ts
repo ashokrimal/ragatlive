@@ -115,7 +115,19 @@ function isBotLogin(login: string, type?: string): boolean {
   return type === "Bot" || /\[bot\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
 }
 
-async function github<T>(path: string): Promise<T | null> {
+/**
+ * Thrown when GitHub does not answer. `unstable_cache` does not store a thrown
+ * result, so a brief outage is retried on the next request instead of being
+ * served as "unavailable" for the full hour.
+ */
+class ContributorsFetchError extends Error {
+  constructor() {
+    super("GitHub did not return contributor data");
+    this.name = "ContributorsFetchError";
+  }
+}
+
+async function github<T>(path: string): Promise<T> {
   const token = process.env.GITHUB_TOKEN;
   try {
     const response = await fetch(`${API}${path}`, {
@@ -129,12 +141,13 @@ async function github<T>(path: string): Promise<T | null> {
     });
     if (!response.ok) {
       console.warn(`[ragatlive] GitHub ${path} -> ${response.status}`);
-      return null;
+      throw new ContributorsFetchError();
     }
     return (await response.json()) as T;
   } catch (error) {
+    if (error instanceof ContributorsFetchError) throw error;
     console.warn(`[ragatlive] GitHub ${path} failed`, error);
-    return null;
+    throw new ContributorsFetchError();
   }
 }
 
@@ -214,7 +227,7 @@ async function fetchContributorReport(): Promise<ContributorReport> {
   ]);
 
   return buildContributorReport(
-    (people ?? [])
+    people
       .filter((person) => person && person.login)
       .map((person) => ({
         login: person.login,
@@ -223,7 +236,7 @@ async function fetchContributorReport(): Promise<ContributorReport> {
         contributions: person.contributions ?? 0,
         type: person.type,
       })),
-    (commits ?? []).map((commit) => ({
+    commits.map((commit) => ({
       login: commit.author?.login ?? null,
       name: commit.commit?.author?.name ?? null,
       message: commit.commit?.message ?? "",
@@ -233,16 +246,31 @@ async function fetchContributorReport(): Promise<ContributorReport> {
 }
 
 /**
- * The report every caller shares, cached for an hour in the Next.js data cache
- * and tagged so it can be refreshed on demand. `fetchedAt` is the time the
- * cached report was built, not the time it was served, which is what the page
- * shows next to "Auto-fetched from GitHub".
+ * A successful report is cached for an hour in the Next.js data cache and
+ * tagged so it can be refreshed on demand. `fetchedAt` is the time the cached
+ * report was built, not the time it was served, which is what the page shows
+ * next to "Auto-fetched from GitHub".
  */
-export const getContributors = unstable_cache(
+const cachedContributorReport = unstable_cache(
   fetchContributorReport,
   ["contributor-report", REPO_OWNER, REPO_NAME],
   { revalidate: REVALIDATE_SECONDS, tags: ["contributors"] },
 );
+
+/**
+ * The report the page renders. A failed GitHub fetch falls back to the
+ * unavailable state for this request only; it is not cached, so a short
+ * outage heals on the next request instead of pinning "unavailable" on the
+ * page until the cache expires.
+ */
+export async function getContributors(): Promise<ContributorReport> {
+  try {
+    return await cachedContributorReport();
+  } catch (error) {
+    if (error instanceof ContributorsFetchError) return buildContributorReport([], []);
+    throw error;
+  }
+}
 
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 export const ISSUES_URL = `${REPO_URL}/issues`;

@@ -22,10 +22,11 @@ import {
   REPO_URL,
 } from "@/lib/contributors";
 
-// Rendered from the cache rather than on every visit: the contributor report is
-// fetched at most once an hour (see src/lib/contributors.ts), so the page can be
-// reused for the same hour instead of re-rendering per request.
-export const revalidate = 3600;
+// Render per request so a GitHub failure is never baked into an hour of cached
+// HTML. The report itself is still cached for an hour in the data cache (see
+// src/lib/contributors.ts), so in steady state GitHub is called at most twice
+// an hour.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Contributors",
