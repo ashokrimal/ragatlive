@@ -22,7 +22,10 @@ import {
   REPO_URL,
 } from "@/lib/contributors";
 
-export const dynamic = "force-dynamic";
+// Rendered from the cache rather than on every visit: the contributor report is
+// fetched at most once an hour (see src/lib/contributors.ts), so the page can be
+// reused for the same hour instead of re-rendering per request.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Contributors",
