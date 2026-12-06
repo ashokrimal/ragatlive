@@ -20,7 +20,7 @@ The board starts empty and only ever shows requests somebody actually posted —
 there is no demo data path in the code at all.
 
 ```bash
-npm test        # blood compatibility, parser, alerts, contributors (34 cases)
+npm test        # blood compatibility, parser, alerts, contributors, board filters
 npm run typecheck
 npm run build
 ```
@@ -49,7 +49,7 @@ npm run build
 
 ### API
 
-- `GET /api/requests` — filtered list, contact only for `ACTIVE`
+- `GET /api/requests` — filtered, paged list (`status`, `district`, `bloodGroup`, `urgency`, `limit` ≤ 200, `offset`); returns `total` and hides contact unless `ACTIVE`
 - `POST /api/requests` — create (max 3 active per phone)
 - `GET|PATCH /api/requests/[code]` — read / fulfil (verify last 4) or cancel
 - `GET|POST|PATCH /api/donors` — aggregates / register / pause matching
@@ -100,11 +100,13 @@ creates them with `CREATE TABLE IF NOT EXISTS` on first use. No sample rows are
 inserted, ever: every patient, donor and phone number in the database was posted
 by a real person.
 
-Requests expire 24 hours after they are posted: every read runs an
-`UPDATE … SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND expires_at <= now()`,
-and `GET /api/cron/expire` does the same sweep. `vercel.json` schedules that
-sweep daily at 03:00 UTC (the Hobby plan does not allow more frequent crons);
-because every read also expires due rows, the board stays correct between runs.
+Requests expire 24 hours after they are posted, and reads never write. An
+`ACTIVE` row past `expires_at` is reported as `EXPIRED` (and its contact number
+hidden) at read time, so the board is correct the second a request lapses, no
+matter when the sweep last ran. `GET /api/cron/expire` then stamps those rows in
+one bulk `UPDATE`; `vercel.json` schedules it daily at 03:00 UTC because the
+Hobby plan does not allow more frequent crons.
+
 Set `CRON_SECRET` and Vercel sends it as a Bearer token automatically. Once a
 request is no longer `ACTIVE`, its contact number is hidden from every response.
 
