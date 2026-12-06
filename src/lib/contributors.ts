@@ -43,17 +43,17 @@ interface GitHubCommit {
 
 /** Commit messages that mean "this area of the product was built or changed". */
 const FEATURE_RULES: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /postgres|persistence|database|\\bdb\\b|migration|prisma/i, label: "PostgreSQL persistence" },
+  { pattern: /postgres|persistence|database|\bdb\b|migration|prisma/i, label: "PostgreSQL persistence" },
   { pattern: /rate.?limit|redis|upstash|throttl/i, label: "Rate limiting" },
-  { pattern: /whatsapp|webhook|bot\\b|parser/i, label: "WhatsApp bot & parser" },
-  { pattern: /\\bpwa\\b|manifest|service.?worker|offline|install|icon/i, label: "Installable app" },
+  { pattern: /whatsapp|webhook|bot\b|parser/i, label: "WhatsApp bot & parser" },
+  { pattern: /\bpwa\b|manifest|service.?worker|offline|install|icon/i, label: "Installable app" },
   { pattern: /donor|eligib|cooldown|blood.?group|compatib/i, label: "Donor network" },
-  { pattern: /board|live|feed|card|request form|status page|\\/r\\//i, label: "Live request board" },
+  { pattern: /board|live|feed|card|request form|status page|\/r\//i, label: "Live request board" },
   { pattern: /seed|district|province|hospital|location|nepal/i, label: "Nepal location data" },
-  { pattern: /design|style|layout|responsive|tailwind|motion|ui\\b/i, label: "Interface design" },
-  { pattern: /readme|docs?|\\.env|comment|document/i, label: "Documentation" },
+  { pattern: /design|style|layout|responsive|tailwind|motion|ui\b/i, label: "Interface design" },
+  { pattern: /readme|docs?|\.env|comment|document/i, label: "Documentation" },
   { pattern: /test|spec|assert|coverage/i, label: "Test coverage" },
-  { pattern: /deploy|vercel|config|build|next\\.config/i, label: "Build & deployment" },
+  { pattern: /deploy|vercel|config|build|next\.config/i, label: "Build & deployment" },
   { pattern: /support|redirect|contributor/i, label: "Support & community" },
 ];
 
@@ -112,7 +112,7 @@ export function inferRole(input: {
 }
 
 function isBotLogin(login: string, type?: string): boolean {
-  return type === "Bot" || /\\[bot\\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
+  return type === "Bot" || /\[bot\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
 }
 
 async function github<T>(path: string): Promise<T | null> {
@@ -175,7 +175,7 @@ export function buildContributorReport(
       const recentWork = history
         .slice()
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-        .map((commit) => commit.message.split("\\n")[0].trim())
+        .map((commit) => commit.message.split("\n")[0].trim())
         .filter(Boolean)
         .slice(0, 3)
         .map((subject) => (subject.length > 90 ? `${subject.slice(0, 87)}…` : subject));
