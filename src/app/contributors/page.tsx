@@ -4,11 +4,11 @@ import {
   ArrowRight,
   CircleDot,
   GitCommitVertical,
-  Github,
   GitPullRequest,
   Sparkles,
   Users,
 } from "lucide-react";
+import { GithubMark } from "@/components/GithubMark";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import {
@@ -131,7 +131,7 @@ export default async function ContributorsPage() {
                 rel="noopener noreferrer"
                 className="btn min-h-11 border border-white/20 bg-white/5 px-4 text-[14px] text-white hover:bg-white/10"
               >
-                <Github className="h-4 w-4" />
+                <GithubMark className="h-4 w-4" />
                 {REPO_OWNER}/{REPO_NAME}
               </a>
             </div>
@@ -172,7 +172,7 @@ export default async function ContributorsPage() {
                 rel="noopener noreferrer"
                 className="btn btn-outline mt-4 min-h-10"
               >
-                <Github className="h-4 w-4" />
+                <GithubMark className="h-4 w-4" />
                 View contributors on GitHub
               </a>
             </div>
