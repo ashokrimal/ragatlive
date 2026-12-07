@@ -1,10 +1,9 @@
+<h1 align="center">🩸 RagatLive</h1>
 
-# 🩸 RagatLive
-
-### Every second matters. Every donor counts.
+<p align="center"><strong>Every second matters. Every donor counts.</strong></p>
 
 <p align="center">
-  **A free, open-source blood donation and emergency blood request coordination platform built for Nepal.**
+  A free, open-source blood donation and emergency blood request coordination platform built for Nepal.
 </p>
 
 <p align="center">
@@ -23,21 +22,41 @@
 
 ---
 
+## Table of Contents
+
+- [About](#-about-ragatlive)
+- [What is RagatLive for?](#-what-is-ragatlive-for)
+- [How to use RagatLive](#-how-to-use-ragatlive)
+- [How it works](#-how-ragatlive-works)
+- [Features](#-features)
+- [Technology stack](#-technology-stack)
+- [Getting started](#-getting-started)
+- [Project architecture](#-project-architecture)
+- [Contributing](#-open-source-development)
+- [Development rules](#-important-development-rules)
+- [API reference](#-api-reference)
+- [Privacy, safety and reliability](#-privacy-safety-and-reliability)
+- [Project transparency](#-project-transparency)
+- [Creator and contributors](#-creator-maintainers-and-contributors)
+- [Roadmap](#%EF%B8%8F-future-roadmap)
+- [Community and support](#-community-and-support)
+- [License](#-license)
+
+---
+
 ## ❤️ About RagatLive
 
 Finding compatible blood during an emergency should not depend on knowing the right person, being part of a particular organization, or having access to an expensive service.
 
-Yet, when someone needs blood, families often spend valuable time contacting friends, searching social media groups, posting messages, and waiting for responses.
+Yet when someone needs blood, families often spend valuable time contacting friends, searching social media groups, posting messages, and waiting for responses.
 
-**RagatLive aims to make this process simpler, faster, and more accessible.**
-
-RagatLive is a free and open-source blood donation and emergency blood request coordination platform designed to connect people who need blood with people willing to donate.
+RagatLive aims to make this process simpler, faster, and more accessible. It connects people who need blood with people willing to donate.
 
 It provides a shared platform where:
 
 - Patients and their families can publish emergency blood requests.
 - Blood donors can register and indicate their availability.
-- People can discover active blood requests based on location and blood group.
+- People can discover active blood requests by location and blood group.
 - Donors can receive compatible blood request notifications through WhatsApp.
 - Requesters can share a live status link with family members and potential donors.
 - Anyone can help identify and report fraudulent or misleading requests.
@@ -45,14 +64,17 @@ It provides a shared platform where:
 
 RagatLive is designed around accessibility. People can use the web platform without creating an account, and the WhatsApp integration provides another way to access its services.
 
-**The goal is simple: connect people who need blood with people who can help.**
+<!-- Add screenshots here, e.g.:
+<p align="center">
+  <img src="docs/screenshots/board.png" width="280" alt="Live request board" />
+  <img src="docs/screenshots/request.png" width="280" alt="Request status page" />
+</p>
+-->
 
 ## 🎯 What is RagatLive for?
 
-RagatLive is built to address several challenges in emergency blood coordination.
-
 | Problem | How RagatLive helps |
-|---|---|
+| --- | --- |
 | Difficulty finding compatible donors | Blood group compatibility matching |
 | Time wasted sharing requests repeatedly | One shareable live request link |
 | People unaware of nearby requirements | District-based request discovery |
@@ -75,9 +97,7 @@ RagatLive is built to address several challenges in emergency blood coordination
 
 ## 🌐 How to use RagatLive
 
-RagatLive is designed for ordinary people, not just technical users.
-
-No account creation is required to publish a blood request through the web platform.
+RagatLive is designed for ordinary people, not just technical users. **No account is required to publish a blood request through the web platform.**
 
 ### 1. For patients and families
 
@@ -85,9 +105,9 @@ No account creation is required to publish a blood request through the web platf
 <summary><strong>📢 Request blood during an emergency</strong></summary>
 
 1. Open the RagatLive website.
-2. Navigate to the blood request section.
+2. Go to the blood request section.
 3. Enter the required blood group.
-4. Select the required location and district.
+4. Select the location and district.
 5. Provide the contact number and required blood units.
 6. Select the urgency of the request.
 7. Submit the request.
@@ -100,17 +120,9 @@ Once published:
 - You can share the link with friends, family, and potential donors.
 - Compatible registered donors may receive WhatsApp notifications when that service is configured.
 
-**Track your request**
+**Track your request.** Every request has a dedicated status page. Share it so other people can check whether blood is still required.
 
-Every request has a dedicated status page.
-
-You can share this page so other people can check whether blood is still required.
-
-**When blood is arranged**
-
-Use the Mark as Fulfilled option and verify the request using the last four digits of the registered contact number.
-
-Once fulfilled, the request is removed from the active listings and its contact number is hidden.
+**When blood is arranged.** Use the **Mark as Fulfilled** option and verify the request using the last four digits of the registered contact number. Once fulfilled, the request is removed from the active listings and its contact number is hidden.
 
 </details>
 
@@ -119,9 +131,7 @@ Once fulfilled, the request is removed from the active listings and its contact 
 <details>
 <summary><strong>🩸 Register as a blood donor</strong></summary>
 
-Anyone willing to donate can register through the donor registration page.
-
-The registration process collects the information needed for matching, including:
+Anyone willing to donate can register through the donor registration page. Registration collects the information needed for matching:
 
 - Name
 - Contact number
@@ -136,15 +146,13 @@ After registration:
 - You may receive relevant WhatsApp blood request notifications when the notification service is enabled.
 - Your contact information is not publicly displayed.
 
-**Donor matching considers:**
+Donor matching considers:
 
-- Blood group compatibility.
-- District.
-- Availability.
-- The 90-day donation cooldown.
-- Whether the donor is the requester.
-
-RagatLive uses these rules to avoid sending irrelevant or inappropriate requests.
+- Blood group compatibility
+- District
+- Availability
+- The 90-day donation cooldown
+- Whether the donor is the requester
 
 </details>
 
@@ -153,17 +161,13 @@ RagatLive uses these rules to avoid sending irrelevant or inappropriate requests
 <details>
 <summary><strong>🔎 Discover active blood requests</strong></summary>
 
-The live request board allows visitors to discover currently active requests.
-
-You can filter requests by:
+The live request board shows currently active requests. You can filter by:
 
 - District
 - Blood group
 - Urgency
 
-Each request contains relevant information about the requirement and a link to its live status page.
-
-Contact information is available only while the request remains active.
+Each request contains relevant information about the requirement and a link to its live status page. Contact information is available only while the request remains active.
 
 </details>
 
@@ -172,23 +176,13 @@ Contact information is available only while the request remains active.
 <details>
 <summary><strong>💬 Use RagatLive through WhatsApp</strong></summary>
 
-RagatLive includes a WhatsApp Cloud API integration.
+RagatLive includes a WhatsApp Cloud API integration. Depending on the configured service, users can interact with the platform by sending supported messages.
 
-Depending on the configured WhatsApp service, users can interact with the platform by sending supported messages.
-
-The system understands:
-
-- English
-- Nepali
-- Roman Nepali
-
-The message parser extracts information from supported natural-language requests and processes them through the same request-handling logic used by the website.
-
-The WhatsApp interface also supports request status operations.
+The system understands **English, Nepali, and Roman Nepali**. The message parser extracts information from supported natural-language requests and processes them through the same request-handling logic used by the website. Request status operations are also supported.
 
 Visit the `/whatsapp` page on the deployed platform to see the connected bot number and supported commands.
 
-*WhatsApp functionality depends on the deployment having the required Meta credentials and configuration.*
+> WhatsApp functionality depends on the deployment having the required Meta credentials and configuration.
 
 </details>
 
@@ -197,17 +191,13 @@ Visit the `/whatsapp` page on the deployed platform to see the connected bot num
 <details>
 <summary><strong>🛡️ Help keep RagatLive trustworthy</strong></summary>
 
-Anyone visiting a request status page can report suspicious requests.
-
-Available report categories include:
+Anyone visiting a request status page can report suspicious requests. Report categories include:
 
 - Fake request
 - Incorrect contact number
 - Duplicate request
 - Abusive or misleading content
 - Other concerns
-
-Reports help moderators identify potentially fraudulent requests.
 
 Three distinct reporters are required to automatically close a reported request. This reduces the possibility of a single person maliciously removing a legitimate emergency request.
 
@@ -216,8 +206,6 @@ Three distinct reporters are required to automatically close a reported request.
 ---
 
 ## 🔄 How RagatLive works
-
-The following diagram illustrates the general request and donor coordination process.
 
 ```mermaid
 flowchart TD
@@ -257,10 +245,8 @@ flowchart TD
 
 ## ✨ Features
 
-The following features are implemented in the current project.
-
 | Feature | Description |
-|---|---|
+| --- | --- |
 | Live Blood Request Board | Discover active blood requests |
 | District Filtering | Filter requests across Nepal |
 | Blood Group Filtering | Find requests by blood group |
@@ -285,12 +271,10 @@ The following features are implemented in the current project.
 
 ---
 
-## 🧰 Technology Stack
-
-RagatLive uses a modern web technology stack designed for maintainability, performance, and accessibility.
+## 🧰 Technology stack
 
 | Technology | Purpose |
-|---|---|
+| --- | --- |
 | Next.js (App Router) | Application framework |
 | React | User interface |
 | TypeScript | Type safety |
@@ -308,22 +292,74 @@ RagatLive uses a modern web technology stack designed for maintainability, perfo
 
 ### Architectural principles
 
-- **Accessibility first:** Keep the platform easy to use on mobile devices.
-- **Privacy first:** Do not unnecessarily expose donor or requester information.
-- **Cost conscious:** Prefer free, deterministic solutions where possible.
-- **Community driven:** Keep development open to contributors.
-- **Modular architecture:** Make it possible to introduce new features without rewriting existing functionality.
-- **Reliability:** Validate requests and keep emergency information current.
+- **Accessibility first:** keep the platform easy to use on mobile devices.
+- **Privacy first:** do not unnecessarily expose donor or requester information.
+- **Cost conscious:** prefer free, deterministic solutions where possible.
+- **Community driven:** keep development open to contributors.
+- **Modular architecture:** introduce new features without rewriting existing functionality.
+- **Reliability:** validate requests and keep emergency information current.
 
 ---
 
-## 🏗️ Project Architecture
+## 🚀 Getting started
 
-RagatLive follows a modular Next.js App Router architecture.
+### Prerequisites
 
-The application separates user interfaces, API endpoints, business logic, data storage, and external integrations.
+- Node.js (a current LTS version) and npm
+- A PostgreSQL database
+- *(Optional)* An Upstash Redis database for rate limiting
+- *(Optional)* Meta WhatsApp Cloud API credentials for WhatsApp features
 
-### High-level architecture
+### Run locally
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/ashokrimal/ragatlive.git
+cd ragatlive
+
+# 2. Install dependencies
+npm install
+
+# 3. Configure environment variables
+cp .env.example .env.local
+# Open .env.local and fill in the values (see below)
+
+# 4. Start the development server
+npm run dev
+```
+
+Then open <http://localhost:3000>.
+
+### Environment variables
+
+`.env.example` lists every variable the project reads. In general you will need to provide:
+
+| Area | What to configure |
+| --- | --- |
+| Database | PostgreSQL connection string |
+| Rate limiting | Upstash Redis credentials |
+| WhatsApp | Meta Cloud API token, phone number ID, and webhook verify token |
+| Moderation | Credentials protecting the moderator reports endpoint |
+| Contributors page | Optional GitHub token to avoid API rate limits |
+
+> **Never commit `.env.local` or any real secrets.**
+
+### Useful commands
+
+Check `package.json` for the authoritative list of scripts. Typically:
+
+```bash
+npm run dev        # start the development server
+npm run build      # create a production build
+npm run typecheck  # type-check the project
+npm test           # run the unit tests
+```
+
+---
+
+## 🏗️ Project architecture
+
+RagatLive follows a modular Next.js App Router architecture. The application separates user interfaces, API endpoints, business logic, data storage, and external integrations.
 
 ```mermaid
 flowchart TB
@@ -362,18 +398,15 @@ flowchart TB
     W --> EXT
 ```
 
-### Important source directories
+### Directory overview
 
 ```text
 ragatlive/
-│
 ├── public/
 │   ├── icons/
 │   ├── manifest.webmanifest
 │   └── sw.js
-│
 ├── src/
-│   │
 │   ├── app/
 │   │   ├── page.tsx
 │   │   ├── request/
@@ -388,28 +421,19 @@ ragatlive/
 │   │       ├── health/
 │   │       ├── cron/
 │   │       └── webhooks/
-│   │
 │   ├── components/
 │   │   └── PwaInstall.tsx
-│   │
-│   ├── data/
-│   │   └── districts, cities and hospitals
-│   │
+│   ├── data/            # districts, cities and hospitals
 │   └── lib/
 │       ├── db.ts
 │       ├── alerts.ts
 │       ├── rate-limit.ts
 │       ├── blood-logic.ts
 │       ├── contributors.ts
-│       │
 │       ├── ai/
 │       │   └── parser.ts
-│       │
-│       └── whatsapp/
-│           └── WhatsApp integration modules
-│
+│       └── whatsapp/    # WhatsApp integration modules
 ├── tests/
-│
 ├── vercel.json
 ├── package.json
 ├── tsconfig.json
@@ -417,12 +441,12 @@ ragatlive/
 └── README.md
 ```
 
-*This is a conceptual overview of the main project areas, not an exhaustive listing of every file.*
+This is a conceptual overview of the main project areas, not an exhaustive listing of every file.
 
 ### Core modules and responsibilities
 
 | File / Directory | Responsibility |
-|---|---|
+| --- | --- |
 | `src/lib/db.ts` | Database operations, schema creation, persistence and request expiry |
 | `src/lib/blood-logic.ts` | Blood compatibility and donation cooldown rules |
 | `src/lib/alerts.ts` | Donor matching and notification dispatch |
@@ -436,93 +460,41 @@ ragatlive/
 
 ---
 
-## 👨‍💻 Open Source Development
+## 👨‍💻 Open source development
 
-### Built by the community, maintained by contributors.
+**Built by the community, maintained by contributors.**
 
-RagatLive is an open-source project. Its development is not restricted to a single developer or organization.
+RagatLive's development is not restricted to a single developer or organization. Anyone interested in technology, healthcare accessibility, blood donation awareness, or community development is welcome. You do not need to be an experienced developer: designers, translators, testers, healthcare professionals, and volunteers can all make meaningful contributions.
 
-Anyone interested in technology, healthcare accessibility, blood donation awareness, or community development is welcome to participate.
-
-Contributors can help improve:
-
-- Frontend development and user experience.
-- Backend architecture and API development.
-- Blood compatibility and donor matching.
-- WhatsApp integrations.
-- Nepali language support.
-- Accessibility and mobile performance.
-- Security and privacy.
-- Testing and documentation.
-- Community outreach and awareness.
-
-You do not need to be an experienced developer to support RagatLive.
-
-Designers, translators, testers, healthcare professionals, and volunteers can also make meaningful contributions.
+**Join the contributor Slack.** [RagatLive on Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) is where contributors ask questions, discuss ideas before opening an issue, and coordinate work on the project.
 
 ### Where can you contribute?
 
-| Contribution Area | Where to work | Examples |
-|---|---|---|
-| Frontend | `src/app/` and `src/components/` | Improve pages, forms and responsive layouts |
-| Blood Request System | `src/app/api/requests/` | Request workflows and validation |
-| Donor System | `src/app/api/donors/` | Donor registration and availability |
-| Blood Compatibility | `src/lib/blood-logic.ts` | Compatibility rules and tests |
+| Contribution area | Where to work | Examples |
+| --- | --- | --- |
+| Frontend | `src/app/`, `src/components/` | Improve pages, forms and responsive layouts |
+| Blood request system | `src/app/api/requests/` | Request workflows and validation |
+| Donor system | `src/app/api/donors/` | Donor registration and availability |
+| Blood compatibility | `src/lib/blood-logic.ts` | Compatibility rules and tests |
 | Notifications | `src/lib/alerts.ts` | Matching and alert improvements |
 | WhatsApp | `src/lib/whatsapp/` | Bot commands and messaging |
-| Language Support | `src/lib/ai/parser.ts` | Nepali and Roman Nepali parsing |
-| Location Data | `src/data/` | District, city and hospital information |
+| Language support | `src/lib/ai/parser.ts` | Nepali and Roman Nepali parsing |
+| Location data | `src/data/` | District, city and hospital information |
 | Database | `src/lib/db.ts` | Data model and persistence improvements |
 | Security | API routes and `src/lib/` | Validation, privacy and abuse prevention |
-| Documentation | `README.md` and project documentation | User guides and technical explanations |
+| Documentation | `README.md` and project docs | User guides and technical explanations |
 | Testing | `tests/` | Unit and integration tests |
 
-### How to contribute a new feature
+### How to contribute a feature
 
-We encourage contributors to follow a modular development approach.
-
-**1. Identify an improvement**
-
-Check the existing GitHub issues and discussions to see whether the feature or bug has already been reported.
-
-**2. Understand the existing implementation**
-
-Before changing anything, understand the relevant page, API endpoint, library module, and tests.
-
-**3. Implement the feature in the appropriate module**
-
-Keep business logic separate from UI components.
-
-For example, a new donor matching rule should belong in the blood logic or matching service rather than being duplicated inside multiple pages.
-
-**4. Add or update tests**
-
-New functionality should include appropriate tests, especially when it affects:
-
-- Blood compatibility.
-- Donor eligibility.
-- Request status.
-- Contact information privacy.
-- Rate limiting.
-- WhatsApp message parsing.
-
-**5. Update documentation**
-
-If your feature changes how users interact with RagatLive, update the relevant documentation.
-
-**6. Submit a Pull Request**
-
-Describe:
-
-- What you changed.
-- Why the change is needed.
-- Which files or modules were affected.
-- How the feature was tested.
-- Screenshots for significant UI changes.
+1. **Identify an improvement.** Check existing GitHub issues and discussions to see whether it has already been reported.
+2. **Understand the existing implementation.** Read the relevant page, API endpoint, library module, and tests before changing anything.
+3. **Implement it in the appropriate module.** Keep business logic separate from UI components. For example, a new donor matching rule belongs in the blood logic or matching service, not duplicated across pages.
+4. **Add or update tests**, especially when your change affects blood compatibility, donor eligibility, request status, contact information privacy, rate limiting, or WhatsApp message parsing.
+5. **Update documentation** if your feature changes how users interact with RagatLive.
+6. **Submit a Pull Request** describing what changed, why, which files or modules were affected, how it was tested, and screenshots for significant UI changes.
 
 ### Contribution principles
-
-We ask contributors to follow these principles:
 
 1. Keep changes focused and easy to review.
 2. Avoid introducing unnecessary dependencies.
@@ -536,46 +508,178 @@ We ask contributors to follow these principles:
 
 ---
 
-## 🧪 Important Development Rules
+## 🧪 Important development rules
 
 Some parts of RagatLive directly affect emergency communication and personal information. Changes to these modules require particular care.
 
-### Blood compatibility
+**Blood compatibility.** `src/lib/blood-logic.ts` is the central location for blood group compatibility and donation cooldown calculations. Do not implement separate compatibility rules in frontend components or API handlers. Any change must be supported by tests.
 
-`src/lib/blood-logic.ts` is the central location for blood group compatibility and donation cooldown calculations.
+> Compatibility information in RagatLive is intended for preliminary donor matching. Actual transfusion suitability must always be confirmed by qualified medical professionals and appropriate blood-bank testing.
 
-Do not implement separate compatibility rules in frontend components or API handlers.
+**Message parsing.** `src/lib/ai/parser.ts` uses deterministic, rule-based parsing. This is intentional: it does not require paid AI API calls. New language patterns should be implemented in the parser and return the established `ParsedMessage` structure. The parser is also the extension point for any future alternative extraction engine.
 
-Any change must be supported by tests.
+**Database operations.** `src/lib/db.ts` is the central persistence module. Keep database operations consistent with the existing schema and avoid introducing duplicate database access patterns. Schema evolution should use proper migration tooling as the project develops.
 
-Compatibility information in RagatLive is intended for preliminary donor matching. Actual transfusion suitability must always be confirmed by qualified medical professionals and appropriate blood-bank testing.
+**Privacy and request status.** Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired. Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
 
-### Message parsing
+**Donor notifications.** `src/lib/alerts.ts` matches eligible donors and prevents duplicate alerts. New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
 
-`src/lib/ai/parser.ts` uses deterministic, rule-based parsing.
+---
 
-This is intentional: the existing parser does not require paid AI API calls.
+## 🔌 API reference
 
-New language patterns should be implemented in the parser and return the established `ParsedMessage` structure.
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/requests` | Retrieve filtered and paginated requests |
+| `POST` | `/api/requests` | Create a blood request |
+| `GET` | `/api/requests/[code]` | Retrieve request information |
+| `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
+| `GET` | `/api/donors` | Retrieve donor aggregates |
+| `POST` | `/api/donors` | Register a donor |
+| `PATCH` | `/api/donors` | Update donor availability |
+| `POST` | `/api/reports` | Report a suspicious request |
+| `GET` | `/api/reports` | Retrieve reports for authorized moderators |
+| `GET` | `/api/health` | Check application health |
+| `GET` / `POST` | `/api/cron/expire` | Process expired requests |
+| `GET` / `POST` | `/api/webhooks/whatsapp` | WhatsApp webhook verification and messages |
 
-The parser is also the extension point for any future alternative extraction engine.
+The request listing endpoint supports the filters `status`, `district`, `bloodGroup`, and `urgency`, with pagination through `limit` and `offset`. Public request responses hide contact information when a request is no longer active.
 
-### Database operations
+---
 
-`src/lib/db.ts` is the central persistence module.
+## 🔐 Privacy, safety and reliability
 
-Keep database operations consistent with the existing schema and avoid introducing duplicate database access patterns throughout the application.
+RagatLive handles information that can be sensitive, especially during medical emergencies. Privacy and reliability are core project requirements.
 
-Schema evolution should use proper migration tooling as the project develops.
+**Request privacy**
 
-### Privacy and request status
+- Contact numbers are hidden when requests are no longer active.
+- Requests automatically expire after 24 hours.
+- Public request pages do not expose expired contact information.
+- Requesters must verify their identity using the last four digits of their contact number to fulfil a request through the web.
 
-Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired.
+**Donor privacy**
 
-Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
+- Donor phone numbers are never publicly returned by the donor API.
+- Donor contact information is not displayed on the public board.
+- Notifications are sent privately through WhatsApp when configured.
+- Donors can change their availability.
 
-### Donor notifications
+**Abuse prevention**
 
-'src/lib/alerts.ts' is responsible for matching eligible donors and preventing duplicate alerts.
+- Public endpoints use rate limiting.
+- Suspicious requests can be reported.
+- Multiple distinct reports are required for automatic closure.
+- Moderator access to reports is protected.
 
-New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
+**Emergency information**
+
+RagatLive is a coordination platform, not a hospital, blood bank, or medical authority. It does not collect, store, test, or supply blood. Users should verify donor availability and coordinate with authorized hospitals or blood banks before any donation or transfusion.
+
+> ⚠️ In a medical emergency, contact the appropriate healthcare facility immediately. Do not delay medical treatment while waiting for a response on RagatLive.
+
+---
+
+## 📊 Project transparency
+
+The project includes a dedicated `/contributors` page. It retrieves GitHub contributor information, displays contribution statistics and avatars, and maps recent commits to feature categories. This information is generated from repository activity rather than maintained as a manual list.
+
+- GitHub provides contributor statistics.
+- Recent commits are analyzed for feature attribution.
+- Results are cached to reduce unnecessary GitHub API requests.
+- If GitHub is unavailable or rate-limited, the page links to the repository's contributor graph instead.
+
+---
+
+## 🏆 Creator, maintainers and contributors
+
+### Project creator
+
+**Ashok Rimal** is the original creator of RagatLive, responsible for initiating the project and establishing its initial architecture and direction.
+
+- GitHub: [@ashokrimal](https://github.com/ashokrimal)
+- Portfolio: [ashokrimal.com.np](https://ashokrimal.com.np)
+
+### Maintainers
+
+RagatLive is maintained through the contributions of its open-source community. Maintainers help with reviewing and merging contributions, managing issues and feature requests, maintaining project quality, reviewing security-sensitive changes, coordinating releases, and keeping documentation up to date.
+
+For the current list, see the [GitHub Contributors](https://github.com/ashokrimal/ragatlive/graphs/contributors) page.
+
+### Contributors
+
+Every contribution matters, whether it is a new feature, a bug fix, documentation, a translation, a design suggestion, or a test.
+
+### Supporters
+
+Not everyone needs to write code. You can help by:
+
+- Sharing RagatLive with friends and family.
+- Encouraging voluntary blood donation.
+- Reporting bugs and suggesting improvements.
+- Helping verify local district and hospital information.
+- Supporting Nepali language improvements.
+- Sharing feedback about accessibility.
+- Helping hospitals, blood banks, and community organizations discover the project.
+
+---
+
+## 🗺️ Future roadmap
+
+The following are potential areas for community development, **not promises** of implemented functionality.
+
+| Area | Potential improvements |
+| --- | --- |
+| Donor network | Better donor discovery and availability management |
+| Real-time updates | WebSockets or server-sent events for live request status |
+| Accessibility | Improved multilingual and assistive technology support |
+| Maps | Location-based donor and blood request discovery |
+| Verification | Stronger request and donor verification workflows |
+| Notifications | Additional notification channels |
+| Community | Better moderation and volunteer coordination |
+| Analytics | Anonymous platform usage and impact statistics |
+| Healthcare integration | Collaboration with authorized blood banks and hospitals |
+| Documentation | Dedicated contributor and API documentation |
+
+Ideas are welcome. Please open a GitHub issue before undertaking large architectural changes.
+
+---
+
+## 💬 Community and support
+
+| Purpose | Where |
+| --- | --- |
+| Source code | [GitHub Repository](https://github.com/ashokrimal/ragatlive) |
+| Bug reports | [GitHub Issues](https://github.com/ashokrimal/ragatlive/issues) |
+| Feature requests | [GitHub Issues](https://github.com/ashokrimal/ragatlive/issues) |
+| Contributors | [GitHub Contributors](https://github.com/ashokrimal/ragatlive/graphs/contributors) |
+| Project creator | [Ashok Rimal](https://github.com/ashokrimal) |
+| Contributor chat | [RagatLive on Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) |
+
+When reporting a bug, please include a clear description, steps to reproduce, expected behavior, and screenshots where relevant.
+
+> **Please never include real patient information, donor phone numbers, access tokens, or other private information in public issues.**
+
+---
+
+## 📜 License
+
+RagatLive is distributed under the [MIT License](https://github.com/ashokrimal/ragatlive/blob/main/LICENSE). You are free to use, study, modify, distribute, and build upon the software for personal or commercial purposes. Please retain the original copyright and license notice.
+
+The software is free and open source. Hosting, databases, messaging providers, and other third-party services may have their own costs and terms.
+
+---
+
+## ❤️ Our mission
+
+Blood donation is an act of humanity. Technology cannot replace the kindness of a donor, the dedication of healthcare professionals, or the work of blood banks. But it can make it easier for people to find one another when help is needed.
+
+RagatLive is a platform maintained by the community, for the community. If you believe access to blood donation coordination should be easier for everyone, join us in building it.
+
+<p align="center">
+  <strong>🩸 Donate blood. Save lives. Build together.</strong>
+</p>
+
+<p align="center">
+  Made with ❤️ by the RagatLive open-source community.
+</p>
