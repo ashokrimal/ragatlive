@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
+import { claimWhatsAppMessage } from "@/lib/db";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import {
+  SIGNATURE_HEADER,
+  verifyMetaSignature,
+} from "@/lib/whatsapp/signature";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +38,7 @@ interface MetaWebhookBody {
       value?: {
         metadata?: { display_phone_number?: string };
         messages?: Array<{
+          id?: string;
           from?: string;
           type?: string;
           text?: { body?: string };
@@ -48,9 +54,34 @@ interface MetaWebhookBody {
 }
 
 export async function POST(request: Request) {
+  // The signature covers the bytes Meta sent, so the raw body must be verified
+  // before it is parsed or handled. An unverified POST could otherwise post
+  // requests, close them, or make the bot reply on our WhatsApp account.
+  const rawBody = await request.text();
+
+  const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
+  if (!appSecret) {
+    // Fail closed: without the secret there is no way to tell Meta from anyone.
+    console.error(
+      "[ragatlive] WHATSAPP_APP_SECRET is not set; refusing an unverified webhook POST",
+    );
+    return NextResponse.json(
+      {
+        error: "Webhook is not configured.",
+        hint: "Set WHATSAPP_APP_SECRET to the app secret from the Meta dashboard.",
+      },
+      { status: 503 },
+    );
+  }
+
+  const signature = request.headers.get(SIGNATURE_HEADER);
+  if (!verifyMetaSignature(rawBody, signature, appSecret)) {
+    return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
+  }
+
   let body: MetaWebhookBody;
   try {
-    body = (await request.json()) as MetaWebhookBody;
+    body = JSON.parse(rawBody) as MetaWebhookBody;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
@@ -62,6 +93,21 @@ export async function POST(request: Request) {
       for (const message of change.value?.messages ?? []) {
         const from = message.from;
         if (!from) continue;
+
+        if (!message.id) {
+          console.warn("[ragatlive] webhook message without an id skipped");
+          continue;
+        }
+
+        // Meta retries a delivery until it is acknowledged, and every retry
+        // carries the same message id. Claiming the id first means a retry can
+        // never post the same request, or send the same reply, twice.
+        if (!(await claimWhatsAppMessage(message.id))) {
+          console.info(
+            `[ragatlive] duplicate WhatsApp delivery ${message.id} ignored`,
+          );
+          continue;
+        }
 
         // One sender cannot flood the bot (and our outbound quota).
         const allowed = await rateLimit(
