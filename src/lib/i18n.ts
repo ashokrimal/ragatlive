@@ -232,6 +232,51 @@ const en = {
     fallback:
       "त्यो कुरा अझै थाहा छैन। तलका छिटो प्रश्नमध्ये एउटा छान्नुहोस्, वा सिधै अनुरोध पोस्ट गर्नुहोस् / रक्तदाता दर्ता गर्नुहोस्।",
   },
+  support: {
+    badge: "Fund the project · open source",
+    heroTitle: "Keep RagatLive free for every family.",
+    heroBody:
+      "RagatLive is free to use and MIT licensed. Hosting, the database, WhatsApp/SMS delivery and the domain are not. Your contribution keeps the board online, the messages flowing and the contact numbers hidden when a request closes.",
+    statSupporters: "Supporters",
+    statRepo: "Repo",
+    statLicense: "License",
+    donateCta: "Donate",
+    shareCta: "Share the project",
+    whereMoneyGoes: "Where the money goes",
+    realCosts: "Real costs, real impact",
+    costHostingTitle: "Hosting & database",
+    costHostingCopy:
+      "Keeps the live board, request store and donor matching online 24/7 across Nepal.",
+    costMessagingTitle: "Messaging",
+    costMessagingCopy:
+      "Funds WhatsApp/SMS delivery of compatible-donor alerts during emergencies.",
+    costDomainTitle: "Domain & upkeep",
+    costDomainCopy:
+      "Pays for the domain, TLS and the small fixes that keep the site fast on 3G.",
+    volunteerNote:
+      "RagatLive is run by volunteers. No one is paid; 100% of contributions go to keeping the service running. You can also help without money — see the",
+    contributorsLink: "contributors page",
+    donateSection: "Donate",
+    chooseHow: "Choose how to give",
+    chooseHowBody:
+      "Every contribution, large or small, keeps the network alive. Pick the channel that works for you.",
+    recommended: "Recommended",
+    afterDonating:
+      "After donating, email the project maintainer or open a GitHub issue to be listed as a supporter below. Listing is opt-in — your name appears only if you choose.",
+    shareSection: "Share",
+    spreadWord: "Spread the word",
+    spreadBody:
+      "Sharing is the most powerful support. One post can put RagatLive in front of a family that needs it tomorrow.",
+    supportersSection: "Supporters",
+    peopleFunding: "People funding RagatLive",
+    optInOne: "Opt-in only · 1 supporter",
+    optInMany: "Opt-in only · {n} supporters",
+    beFirst: "Be the first supporter",
+    beFirstBody:
+      "Your name can appear here if you choose to be listed when you donate.",
+    wantNameHere: "Want your name here? Donate, then opt in to be listed.",
+    becomeSupporter: "Become a supporter",
+  },
 };
 
 type DeepStrings<T> = {
@@ -460,6 +505,84 @@ const ne: DeepStrings<typeof en> = {
     fallback:
       "त्यो कुरा अझै थाहा छैन। तलका छिटो प्रश्नमध्ये एउटा छान्नुहोस्, वा सिधै अनुरोध पोस्ट गर्नुहोस् / रक्तदाता दर्ता गर्नुहोस्।",
   },
+  support: {
+    badge: "परियोजना सहयोग · खुला स्रोत",
+    heroTitle: "RagatLive लाई हरेक परिवारका लागि निःशुल्क राख्नुहोस्।",
+    heroBody:
+      "RagatLive प्रयोग गर्न निःशुल्क र MIT इजाजतपत्रमा छ। तर होस्टिङ, डाटाबेस, व्हाट्सएप/एसएमएस डेलिभरी र डोमेन निःशुल्क हुँदैन। तपाईंको सहयोगले बोर्ड अनलाइन रहन्छ, सन्देश प्रवाह हुन्छ र अनुरोध बन्द हुँदा सम्पर्क नम्बर लुकाइन्छ।",
+    statSupporters: "सहयोगी",
+    statRepo: "रिपो",
+    statLicense: "इजाजत",
+    donateCta: "सहयोग गर्नुहोस्",
+    shareCta: "परियोजना सेयर गर्नुहोस्",
+    whereMoneyGoes: "पैसा कहाँ जान्छ",
+    realCosts: "वास्तविक खर्च, वास्तविक असर",
+    costHostingTitle: "होस्टिङ र डाटाबेस",
+    costHostingCopy:
+      "नेपालभर लाइभ बोर्ड, अनुरोध भण्डार र रक्तदाता मिलान २४/७ अनलाइन राख्छ।",
+    costMessagingTitle: "सन्देश",
+    costMessagingCopy:
+      "आपतकालमा मिल्ने रक्तदातालाई व्हाट्सएप/एसएमएस सूचना पठाउन खर्च।",
+    costDomainTitle: "डोमेन र मर्मत",
+    costDomainCopy:
+      "डोमेन, TLS र 3G मा पनि छिटो चल्ने साना मर्मतका लागि।",
+    volunteerNote:
+      "RagatLive स्वयंसेवकले चलाउँछन्। कोही पनि तलब लिँदैन; १००% रकम सेवा चालु राख्न जान्छ। पैसा बिना पनि मद्दत गर्न सक्नुहुन्छ — हेर्नुहोस्",
+    contributorsLink: "योगदानकर्ता पृष्ठ",
+    donateSection: "सहयोग",
+    chooseHow: "कसरी दिने छान्नुहोस्",
+    chooseHowBody:
+      "सानो वा ठूलो, हरेक सहयोगले सञ्जाल जीवित राख्छ। तपाईंलाई मिल्ने माध्यम छान्नुहोस्।",
+    recommended: "सिफारिस",
+    afterDonating:
+      "सहयोग गरेपछि परियोजना सञ्चालकलाई इमेल गर्नुहोस् वा GitHub issue खोल्नुहोस् ताकि तपाईंलाई तल सहयोगीका रूपमा सूचीबद्ध गर्न सकियोस्। सूची वैकल्पिक हो — तपाईंले चाहेमा मात्र नाम देखिन्छ।",
+    shareSection: "सेयर",
+    spreadWord: "शब्द फैलाउनुहोस्",
+    spreadBody:
+      "सेयर गर्नु सबैभन्दा शक्तिशाली सहयोग हो। एउटा पोस्टले RagatLive भोलि रगत चाहिने परिवारसम्म पुर्‍याउन सक्छ।",
+    supportersSection: "सहयोगी",
+    peopleFunding: "RagatLive लाई रकम दिने मानिसहरू",
+    optInOne: "वैकल्पिक मात्र · १ सहयोगी",
+    optInMany: "वैकल्पिक मात्र · {n} सहयोगी",
+    beFirst: "पहिलो सहयोगी बन्नुहोस्",
+    beFirstBody:
+      "तपाईंले सहयोग गर्दा सूचीबद्ध हुन चाहेमा तपाईंको नाम यहाँ देखिन सक्छ।",
+    wantNameHere: "तपाईंको नाम यहाँ चाहिन्छ? सहयोग गर्नुहोस्, त्यसपछि सूचीमा नाम राख्न अनुमति दिनुहोस्।",
+    becomeSupporter: "सहयोगी बन्नुहोस्",
+  },
+};
+
+/**
+ * Messages the API returns, keyed by the exact English text. The forms validate
+ * the same fields before sending, so these only appear when the server rejects
+ * something the browser let through (rate limits, a race, an older client).
+ * Anything unknown is shown as the server sent it rather than swallowed.
+ */
+const serverMessages: Record<string, string> = {
+  "Invalid JSON body.": "अनुरोध पढ्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+  "Choose a valid blood group.": "सही रक्त समूह छान्नुहोस्।",
+  "Choose your blood group.": "आफ्नो रक्त समूह छान्नुहोस्।",
+  "Hospital name is required.": "अस्पतालको नाम लेख्नुहोस्।",
+  "Choose a district.": "जिल्ला छान्नुहोस्।",
+  "Choose your district.": "आफ्नो जिल्ला छान्नुहोस्।",
+  "Enter a valid Nepali mobile number.": "सही नेपाली मोबाइल नम्बर लेख्नुहोस्।",
+  "Enter a valid Nepali mobile number (98XXXXXXXX).":
+    "सही नेपाली मोबाइल नम्बर लेख्नुहोस् (९८XXXXXXXX)।",
+  "Units must be between 1 and 10.": "युनिट १ देखि १० सम्म हुनुपर्छ।",
+  "Please fix the highlighted fields.": "चिन्ह लगाएका क्षेत्र सच्याउनुहोस्।",
+  "Too many requests from this number. Please wait a few minutes and try again.":
+    "यो नम्बरबाट धेरै अनुरोध भए। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।",
+  "Too many requests from this connection. Please wait a few minutes and try again.":
+    "यो कनेक्सनबाट धेरै अनुरोध भए। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।",
+  "This number already has 3 active requests. Close one before posting another.":
+    "यो नम्बरबाट ३ वटा अनुरोध सक्रिय छन्। अर्को पोस्ट गर्नुअघि एउटा बन्द गर्नुहोस्।",
+  "Too many registrations from this number. Please try again shortly.":
+    "यो नम्बरबाट धेरै दर्ता भए। केही बेरमा फेरि प्रयास गर्नुहोस्।",
+  "Too many registrations from this connection. Please try again shortly.":
+    "यो कनेक्सनबाट धेरै दर्ता भए। केही बेरमा फेरि प्रयास गर्नुहोस्।",
+  "Enter the number you registered with.": "दर्ता गर्नुभएको नम्बर लेख्नुहोस्।",
+  "No donor found with that number. Register below first.":
+    "यो नम्बरमा कुनै रक्तदाता भेटिएन। तल पहिले दर्ता गर्नुहोस्।",
 };
 
 /**
