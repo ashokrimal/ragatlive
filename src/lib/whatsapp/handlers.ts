@@ -21,8 +21,15 @@ import { buildShareMessage } from "@/lib/share";
 import type { BloodGroup } from "@/lib/types";
 import { maskPhone, normalizePhone } from "@/lib/utils";
 
+export interface WhatsAppButton {
+  id: string;
+  title: string;
+}
+
 export interface BotResult {
   replies: string[];
+  /** One reply (by index) may be sent as interactive buttons instead of text. */
+  buttons?: { replyIndex: number; buttons: WhatsAppButton[] };
   code?: string;
 }
 
@@ -78,13 +85,23 @@ export async function handleIncomingMessage(
       };
     }
 
-    const updated = await setRequestStatus(request.shortCode, "FULFILLED");
+    const isCancel = /cancel|रद्द/i.test(text);
+    const updated = await setRequestStatus(
+      request.shortCode,
+      isCancel ? "CANCELLED" : "FULFILLED",
+    );
     await clearSession(waId);
-    const replies = [
-      `✅ Thank you! ${request.shortCode} is now marked FULFILLED on the website.`,
-      `Contact number hidden: ${maskPhone(updated?.contactPhone)}. The request is closed on the site.`,
-      `Share the good news: ${link(origin, request.shortCode)}`,
-    ];
+    const replies = isCancel
+      ? [
+          `❌ ${request.shortCode} is now CANCELLED on the website.`,
+          `The request is closed and the contact number is hidden.`,
+          `Page: ${link(origin, request.shortCode)}`,
+        ]
+      : [
+          `✅ Thank you! ${request.shortCode} is now marked FULFILLED on the website.`,
+          `Contact number hidden: ${maskPhone(updated?.contactPhone)}. The request is closed on the site.`,
+          `Share the good news: ${link(origin, request.shortCode)}`,
+        ];
     await logMessage(waId, "OUT", replies.join("\n"));
     return { replies };
   }
@@ -150,10 +167,20 @@ export async function handleIncomingMessage(
       "Forward this to your groups:",
       buildShareMessage(request, origin),
       "",
-      "Reply *DONE* the moment blood is arranged — the page updates instantly and your number is hidden.",
+      "Reply *DONE* the moment blood is arranged, or *CANCEL* to close it — the page updates instantly and your number is hidden.",
     ];
     await logMessage(waId, "OUT", replies.join("\n"));
-    return { replies, code: request.shortCode };
+    return {
+      replies,
+      buttons: {
+        replyIndex: replies.length - 1,
+        buttons: [
+          { id: "DONE", title: "Mark Done" },
+          { id: "CANCEL", title: "Cancel" },
+        ],
+      },
+      code: request.shortCode,
+    };
   }
 
   // 3. Donor registration ------------------------------------------------------
@@ -205,12 +232,24 @@ export async function handleIncomingMessage(
     if (!request) {
       return { replies: ["You have no active request right now.", "Send *NEED* to post one."] };
     }
+    const replies = [
+      `*${request.shortCode}* — ${request.status} · ${request.bloodGroup} at ${request.hospitalName}`,
+      `Live page: ${link(origin, request.shortCode)}`,
+    ];
+    if (request.status !== "ACTIVE") {
+      return { replies };
+    }
+    replies.push("Reply *DONE* when blood is arranged, or *CANCEL* to close it.");
+    await logMessage(waId, "OUT", replies.join("\n"));
     return {
-      replies: [
-        `*${request.shortCode}* — ${request.status} · ${request.bloodGroup} at ${request.hospitalName}`,
-        `Live page: ${link(origin, request.shortCode)}`,
-        "Reply *DONE* when blood is arranged.",
-      ],
+      replies,
+      buttons: {
+        replyIndex: replies.length - 1,
+        buttons: [
+          { id: "DONE", title: "Mark Done" },
+          { id: "CANCEL", title: "Cancel" },
+        ],
+      },
     };
   }
 

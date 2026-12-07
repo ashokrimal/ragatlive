@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/lib/db";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import { sendWhatsAppButtons, sendWhatsAppText } from "@/lib/whatsapp/client";
 import {
   SIGNATURE_HEADER,
   verifyMetaSignature,
@@ -45,8 +45,8 @@ interface MetaWebhookBody {
           text?: { body?: string };
           button?: { text?: string };
           interactive?: {
-            button_reply?: { title?: string };
-            list_reply?: { title?: string };
+            button_reply?: { id?: string; title?: string };
+            list_reply?: { id?: string; title?: string };
           };
         }>;
         statuses?: MetaStatusEvent[];
@@ -121,10 +121,15 @@ export async function POST(request: Request) {
           continue;
         }
 
+        // For interactive replies, Meta sends both an id and a title. The id is
+        // what we control (e.g. "DONE"), so prefer it; the title is the
+        // fallback for older clients that only echo the label.
         const text =
           message.text?.body ??
           message.button?.text ??
+          message.interactive?.button_reply?.id ??
           message.interactive?.button_reply?.title ??
+          message.interactive?.list_reply?.id ??
           message.interactive?.list_reply?.title;
 
         if (!text || message.type === "audio") {
@@ -139,8 +144,24 @@ export async function POST(request: Request) {
 
         try {
           const result = await handleIncomingMessage(from, text, origin);
-          for (const reply of result.replies) {
-            await sendWhatsAppText(from, reply);
+          const interactive = result.buttons;
+          // A reply that carries buttons is sent as an interactive message
+          // when Meta accepts it, and as plain text (the same reply) when it
+          // does not, so a rejected button message is never dropped.
+          for (let index = 0; index < result.replies.length; index++) {
+            const reply = result.replies[index];
+            const buttons =
+              interactive && interactive.replyIndex === index
+                ? interactive.buttons
+                : null;
+            if (buttons) {
+              const sent = await sendWhatsAppButtons(from, reply, buttons);
+              if (!sent) {
+                await sendWhatsAppText(from, reply);
+              }
+            } else {
+              await sendWhatsAppText(from, reply);
+            }
           }
         } catch (error) {
           console.error("[ragatlive] webhook handler failed", error);

@@ -331,3 +331,61 @@ test("a status for an unknown message id is ignored", { skip }, async () => {
   assert.equal(Number(rows[0]?.count), 0);
   assert.equal((await db.getAlertDeliverySummary()).tracked, 0);
 });
+
+test("sends an interactive button message when the API accepts it", { skip }, async () => {
+  process.env.WHATSAPP_ACCESS_TOKEN = "test-token";
+  process.env.WHATSAPP_PHONE_NUMBER_ID = "123456";
+  const calls: Array<Record<string, unknown>> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    calls.push(JSON.parse(String(init?.body)));
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const { status } = await post(
+      payload("wamid.buttons.ok", "O+ ragat chahiyo Lumbini Provincial Hospital Butwal urgent 9779800000001"),
+    );
+    assert.equal(status, 200);
+    assert.ok(
+      calls.some(
+        (call) =>
+          call.type === "interactive" &&
+          (call.interactive as { type?: string } | undefined)?.type === "button",
+      ),
+      "expected an interactive button send",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.WHATSAPP_ACCESS_TOKEN;
+    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+  }
+});
+
+test("falls back to text when the API rejects interactive messages", { skip }, async () => {
+  process.env.WHATSAPP_ACCESS_TOKEN = "test-token";
+  process.env.WHATSAPP_PHONE_NUMBER_ID = "123456";
+  const calls: Array<Record<string, unknown>> = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    calls.push(JSON.parse(String(init?.body)));
+    return new Response("bad", { status: 400 });
+  };
+  try {
+    const { status } = await post(
+      payload("wamid.buttons.fallback", "O+ ragat chahiyo Lumbini Provincial Hospital Butwal urgent 9779800000001"),
+    );
+    assert.equal(status, 200);
+    assert.ok(
+      calls.some((call) => call.type === "interactive"),
+      "the interactive message is still attempted",
+    );
+    assert.ok(
+      calls.some((call) => call.type === "text"),
+      "expected a text fallback send",
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.WHATSAPP_ACCESS_TOKEN;
+    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+  }
+});
