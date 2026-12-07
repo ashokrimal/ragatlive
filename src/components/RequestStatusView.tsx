@@ -73,6 +73,8 @@ export function RequestStatusView({
 
   useEffect(() => {
     let cancelled = false;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let eventSource: EventSource | null = null;
 
     async function poll() {
       try {
@@ -90,14 +92,53 @@ export function RequestStatusView({
       }
     }
 
-    const pollTimer = setInterval(poll, 10_000);
+    if (typeof EventSource !== "undefined") {
+      try {
+        eventSource = new EventSource(
+          `/api/requests/${request.shortCode}/stream`,
+        );
+        eventSource.addEventListener("update", (event) => {
+          if (cancelled) return;
+          try {
+            const data = JSON.parse((event as MessageEvent).data) as {
+              request: PublicRequest;
+            };
+            setRequest(data.request);
+            setNow(Date.now());
+            setSecondsAgo(0);
+          } catch {
+            /* ignore malformed event */
+          }
+        });
+        eventSource.onerror = () => {
+          if (cancelled) return;
+          if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+          }
+          if (!pollTimer) {
+            pollTimer = setInterval(poll, 5000);
+            void poll();
+          }
+        };
+      } catch {
+        pollTimer = setInterval(poll, 5000);
+      }
+    } else {
+      pollTimer = setInterval(poll, 5000);
+    }
+
+    const safetyTimer = setInterval(poll, 15000);
+
     const secondTimer = setInterval(() => {
       setSecondsAgo((value) => value + 1);
       setNow(Date.now());
     }, 1000);
     return () => {
       cancelled = true;
-      clearInterval(pollTimer);
+      if (eventSource) eventSource.close();
+      if (pollTimer) clearInterval(pollTimer);
+      clearInterval(safetyTimer);
       clearInterval(secondTimer);
     };
   }, [request.shortCode]);
@@ -618,7 +659,7 @@ export function RequestStatusView({
       <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
         <span className={cn("live-dot", isActive ? "text-safe" : "text-slate-300")} />
         {isActive
-          ? "This page refreshes itself every 10 seconds."
+          ? "This page updates live as the status changes."
           : "This request is closed and read-only."}
       </p>
     </main>
