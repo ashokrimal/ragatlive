@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { claimWhatsAppMessage } from "@/lib/db";
+import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/lib/db";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
 import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
 import { sendWhatsAppText } from "@/lib/whatsapp/client";
@@ -7,6 +7,7 @@ import {
   SIGNATURE_HEADER,
   verifyMetaSignature,
 } from "@/lib/whatsapp/signature";
+import { deliveryFromStatus, type MetaStatusEvent } from "@/lib/whatsapp/status";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ interface MetaWebhookBody {
             list_reply?: { title?: string };
           };
         }>;
+        statuses?: MetaStatusEvent[];
       };
     }>;
   }>;
@@ -142,6 +144,24 @@ export async function POST(request: Request) {
           }
         } catch (error) {
           console.error("[ragatlive] webhook handler failed", error);
+        }
+      }
+
+      // `statuses` callbacks report what happened to messages we sent. They
+      // update an existing alert, so nothing is claimed; an id we do not know
+      // (a text reply, a message from another app) is simply ignored.
+      for (const status of change.value?.statuses ?? []) {
+        const update = deliveryFromStatus(status);
+        if (!update) continue;
+
+        const applied = await recordWhatsAppDelivery(update);
+        if (!applied) continue;
+
+        if (update.status === "failed") {
+          // Code and title only: never the recipient, body or message id.
+          console.warn(
+            `[ragatlive] WhatsApp alert delivery failed${update.error ? ` (${update.error})` : ""}`,
+          );
         }
       }
     }

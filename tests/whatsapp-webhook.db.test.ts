@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
 import { Pool } from "pg";
+import { GET as healthCheck } from "../src/app/api/health/route";
 import { POST } from "../src/app/api/webhooks/whatsapp/route";
 import { resetRateLimitClient } from "../src/lib/rate-limit";
 
@@ -19,6 +20,7 @@ const skip = url ? false : "TEST_DATABASE_URL is not set";
 const SECRET = "test-app-secret";
 const FROM = "9779800000001";
 const WA_ID = "+9779800000001";
+const PHONE = WA_ID;
 
 let db: typeof import("../src/lib/db");
 let admin: Pool;
@@ -83,6 +85,58 @@ async function handledCount(): Promise<number> {
     [WA_ID],
   );
   return Number(rows[0]?.count ?? 0);
+}
+
+/** A delivery receipt for a message we sent, as Meta posts it. */
+function statusPayload(
+  messageId: string,
+  status: string,
+  timestamp: string,
+  errors?: Array<{ code?: number; title?: string; message?: string }>,
+) {
+  return {
+    object: "whatsapp_business_account",
+    entry: [
+      {
+        changes: [
+          {
+            value: {
+              statuses: [
+                {
+                  id: messageId,
+                  status,
+                  timestamp,
+                  recipient_id: FROM,
+                  ...(errors ? { errors } : {}),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** A donor alert that Meta accepted, carrying the id callbacks refer to. */
+async function seedAlert(messageId: string) {
+  const requestId = randomUUID();
+  const claimed = await db.claimDonorAlerts(requestId, [PHONE]);
+  assert.equal(claimed.length, 1);
+  await db.markDonorAlert(requestId, PHONE, true, undefined, messageId);
+}
+
+async function alertRow(messageId: string) {
+  const { rows } = await admin.query<{
+    delivery_status: string | null;
+    delivery_error: string | null;
+    delivery_updated_at: Date | null;
+  }>(
+    `SELECT delivery_status, delivery_error, delivery_updated_at
+       FROM donor_alerts WHERE message_id = $1`,
+    [messageId],
+  );
+  return rows[0] ?? null;
 }
 
 before(async () => {
@@ -176,4 +230,104 @@ test("a signed but malformed body is a 400, not a crash", { skip }, async () => 
   const { status } = await post("{not json");
   assert.equal(status, 400);
   assert.equal(await handledCount(), 0);
+});
+
+test("a delivered status is recorded against the alert", { skip }, async () => {
+  await seedAlert("wamid.status.delivered");
+
+  const { status } = await post(
+    statusPayload("wamid.status.delivered", "delivered", "1796625000"),
+  );
+  assert.equal(status, 200);
+
+  const row = await alertRow("wamid.status.delivered");
+  assert.ok(row);
+  assert.equal(row.delivery_status, "delivered");
+  assert.equal(
+    row.delivery_updated_at?.toISOString(),
+    new Date(1796625000 * 1000).toISOString(),
+  );
+
+  const summary = await db.getAlertDeliverySummary();
+  assert.equal(summary.delivered, 1);
+  assert.equal(summary.pending, 0);
+  assert.equal(summary.failed, 0);
+});
+
+test("replaying a status callback changes nothing", { skip }, async () => {
+  await seedAlert("wamid.status.replay");
+  const body = statusPayload("wamid.status.replay", "delivered", "1796625000");
+
+  assert.equal((await post(body)).status, 200);
+  const first = await alertRow("wamid.status.replay");
+  assert.equal((await post(body)).status, 200);
+  const second = await alertRow("wamid.status.replay");
+
+  assert.equal(second?.delivery_status, "delivered");
+  assert.equal(
+    second?.delivery_updated_at?.toISOString(),
+    first?.delivery_updated_at?.toISOString(),
+  );
+  const summary = await db.getAlertDeliverySummary();
+  assert.equal(summary.delivered, 1);
+  assert.equal(summary.tracked, 1);
+});
+
+test("an older status never overwrites a newer one", { skip }, async () => {
+  await seedAlert("wamid.status.order");
+
+  await post(statusPayload("wamid.status.order", "delivered", "1796625900"));
+  // A retried `sent` from earlier in the same conversation arrives late.
+  await post(statusPayload("wamid.status.order", "sent", "1796625000"));
+
+  const row = await alertRow("wamid.status.order");
+  assert.equal(row?.delivery_status, "delivered");
+});
+
+test("a failed status records Meta's code for an operator, not the number", { skip }, async () => {
+  await seedAlert("wamid.status.failed");
+
+  const { status } = await post(
+    statusPayload("wamid.status.failed", "failed", "1796625000", [
+      {
+        code: 131026,
+        title: "Message undeliverable",
+        // Meta can put the recipient in here; it must not reach the database.
+        message: `${PHONE} is not a valid WhatsApp user`,
+      },
+    ]),
+  );
+  assert.equal(status, 200);
+
+  const row = await alertRow("wamid.status.failed");
+  assert.equal(row?.delivery_status, "failed");
+  assert.equal(row?.delivery_error, "131026 Message undeliverable");
+  assert.ok(!String(row?.delivery_error).includes("9779800000001"));
+
+  const summary = await db.getAlertDeliverySummary();
+  assert.equal(summary.failed, 1);
+  assert.equal(summary.lastFailure?.error, "131026 Message undeliverable");
+  assert.ok(summary.lastFailure?.at);
+
+  // The operator sees the failure on the health check, with no phone number.
+  const health = await healthCheck();
+  assert.equal(health.status, 200);
+  const body = (await health.json()) as {
+    checks: { donorAlerts: { delivery?: { failed: number } } };
+  };
+  assert.equal(body.checks.donorAlerts.delivery?.failed, 1);
+  assert.ok(!JSON.stringify(body).includes("9779800000001"));
+});
+
+test("a status for an unknown message id is ignored", { skip }, async () => {
+  const { status } = await post(
+    statusPayload("wamid.status.unknown", "delivered", "1796625000"),
+  );
+  assert.equal(status, 200);
+
+  const { rows } = await admin.query<{ count: string }>(
+    "SELECT count(*)::text AS count FROM donor_alerts",
+  );
+  assert.equal(Number(rows[0]?.count), 0);
+  assert.equal((await db.getAlertDeliverySummary()).tracked, 0);
 });
