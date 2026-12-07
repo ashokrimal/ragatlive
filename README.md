@@ -338,9 +338,11 @@ Then open <http://localhost:3000>.
 | --- | --- |
 | Database | PostgreSQL connection string |
 | Rate limiting | Upstash Redis credentials |
-| WhatsApp | Meta Cloud API token, phone number ID, and webhook verify token |
+| WhatsApp | Meta Cloud API token, phone number ID, webhook verify token, and app secret (`WHATSAPP_APP_SECRET`) |
 | Moderation | Credentials protecting the moderator reports endpoint |
 | Contributors page | Optional GitHub token to avoid API rate limits |
+
+`WHATSAPP_APP_SECRET` is the app secret from the Meta dashboard (App settings → Basic), not the webhook verify token. Until it is set, `POST /api/webhooks/whatsapp` answers `503` rather than trusting an unverified caller, and a delivery whose `X-Hub-Signature-256` does not match it is rejected with `401`.
 
 > **Never commit `.env.local` or any real secrets.**
 
@@ -571,6 +573,11 @@ RagatLive handles information that can be sensitive, especially during medical e
 - Suspicious requests can be reported.
 - Multiple distinct reports are required for automatic closure.
 - Moderator access to reports is protected.
+
+**Webhook integrity**
+
+- Inbound WhatsApp deliveries must carry Meta's `X-Hub-Signature-256` HMAC-SHA256 over the raw request body, keyed with `WHATSAPP_APP_SECRET` and compared in constant time. A missing or forged signature is rejected with `401`; without the secret configured the endpoint fails closed with `503` instead of trusting the caller.
+- Inbound message ids are recorded, so a delivery Meta retries is acknowledged with `200` and ignored the second time — one WhatsApp message can never create two requests or send two replies.
 
 **Emergency information**
 
