@@ -1,0 +1,30 @@
+# Local development stack for RagatLive.
+# Provides a PostgreSQL instance matching the CI service container so the
+# DB-backed tests (tests/*db.test.ts) can run locally.
+#
+# Usage:
+#   docker compose up -d
+#   export TEST_DATABASE_URL=postgres://ragatlive:ragatlive@localhost:5432/ragatlive_test
+#   npm test
+#   docker compose down
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ragatlive
+      POSTGRES_PASSWORD: ragatlive
+      POSTGRES_DB: ragatlive_test
+    ports:
+      - "5432:5432"
+    volumes:
+      - ragatlive_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ragatlive -d ragatlive_test"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  ragatlive_pg_data:
