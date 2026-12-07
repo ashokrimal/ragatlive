@@ -326,14 +326,23 @@ export function expireStaleRequests(db: Database, now = Date.now()): boolean {
   return changed;
 }
 
-async function expireDueRequests(): Promise<number> {
-  const result = await getPool().query(
+async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
+  const { rows } = await getPool().query<{
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+  }>(
     `UPDATE blood_requests
         SET status = 'EXPIRED'
       WHERE status = 'ACTIVE'
-        AND expires_at <= now()`,
+        AND expires_at <= now()
+      RETURNING short_code, requester_wa_id, contact_phone`,
   );
-  return result.rowCount ?? 0;
+  return rows.map((row) => ({
+    shortCode: row.short_code,
+    requesterWaId: row.requester_wa_id,
+    contactPhone: row.contact_phone,
+  }));
 }
 
 /**
@@ -720,7 +729,13 @@ export async function claimWhatsAppMessage(messageId: string): Promise<boolean> 
   return rows[0]?.claimed ?? false;
 }
 
-export async function expireStale(): Promise<number> {
+export interface ExpiredRequestInfo {
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+}
+
+export async function expireStale(): Promise<ExpiredRequestInfo[]> {
   await ready();
   return expireDueRequests();
 }
@@ -930,6 +945,115 @@ export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
           }
         : null,
   };
+}
+
+export interface FailedDonorAlert {
+  requestId: string;
+  shortCode: string | null;
+  requestStatus: string | null;
+  phone: string;
+  error: string | null;
+  deliveryStatus: string | null;
+  deliveryError: string | null;
+  createdAt: string;
+}
+
+/** Failed donor alerts joined to their request, for an operator view. */
+export async function listFailedDonorAlerts(
+  limit = 50,
+): Promise<FailedDonorAlert[]> {
+  await ready();
+  const { rows } = await getPool().query<{
+    request_id: string;
+    short_code: string | null;
+    request_status: string | null;
+    phone: string;
+    error: string | null;
+    delivery_status: string | null;
+    delivery_error: string | null;
+    created_at: Date;
+  }>(
+    `SELECT da.request_id,
+            br.short_code,
+            br.status AS request_status,
+            da.phone,
+            da.error,
+            da.delivery_status,
+            da.delivery_error,
+            da.created_at
+       FROM donor_alerts da
+       LEFT JOIN blood_requests br ON br.id = da.request_id
+      WHERE da.status = 'FAILED' OR da.delivery_status = 'failed'
+      ORDER BY da.created_at DESC
+      LIMIT $1`,
+    [limit],
+  );
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    shortCode: row.short_code,
+    requestStatus: row.request_status,
+    phone: row.phone,
+    error: row.error,
+    deliveryStatus: row.delivery_status,
+    deliveryError: row.delivery_error,
+    createdAt: iso(row.created_at),
+  }));
+}
+
+/** Failed alerts for still-active requests, so they can be retried. */
+export async function listRetryableDonorAlerts(
+  limit = 50,
+): Promise<Array<{
+  requestId: string;
+  shortCode: string;
+  phone: string;
+  waId: string | null;
+  bloodGroup: string;
+  unitsNeeded: number;
+  hospitalName: string;
+  city: string;
+  origin: string;
+}>> {
+  await ready();
+  const { rows } = await getPool().query<{
+    request_id: string;
+    short_code: string;
+    phone: string;
+    wa_id: string | null;
+    blood_group: string;
+    units_needed: number;
+    hospital_name: string;
+    city: string;
+  }>(
+    `SELECT da.request_id,
+            br.short_code,
+            da.phone,
+            d.wa_id,
+            br.blood_group,
+            br.units_needed,
+            br.hospital_name,
+            br.city
+       FROM donor_alerts da
+       JOIN blood_requests br ON br.id = da.request_id
+       LEFT JOIN donors d ON d.phone = da.phone
+      WHERE br.status = 'ACTIVE'
+        AND br.expires_at > now()
+        AND (da.status = 'FAILED' OR da.delivery_status = 'failed')
+      ORDER BY da.created_at ASC
+      LIMIT $1`,
+    [limit],
+  );
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    shortCode: row.short_code,
+    phone: row.phone,
+    waId: row.wa_id,
+    bloodGroup: row.blood_group,
+    unitsNeeded: row.units_needed,
+    hospitalName: row.hospital_name,
+    city: row.city,
+    origin: "",
+  }));
 }
 
 // --- Abuse reports ---------------------------------------------------------

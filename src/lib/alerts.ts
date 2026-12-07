@@ -1,6 +1,7 @@
 import {
   claimDonorAlerts,
   listAlertCandidates,
+  listRetryableDonorAlerts,
   markDonorAlert,
 } from "./db";
 import type { BloodRequest } from "./types";
@@ -168,19 +169,27 @@ export async function dispatchDonorAlerts(
       let ok = false;
       let error: string | undefined;
       let messageId: string | null = null;
-      try {
-        const result = await sendWhatsAppTemplate(
-          to,
-          config.template as string,
-          config.language,
-          params,
-        );
-        ok = result.ok;
-        messageId = result.messageId;
-        if (!ok) error = "WhatsApp Cloud API rejected the message";
-      } catch (caught) {
-        ok = false;
-        error = (caught as Error).message;
+      // Retry transient Meta rejections with exponential backoff before giving up.
+      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+        if (attempt > 0) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, 200 * Math.pow(3, attempt - 1)),
+          );
+        }
+        try {
+          const result = await sendWhatsAppTemplate(
+            to,
+            config.template as string,
+            config.language,
+            params,
+          );
+          ok = result.ok;
+          messageId = result.messageId;
+          if (!ok) error = "WhatsApp Cloud API rejected the message";
+        } catch (caught) {
+          ok = false;
+          error = (caught as Error).message;
+        }
       }
 
       if (ok) sent += 1;
@@ -214,4 +223,65 @@ export async function dispatchDonorAlerts(
     );
     return { configured: true, matched: 0, sent: 0, failed: 0 };
   }
+}
+
+/**
+ * Retry donor alerts that failed for still-active requests. Safe to run from a
+ * cron job; each donor is re-sent at most once per call and the alert row is
+ * updated with the new outcome.
+ */
+export async function retryFailedDonorAlerts(): Promise<{
+  attempted: number;
+  sent: number;
+  failed: number;
+}> {
+  const config = alertConfig();
+  if (!config.configured || !config.template) {
+    return { attempted: 0, sent: 0, failed: 0 };
+  }
+
+  const origin =
+    (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "") ||
+    "http://localhost:3000";
+  const retryable = await listRetryableDonorAlerts(50);
+  let sent = 0;
+  let failed = 0;
+
+  for (const item of retryable) {
+    const to = item.waId ?? item.phone;
+    const params = buildAlertParams(
+      {
+        bloodGroup: item.bloodGroup as BloodRequest["bloodGroup"],
+        unitsNeeded: item.unitsNeeded,
+        hospitalName: item.hospitalName,
+        city: item.city,
+        shortCode: item.shortCode,
+      } as unknown as BloodRequest,
+      origin,
+    );
+    let ok = false;
+    let error: string | undefined;
+    let messageId: string | null = null;
+    try {
+      const result = await sendWhatsAppTemplate(
+        to,
+        config.template as string,
+        config.language,
+        params,
+      );
+      ok = result.ok;
+      messageId = result.messageId;
+      if (!ok) error = "WhatsApp Cloud API rejected the message";
+    } catch (caught) {
+      ok = false;
+      error = (caught as Error).message;
+    }
+    if (ok) sent += 1;
+    else failed += 1;
+    await markDonorAlert(item.requestId, item.phone, ok, error, messageId).catch(
+      () => undefined,
+    );
+  }
+
+  return { attempted: retryable.length, sent, failed };
 }
