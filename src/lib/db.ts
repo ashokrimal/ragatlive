@@ -27,7 +27,7 @@ import { makeId, makeShortCode } from "./utils";
  *
  * Schema:
  *   blood_requests / donors / whatsapp_sessions / message_logs
- *   donor_alerts / abuse_reports
+ *   donor_alerts / abuse_reports / webhook_deliveries
  *   ACTIVE requests expire 24h after they are posted.
  */
 
@@ -115,6 +115,13 @@ CREATE TABLE IF NOT EXISTS abuse_reports (
 CREATE INDEX IF NOT EXISTS abuse_reports_code_idx ON abuse_reports (upper(short_code));
 -- One report per person per request, so a single reporter cannot take a request down.
 CREATE UNIQUE INDEX IF NOT EXISTS abuse_reports_reporter_key ON abuse_reports (upper(short_code), reporter_key);
+
+-- One row per inbound WhatsApp message id, so a Meta retry is a no-op.
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+  message_id varchar(120) PRIMARY KEY,
+  received_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS webhook_deliveries_received_idx ON webhook_deliveries (received_at);
 `;
 
 type GlobalState = {
@@ -658,6 +665,29 @@ export async function logMessage(
         SELECT id FROM message_logs ORDER BY created_at DESC, id DESC OFFSET 500
       )`,
   );
+}
+
+/**
+ * Claim one inbound WhatsApp message id before handling it. Meta retries until
+ * it is acknowledged and every retry carries the same id, so the primary key is
+ * what stops a retry from posting a request — or sending a reply — twice. Ids
+ * older than a week are pruned in the same round trip; Meta gives up sooner.
+ */
+export async function claimWhatsAppMessage(messageId: string): Promise<boolean> {
+  await ready();
+  const { rows } = await getPool().query<{ claimed: boolean }>(
+    `WITH claimed AS (
+       INSERT INTO webhook_deliveries (message_id) VALUES ($1)
+       ON CONFLICT (message_id) DO NOTHING
+       RETURNING 1
+     ), pruned AS (
+       DELETE FROM webhook_deliveries
+        WHERE received_at < now() - interval '7 days'
+     )
+     SELECT EXISTS (SELECT 1 FROM claimed) AS claimed`,
+    [messageId.slice(0, 120)],
+  );
+  return rows[0]?.claimed ?? false;
 }
 
 export async function expireStale(): Promise<number> {
