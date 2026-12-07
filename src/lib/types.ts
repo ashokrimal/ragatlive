@@ -90,6 +90,7 @@ export interface PublicRequest {
   city: string;
   district: string;
   contactPhone: string | null;
+  respondedDonors: number;
   status: RequestStatus;
   source: RequestSource;
   notes: string | null;
