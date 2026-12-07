@@ -48,6 +48,7 @@ interface MetaWebhookBody {
             button_reply?: { id?: string; title?: string };
             list_reply?: { id?: string; title?: string };
           };
+          context?: { id?: string; from?: string };
         }>;
         statuses?: MetaStatusEvent[];
       };
@@ -143,7 +144,12 @@ export async function POST(request: Request) {
         }
 
         try {
-          const result = await handleIncomingMessage(from, text, origin);
+          const result = await handleIncomingMessage(
+            from,
+            text,
+            origin,
+            message.context?.id ?? null,
+          );
           const interactive = result.buttons;
           // A reply that carries buttons is sent as an interactive message
           // when Meta accepts it, and as plain text (the same reply) when it
