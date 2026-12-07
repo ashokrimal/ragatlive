@@ -1,14 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0f172a;
-  --color-ink-soft: #475569;
-  --color-blood: #dc2626;
-  --color-blood-dark: #b91c1c;
-  --color-blood-soft: #fef2f2;
-  --color-safe: #16a34a;
-  --color-safe-soft: #f0fdf4;
-  --color-paper: #f8fafc;
+  /* Base */
+  --color-paper: #faf7f6; /* Ivory Rose */
+  --color-white: #ffffff; /* cards & forms */
+  --color-blush: #fde6e9; /* hero tint, banners, selected */
+  --color-line: #e8dcdd; /* borders & dividers */
+  /* Brand */
+  --color-blood: #e0243f; /* Crimson — primary, badges, critical */
+  --color-blood-dark: #b8132d; /* Deep Crimson — hover/pressed */
+  --color-garnet: #5c0b1c; /* Garnet — headlines, strong accents */
+  /* Text */
+  --color-ink: #1c1214; /* body text */
+  --color-ink-soft: #6f5d61; /* Muted — secondary text & labels */
+  /* Status */
+  --color-critical: #e0243f; /* same as Crimson */
+  --color-urgent: #b86a0a; /* amber */
+  --color-normal: #4a5a6a; /* slate */
+  --color-safe: #1f7a4d; /* Fulfilled — closed state */
+  --color-safe-soft: #eaf5ef;
+  --color-blood-soft: #fde6e9; /* Blush */
   --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
 }
@@ -27,8 +38,8 @@
   }
 
   ::selection {
-    background: #fecaca;
-    color: #7f1d1d;
+    background: #fde6e9;
+    color: #5c0b1c;
   }
 
   button,
@@ -51,7 +62,7 @@
 @layer components {
   .card {
     border-radius: 1rem;
-    border: 1px solid rgb(226 232 240 / 0.9);
+    border: 1px solid #e8dcdd;
     background: #fff;
     box-shadow:
       0 1px 2px rgb(15 23 42 / 0.04),
@@ -67,25 +78,25 @@
 
   .card-hover:hover {
     transform: translateY(-2px);
-    border-color: rgb(203 213 225);
+    border-color: #e8dcdd;
     box-shadow:
-      0 2px 4px rgb(15 23 42 / 0.05),
-      0 26px 44px -30px rgb(15 23 42 / 0.35);
+      0 2px 4px rgb(28 18 20 / 0.05),
+      0 26px 44px -30px rgb(28 18 20 / 0.35);
   }
 
   .hero-grid {
     background-image:
-      radial-gradient(60rem 30rem at 78% -10%, rgb(220 38 38 / 0.35), transparent 65%),
-      radial-gradient(40rem 24rem at 0% 110%, rgb(220 38 38 / 0.16), transparent 60%),
-      linear-gradient(rgb(148 163 184 / 0.12) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(148 163 184 / 0.12) 1px, transparent 1px);
+      radial-gradient(60rem 30rem at 78% -10%, rgb(224 36 63 / 0.35), transparent 65%),
+      radial-gradient(40rem 24rem at 0% 110%, rgb(224 36 63 / 0.16), transparent 60%),
+      linear-gradient(rgb(232 220 221 / 0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(232 220 221 / 0.4) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
   }
 
   .field {
     width: 100%;
     border-radius: 0.75rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid #e8dcdd;
     background: #fff;
     padding: 0.75rem 0.9rem;
     font-size: 0.95rem;
@@ -97,12 +108,12 @@
   }
 
   .field:focus {
-    border-color: #dc2626;
-    box-shadow: 0 0 0 3px rgb(220 38 38 / 0.14);
+    border-color: #e0243f;
+    box-shadow: 0 0 0 3px rgb(224 36 63 / 0.14);
   }
 
   .field::placeholder {
-    color: #94a3b8;
+    color: #6f5d61;
   }
 
   .btn {
@@ -130,7 +141,7 @@
   .btn-blood {
     background: var(--color-blood);
     color: #fff;
-    box-shadow: 0 10px 22px -14px rgb(220 38 38 / 0.9);
+    box-shadow: 0 10px 22px -14px rgb(224 36 63 / 0.9);
   }
 
   .btn-blood:hover {
@@ -143,18 +154,18 @@
   }
 
   .btn-ink:hover {
-    background: #1e293b;
+    background: #5c0b1c;
   }
 
   .btn-outline {
-    border: 1px solid #cbd5e1;
+    border: 1px solid #e8dcdd;
     background: #fff;
     color: var(--color-ink);
   }
 
   .btn-outline:hover {
-    border-color: #94a3b8;
-    background: #f8fafc;
+    border-color: #6f5d61;
+    background: #faf7f6;
   }
 
   .btn-safe {
@@ -163,7 +174,7 @@
   }
 
   .btn-safe:hover {
-    background: #15803d;
+    background: #186340;
   }
 
   .btn-ghost {
@@ -171,7 +182,7 @@
   }
 
   .btn-ghost:hover {
-    background: #f1f5f9;
+    background: #fde6e9;
     color: var(--color-ink);
   }
 
@@ -182,7 +193,7 @@
     font-weight: 650;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #64748b;
+    color: #6f5d61;
   }
 }
 
@@ -212,7 +223,7 @@
 
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: #e8dcdd transparent;
   }
 
   .nepali {
