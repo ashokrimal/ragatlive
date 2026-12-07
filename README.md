@@ -1,231 +1,581 @@
-# RagatLive
 
-**Zero-login emergency blood coordination for Nepal.** Post a request from the web or
-WhatsApp, share one live status link, and close it the moment blood is arranged —
-the page flips to `FULFILLED` and the family's phone number disappears.
+# 🩸 RagatLive
 
-Built from the RagatLive blueprint (Next.js App Router + Tailwind, Nepal-wide
-district data, ABO/Rh compatibility, 90-day donor cooldown, WhatsApp sync).
+### Every second matters. Every donor counts.
 
-## Run locally
+<p align="center">
+  **A free, open-source blood donation and emergency blood request coordination platform built for Nepal.**
+</p>
 
-```bash
-npm install
-npm run dev
+<p align="center">
+  <img src="https://img.shields.io/badge/Open%20Source-MIT-green?style=for-the-badge" alt="MIT License" />
+  <img src="https://img.shields.io/badge/Community-Maintained-blue?style=for-the-badge" alt="Community Maintained" />
+  <img src="https://img.shields.io/badge/Platform-Web%20%7C%20WhatsApp-red?style=for-the-badge" alt="Web and WhatsApp" />
+  <img src="https://img.shields.io/badge/Region-Nepal-red?style=for-the-badge" alt="Nepal" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/ashokrimal/ragatlive">Repository</a> ·
+  <a href="https://github.com/ashokrimal/ragatlive/graphs/contributors">Contributors</a> ·
+  <a href="https://github.com/ashokrimal/ragatlive/issues">Report an Issue</a> ·
+  <a href="https://github.com/ashokrimal/ragatlive/blob/main/LICENSE">MIT License</a>
+</p>
+
+---
+
+## ❤️ About RagatLive
+
+Finding compatible blood during an emergency should not depend on knowing the right person, being part of a particular organization, or having access to an expensive service.
+
+Yet, when someone needs blood, families often spend valuable time contacting friends, searching social media groups, posting messages, and waiting for responses.
+
+**RagatLive aims to make this process simpler, faster, and more accessible.**
+
+RagatLive is a free and open-source blood donation and emergency blood request coordination platform designed to connect people who need blood with people willing to donate.
+
+It provides a shared platform where:
+
+- Patients and their families can publish emergency blood requests.
+- Blood donors can register and indicate their availability.
+- People can discover active blood requests based on location and blood group.
+- Donors can receive compatible blood request notifications through WhatsApp.
+- Requesters can share a live status link with family members and potential donors.
+- Anyone can help identify and report fraudulent or misleading requests.
+- Developers and volunteers can contribute to improving the platform.
+
+RagatLive is designed around accessibility. People can use the web platform without creating an account, and the WhatsApp integration provides another way to access its services.
+
+**The goal is simple: connect people who need blood with people who can help.**
+
+## 🎯 What is RagatLive for?
+
+RagatLive is built to address several challenges in emergency blood coordination.
+
+| Problem | How RagatLive helps |
+|---|---|
+| Difficulty finding compatible donors | Blood group compatibility matching |
+| Time wasted sharing requests repeatedly | One shareable live request link |
+| People unaware of nearby requirements | District-based request discovery |
+| Donors receiving irrelevant requests | Blood group and location-based matching |
+| Outdated emergency posts | Automatic request expiry and live status |
+| Fake or misleading requests | Community reporting mechanism |
+| Limited access to applications | Web and WhatsApp interaction |
+| Unnecessary exposure of personal information | Contact visibility and privacy controls |
+
+### Our objectives
+
+- Make blood donation coordination accessible to everyone.
+- Reduce the time required to communicate emergency blood requirements.
+- Encourage voluntary blood donation.
+- Build a transparent and community-maintained platform.
+- Provide a foundation for future blood donation initiatives.
+- Keep the software free and open source.
+
+---
+
+## 🌐 How to use RagatLive
+
+RagatLive is designed for ordinary people, not just technical users.
+
+No account creation is required to publish a blood request through the web platform.
+
+### 1. For patients and families
+
+<details>
+<summary><strong>📢 Request blood during an emergency</strong></summary>
+
+1. Open the RagatLive website.
+2. Navigate to the blood request section.
+3. Enter the required blood group.
+4. Select the required location and district.
+5. Provide the contact number and required blood units.
+6. Select the urgency of the request.
+7. Submit the request.
+
+Once published:
+
+- Your request appears on the live blood request board.
+- A unique request code is generated.
+- You receive a shareable request status link.
+- You can share the link with friends, family, and potential donors.
+- Compatible registered donors may receive WhatsApp notifications when that service is configured.
+
+**Track your request**
+
+Every request has a dedicated status page.
+
+You can share this page so other people can check whether blood is still required.
+
+**When blood is arranged**
+
+Use the Mark as Fulfilled option and verify the request using the last four digits of the registered contact number.
+
+Once fulfilled, the request is removed from the active listings and its contact number is hidden.
+
+</details>
+
+### 2. For blood donors
+
+<details>
+<summary><strong>🩸 Register as a blood donor</strong></summary>
+
+Anyone willing to donate can register through the donor registration page.
+
+The registration process collects the information needed for matching, including:
+
+- Name
+- Contact number
+- Blood group
+- District
+- Donation availability
+
+After registration:
+
+- You become part of the donor directory used for matching.
+- You can manage your availability.
+- You may receive relevant WhatsApp blood request notifications when the notification service is enabled.
+- Your contact information is not publicly displayed.
+
+**Donor matching considers:**
+
+- Blood group compatibility.
+- District.
+- Availability.
+- The 90-day donation cooldown.
+- Whether the donor is the requester.
+
+RagatLive uses these rules to avoid sending irrelevant or inappropriate requests.
+
+</details>
+
+### 3. For people looking for blood
+
+<details>
+<summary><strong>🔎 Discover active blood requests</strong></summary>
+
+The live request board allows visitors to discover currently active requests.
+
+You can filter requests by:
+
+- District
+- Blood group
+- Urgency
+
+Each request contains relevant information about the requirement and a link to its live status page.
+
+Contact information is available only while the request remains active.
+
+</details>
+
+### 4. For WhatsApp users
+
+<details>
+<summary><strong>💬 Use RagatLive through WhatsApp</strong></summary>
+
+RagatLive includes a WhatsApp Cloud API integration.
+
+Depending on the configured WhatsApp service, users can interact with the platform by sending supported messages.
+
+The system understands:
+
+- English
+- Nepali
+- Roman Nepali
+
+The message parser extracts information from supported natural-language requests and processes them through the same request-handling logic used by the website.
+
+The WhatsApp interface also supports request status operations.
+
+Visit the `/whatsapp` page on the deployed platform to see the connected bot number and supported commands.
+
+*WhatsApp functionality depends on the deployment having the required Meta credentials and configuration.*
+
+</details>
+
+### 5. For the community
+
+<details>
+<summary><strong>🛡️ Help keep RagatLive trustworthy</strong></summary>
+
+Anyone visiting a request status page can report suspicious requests.
+
+Available report categories include:
+
+- Fake request
+- Incorrect contact number
+- Duplicate request
+- Abusive or misleading content
+- Other concerns
+
+Reports help moderators identify potentially fraudulent requests.
+
+Three distinct reporters are required to automatically close a reported request. This reduces the possibility of a single person maliciously removing a legitimate emergency request.
+
+</details>
+
+---
+
+## 🔄 How RagatLive works
+
+The following diagram illustrates the general request and donor coordination process.
+
+```mermaid
+flowchart TD
+    A[Someone needs blood] --> B{Choose access method}
+
+    B --> C[Website]
+    B --> D[WhatsApp]
+
+    C --> E[Submit blood request]
+    D --> E
+
+    E --> F[Validate request]
+    F --> G[Save request]
+    G --> H[Generate unique request code]
+    H --> I[Publish live status page]
+
+    G --> J[Find compatible donors]
+    J --> K[Check district and availability]
+    K --> L[Check blood group compatibility]
+    L --> M[Check donation cooldown]
+    M --> N[Send WhatsApp alerts if configured]
+
+    I --> O[People share and track request]
+    N --> P[Potential donors respond]
+
+    P --> Q{Blood arranged?}
+    O --> Q
+
+    Q -->|Yes| R[Mark request fulfilled]
+    Q -->|Not yet| S[Keep request active]
+
+    R --> T[Hide contact information]
+    S --> U[Expire automatically after 24 hours]
 ```
 
-Point `DATABASE_URL` at any PostgreSQL instance (Neon, Supabase, Vercel Postgres or
-local) and open <http://localhost:3000>. On first use the app creates the tables.
-The board starts empty and only ever shows requests somebody actually posted —
-there is no demo data path in the code at all.
+---
 
-```bash
-npm test        # blood compatibility, parser, alerts, contributors, board filters
-npm run typecheck
-npm run build
+## ✨ Features
+
+The following features are implemented in the current project.
+
+| Feature | Description |
+|---|---|
+| Live Blood Request Board | Discover active blood requests |
+| District Filtering | Filter requests across Nepal |
+| Blood Group Filtering | Find requests by blood group |
+| Urgency Filtering | Identify urgent requirements |
+| Shareable Request Pages | Unique request links and live status |
+| Request Management | Create, fulfil, and cancel requests |
+| Donor Registration | Register as a voluntary donor |
+| Availability Management | Pause or enable donor availability |
+| Blood Compatibility | ABO/Rh compatibility logic |
+| Donation Cooldown | 90-day donor cooldown |
+| WhatsApp Integration | Create and manage requests through supported messages |
+| Donor Notifications | Match and notify eligible donors |
+| Multilingual Parser | English, Nepali, and Roman Nepali |
+| Automatic Expiry | Expire requests after 24 hours |
+| Community Reporting | Report suspicious requests |
+| Privacy Protection | Hide contact information when requests are no longer active |
+| Rate Limiting | Protect public endpoints against excessive requests |
+| PWA Support | Installable web application |
+| Offline Page | Inform users when live services require connectivity |
+| Contributor Recognition | Automatically display GitHub contributors and contributions |
+| Health Monitoring | Database and service configuration health checks |
+
+---
+
+## 🧰 Technology Stack
+
+RagatLive uses a modern web technology stack designed for maintainability, performance, and accessibility.
+
+| Technology | Purpose |
+|---|---|
+| Next.js (App Router) | Application framework |
+| React | User interface |
+| TypeScript | Type safety |
+| Tailwind CSS | Styling |
+| PostgreSQL | Persistent data storage |
+| Node.js | Server-side execution |
+| `pg` | PostgreSQL connectivity |
+| Upstash Redis | Distributed rate limiting |
+| WhatsApp Cloud API | WhatsApp communication |
+| Meta Webhooks | Incoming WhatsApp messages |
+| GitHub API | Contributor information |
+| Vercel | Deployment and scheduled jobs |
+| Web App Manifest | Installable application support |
+| Service Workers | Offline experience and asset caching |
+
+### Architectural principles
+
+- **Accessibility first:** Keep the platform easy to use on mobile devices.
+- **Privacy first:** Do not unnecessarily expose donor or requester information.
+- **Cost conscious:** Prefer free, deterministic solutions where possible.
+- **Community driven:** Keep development open to contributors.
+- **Modular architecture:** Make it possible to introduce new features without rewriting existing functionality.
+- **Reliability:** Validate requests and keep emergency information current.
+
+---
+
+## 🏗️ Project Architecture
+
+RagatLive follows a modular Next.js App Router architecture.
+
+The application separates user interfaces, API endpoints, business logic, data storage, and external integrations.
+
+### High-level architecture
+
+```mermaid
+flowchart TB
+    U[Users and Donors]
+
+    subgraph Interfaces
+        W[Next.js Web Application]
+        WA[WhatsApp Cloud API]
+    end
+
+    subgraph Backend
+        API[Next.js API Routes]
+        BL[Business Logic]
+        PARSER[Message Parser]
+        ALERT[Donor Alert Service]
+    end
+
+    subgraph Storage
+        DB[(PostgreSQL)]
+        REDIS[(Upstash Redis)]
+    end
+
+    EXT[GitHub API]
+    META[Meta WhatsApp API]
+
+    U --> W
+    U --> WA
+    W --> API
+    WA --> PARSER
+    PARSER --> API
+    API --> BL
+    BL --> DB
+    BL --> REDIS
+    BL --> ALERT
+    ALERT --> META
+    W --> EXT
 ```
 
-## What is implemented
+### Important source directories
 
-| Area | Status |
-| --- | --- |
-| Live board `/` with district / group / urgency filters, 10s live refresh | ✅ |
-| Shareable status page `/r/<code>` with dynamic OpenGraph tags + live sync | ✅ |
-| Post form `/request` (4 fields, units, urgency, privacy) | ✅ |
-| Verified "Mark fulfilled" (last 4 digits of the contact number) | ✅ |
-| Donor registration `/donor`, availability toggle, 90-day cooldown | ✅ |
-| `/whatsapp` — the live bot number and the messages it understands (hidden until a number is configured) | ✅ |
-| Meta webhook `GET/POST /api/webhooks/whatsapp` | ✅ |
-| Rule-first trilingual parser (English, Nepali, Roman Nepali) | ✅ |
-| `POST /api/cron/expire` — 24h auto-expiry + phone hiding, scheduled by `vercel.json` | ✅ |
-| Donor WhatsApp alerts — compatible groups, same district, one per donor per request | ✅ (needs an approved template) |
-| Abuse reports — public flagging, auto-close after 3 distinct reporters | ✅ |
-| `GET /api/health` — database probe + configuration flags for monitoring | ✅ |
-| Installable app (PWA) — manifest, icons, install button, offline page | ✅ |
-| `/contributors` — contributors, roles and shipped features auto-fetched from GitHub | ✅ |
-| Request / donor persistence | PostgreSQL (`src/lib/db.ts`) |
-| Distributed rate limiting on public writes | Upstash Redis (`src/lib/rate-limit.ts`) |
-| LLM fallback parser, Supabase realtime | Not wired |
-
-### API
-
-- `GET /api/requests` — filtered, paged list (`status`, `district`, `bloodGroup`, `urgency`, `limit` ≤ 200, `offset`); returns `total` and hides contact unless `ACTIVE`
-- `POST /api/requests` — create (max 3 active per phone)
-- `GET|PATCH /api/requests/[code]` — read / fulfil (verify last 4) or cancel
-- `GET|POST|PATCH /api/donors` — aggregates / register / pause matching
-- `GET|POST /api/cron/expire` — expire stale requests (`CRON_SECRET`)
-- `GET|POST /api/webhooks/whatsapp` — Meta verification + inbound messages
-- `POST /api/reports` — flag a request; `GET` lists reports for moderators
-- `GET /api/health` — 200/503 health probe
-
-### Contributors page
-
-`/contributors` lists everyone GitHub credits with commits, and derives each
-person's role and the features they shipped from the repository itself: the
-contributors endpoint supplies totals and avatars, and the last 100 commits are
-mapped to feature labels in `src/lib/contributors.ts`. The assembled report is
-cached for an hour in the Next.js data cache, so GitHub is called at most twice
-an hour; the page itself renders per request, so a failed fetch shows the
-unavailable state for that visit only and is retried on the next one instead of
-being cached for an hour. If GitHub is unreachable or rate-limited the page says
-so and links to the GitHub contributor graph instead of failing. Set
-`GITHUB_TOKEN` to raise the anonymous rate limit, and
-`NEXT_PUBLIC_REPO_OWNER` / `NEXT_PUBLIC_REPO_NAME` to point a fork at its own
-repository.
-
-## Architecture
-
-```
-src/lib/db.ts            PostgreSQL persistence + 24h expiry + short codes
-src/lib/alerts.ts        donor matching + one-alert-per-donor dispatch
-src/lib/rate-limit.ts    Upstash Redis fixed-window limits (in-memory fallback)
-src/lib/blood-logic.ts   ABO/Rh matrix, 90-day cooldown
-src/lib/ai/parser.ts     rule-first intent/entity extraction (no AI cost)
-src/lib/whatsapp/        bot state machine + Cloud API client
-src/data/               all 77 districts, cities and referral hospitals
-src/app/api/            webhook, board, status, donors, reports, health, cron
+```text
+ragatlive/
+│
+├── public/
+│   ├── icons/
+│   ├── manifest.webmanifest
+│   └── sw.js
+│
+├── src/
+│   │
+│   ├── app/
+│   │   ├── page.tsx
+│   │   ├── request/
+│   │   ├── donor/
+│   │   ├── whatsapp/
+│   │   ├── contributors/
+│   │   ├── r/
+│   │   └── api/
+│   │       ├── requests/
+│   │       ├── donors/
+│   │       ├── reports/
+│   │       ├── health/
+│   │       ├── cron/
+│   │       └── webhooks/
+│   │
+│   ├── components/
+│   │   └── PwaInstall.tsx
+│   │
+│   ├── data/
+│   │   └── districts, cities and hospitals
+│   │
+│   └── lib/
+│       ├── db.ts
+│       ├── alerts.ts
+│       ├── rate-limit.ts
+│       ├── blood-logic.ts
+│       ├── contributors.ts
+│       │
+│       ├── ai/
+│       │   └── parser.ts
+│       │
+│       └── whatsapp/
+│           └── WhatsApp integration modules
+│
+├── tests/
+│
+├── vercel.json
+├── package.json
+├── tsconfig.json
+├── .env.example
+└── README.md
 ```
 
-The parser is deterministic and free, which is the blueprint's "rule-first fast
-path". It is the single extension point for an LLM fallback: any extractor that
-returns `ParsedMessage` can replace it without touching the webhook or UI.
-Matching decisions (compatible groups, cooldown) live in `blood-logic.ts` and are
-covered by tests.
+*This is a conceptual overview of the main project areas, not an exhaustive listing of every file.*
 
-### Database
+### Core modules and responsibilities
 
-`src/lib/db.ts` is the only persistence module and talks to PostgreSQL through
-`pg`. Tables follow the blueprint schema: `blood_requests`, `donors`,
-`whatsapp_sessions`, `message_logs`, `donor_alerts` and `abuse_reports`. The app
-creates them with `CREATE TABLE IF NOT EXISTS` on first use. No sample rows are
-inserted, ever: every patient, donor and phone number in the database was posted
-by a real person.
+| File / Directory | Responsibility |
+|---|---|
+| `src/lib/db.ts` | Database operations, schema creation, persistence and request expiry |
+| `src/lib/blood-logic.ts` | Blood compatibility and donation cooldown rules |
+| `src/lib/alerts.ts` | Donor matching and notification dispatch |
+| `src/lib/rate-limit.ts` | Public API rate limiting |
+| `src/lib/ai/parser.ts` | Rule-based multilingual message parsing |
+| `src/lib/whatsapp/` | WhatsApp bot state management and Cloud API integration |
+| `src/lib/contributors.ts` | GitHub contributor information and feature attribution |
+| `src/data/` | Nepal's district, city and hospital information |
+| `src/app/api/` | Backend API endpoints and integrations |
+| `src/components/` | Reusable interface components |
 
-Requests expire 24 hours after they are posted, and reads never write. An
-`ACTIVE` row past `expires_at` is reported as `EXPIRED` (and its contact number
-hidden) at read time, so the board is correct the second a request lapses, no
-matter when the sweep last ran. `GET /api/cron/expire` then stamps those rows in
-one bulk `UPDATE`; `vercel.json` schedules it daily at 03:00 UTC because the
-Hobby plan does not allow more frequent crons.
+---
 
-Set `CRON_SECRET` and Vercel sends it as a Bearer token automatically. Once a
-request is no longer `ACTIVE`, its contact number is hidden from every response.
+## 👨‍💻 Open Source Development
 
-### Donor alerts
+### Built by the community, maintained by contributors.
 
-When a request is posted, `src/lib/alerts.ts` selects donors who can actually
-help: same district, a compatible blood group, available, past the 90-day
-cooldown, and not the requester's own number. `DONOR_ALERT_MAX` (default 25)
-caps how many people one request can reach.
+RagatLive is an open-source project. Its development is not restricted to a single developer or organization.
 
-WhatsApp forbids free-form business-initiated messages, so alerts are sent only
-as an approved template. The deployment is considered configured when
-`WHATSAPP_ALERT_TEMPLATE` and the Cloud API credentials are present; until then
-the dispatch sends nothing, records nothing and `/donor` says alerts are off.
-The template body must take four parameters in order:
+Anyone interested in technology, healthcare accessibility, blood donation awareness, or community development is welcome to participate.
 
-```
-{{1}} blood ({{2}}) is needed at {{3}}. Live status and contact: {{4}}
-```
+Contributors can help improve:
 
-`WHATSAPP_ALERT_TEMPLATE_LANG` selects the template language (default `en`).
-Each send is claimed in `donor_alerts` first, under a unique
-`(request_id, phone)` index, so a webhook retry, a double submit or two
-instances handling the same post can never alert the same donor twice. Sends
-run five at a time, and a failure is recorded on the row instead of failing the
-request itself.
+- Frontend development and user experience.
+- Backend architecture and API development.
+- Blood compatibility and donor matching.
+- WhatsApp integrations.
+- Nepali language support.
+- Accessibility and mobile performance.
+- Security and privacy.
+- Testing and documentation.
+- Community outreach and awareness.
 
-### Abuse reports
+You do not need to be an experienced developer to support RagatLive.
 
-Anyone on a live request page can flag it as fake, a wrong number, a duplicate,
-abusive or other, with an optional note and an optional number for follow-up.
-A number — or an address, if the report is anonymous — counts once per request,
-and only **three distinct reporters** close a request. Closing sets it to
-`CANCELLED`, which hides the contact number and removes it from the active
-board, so a fake listing stops collecting calls quickly while one person cannot
-take down someone's real request. Reports are stored in `abuse_reports` and listed
-for moderators at `GET /api/reports?code=R482` with
-`Authorization: Bearer $REPORTS_SECRET` (or `$CRON_SECRET`); without a secret
-that route returns 404.
+Designers, translators, testers, healthcare professionals, and volunteers can also make meaningful contributions.
 
-### Health check
+### Where can you contribute?
 
-`GET /api/health` probes PostgreSQL with one round trip and returns `200` with
-`status: "ok"`, or `503` with `status: "degraded"` and the error when the
-database does not answer. It also reports booleans for the WhatsApp credentials,
-the bot number, the donor-alert template and the cron secret — never their
-values — so uptime monitoring can catch configuration drift.
+| Contribution Area | Where to work | Examples |
+|---|---|---|
+| Frontend | `src/app/` and `src/components/` | Improve pages, forms and responsive layouts |
+| Blood Request System | `src/app/api/requests/` | Request workflows and validation |
+| Donor System | `src/app/api/donors/` | Donor registration and availability |
+| Blood Compatibility | `src/lib/blood-logic.ts` | Compatibility rules and tests |
+| Notifications | `src/lib/alerts.ts` | Matching and alert improvements |
+| WhatsApp | `src/lib/whatsapp/` | Bot commands and messaging |
+| Language Support | `src/lib/ai/parser.ts` | Nepali and Roman Nepali parsing |
+| Location Data | `src/data/` | District, city and hospital information |
+| Database | `src/lib/db.ts` | Data model and persistence improvements |
+| Security | API routes and `src/lib/` | Validation, privacy and abuse prevention |
+| Documentation | `README.md` and project documentation | User guides and technical explanations |
+| Testing | `tests/` | Unit and integration tests |
 
-### Installable app
+### How to contribute a new feature
 
-`public/manifest.webmanifest` plus `public/icons/*` make RagatLive installable
-from Chrome/Edge/Android (and “Add to Home Screen” on iOS), with `display:
-standalone`, a red theme colour and shortcuts to `/request` and `/donor`.
-`public/sw.js` is registered from `src/components/PwaInstall.tsx` in production
-only; it precaches the offline page and memoises `/_next/static` assets.
-Navigations are network-first and `/api/*` is never cached, because a stale
-`ACTIVE`/`FULFILLED` state would be misleading. Offline navigations land on
-`/offline`, which says live requests need a connection.
+We encourage contributors to follow a modular development approach.
 
-The pool is cached on `globalThis` so hot reloads and warm serverless instances
-reuse connections; `pg` is listed in `serverExternalPackages` so Next.js does not
-bundle the driver. Supabase Realtime could replace the 10-second polling in
-`LiveBoard` and `RequestStatusView` without changing the page structure.
+**1. Identify an improvement**
 
-On Vercel with the Prisma Postgres integration, `DATABASE_URL_POOLED` is preferred
-over the direct `DATABASE_URL` so serverless instances share the pooler; a
-`prisma+postgres://` (Accelerate) URL is rejected with a clear error because
-`pg` cannot speak that protocol. Direct Prisma refresh connections to
-`db.prisma.io` are capped at ~10, so the per-instance pool defaults to 3
-(`PGPOOL_MAX`).
+Check the existing GitHub issues and discussions to see whether the feature or bug has already been reported.
 
-### Rate limiting
+**2. Understand the existing implementation**
 
-`src/lib/rate-limit.ts` uses Upstash Redis (`UPSTASH_REDIS_REST_URL`,
-`UPSTASH_REDIS_REST_TOKEN`) for fixed-window counters that are shared across
-every serverless instance: 5 posts per number and 20 per address per 10 minutes,
-5 donor registrations per number, 10 fulfil attempts per request code, 5 abuse
-reports per number and 10 per address per hour, and 30 WhatsApp messages per
-sender per minute. Exceeding a limit returns `429` with `Retry-After`.
+Before changing anything, understand the relevant page, API endpoint, library module, and tests.
 
-Without the Upstash variables — or if the REST call fails — the limiter falls
-back to a process-local window and logs once, so an outage never blocks an
-emergency post.
+**3. Implement the feature in the appropriate module**
 
-## WhatsApp Cloud API setup
+Keep business logic separate from UI components.
 
-1. Create a Meta app with the WhatsApp product and a test number.
-2. Set the callback URL to `https://<your-domain>/api/webhooks/whatsapp` and the
-   verify token to `WHATSAPP_VERIFY_TOKEN`.
-3. Add `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` to `.env.local`
-   (see `.env.example`).
-4. Subscribe to the `messages` field. Incoming text is parsed, posted, and replied
-   to through the same handlers used on the web.
-5. Set `WHATSAPP_BOT_NUMBER` to the bot's WhatsApp number (E.164). That exact
-   number is the only one `/` and `/whatsapp` will ever display.
+For example, a new donor matching rule should belong in the blood logic or matching service rather than being duplicated inside multiple pages.
 
-Without credentials the webhook still accepts requests and logs the reply that
-would be sent, and `/whatsapp` says plainly that no number is connected instead
-of showing a stand-in one.
+**4. Add or update tests**
 
-## Privacy notes
+New functionality should include appropriate tests, especially when it affects:
 
-- `contactPhone` is `null` in every API response and page once a request is no
-  longer `ACTIVE`; the server also expires requests after 24 hours.
-- Donor phone numbers are never returned by the donor API, and are never shown on
-  the board. Alerts go out one-to-one through an approved WhatsApp template, and
-  each donor receives at most one per request.
-- Fulfilling a request from the web requires the last four digits of the contact
-  number; from WhatsApp, it requires the requester's own WhatsApp ID.
-- Abuse reports never expose the reporter's number publicly; only a moderator
-  holding the report secret can read them.
+- Blood compatibility.
+- Donor eligibility.
+- Request status.
+- Contact information privacy.
+- Rate limiting.
+- WhatsApp message parsing.
 
-## Scope and next steps
+**5. Update documentation**
 
-Still open from the blueprint: `docker-compose.yml` and Prisma/Drizzle migration
-tooling. Schema changes are applied with idempotent DDL in `src/lib/db.ts`; move
-to migrations before the schema starts to evolve. Donor alerts deliver the
-single request link today; a reminder or follow-up message would need its own
-approved template and a scheduled job.
+If your feature changes how users interact with RagatLive, update the relevant documentation.
 
-MIT licensed. Designed for low-bandwidth mobile networks in Nepal.
+**6. Submit a Pull Request**
+
+Describe:
+
+- What you changed.
+- Why the change is needed.
+- Which files or modules were affected.
+- How the feature was tested.
+- Screenshots for significant UI changes.
+
+### Contribution principles
+
+We ask contributors to follow these principles:
+
+1. Keep changes focused and easy to review.
+2. Avoid introducing unnecessary dependencies.
+3. Never commit API keys, passwords, tokens, or private information.
+4. Do not expose donor or patient contact information.
+5. Preserve existing blood compatibility and privacy safeguards.
+6. Avoid introducing paid external services without discussing the implications.
+7. Include tests for important business logic.
+8. Keep the application usable on low-bandwidth mobile networks.
+9. Respect other contributors and maintain constructive discussions.
+
+---
+
+## 🧪 Important Development Rules
+
+Some parts of RagatLive directly affect emergency communication and personal information. Changes to these modules require particular care.
+
+### Blood compatibility
+
+`src/lib/blood-logic.ts` is the central location for blood group compatibility and donation cooldown calculations.
+
+Do not implement separate compatibility rules in frontend components or API handlers.
+
+Any change must be supported by tests.
+
+Compatibility information in RagatLive is intended for preliminary donor matching. Actual transfusion suitability must always be confirmed by qualified medical professionals and appropriate blood-bank testing.
+
+### Message parsing
+
+`src/lib/ai/parser.ts` uses deterministic, rule-based parsing.
+
+This is intentional: the existing parser does not require paid AI API calls.
+
+New language patterns should be implemented in the parser and return the established `ParsedMessage` structure.
+
+The parser is also the extension point for any future alternative extraction engine.
+
+### Database operations
+
+`src/lib/db.ts` is the central persistence module.
+
+Keep database operations consistent with the existing schema and avoid introducing duplicate database access patterns throughout the application.
+
+Schema evolution should use proper migration tooling as the project develops.
+
+### Privacy and request status
+
+Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired.
+
+Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
+
+### Donor notifications
+
+'src/lib/alerts.ts' is responsible for matching eligible donors and preventing duplicate alerts.
+
+New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
