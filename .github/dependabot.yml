@@ -15,7 +15,7 @@ updates:
     groups:
       # Minor and patch bumps land together once a week; a major version stays
       # in its own PR because those need reading, not just a green build.
-      npm-minor-patch:
+      ragatlive-bot:
         patterns: ["*"]
         update-types: ["minor", "patch"]
     labels:
