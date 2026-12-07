@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getRequestByCode } from "@/lib/db";
+import { countDonorResponses, getRequestByCode } from "@/lib/db";
 import { toPublicRequest } from "@/lib/serialize";
 
 export const dynamic = "force-dynamic";
@@ -52,12 +52,13 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const { new: isNew } = await searchParams;
   const request = await getRequestByCode(code);
   if (!request) notFound();
+  const responded = await countDonorResponses(request.id).catch(() => 0);
 
   return (
     <div className="min-h-screen bg-paper">
       <SiteHeader />
       <RequestStatusView
-        initialRequest={toPublicRequest(request)}
+        initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}
       />
       <SiteFooter />
