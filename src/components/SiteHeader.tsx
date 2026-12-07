@@ -1,16 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { useLang } from "./LanguageProvider";
 import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 
-const links = [
-  { href: "/", label: "Live board" },
-  { href: "/donor", label: "Become a donor" },
-  { href: "/contributors", label: "Contributors" },
-  { href: "/support", label: "Support" },
-];
-
 export function SiteHeader() {
+  const { t } = useLang();
+  const links = [
+    { href: "/", label: t.nav.liveBoard },
+    { href: "/donor", label: t.nav.becomeDonor },
+    { href: "/contributors", label: t.nav.contributors },
+    { href: "/support", label: t.nav.support },
+  ];
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-white/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -32,7 +35,7 @@ export function SiteHeader() {
           <LanguageToggle />
           <Link href="/request" className="btn btn-blood min-h-10 px-3.5 text-[13px] sm:px-4">
             <Plus className="h-4 w-4" strokeWidth={2.6} />
-            Need blood
+            {t.nav.needBlood}
           </Link>
         </div>
       </div>
