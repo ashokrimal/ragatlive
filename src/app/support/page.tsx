@@ -66,9 +66,7 @@ const SHARE_LINKS = [
   },
   {
     label: "Facebook",
-    href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      "RagatLive — free, open-source blood coordination for Nepal. " + REPO_URL,
-    )}`.replace("twitter.com", "facebook.com/sharer/sharer.php?u="),
+    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}`,
   },
 ];
 
@@ -103,15 +101,14 @@ export default function SupportPage() {
             <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
               {[
                 { label: "Supporters", value: supporters.length },
-                { label: "Supporters", value: REPO_NAME },
+                { label: "Repo", value: REPO_NAME },
                 { label: "License", value: "MIT" },
               ].map((item) => (
                 <div
                   key={item.label}
-                  key={item.label}
                   className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"
                 >
-                  <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
                     {item.label}
                   </dt>
                   <dd className="tabular mt-1 truncate text-xl font-extrabold text-white">
@@ -219,11 +216,11 @@ export default function SupportPage() {
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="text-[15px] font-bold text-ink">{link.label}</h3>
-                    {link.primary && (
-                      <span className="rounded-full bg-blood px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                        Recommended
-                      </span>
-                    )}
+                      {link.primary && (
+                        <span className="rounded-full bg-blood px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                          Recommended
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
                       {link.description}
@@ -342,7 +339,7 @@ export default function SupportPage() {
                             tier.color
                           }
                         >
-                          {tier.color}
+                          {tier.label}
                         </span>
                       </div>
                       <p className="mt-2 text-[11px] text-slate-400">
