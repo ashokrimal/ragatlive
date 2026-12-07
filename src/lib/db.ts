@@ -109,6 +109,10 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS message_id varchar(120);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_status varchar(12);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_error varchar(160);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_updated_at timestamptz;
+-- Donor response tracking: a donor who received an alert can reply "I can donate"
+-- and that offer is recorded here, then surfaced to the requester.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS donor_response varchar(12);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS responded_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
   ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
 
@@ -610,6 +614,15 @@ export async function registerDonor(
   return mapDonor(rows[0]);
 }
 
+export async function getDonorByPhone(phone: string): Promise<Donor | null> {
+  await ready();
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
+    [phone],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
 export async function setDonorAvailability(
   phone: string,
   isAvailable: boolean,
@@ -860,6 +873,154 @@ export async function markDonorAlert(
 }
 
 /**
+ * Record that a donor who received an alert has offered (or declined) to donate.
+ * Returns true when an alert row existed for this (request, donor).
+ */
+export async function recordDonorResponse(
+  requestId: string,
+  phone: string,
+  response: "OFFERED" | "DECLINED",
+): Promise<boolean> {
+  await ready();
+  const { rowCount } = await getPool().query(
+    `UPDATE donor_alerts
+        SET donor_response = $3::varchar,
+            responded_at = now()
+      WHERE request_id = $1::uuid AND phone = $2`,
+    [requestId, phone, response],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Find the alert (and its request) a donor is responding to, by the Meta
+ * message id of the alert we sent them. Returns null when we never sent that
+ * message (or it has expired).
+ */
+export async function getDonorAlertByMessageId(
+  messageId: string,
+): Promise<{ requestId: string; phone: string } | null> {
+  await ready();
+  const { rows } = await getPool().query<{ request_id: string; phone: string }>(
+    `SELECT request_id, phone
+       FROM donor_alerts
+      WHERE message_id = $1
+      LIMIT 1`,
+    [messageId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { requestId: row.request_id, phone: row.phone };
+}
+
+/**
+ * The most recent alert for a donor that is still on an ACTIVE request, used
+ * when a donor replies without quoting the original alert message.
+ */
+export async function getLatestActiveAlertForDonor(
+  phone: string,
+): Promise<{
+  requestId: string;
+  phone: string;
+  messageId: string | null;
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+  bloodGroup: string;
+  hospitalName: string;
+  city: string;
+} | null> {
+  await ready();
+  const { rows } = await getPool().query<{
+    request_id: string;
+    phone: string;
+    message_id: string | null;
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+    blood_group: string;
+    hospital_name: string;
+    city: string;
+  }>(
+    `SELECT da.request_id, da.phone, da.message_id,
+            br.short_code, br.requester_wa_id, br.contact_phone,
+            br.blood_group, br.hospital_name, br.city
+       FROM donor_alerts da
+       JOIN blood_requests br ON br.id = da.request_id
+      WHERE da.phone = $1
+        AND br.status = 'ACTIVE'
+        AND br.expires_at > now()
+      ORDER BY da.created_at DESC
+      LIMIT 1`,
+    [phone],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    requestId: row.request_id,
+    phone: row.phone,
+    messageId: row.message_id,
+    shortCode: row.short_code,
+    requesterWaId: row.requester_wa_id,
+    contactPhone: row.contact_phone,
+    bloodGroup: row.blood_group,
+    hospitalName: row.hospital_name,
+    city: row.city,
+  };
+}
+
+/**
+ * Donors who offered to donate for a request, oldest first.
+ */
+export async function listDonorResponses(
+  requestId: string,
+): Promise<Array<{ phone: string; respondedAt: string | null }>> {
+  await ready();
+  const { rows } = await getPool().query<{
+    phone: string;
+    responded_at: Date | null;
+  }>(
+    `SELECT phone, responded_at
+       FROM donor_alerts
+      WHERE request_id = $1::uuid
+        AND donor_response = 'OFFERED'
+      ORDER BY responded_at ASC NULLS LAST`,
+    [requestId],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    respondedAt: row.responded_at ? row.responded_at.toISOString() : null,
+  }));
+}
+
+/**
+ * Count of donors who offered to donate for a request.
+ */
+export async function countDonorResponses(requestId: string): Promise<number> {
+  await ready();
+  const { rows } = await getPool().query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM donor_alerts
+      WHERE request_id = $1::uuid
+        AND donor_response = 'OFFERED'`,
+    [requestId],
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
+/**
+ * Fetch a blood request by its primary key.
+ */
+export async function getRequestById(id: string): Promise<BloodRequest | null> {
+  await ready();
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE id = $1::uuid LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+/**
  * Record a `statuses` callback against the alert that produced the message.
  *
  * Meta retries callbacks and can deliver them out of order, so a status is
@@ -937,7 +1098,7 @@ export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
   const row = rows[0];
   return {
     tracked: Number(row?.tracked ?? 0),
-    sent: Number(row?.delivered ?? 0),
+    sent: Number(row?.sent ?? 0),
     delivered: Number(row?.delivered ?? 0),
     read: Number(row?.read ?? 0),
     failed: Number(row?.failed ?? 0),
