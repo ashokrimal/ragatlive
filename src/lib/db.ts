@@ -842,7 +842,12 @@ export async function markDonorAlert(
     `UPDATE donor_alerts
         SET status = $3,
             error = $4,
-            message_id = COALESCE($5, message_id)
+            message_id = COALESCE($5, message_id),
+            -- A successful (re)send supersedes any stale failed delivery status
+            -- reported by Meta for the previous attempt.
+            delivery_status = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_status END,
+            delivery_error = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_error END,
+            delivery_updated_at = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_updated_at END
       WHERE request_id = $1 AND phone = $2`,
     [
       requestId,
