@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { alertConfig } from "@/lib/alerts";
+import { emailAlertConfig } from "@/lib/email/client";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -22,11 +23,13 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Become a blood donor",
   description:
-    "Register as a voluntary blood donor in Nepal. Your number stays private, matching uses your blood group and district, and a 90-day cooldown keeps the list accurate.",
+    "Register as a voluntary blood donor in Nepal. Choose WhatsApp or opt-in email alerts for high-urgency requests, stay private, and keep the 90-day cooldown.",
 };
 
 export default async function DonorPage() {
   const alerts = alertConfig();
+  const emailAlerts = emailAlertConfig();
+  const anyAlertsConfigured = alerts.configured || emailAlerts.configured;
   const donors = await listDonors();
   const available = donors.filter(
     (d) => d.isAvailable && isEligibleToDonate(d.lastDonatedAt),
@@ -53,10 +56,10 @@ export default async function DonorPage() {
 
           <aside className="space-y-4">
             <div className="card p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
                 How matching works
               </p>
-              <ul className="mt-3 space-y-3 text-[12px] leading-relaxed text-slate-600">
+              <ul className="mt-3 space-y-3 text-[12px] leading-relaxed text-ink-soft">
                 <li className="flex gap-2.5">
                   <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-blood-soft text-blood">
                     <MapPin className="h-3.5 w-3.5" />
@@ -90,9 +93,9 @@ export default async function DonorPage() {
                   </span>
                   <span>
                     <strong className="text-ink">At most one alert per request.</strong>{" "}
-                    {alerts.configured
-                      ? "When a matching request is posted in your district you get one WhatsApp message with its live link — never a repeat for the same request."
-                      : "Donor alerts are not enabled on this deployment yet; the live board is the source of truth."}
+                    {anyAlertsConfigured
+                      ? "Get notified on WhatsApp or opt into email alerts for Critical & Urgent requests in your district — never a repeat for the same request."
+                      : "Opt into email alerts for Critical & Urgent requests or WhatsApp notifications. Outbound alerts activate automatically when configured; the live board stays real-time."}
                   </span>
                 </li>
                 <li className="flex gap-2.5">
@@ -101,14 +104,14 @@ export default async function DonorPage() {
                   </span>
                   <span>
                     <strong className="text-ink">Private by default.</strong> Your
-                    number is never published on the board.
+                    number and email are never published on the board.
                   </span>
                 </li>
               </ul>
             </div>
 
             <div className="card p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
                 Donors by blood group
               </p>
               <div className="mt-3 space-y-2">
@@ -116,16 +119,16 @@ export default async function DonorPage() {
                   const max = Math.max(1, ...byGroup.map((b) => b.count));
                   return (
                     <div key={group} className="flex items-center gap-2">
-                      <span className="w-8 font-mono text-[11px] font-bold text-slate-600">
+                      <span className="w-8 font-mono text-[11px] font-bold text-ink">
                         {group}
                       </span>
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper">
                         <div
-                          className="h-full rounded-full bg-blood/70"
+                          className="h-full rounded-full bg-blood/80"
                           style={{ width: `${(count / max) * 100}%` }}
                         />
                       </div>
-                      <span className="tabular w-5 text-right text-[11px] text-slate-500">
+                      <span className="tabular w-5 text-right text-[11px] text-ink-soft">
                         {count}
                       </span>
                     </div>
@@ -138,12 +141,12 @@ export default async function DonorPage() {
           </aside>
         </div>
 
-        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-[13px] font-bold text-ink">
               No account, no app, nothing to install.
             </p>
-            <p className="mt-0.5 text-[12px] text-slate-500">
+            <p className="mt-0.5 text-[12px] text-ink-soft">
               Name, blood group, district and a phone number — and you can pause
               matching at any time.
             </p>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/assets/aistudio/file_00000000288082118b65a417630de3b9_1bcdb991.png" alt="RagatLive — Donate, Request, Save Lives" width="100%" />
+</p>
+
 <h1 align="center">🩸 RagatLive</h1>
 
 <p align="center"><strong>Every second matters. Every donor counts.</strong></p>

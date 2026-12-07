@@ -1,11 +1,56 @@
 import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/lib/blood-logic";
-import { listDonors, registerDonor, setDonorAvailability } from "@/lib/db";
+import {
+  getDonorByPhone,
+  listDonors,
+  registerDonor,
+  updateDonorAlertPreferences,
+} from "@/lib/db";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
-import { BLOOD_GROUPS, type BloodGroup } from "@/lib/types";
-import { isBloodGroup, normalizePhone } from "@/lib/utils";
+import {
+  BLOOD_GROUPS,
+  type AlertChannel,
+  type BloodGroup,
+} from "@/lib/types";
+import {
+  isBloodGroup,
+  maskEmail,
+  normalizeEmail,
+  normalizePhone,
+} from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+function resolveChannelFlags(body: Record<string, unknown>): {
+  whatsappOptIn: boolean;
+  emailOptIn: boolean;
+  explicitChannel: boolean;
+} {
+  const channel =
+    typeof body.alertChannel === "string"
+      ? (body.alertChannel.toUpperCase() as AlertChannel)
+      : null;
+
+  if (channel === "EMAIL") {
+    return { whatsappOptIn: false, emailOptIn: true, explicitChannel: true };
+  }
+  if (channel === "BOTH") {
+    return { whatsappOptIn: true, emailOptIn: true, explicitChannel: true };
+  }
+  if (channel === "WHATSAPP") {
+    return { whatsappOptIn: true, emailOptIn: false, explicitChannel: true };
+  }
+
+  const hasEmailOpt = typeof body.emailOptIn === "boolean";
+  const hasWaOpt = typeof body.whatsappOptIn === "boolean";
+  const emailOptIn = hasEmailOpt ? Boolean(body.emailOptIn) : false;
+  const whatsappOptIn = hasWaOpt ? Boolean(body.whatsappOptIn) : true;
+  return {
+    whatsappOptIn,
+    emailOptIn,
+    explicitChannel: hasEmailOpt || hasWaOpt,
+  };
+}
 
 export async function GET() {
   const donors = await listDonors();
@@ -30,6 +75,7 @@ export async function GET() {
       eligibleNow: donors.filter(
         (d) => d.isAvailable && isEligibleToDonate(d.lastDonatedAt),
       ).length,
+      emailOptIn: donors.filter((d) => d.emailOptIn).length,
       byGroup,
       byDistrict,
     },
@@ -50,11 +96,19 @@ export async function POST(request: Request) {
   const city = String(body.city ?? "").trim();
   const name = String(body.name ?? "").trim().slice(0, 100);
   const phone = normalizePhone(String(body.contactPhone ?? body.phone ?? ""));
+  const rawEmail = String(body.email ?? "").trim();
+  const email = rawEmail ? normalizeEmail(rawEmail) : null;
+  const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
 
   const errors: Record<string, string> = {};
   if (!isBloodGroup(bloodGroup)) errors.bloodGroup = "Choose your blood group.";
   if (!district) errors.district = "Choose your district.";
   if (!phone) errors.contactPhone = "Enter a valid Nepali mobile number.";
+  if (rawEmail && !email) {
+    errors.email = "Enter a valid email address.";
+  } else if (emailOptIn && !email) {
+    errors.email = "Enter a valid email address for email alerts.";
+  }
   if (Object.keys(errors).length > 0) {
     return NextResponse.json(
       { error: "Please fix the highlighted fields.", errors },
@@ -92,6 +146,9 @@ export async function POST(request: Request) {
     phone: phone as string,
     city: city || district,
     district,
+    email,
+    emailOptIn,
+    whatsappOptIn,
     lastDonatedAt,
   });
 
@@ -103,6 +160,9 @@ export async function POST(request: Request) {
         city: donor.city,
         district: donor.district,
         isAvailable: donor.isAvailable,
+        emailOptIn: donor.emailOptIn,
+        whatsappOptIn: donor.whatsappOptIn,
+        emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         eligibleNow: isEligibleToDonate(donor.lastDonatedAt),
       },
@@ -127,7 +187,50 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const donor = await setDonorAvailability(phone, body.isAvailable !== false);
+  const existing = await getDonorByPhone(phone);
+  if (!existing) {
+    return NextResponse.json(
+      { error: "No donor found with that number. Register below first." },
+      { status: 404 },
+    );
+  }
+
+  const hasRawEmail = typeof body.email === "string";
+  const rawEmail = hasRawEmail ? String(body.email).trim() : "";
+  const parsedEmail = rawEmail ? normalizeEmail(rawEmail) : null;
+  if (rawEmail && !parsedEmail) {
+    return NextResponse.json(
+      { error: "Enter a valid email address.", field: "email" },
+      { status: 400 },
+    );
+  }
+
+  const channelInfo = resolveChannelFlags(body);
+  const nextEmail = hasRawEmail ? parsedEmail : existing.email;
+
+  if (channelInfo.explicitChannel && channelInfo.emailOptIn && !nextEmail) {
+    return NextResponse.json(
+      {
+        error: "Enter a valid email address for email alerts.",
+        field: "email",
+      },
+      { status: 400 },
+    );
+  }
+
+  const donor = await updateDonorAlertPreferences(phone, {
+    ...(body.isAvailable !== undefined
+      ? { isAvailable: body.isAvailable !== false }
+      : {}),
+    ...(hasRawEmail ? { email: parsedEmail } : {}),
+    ...(channelInfo.explicitChannel
+      ? {
+          emailOptIn: channelInfo.emailOptIn,
+          whatsappOptIn: channelInfo.whatsappOptIn,
+        }
+      : {}),
+  });
+
   if (!donor) {
     return NextResponse.json(
       { error: "No donor found with that number. Register below first." },
@@ -142,6 +245,9 @@ export async function PATCH(request: Request) {
       district: donor.district,
       city: donor.city,
       isAvailable: donor.isAvailable,
+      emailOptIn: donor.emailOptIn,
+      whatsappOptIn: donor.whatsappOptIn,
+      emailMasked: maskEmail(donor.email),
     },
   });
 }

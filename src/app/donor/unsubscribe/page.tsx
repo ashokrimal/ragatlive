@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { UnsubscribeClient } from "@/components/UnsubscribeClient";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Email alert preferences",
+  description: "Opt out of RagatLive high-urgency donor email notifications.",
+};
+
+export default async function DonorUnsubscribePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ token?: string }>;
+}) {
+  const { token } = await searchParams;
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+        <UnsubscribeClient token={typeof token === "string" ? token : ""} />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

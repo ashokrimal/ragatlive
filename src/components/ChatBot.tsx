@@ -140,7 +140,7 @@ export function ChatBot() {
     <>
       {open && (
         <div
-          className="fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-6"
+          className="fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:right-6"
           role="dialog"
           aria-label={chat.title}
         >
@@ -153,7 +153,7 @@ export function ChatBot() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={chat.close}
-              className="rounded-md p-1 text-white/80 hover:bg-white/10 hover:text-white"
+              className="rounded-md p-1 text-white/90 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -169,7 +169,7 @@ export function ChatBot() {
                   className={
                     m.role === "user"
                       ? "inline-block rounded-2xl rounded-tr-sm bg-ink px-3 py-2 text-[13px] text-white"
-                      : "inline-block rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3 py-2 text-[13px] text-ink"
+                      : "inline-block rounded-2xl rounded-tl-sm border border-line bg-white px-3 py-2 text-[13px] text-ink"
                   }
                 >
                   {m.text}
@@ -180,7 +180,7 @@ export function ChatBot() {
                       <Link
                         key={l.href}
                         href={l.href}
-                        className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
+                        className="rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
                       >
                         {l.label}
                       </Link>
@@ -191,14 +191,14 @@ export function ChatBot() {
             ))}
           </div>
 
-          <div className="border-t border-slate-100 bg-white p-3">
+          <div className="border-t border-line bg-white p-3">
             <div className="mb-2 flex flex-wrap gap-1.5">
               {quickReplies.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="rounded-full border border-slate-200 bg-paper px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:border-blood hover:text-blood"
+                  className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
                 >
                   {q}
                 </button>
@@ -216,12 +216,12 @@ export function ChatBot() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={chat.askPlaceholder}
                 aria-label={chat.askPlaceholder}
-                className="h-9 flex-1 rounded-lg border border-slate-200 bg-paper px-3 text-[13px] outline-none focus:border-blood"
+                className="h-9 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none placeholder:text-ink-soft focus:border-blood"
               />
               <button
                 type="submit"
                 aria-label={chat.send}
-                className="grid h-9 w-9 place-items-center rounded-lg bg-blood text-white hover:bg-red-700"
+                className="grid h-9 w-9 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark"
               >
                 <Send className="h-4 w-4" />
               </button>

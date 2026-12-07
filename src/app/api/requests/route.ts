@@ -11,7 +11,7 @@ import { toPublicRequest } from "@/lib/serialize";
 import { buildShareMessage } from "@/lib/share";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/lib/types";
-import { isBloodGroup, normalizePhone } from "@/lib/utils";
+import { isBloodGroup, normalizePhone, requestOrigin } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     requesterWaId: phone,
   });
 
-  const origin = new URL(request.url).origin;
+  const origin = requestOrigin(request);
 
   // Notify matching donors when a template is approved. A failed alert never
   // blocks the post itself.
@@ -132,7 +132,12 @@ export async function POST(request: Request) {
       shareUrl: `${origin}/r/${created.shortCode}`,
       shareMessage: buildShareMessage(created, origin),
       availableGroups: BLOOD_GROUPS,
-      donorAlerts: { configured: alerts.configured, sent: alerts.sent },
+      donorAlerts: {
+        configured: alerts.configured,
+        sent: alerts.sent,
+        emailConfigured: Boolean(alerts.email?.configured),
+        emailSent: alerts.email?.sent ?? 0,
+      },
     },
     { status: 201 },
   );

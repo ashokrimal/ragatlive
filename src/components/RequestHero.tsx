@@ -14,11 +14,11 @@ export function RequestHero() {
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
           {t.requestPage.title}
         </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
           {t.requestPage.lead}
         </p>
       </div>
-      <div className="flex flex-wrap gap-4 text-[12px] text-slate-500">
+      <div className="flex flex-wrap gap-4 text-[12px] text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
           <Clock3 className="h-3.5 w-3.5 text-blood" /> {t.requestPage.chipSpeed}
         </span>

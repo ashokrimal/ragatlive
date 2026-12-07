@@ -8,7 +8,7 @@ import { useLang } from "./LanguageProvider";
  * button is readable to someone who does not read the page's current language.
  */
 export function LanguageToggle({ className = "" }: { className?: string }) {
-  const { lang, t, toggle } = useLang();
+  const { t, toggle } = useLang();
 
   return (
     <button
@@ -16,10 +16,10 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
       onClick={toggle}
       aria-label={t.common.languageLabel}
       title={t.common.languageLabel}
-      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2 text-[12px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-ink sm:px-2.5 ${className}`}
+      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink ${className}`}
     >
-      <Languages className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
-      {t.common.language}
+      <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <span>{t.common.language}</span>
     </button>
   );
 }

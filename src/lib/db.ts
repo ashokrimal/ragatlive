@@ -21,6 +21,7 @@ import { makeId, makeShortCode } from "./utils";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
+  memClaimDonorEmailAlerts,
   memClaimWhatsAppMessage,
   memClearSession,
   memCountAbuseReports,
@@ -32,6 +33,8 @@ import {
   memGetAlertDeliverySummary,
   memGetDonorAlertByMessageId,
   memGetDonorByPhone,
+  memGetEmailAlertDeliverySummary,
+  memGetFulfilledTrend,
   memGetLatestActiveAlertForDonor,
   memGetRequestByCode,
   memGetRequestById,
@@ -41,12 +44,15 @@ import {
   memListAlertCandidates,
   memListDonorResponses,
   memListDonors,
+  memListEmailAlertCandidates,
   memListFailedDonorAlerts,
   memListRequests,
   memListRetryableDonorAlerts,
   memLogMessage,
   memMarkDonorAlert,
   memMarkDonorDonated,
+  memMarkDonorEmailAlert,
+  memOptOutDonorEmail,
   memRecordAbuseReport,
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
@@ -54,6 +60,7 @@ import {
   memSaveSession,
   memSetDonorAvailability,
   memSetRequestStatus,
+  memUpdateDonorAlertPreferences,
 } from "./db-memory";
 
 /**
@@ -108,8 +115,12 @@ CREATE TABLE IF NOT EXISTS donors (
   last_donated_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS email varchar(254);
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS email_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT true;
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
 CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
+CREATE INDEX IF NOT EXISTS donors_email_opt_in_idx ON donors (district, blood_group) WHERE email_opt_in = true AND email IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS whatsapp_sessions (
   wa_id varchar(30) PRIMARY KEY,
@@ -152,6 +163,19 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS donor_response varchar(12);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS responded_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
   ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS donor_email_alerts (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  phone varchar(20) NOT NULL,
+  email varchar(254) NOT NULL,
+  status varchar(10) NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT','FAILED')),
+  message_id varchar(160),
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (request_id, email)
+);
+CREATE INDEX IF NOT EXISTS donor_email_alerts_request_idx ON donor_email_alerts (request_id);
 
 CREATE TABLE IF NOT EXISTS abuse_reports (
   id uuid PRIMARY KEY,
@@ -305,6 +329,9 @@ interface DonorRow {
   blood_group: BloodGroup;
   phone: string;
   wa_id: string | null;
+  email: string | null;
+  email_opt_in: boolean;
+  whatsapp_opt_in: boolean;
   city: string;
   district: string;
   is_available: boolean;
@@ -360,6 +387,9 @@ function mapDonor(row: DonorRow): Donor {
     bloodGroup: row.blood_group,
     phone: row.phone,
     waId: row.wa_id,
+    email: row.email ?? null,
+    emailOptIn: Boolean(row.email_opt_in),
+    whatsappOptIn: row.whatsapp_opt_in ?? true,
     city: row.city,
     district: row.district,
     isAvailable: row.is_available,
@@ -623,6 +653,9 @@ export interface RegisterDonorInput {
   city: string;
   district: string;
   waId?: string | null;
+  email?: string | null;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
   lastDonatedAt?: string | null;
 }
 
@@ -632,21 +665,30 @@ export async function registerDonor(
   if (!(await ready())) return memRegisterDonor(input);
   const name = input.name.trim();
   const hasLastDonated = input.lastDonatedAt !== undefined;
+  const hasEmail = input.email !== undefined;
+  const hasEmailOptIn = input.emailOptIn !== undefined;
+  const hasWhatsappOptIn = input.whatsappOptIn !== undefined;
+  const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
+  const emailOptIn = Boolean(input.emailOptIn && normalizedEmail);
+  const whatsappOptIn = input.whatsappOptIn ?? true;
   const now = new Date().toISOString();
 
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
-       id, name, blood_group, phone, wa_id, city, district,
-       is_available, last_donated_at, created_at
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, true, $8, $9)
+       id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
+       city, district, is_available, last_donated_at, created_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       email = CASE WHEN $13 THEN EXCLUDED.email ELSE donors.email END,
+       email_opt_in = CASE WHEN $14 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
+       whatsapp_opt_in = CASE WHEN $15 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
        is_available = true,
-       last_donated_at = CASE WHEN $10 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
+       last_donated_at = CASE WHEN $16 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
      RETURNING *`,
     [
       makeId(),
@@ -654,10 +696,16 @@ export async function registerDonor(
       input.bloodGroup,
       input.phone,
       input.waId ?? input.phone,
+      normalizedEmail,
+      emailOptIn,
+      whatsappOptIn,
       input.city,
       input.district,
       input.lastDonatedAt ?? null,
       now,
+      hasEmail,
+      hasEmailOptIn,
+      hasWhatsappOptIn,
       hasLastDonated,
     ],
   );
@@ -684,6 +732,63 @@ export async function setDonorAvailability(
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone, isAvailable],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export interface UpdateDonorAlertPreferencesInput {
+  isAvailable?: boolean;
+  email?: string | null;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
+}
+
+export async function updateDonorAlertPreferences(
+  phone: string,
+  prefs: UpdateDonorAlertPreferencesInput,
+): Promise<Donor | null> {
+  if (!(await ready())) return memUpdateDonorAlertPreferences(phone, prefs);
+  const hasAvailable = prefs.isAvailable !== undefined;
+  const hasEmail = prefs.email !== undefined;
+  const hasEmailOptIn = prefs.emailOptIn !== undefined;
+  const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
+  const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
+
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
+            email = CASE WHEN $4 THEN $5::varchar ELSE email END,
+            email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
+            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [
+      phone,
+      hasAvailable,
+      Boolean(prefs.isAvailable),
+      hasEmail,
+      normalizedEmail,
+      hasEmailOptIn,
+      Boolean(prefs.emailOptIn),
+      hasWhatsappOptIn,
+      Boolean(prefs.whatsappOptIn),
+    ],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function optOutDonorEmail(
+  phone: string,
+  email: string,
+): Promise<Donor | null> {
+  if (!(await ready())) return memOptOutDonorEmail(phone, email);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET email_opt_in = false
+      WHERE (phone = $1 OR wa_id = $1)
+        AND lower(email) = lower($2)
+      RETURNING *`,
+    [phone, email.trim().toLowerCase()],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
 }
@@ -869,6 +974,7 @@ export async function listAlertCandidates(
        FROM donors
       WHERE district = $1
         AND is_available
+        AND whatsapp_opt_in
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
@@ -882,6 +988,121 @@ export async function listAlertCandidates(
     bloodGroup: row.blood_group,
     district: row.district,
   }));
+}
+
+export interface EmailAlertCandidate {
+  phone: string;
+  email: string;
+  bloodGroup: BloodGroup;
+  district: string;
+}
+
+export async function listEmailAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): Promise<EmailAlertCandidate[]> {
+  if (!(await ready())) return memListEmailAlertCandidates(request, limit);
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+
+  const { rows } = await getPool().query<{
+    phone: string;
+    email: string;
+    blood_group: BloodGroup;
+    district: string;
+  }>(
+    `SELECT phone, email, blood_group, district
+       FROM donors
+      WHERE district = $1
+        AND is_available
+        AND email_opt_in
+        AND email IS NOT NULL
+        AND email <> ''
+        AND blood_group = ANY($2::text[])
+        AND phone <> $3
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+      ORDER BY last_donated_at NULLS FIRST, created_at ASC
+      LIMIT $4`,
+    [request.district, groups, request.contactPhone, limit],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    email: row.email,
+    bloodGroup: row.blood_group,
+    district: row.district,
+  }));
+}
+
+export async function claimDonorEmailAlerts(
+  requestId: string,
+  targets: Array<{ phone: string; email: string }>,
+): Promise<string[]> {
+  if (targets.length === 0) return [];
+  if (!(await ready())) return memClaimDonorEmailAlerts(requestId, targets);
+  const phones = targets.map((t) => t.phone);
+  const emails = targets.map((t) => t.email);
+  const { rows } = await getPool().query<{ email: string }>(
+    `INSERT INTO donor_email_alerts (id, request_id, phone, email)
+     SELECT gen_random_uuid(), $1::uuid, t.phone, t.email
+       FROM unnest($2::varchar[], $3::varchar[]) AS t(phone, email)
+     ON CONFLICT (request_id, email) DO NOTHING
+     RETURNING email`,
+    [requestId, phones, emails],
+  );
+  return rows.map((row) => row.email);
+}
+
+export async function markDonorEmailAlert(
+  requestId: string,
+  email: string,
+  ok: boolean,
+  error?: string,
+  messageId?: string | null,
+): Promise<void> {
+  if (!(await ready())) {
+    memMarkDonorEmailAlert(requestId, email, ok, error, messageId);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donor_email_alerts
+        SET status = $3::varchar,
+            error = $4,
+            message_id = COALESCE($5, message_id)
+      WHERE request_id = $1::uuid AND email = $2`,
+    [
+      requestId,
+      email,
+      ok ? "SENT" : "FAILED",
+      error?.slice(0, 500) ?? null,
+      messageId?.slice(0, 160) ?? null,
+    ],
+  );
+}
+
+export interface EmailAlertDeliverySummary {
+  total: number;
+  sent: number;
+  failed: number;
+}
+
+export async function getEmailAlertDeliverySummary(): Promise<EmailAlertDeliverySummary> {
+  if (!(await ready())) return memGetEmailAlertDeliverySummary();
+  const { rows } = await getPool().query<{
+    total: string;
+    sent: string;
+    failed: string;
+  }>(
+    `SELECT count(*)::text AS total,
+            count(*) FILTER (WHERE status = 'SENT')::text AS sent,
+            count(*) FILTER (WHERE status = 'FAILED')::text AS failed
+       FROM donor_email_alerts`,
+  );
+  const row = rows[0];
+  return {
+    total: Number(row?.total ?? 0),
+    sent: Number(row?.sent ?? 0),
+    failed: Number(row?.failed ?? 0),
+  };
 }
 
 /**
@@ -1413,4 +1634,41 @@ export async function getStats() {
     districtsCovered: Number(row?.districts_covered ?? 0),
     fulfilledTotal: Number(row?.fulfilled_total ?? 0),
   };
+}
+
+export interface FulfilledTrendPoint {
+  date: string;
+  count: number;
+}
+
+export async function getFulfilledTrend(
+  days = 30,
+): Promise<FulfilledTrendPoint[]> {
+  const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
+  if (!(await ready())) return memGetFulfilledTrend(safeDays);
+
+  const { rows } = await getPool().query<{ day: string; count: string }>(
+    `WITH series AS (
+       SELECT generate_series(
+         (CURRENT_DATE - ($1::integer - 1) * interval '1 day')::date,
+         CURRENT_DATE,
+         interval '1 day'
+       )::date AS day
+     )
+     SELECT to_char(s.day, 'YYYY-MM-DD') AS day,
+            count(br.id)::text AS count
+       FROM series s
+       LEFT JOIN blood_requests br
+         ON br.status = 'FULFILLED'
+        AND br.fulfilled_at IS NOT NULL
+        AND (br.fulfilled_at AT TIME ZONE 'UTC')::date = s.day
+      GROUP BY s.day
+      ORDER BY s.day ASC`,
+    [safeDays],
+  );
+
+  return rows.map((row) => ({
+    date: row.day,
+    count: Number(row.count ?? 0),
+  }));
 }

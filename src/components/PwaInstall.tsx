@@ -69,7 +69,7 @@ export function PwaInstall() {
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 p-1 shadow-lg backdrop-blur">
+    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-lg backdrop-blur">
       <button
         type="button"
         onClick={install}
@@ -82,7 +82,7 @@ export function PwaInstall() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss install prompt"
-        className="grid h-7 w-7 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        className="grid h-7 w-7 place-items-center rounded-full text-ink-soft hover:bg-paper hover:text-ink"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -3,7 +3,7 @@ import { countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequ
 import { toPublicRequest } from "@/lib/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { buildShareMessage } from "@/lib/share";
-import { lastFour } from "@/lib/utils";
+import { lastFour, requestOrigin } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +81,7 @@ export async function PATCH(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
 
-  const origin = new URL(request.url).origin;
+  const origin = requestOrigin(request);
   return NextResponse.json({
     request: toPublicRequest(updated),
     shareMessage: buildShareMessage(updated, origin),

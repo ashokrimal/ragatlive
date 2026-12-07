@@ -28,9 +28,9 @@ export const SUPPORTER_TIERS: Record<
   SupporterTier,
   { label: string; color: string }
 > = {
-  seed: { label: "Seed", color: "bg-slate-100 text-slate-700" },
-  friend: { label: "Friend", color: "bg-blue-50 text-blue-700" },
-  patron: { label: "Patron", color: "bg-amber-50 text-amber-700" },
+  seed: { label: "Seed", color: "border border-line bg-paper text-ink-soft" },
+  friend: { label: "Friend", color: "bg-blue-50 text-blue-800" },
+  patron: { label: "Patron", color: "bg-amber-50 text-urgent" },
   champion: { label: "Champion", color: "bg-blood-soft text-blood" },
 };
 

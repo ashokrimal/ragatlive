@@ -7,6 +7,7 @@ import {
   Droplet,
   Plus,
   RefreshCw,
+  Search,
   SlidersHorizontal,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -15,6 +16,7 @@ import type { BoardTab } from "@/lib/request-filters";
 import { BLOOD_GROUPS, type PublicRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { fill } from "@/lib/i18n";
+import { FOCUS_BOARD_SEARCH_EVENT } from "./GlobalShortcuts";
 import { useLang } from "./LanguageProvider";
 import { EASE } from "./Motion";
 import { RequestCard } from "./RequestCard";
@@ -69,11 +71,13 @@ export function LiveBoard({
   const [district, setDistrict] = useState("all");
   const [bloodGroup, setBloodGroup] = useState("all");
   const [urgency, setUrgency] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [tab, setTab] = useState<BoardTab>("active");
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
   const { t } = useLang();
 
@@ -137,6 +141,30 @@ export function LiveBoard({
     };
   }, [refresh]);
 
+  useEffect(() => {
+    const focusSearch = () => {
+      const el = searchInputRef.current;
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+    };
+
+    window.addEventListener(FOCUS_BOARD_SEARCH_EVENT, focusSearch);
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("focus") === "search") {
+      focusSearch();
+      params.delete("focus");
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+
+    return () => {
+      window.removeEventListener(FOCUS_BOARD_SEARCH_EVENT, focusSearch);
+    };
+  }, []);
+
   async function loadMore() {
     try {
       setLoadingMore(true);
@@ -148,8 +176,29 @@ export function LiveBoard({
     }
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleRequests = normalizedQuery
+    ? requests.filter((r) => {
+        const haystack = [
+          r.hospitalName,
+          r.city,
+          r.district,
+          r.bloodGroup,
+          r.shortCode,
+          r.patientName ?? "",
+          r.notes ?? "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(normalizedQuery);
+      })
+    : requests;
+
   const hasFilters =
-    district !== "all" || bloodGroup !== "all" || urgency !== "all";
+    district !== "all" ||
+    bloodGroup !== "all" ||
+    urgency !== "all" ||
+    normalizedQuery.length > 0;
   const activeCount = stats.activeRequests;
   const closedCount = stats.closedRequests;
 
@@ -157,20 +206,20 @@ export function LiveBoard({
     setDistrict("all");
     setBloodGroup("all");
     setUrgency("all");
+    setSearchQuery("");
   }
 
   return (
-    <section id="board" className="mx-auto max-w-6xl px-4 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-12">
+    <section id="board" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
-            <span className="live-dot" />
+          <p className="text-sm font-semibold text-blood">
             {t.board.liveAcrossNepal}
-          </div>
-          <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+          </p>
+          <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t.board.title}
           </h2>
-          <p className="mt-1.5 text-sm text-slate-500">
+          <p className="mt-1.5 tabular text-sm text-ink-soft">
             {fill(t.board.stats, {
               active: stats.activeRequests,
               critical: stats.criticalRequests,
@@ -196,21 +245,22 @@ export function LiveBoard({
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="btn btn-outline min-h-10 px-3 text-[13px]"
+            className="btn btn-outline min-h-10 px-3.5 text-[13px]"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+              aria-hidden
             />
             {t.board.refresh}
           </button>
-          <Link href="/request" className="btn btn-blood min-h-10 px-3.5 text-[13px]">
-            <Plus className="h-4 w-4" />
+          <Link href="/request" className="btn btn-blood min-h-10 px-4 text-[13px]">
+            <Plus className="h-4 w-4" aria-hidden />
             {t.board.postRequest}
           </Link>
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="mt-6 flex items-center gap-1 rounded-xl border border-line bg-white p-1">
         {(
           [
             ["active", fill(t.board.tabActive, { n: activeCount })],
@@ -226,8 +276,8 @@ export function LiveBoard({
               onClick={() => setTab(value)}
               aria-pressed={active}
               className={cn(
-                "relative flex-1 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors",
-                active ? "text-white" : "text-slate-600 hover:bg-slate-100",
+                "relative flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold tabular transition-colors",
+                active ? "text-white" : "text-ink-soft hover:bg-paper hover:text-ink",
               )}
             >
               {active && (
@@ -245,11 +295,36 @@ export function LiveBoard({
 
       <motion.div
         layout
-        className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-4"
+        className="mt-3 rounded-xl border border-line bg-white p-3 sm:p-4"
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 sm:w-28">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+        <div className="relative mb-3">
+          <label className="sr-only" htmlFor="board-search">
+            {t.board.searchPlaceholder}
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft"
+            aria-hidden
+          />
+          <input
+            ref={searchInputRef}
+            id="board-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={t.board.searchPlaceholder}
+            className="field py-2 pl-9 pr-11 text-[13px]"
+          />
+          <kbd
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-soft sm:inline-flex"
+          >
+            /
+          </kbd>
+        </div>
+
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink-soft sm:w-24">
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
             {t.board.filter}
           </div>
 
@@ -261,7 +336,7 @@ export function LiveBoard({
               id="filter-district"
               value={district}
               onChange={(event) => setDistrict(event.target.value)}
-              className="field py-2.5 text-[13px]"
+              className="field py-2 text-[13px]"
             >
               <option value="all">{t.board.allDistricts}</option>
               {PROVINCES.map((province) => (
@@ -282,7 +357,7 @@ export function LiveBoard({
               id="filter-group"
               value={bloodGroup}
               onChange={(event) => setBloodGroup(event.target.value)}
-              className="field py-2.5 text-[13px]"
+              className="field py-2 text-[13px]"
             >
               <option value="all">{t.board.allGroups}</option>
               {BLOOD_GROUPS.map((group) => (
@@ -299,7 +374,7 @@ export function LiveBoard({
               id="filter-urgency"
               value={urgency}
               onChange={(event) => setUrgency(event.target.value)}
-              className="field col-span-2 py-2.5 text-[13px] sm:col-span-1"
+              className="field col-span-2 py-2 text-[13px] sm:col-span-1"
             >
               <option value="all">{t.board.anyUrgency}</option>
               <option value="CRITICAL">{t.requestForm.urgencyCritical}</option>
@@ -316,7 +391,7 @@ export function LiveBoard({
                 initial={{ opacity: 0, x: 6 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 6 }}
-                className="text-[12px] font-semibold text-blood hover:underline"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold text-blood underline-offset-4 hover:underline"
               >
                 {t.board.clear}
               </motion.button>
@@ -325,18 +400,18 @@ export function LiveBoard({
         </div>
       </motion.div>
 
-      <div className="mt-4 flex items-center justify-between text-[12px] text-slate-500">
-        <p className="flex items-center gap-1">
+      <div className="mt-4 flex items-center justify-between text-xs text-ink-soft">
+        <p className="flex items-center gap-1 tabular">
           {t.board.showing}{" "}
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
-              key={requests.length}
+              key={visibleRequests.length}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               className="font-semibold text-ink"
             >
-              {requests.length}
+              {visibleRequests.length}
             </motion.span>
           </AnimatePresence>
           {fill(total === 1 ? t.board.ofRequests : t.board.ofRequestsPlural, {
@@ -345,37 +420,37 @@ export function LiveBoard({
           {hasFilters ? t.board.withFilters : ""}
         </p>
         <p className="hidden items-center gap-1.5 sm:flex">
-          <span className="live-dot text-safe" /> {t.board.autoRefresh}
+          {t.board.autoRefresh}
         </p>
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        {requests.length === 0 ? (
+        {visibleRequests.length === 0 ? (
           <motion.div
             key="empty"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.25, ease: EASE }}
-            className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-6 py-16 text-center"
+            className="mt-4 rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center"
           >
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-blood-soft text-blood">
-              <Droplet className="h-5 w-5" />
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blood-soft text-blood">
+              <Droplet className="h-5 w-5" aria-hidden />
             </span>
-            <h3 className="mt-4 text-base font-bold text-ink">
+            <h3 className="font-display mt-4 text-lg font-bold text-ink">
               {t.board.emptyTitle}
             </h3>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+            <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
               {t.board.emptyBody}
             </p>
-            <div className="mt-5 flex justify-center gap-2">
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
               {hasFilters && (
                 <button onClick={resetFilters} className="btn btn-outline text-[13px]">
                   {t.board.clearFilters}
                 </button>
               )}
               <Link href="/request" className="btn btn-blood text-[13px]">
-                {t.board.postARequest} <ArrowRight className="h-4 w-4" />
+                {t.board.postARequest} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
           </motion.div>
@@ -386,7 +461,7 @@ export function LiveBoard({
             className="mt-4 grid gap-4 sm:grid-cols-2"
           >
             <AnimatePresence mode="popLayout" initial={false}>
-              {requests.map((request) => (
+              {visibleRequests.map((request) => (
                 <motion.div
                   key={request.shortCode}
                   layout

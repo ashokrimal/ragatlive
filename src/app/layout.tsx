@@ -1,8 +1,44 @@
 import type { Metadata, Viewport } from "next";
+import {
+  Bricolage_Grotesque,
+  IBM_Plex_Mono,
+  Noto_Sans_Devanagari,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { ChatBot } from "@/components/ChatBot";
+import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { PwaInstall } from "@/components/PwaInstall";
+import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
+
+const displayFont = Bricolage_Grotesque({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--font-display-face",
+  display: "swap",
+});
+
+const bodyFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body-face",
+  display: "swap",
+});
+
+const monoFont = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono-face",
+  display: "swap",
+});
+
+const nepaliFont = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-nepali-face",
+  display: "swap",
+});
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -60,7 +96,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#dc2626",
+  themeColor: "#c91832",
   width: "device-width",
   initialScale: 1,
 };
@@ -69,12 +105,18 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable} ${nepaliFont.variable}`}
+    >
       <body>
         <LanguageProvider>
-          {children}
-          <PwaInstall />
-          <ChatBot />
+          <ToastProvider>
+            {children}
+            <GlobalShortcuts />
+            <PwaInstall />
+            <ChatBot />
+          </ToastProvider>
         </LanguageProvider>
       </body>
     </html>

@@ -2,26 +2,30 @@
 
 @theme {
   /* Base */
-  --color-paper: #faf7f6; /* Ivory Rose */
-  --color-white: #ffffff; /* cards & forms */
-  --color-blush: #fde6e9; /* hero tint, banners, selected */
-  --color-line: #e8dcdd; /* borders & dividers */
+  --color-paper: #faf8f7; /* Clean warm paper */
+  --color-white: #ffffff; /* Primary cards & surfaces */
+  --color-blush: #fde8eb; /* Soft crimson tint */
+  --color-line: #e6dcde; /* Hairline structural dividers */
   /* Brand */
-  --color-blood: #e0243f; /* Crimson — primary, badges, critical */
-  --color-blood-dark: #b8132d; /* Deep Crimson — hover/pressed */
-  --color-garnet: #5c0b1c; /* Garnet — headlines, strong accents */
+  --color-blood: #c91832; /* Crimson — WCAG AA on white, paper, and blush */
+  --color-blood-dark: #9e1025; /* Deep Crimson — hover/pressed */
+  --color-garnet: #5c0b1c; /* Garnet — deep emphasis */
   /* Text */
-  --color-ink: #1c1214; /* body text */
-  --color-ink-soft: #6f5d61; /* Muted — secondary text & labels */
+  --color-ink: #171113; /* High-contrast ink */
+  --color-ink-soft: #5e5054; /* Secondary prose & metadata (7.2:1+ on paper/white) */
   /* Status */
-  --color-critical: #e0243f; /* same as Crimson */
-  --color-urgent: #b86a0a; /* amber */
-  --color-normal: #4a5a6a; /* slate */
-  --color-safe: #1f7a4d; /* Fulfilled — closed state */
+  --color-critical: #c91832;
+  --color-urgent: #9a5504; /* Deep warm amber — WCAG AA (5.4:1+ on paper/white) */
+  --color-normal: #5e5054; /* Aligned with warm ink-soft */
+  --color-safe: #186a42; /* Fulfilled — closed state */
   --color-safe-soft: #eaf5ef;
-  --color-blood-soft: #fde6e9; /* Blush */
-  --font-sans: "Inter", "Noto Sans Devanagari", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+  --color-blood-soft: #fde8eb;
+  --font-display: var(--font-display-face), var(--font-nepali-face),
+    ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-body-face), var(--font-nepali-face), ui-sans-serif,
+    system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
 }
 
 @layer base {
@@ -37,8 +41,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
   ::selection {
-    background: #fde6e9;
+    background: #fde8eb;
     color: #5c0b1c;
   }
 
@@ -50,9 +60,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  :focus-visible {
+    outline: 2px solid var(--color-blood);
+    outline-offset: 2px;
+  }
+
   select {
     appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235e5054' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
     padding-right: 2.25rem;
@@ -62,58 +77,50 @@
 @layer components {
   .card {
     border-radius: 1rem;
-    border: 1px solid #e8dcdd;
+    border: 1px solid var(--color-line);
     background: #fff;
-    box-shadow:
-      0 1px 2px rgb(15 23 42 / 0.04),
-      0 18px 36px -28px rgb(15 23 42 / 0.3);
   }
 
   .card-hover {
     transition:
-      transform 180ms ease,
-      box-shadow 180ms ease,
-      border-color 180ms ease;
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .card-hover:hover {
-    transform: translateY(-2px);
-    border-color: #e8dcdd;
-    box-shadow:
-      0 2px 4px rgb(28 18 20 / 0.05),
-      0 26px 44px -30px rgb(28 18 20 / 0.35);
+    transform: translateY(-1px);
+    border-color: #cfc1c4;
   }
 
   .hero-grid {
     background-image:
-      radial-gradient(60rem 30rem at 78% -10%, rgb(224 36 63 / 0.35), transparent 65%),
-      radial-gradient(40rem 24rem at 0% 110%, rgb(224 36 63 / 0.16), transparent 60%),
-      linear-gradient(rgb(232 220 221 / 0.4) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(232 220 221 / 0.4) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      radial-gradient(56rem 28rem at 80% -10%, rgb(201 24 50 / 0.24), transparent 65%),
+      linear-gradient(rgb(230 220 222 / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(230 220 222 / 0.08) 1px, transparent 1px);
+    background-size: 100% 100%, 44px 44px, 44px 44px;
   }
 
   .field {
     width: 100%;
-    border-radius: 0.75rem;
-    border: 1px solid #e8dcdd;
+    border-radius: 0.625rem;
+    border: 1px solid var(--color-line);
     background: #fff;
-    padding: 0.75rem 0.9rem;
-    font-size: 0.95rem;
+    padding: 0.68rem 0.9rem;
+    font-size: 0.9375rem;
     color: var(--color-ink);
     outline: none;
     transition:
-      border-color 150ms ease,
-      box-shadow 150ms ease;
+      border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .field:focus {
-    border-color: #e0243f;
-    box-shadow: 0 0 0 3px rgb(224 36 63 / 0.14);
+    border-color: var(--color-blood);
+    box-shadow: 0 0 0 3px rgb(201 24 50 / 0.14);
   }
 
   .field::placeholder {
-    color: #6f5d61;
+    color: var(--color-ink-soft);
   }
 
   .btn {
@@ -122,16 +129,18 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    border-radius: 0.75rem;
-    padding: 0.7rem 1.1rem;
+    border-radius: 0.625rem;
+    padding: 0.68rem 1.25rem;
     font-size: 0.92rem;
     font-weight: 600;
     line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition:
-      background-color 150ms ease,
-      color 150ms ease,
-      border-color 150ms ease,
-      transform 150ms ease;
+      background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .btn:active {
@@ -141,7 +150,6 @@
   .btn-blood {
     background: var(--color-blood);
     color: #fff;
-    box-shadow: 0 10px 22px -14px rgb(224 36 63 / 0.9);
   }
 
   .btn-blood:hover {
@@ -158,14 +166,14 @@
   }
 
   .btn-outline {
-    border: 1px solid #e8dcdd;
+    border: 1px solid var(--color-line);
     background: #fff;
     color: var(--color-ink);
   }
 
   .btn-outline:hover {
-    border-color: #6f5d61;
-    background: #faf7f6;
+    border-color: #b7a6aa;
+    background: #faf8f7;
   }
 
   .btn-safe {
@@ -174,7 +182,7 @@
   }
 
   .btn-safe:hover {
-    background: #186340;
+    background: #145435;
   }
 
   .btn-ghost {
@@ -182,22 +190,24 @@
   }
 
   .btn-ghost:hover {
-    background: #fde6e9;
+    background: var(--color-blush);
     color: var(--color-ink);
   }
 
   .label {
     display: block;
     margin-bottom: 0.4rem;
-    font-size: 0.78rem;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #6f5d61;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
   }
 }
 
 @layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -223,11 +233,11 @@
 
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #e8dcdd transparent;
+    scrollbar-color: var(--color-line) transparent;
   }
 
   .nepali {
-    font-family: "Noto Sans Devanagari", "Mangal", var(--font-sans);
+    font-family: var(--font-nepali-face), "Noto Sans Devanagari", "Mangal", var(--font-sans);
   }
 }
 

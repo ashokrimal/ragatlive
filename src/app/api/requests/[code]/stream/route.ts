@@ -28,12 +28,6 @@ export async function GET(_request: Request, { params }: Context) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const encoder = new TextEncoder();
-      const send = (event: string, data: unknown) => {
-        controller.enqueue(
-          encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
-        );
-      };
-
       let lastPayload = "";
       let closed = false;
       const close = () => {
@@ -43,6 +37,17 @@ export async function GET(_request: Request, { params }: Context) {
           controller.close();
         } catch {
           /* already closed */
+        }
+      };
+
+      const send = (event: string, data: unknown) => {
+        if (closed || _request.signal.aborted) return;
+        try {
+          controller.enqueue(
+            encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+          );
+        } catch {
+          close();
         }
       };
 
@@ -59,9 +64,9 @@ export async function GET(_request: Request, { params }: Context) {
         lastPayload = JSON.stringify(initialPublic);
         send("update", { request: initialPublic });
 
-        while (!_request.signal.aborted) {
+        while (!closed && !_request.signal.aborted) {
           await sleep(2000, _request.signal);
-          if (_request.signal.aborted) break;
+          if (closed || _request.signal.aborted) break;
 
           const current = await getRequestByCode(normalized);
           if (!current) {
@@ -73,8 +78,12 @@ export async function GET(_request: Request, { params }: Context) {
           if (payload !== lastPayload) {
             lastPayload = payload;
             send("update", { request: currentPublic });
-          } else {
-            controller.enqueue(encoder.encode(`: heartbeat\n\n`));
+          } else if (!closed && !_request.signal.aborted) {
+            try {
+              controller.enqueue(encoder.encode(`: heartbeat\n\n`));
+            } catch {
+              break;
+            }
           }
         }
       } catch (error) {

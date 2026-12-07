@@ -44,12 +44,17 @@ export interface BloodRequest {
   expiresAt: string;
 }
 
+export type AlertChannel = "WHATSAPP" | "EMAIL" | "BOTH";
+
 export interface Donor {
   id: string;
   name: string;
   bloodGroup: BloodGroup;
   phone: string;
   waId: string | null;
+  email: string | null;
+  emailOptIn: boolean;
+  whatsappOptIn: boolean;
   city: string;
   district: string;
   isAvailable: boolean;

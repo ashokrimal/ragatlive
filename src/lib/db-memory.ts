@@ -20,10 +20,13 @@ import type {
   AlertCandidate,
   AlertDeliverySummary,
   CreateRequestInput,
+  EmailAlertCandidate,
+  EmailAlertDeliverySummary,
   ExpiredRequestInfo,
   FailedDonorAlert,
   RegisterDonorInput,
   RequestPage,
+  UpdateDonorAlertPreferencesInput,
 } from "./db";
 
 const REQUEST_TTL_HOURS = 24;
@@ -43,6 +46,17 @@ interface MemoryDonorAlert {
   respondedAt: string | null;
 }
 
+interface MemoryDonorEmailAlert {
+  id: string;
+  requestId: string;
+  phone: string;
+  email: string;
+  status: "SENT" | "FAILED";
+  messageId: string | null;
+  error: string | null;
+  createdAt: string;
+}
+
 interface MemoryAbuseReport {
   id: string;
   requestId: string;
@@ -60,6 +74,7 @@ interface MemoryStore {
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
+  donorEmailAlerts: MemoryDonorEmailAlert[];
   abuseReports: MemoryAbuseReport[];
   webhookDeliveries: Map<string, number>;
 }
@@ -72,9 +87,11 @@ function getStore(): MemoryStore {
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
+    donorEmailAlerts: [],
     abuseReports: [],
     webhookDeliveries: new Map(),
   };
+  g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   return g.__ragatLiveMemoryDb;
 }
 
@@ -221,6 +238,12 @@ export function memListDonors(): Donor[] {
 export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const store = getStore();
   const name = input.name.trim();
+  const normalizedEmail =
+    input.email !== undefined
+      ? input.email
+        ? input.email.trim().toLowerCase()
+        : null
+      : undefined;
   const existing = store.donors.find((d) => d.phone === input.phone);
   if (existing) {
     if (name) existing.name = name;
@@ -228,6 +251,15 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.city = input.city;
     existing.district = input.district;
     existing.waId = input.waId ?? existing.waId;
+    if (normalizedEmail !== undefined) {
+      existing.email = normalizedEmail;
+    }
+    if (input.emailOptIn !== undefined) {
+      existing.emailOptIn = Boolean(input.emailOptIn && existing.email);
+    }
+    if (input.whatsappOptIn !== undefined) {
+      existing.whatsappOptIn = input.whatsappOptIn;
+    }
     existing.isAvailable = true;
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
@@ -235,12 +267,16 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     return { ...existing };
   }
 
+  const emailValue = normalizedEmail ?? null;
   const created: Donor = {
     id: makeId(),
     name: name || "Volunteer donor",
     bloodGroup: input.bloodGroup,
     phone: input.phone,
     waId: input.waId ?? input.phone,
+    email: emailValue,
+    emailOptIn: Boolean(input.emailOptIn && emailValue),
+    whatsappOptIn: input.whatsappOptIn ?? true,
     city: input.city,
     district: input.district,
     isAvailable: true,
@@ -267,6 +303,41 @@ export function memSetDonorAvailability(
   );
   if (!found) return null;
   found.isAvailable = isAvailable;
+  return { ...found };
+}
+
+export function memUpdateDonorAlertPreferences(
+  phone: string,
+  prefs: UpdateDonorAlertPreferencesInput,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  if (prefs.isAvailable !== undefined) {
+    found.isAvailable = prefs.isAvailable;
+  }
+  if (prefs.email !== undefined) {
+    found.email = prefs.email ? prefs.email.trim().toLowerCase() : null;
+  }
+  if (prefs.emailOptIn !== undefined) {
+    found.emailOptIn = Boolean(prefs.emailOptIn && found.email);
+  }
+  if (prefs.whatsappOptIn !== undefined) {
+    found.whatsappOptIn = prefs.whatsappOptIn;
+  }
+  return { ...found };
+}
+
+export function memOptOutDonorEmail(phone: string, email: string): Donor | null {
+  const targetEmail = email.trim().toLowerCase();
+  const found = getStore().donors.find(
+    (d) =>
+      (d.phone === phone || d.waId === phone) &&
+      (d.email ?? "").toLowerCase() === targetEmail,
+  );
+  if (!found) return null;
+  found.emailOptIn = false;
   return { ...found };
 }
 
@@ -362,6 +433,7 @@ export function memListAlertCandidates(
     .donors.filter((d) => {
       if (d.district !== request.district) return false;
       if (!d.isAvailable) return false;
+      if (d.whatsappOptIn === false) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
       if (
@@ -388,6 +460,102 @@ export function memListAlertCandidates(
       bloodGroup: d.bloodGroup,
       district: d.district,
     }));
+}
+
+export function memListEmailAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): EmailAlertCandidate[] {
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+  const cooldownCutoff = Date.now() - 90 * 86400_000;
+
+  return getStore()
+    .donors.filter((d) => {
+      if (d.district !== request.district) return false;
+      if (!d.isAvailable) return false;
+      if (!d.emailOptIn || !d.email) return false;
+      if (!groups.includes(d.bloodGroup)) return false;
+      if (d.phone === request.contactPhone) return false;
+      if (
+        d.lastDonatedAt &&
+        new Date(d.lastDonatedAt).getTime() > cooldownCutoff
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (!a.lastDonatedAt && b.lastDonatedAt) return -1;
+      if (a.lastDonatedAt && !b.lastDonatedAt) return 1;
+      if (a.lastDonatedAt && b.lastDonatedAt) {
+        const diff = a.lastDonatedAt.localeCompare(b.lastDonatedAt);
+        if (diff !== 0) return diff;
+      }
+      return a.createdAt.localeCompare(b.createdAt);
+    })
+    .slice(0, limit)
+    .map((d) => ({
+      phone: d.phone,
+      email: d.email as string,
+      bloodGroup: d.bloodGroup,
+      district: d.district,
+    }));
+}
+
+export function memClaimDonorEmailAlerts(
+  requestId: string,
+  targets: Array<{ phone: string; email: string }>,
+): string[] {
+  const store = getStore();
+  const claimed: string[] = [];
+  const now = new Date().toISOString();
+  for (const target of targets) {
+    const exists = store.donorEmailAlerts.some(
+      (a) => a.requestId === requestId && a.email === target.email,
+    );
+    if (!exists) {
+      store.donorEmailAlerts.push({
+        id: makeId(),
+        requestId,
+        phone: target.phone,
+        email: target.email,
+        status: "SENT",
+        messageId: null,
+        error: null,
+        createdAt: now,
+      });
+      claimed.push(target.email);
+    }
+  }
+  return claimed;
+}
+
+export function memMarkDonorEmailAlert(
+  requestId: string,
+  email: string,
+  ok: boolean,
+  error?: string,
+  messageId?: string | null,
+): void {
+  const row = getStore().donorEmailAlerts.find(
+    (a) => a.requestId === requestId && a.email === email,
+  );
+  if (!row) return;
+  row.status = ok ? "SENT" : "FAILED";
+  row.error = error?.slice(0, 500) ?? null;
+  if (messageId) row.messageId = messageId.slice(0, 160);
+}
+
+export function memGetEmailAlertDeliverySummary(): EmailAlertDeliverySummary {
+  const alerts = getStore().donorEmailAlerts;
+  let sent = 0;
+  let failed = 0;
+  for (const a of alerts) {
+    if (a.status === "SENT") sent += 1;
+    else failed += 1;
+  }
+  return { total: alerts.length, sent, failed };
 }
 
 export function memClaimDonorAlerts(
@@ -707,4 +875,28 @@ export function memGetStats() {
     districtsCovered,
     fulfilledTotal,
   };
+}
+
+export function memGetFulfilledTrend(days = 30): Array<{ date: string; count: number }> {
+  const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
+  const counts = new Map<string, number>();
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  for (let i = safeDays - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() - i);
+    counts.set(d.toISOString().slice(0, 10), 0);
+  }
+
+  for (const r of getStore().requests) {
+    if (r.status !== "FULFILLED" || !r.fulfilledAt) continue;
+    const dayKey = r.fulfilledAt.slice(0, 10);
+    if (counts.has(dayKey)) {
+      counts.set(dayKey, (counts.get(dayKey) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries()).map(([date, count]) => ({ date, count }));
 }

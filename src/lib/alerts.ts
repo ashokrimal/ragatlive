@@ -5,6 +5,10 @@ import {
   markDonorAlert,
 } from "./db";
 import type { BloodRequest } from "./types";
+import {
+  dispatchEmailAlerts,
+  type EmailAlertDispatchResult,
+} from "./email/alerts";
 import { sendWhatsAppTemplate } from "./whatsapp/client";
 
 /**
@@ -84,6 +88,7 @@ export interface AlertDispatchResult {
   failed: number;
   /** Why nothing was sent, when that is the case. */
   skipped?: "not-configured" | "not-active" | "no-donors";
+  email?: EmailAlertDispatchResult;
 }
 
 async function mapLimit<T, R>(
@@ -114,6 +119,7 @@ export async function dispatchDonorAlerts(
   request: BloodRequest,
   origin: string,
 ): Promise<AlertDispatchResult> {
+  const emailPromise = dispatchEmailAlerts(request, origin);
   const config = alertConfig();
 
   if (!config.configured || !config.template) {
@@ -123,6 +129,7 @@ export async function dispatchDonorAlerts(
       sent: 0,
       failed: 0,
       skipped: "not-configured",
+      email: await emailPromise,
     };
   }
 
@@ -133,6 +140,7 @@ export async function dispatchDonorAlerts(
       sent: 0,
       failed: 0,
       skipped: "not-active",
+      email: await emailPromise,
     };
   }
 
@@ -148,6 +156,7 @@ export async function dispatchDonorAlerts(
         sent: 0,
         failed: 0,
         skipped: "no-donors",
+        email: await emailPromise,
       };
     }
 
@@ -215,13 +224,20 @@ export async function dispatchDonorAlerts(
       matched: candidates.length,
       sent,
       failed,
+      email: await emailPromise,
     };
   } catch (error) {
     console.error(
       "[ragatlive] donor alert dispatch failed",
       (error as Error).message,
     );
-    return { configured: true, matched: 0, sent: 0, failed: 0 };
+    return {
+      configured: true,
+      matched: 0,
+      sent: 0,
+      failed: 0,
+      email: await emailPromise,
+    };
   }
 }
 

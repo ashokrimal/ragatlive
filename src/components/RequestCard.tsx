@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -28,10 +28,14 @@ export function RequestCard({
   compact?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
   const isActive = request.status === "ACTIVE";
   const path = `/r/${request.shortCode}`;
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
   const { lang, t } = useLang();
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   const urgencyLabel =
     request.urgency === "CRITICAL"
@@ -84,33 +88,33 @@ export function RequestCard({
     <article
       className={cn(
         "card card-hover flex flex-col p-5",
-        !isActive && "bg-white/70",
-        !isActive && "border-slate-200",
+        !isActive && "bg-paper/60",
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3.5 min-w-0">
           <BloodBadge
             group={request.bloodGroup}
             muted={!isActive}
             size={compact ? "sm" : "md"}
           />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0">
+            <h3 className="font-display text-base font-bold leading-snug text-ink">
+              {request.hospitalName}
+            </h3>
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
               <UrgencyPill urgency={request.urgency} />
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
                 {request.source === "WHATSAPP" ? (
-                  <MessageCircle className="h-3 w-3 text-safe" />
-                ) : (
-                  <Droplet className="h-3 w-3 text-slate-400" />
-                )}
+                  <MessageCircle className="h-3 w-3 text-safe" aria-hidden />
+                ) : null}
                 {request.source === "WHATSAPP" ? t.card.whatsapp : t.card.web}
               </span>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500">
-              {relativeTime(lang, request.createdAt, now, t)}
-              <span className="mx-1.5 text-slate-300">·</span>
-              <span className="font-mono text-[11px] text-slate-400">
+              <span aria-hidden="true">·</span>
+              <span>{relativeTime(lang, request.createdAt, now, t)}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular text-[11px] text-ink-soft">
                 {request.shortCode}
               </span>
             </p>
@@ -119,43 +123,45 @@ export function RequestCard({
         <StatusPill status={request.status} />
       </div>
 
-      <h3 className="mt-4 text-[1.02rem] font-bold leading-snug text-ink">
-        {request.hospitalName}
-      </h3>
-      <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        {request.city}, {request.district}
-      </p>
-
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-600">
-        <span className="inline-flex items-center gap-1.5">
-          <Droplet className="h-3.5 w-3.5 text-blood" />
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-soft">
+        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-soft" aria-hidden />
+          {request.city}, {request.district}
+        </span>
+        <span aria-hidden="true" className="text-line">
+          /
+        </span>
+        <span className="inline-flex items-center gap-1.5 tabular font-medium text-ink">
+          <Droplet className="h-3.5 w-3.5 text-blood" aria-hidden />
           {fill(
             request.unitsNeeded > 1 ? t.card.unitsNeededPlural : t.card.unitsNeeded,
             { n: request.unitsNeeded },
           )}
         </span>
         {request.patientName && isActive && (
-          <span className="text-slate-500">
-            {fill(t.card.patient, { name: request.patientName })}
-          </span>
+          <>
+            <span aria-hidden="true" className="text-line">
+              /
+            </span>
+            <span>{fill(t.card.patient, { name: request.patientName })}</span>
+          </>
         )}
       </div>
 
       {request.notes && (
-        <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-500">
+        <p className="mt-2.5 line-clamp-2 text-[13px] leading-relaxed text-ink-soft">
           {request.notes}
         </p>
       )}
 
-      <div className="mt-4 flex items-center gap-2 border-t border-slate-100 pt-3.5">
+      <div className="mt-4 flex items-center gap-2 border-t border-line/70 pt-3.5">
         {isActive ? (
           <>
             <a
               href={`tel:${request.contactPhone ?? ""}`}
-              className="btn btn-blood flex-1 min-h-10 px-3 text-[13px]"
+              className="btn btn-blood min-h-10 flex-1 px-3 text-[13px]"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5" aria-hidden />
               {t.card.callFamily}
             </a>
             <a
@@ -165,7 +171,7 @@ export function RequestCard({
               className="btn btn-outline min-h-10 px-3 text-[13px]"
               title={t.card.shareTitle}
             >
-              <Share2 className="h-3.5 w-3.5" />
+              <Share2 className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden sm:inline">{t.card.share}</span>
             </a>
             <button
@@ -176,9 +182,9 @@ export function RequestCard({
               aria-label={t.card.copyLink}
             >
               {copied ? (
-                <Check className="h-4 w-4 text-safe" />
+                <Check className="h-4 w-4 text-safe" aria-hidden />
               ) : (
-                <ArrowUpRight className="h-4 w-4" />
+                <ArrowUpRight className="h-4 w-4" aria-hidden />
               )}
             </button>
           </>
@@ -186,11 +192,11 @@ export function RequestCard({
           <>
             <Link
               href={path}
-              className="btn btn-outline flex-1 min-h-10 px-3 text-[13px]"
+              className="btn btn-outline min-h-10 flex-1 px-3 text-[13px]"
             >
               {t.card.viewStatus}
             </Link>
-            <span className="hidden text-[11px] text-slate-400 sm:block">
+            <span className="hidden text-xs text-ink-soft sm:block">
               {t.card.contactHidden}
             </span>
           </>

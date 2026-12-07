@@ -16,18 +16,18 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <main className="grid min-h-screen place-items-center bg-paper px-4 py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+      <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-7 text-center shadow-sm">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blood-soft text-blood">
           <WifiOff className="h-6 w-6" />
         </span>
         <h1 className="mt-4 text-xl font-extrabold tracking-tight text-ink">
           You&apos;re offline
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           Live blood requests are always fetched fresh, so they can&apos;t be shown
           without a connection.
         </p>
-        <p className="nepali mt-3 text-xs text-slate-500">
+        <p className="nepali mt-3 text-xs text-ink-soft">
           इन्टरनेट जोडेर फेरि प्रयास गर्नुहोस्।
         </p>
         <Link

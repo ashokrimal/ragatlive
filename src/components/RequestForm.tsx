@@ -145,10 +145,10 @@ export function RequestForm() {
         {/* Blood group + urgency */}
         <section className="card p-5 sm:p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-slate-400">
+            <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
               {t.requestForm.step1}
             </h2>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] font-medium text-ink-soft">
               {t.common.required}
             </span>
           </div>
@@ -167,8 +167,8 @@ export function RequestForm() {
                     className={cn(
                       "flex h-14 items-center justify-center rounded-xl border text-[15px] font-extrabold transition",
                       selected
-                        ? "border-blood bg-blood text-white shadow-[0_10px_20px_-14px_rgba(220,38,38,0.9)]"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-blood/40 hover:bg-blood-soft",
+                        ? "border-blood bg-blood text-white shadow-[0_10px_20px_-14px_rgba(201,24,50,0.85)]"
+                        : "border-line bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
                     )}
                   >
                     {group}
@@ -182,18 +182,18 @@ export function RequestForm() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <span className="label">{t.requestForm.unitsLabel}</span>
-              <div className="flex h-11 items-center rounded-xl border border-slate-300 bg-white">
+              <div className="flex h-11 items-center rounded-xl border border-line bg-white">
                 <button
                   type="button"
                   aria-label={t.requestForm.unitsDecrease}
                   onClick={() =>
                     update("unitsNeeded", Math.max(1, form.unitsNeeded - 1))
                   }
-                  className="grid h-full w-11 place-items-center text-slate-500 hover:text-ink"
+                  className="grid h-full w-11 place-items-center text-ink-soft hover:text-ink"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="tabular flex-1 text-center text-base font-bold">
+                <span className="tabular flex-1 text-center text-base font-bold text-ink">
                   {form.unitsNeeded}
                 </span>
                 <button
@@ -202,7 +202,7 @@ export function RequestForm() {
                   onClick={() =>
                     update("unitsNeeded", Math.min(10, form.unitsNeeded + 1))
                   }
-                  className="grid h-full w-11 place-items-center text-slate-500 hover:text-ink"
+                  className="grid h-full w-11 place-items-center text-ink-soft hover:text-ink"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -211,7 +211,7 @@ export function RequestForm() {
 
             <div>
               <span className="label">{t.requestForm.urgencyLabel}</span>
-              <div className="flex h-11 overflow-hidden rounded-xl border border-slate-300 bg-white p-1">
+              <div className="flex h-11 overflow-hidden rounded-xl border border-line bg-white p-1">
                 {URGENCIES.map((urgency) => (
                   <button
                     key={urgency}
@@ -224,16 +224,16 @@ export function RequestForm() {
                         ? urgency === "CRITICAL"
                           ? "bg-blood text-white"
                           : urgency === "URGENT"
-                            ? "bg-amber-400 text-amber-950"
-                            : "bg-slate-200 text-slate-700"
-                        : "text-slate-500 hover:bg-slate-50",
+                            ? "bg-amber-300 text-ink"
+                            : "bg-ink text-white"
+                        : "text-ink-soft hover:bg-paper hover:text-ink",
                     )}
                   >
                     {urgencyInfo[urgency].label}
                   </button>
                 ))}
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="mt-1 text-[11px] text-ink-soft">
                 {urgencyInfo[form.urgency].hint}
               </p>
             </div>
@@ -242,7 +242,7 @@ export function RequestForm() {
 
         {/* Location */}
         <section className="card p-5 sm:p-6">
-          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-slate-400">
+          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
             {t.requestForm.step2}
           </h2>
 
@@ -317,7 +317,7 @@ export function RequestForm() {
             </datalist>
             {errors.hospitalName && <FieldError message={errors.hospitalName} />}
             {!errors.hospitalName && (
-              <p className="mt-1.5 text-[11px] text-slate-400">
+              <p className="mt-1.5 text-[11px] text-ink-soft">
                 {t.requestForm.hospitalHint}
               </p>
             )}
@@ -326,7 +326,7 @@ export function RequestForm() {
 
         {/* Contact */}
         <section className="card p-5 sm:p-6">
-          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-slate-400">
+          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
             {t.requestForm.step3}
           </h2>
 
@@ -335,8 +335,8 @@ export function RequestForm() {
               <label className="label" htmlFor="phone">
                 {t.requestForm.phone}
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
-                <span className="flex items-center gap-1 border-r border-slate-200 bg-slate-50 px-3 text-[13px] font-semibold text-slate-500">
+              <div className="flex overflow-hidden rounded-xl border border-line bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
+                <span className="flex items-center gap-1 border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
                   +977
                 </span>
                 <input
@@ -345,7 +345,7 @@ export function RequestForm() {
                   value={form.contactPhone}
                   onChange={(event) => update("contactPhone", event.target.value)}
                   placeholder="98XXXXXXXX"
-                  className="h-11 w-full border-0 px-3 text-[15px] outline-none placeholder:text-slate-400"
+                  className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
                 />
               </div>
               {errors.contactPhone && <FieldError message={errors.contactPhone} />}
@@ -379,7 +379,7 @@ export function RequestForm() {
               placeholder={t.requestForm.notesPlaceholder}
               className="field resize-none"
             />
-            <p className="mt-1 text-right text-[11px] text-slate-400">
+            <p className="mt-1 text-right text-[11px] text-ink-soft">
               {form.notes.length}/300
             </p>
           </div>
@@ -389,8 +389,8 @@ export function RequestForm() {
       {/* Summary */}
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <div className="card overflow-hidden">
-          <div className="border-b border-slate-100 bg-paper px-5 py-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <div className="border-b border-line bg-paper px-5 py-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
               {t.requestForm.preview}
             </p>
           </div>
@@ -409,13 +409,13 @@ export function RequestForm() {
                 </p>
               </div>
             </div>
-            <p className="mt-2 text-[12px] text-slate-500">
+            <p className="mt-2 text-[12px] text-ink-soft">
               {form.city || districtInfo?.cities[0] || t.requestForm.previewCity},{" "}
               {form.district || t.requestForm.previewDistrict}
             </p>
 
-            <div className="mt-4 rounded-lg bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
-              <p className="flex items-center gap-1.5 font-semibold text-slate-600">
+            <div className="mt-4 rounded-lg border border-line/70 bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-ink-soft">
+              <p className="flex items-center gap-1.5 font-semibold text-ink">
                 <ShieldCheck className="h-3.5 w-3.5 text-safe" />
                 {t.requestForm.privacyTitle}
               </p>
@@ -425,7 +425,7 @@ export function RequestForm() {
             </div>
 
             {formError && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2 text-[12px] font-medium text-blood-dark">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 {formError}
               </div>
@@ -443,22 +443,22 @@ export function RequestForm() {
               )}
               {submitting ? t.requestForm.submitting : t.requestForm.submit}
             </button>
-            <p className="mt-2 flex items-center justify-center gap-1 text-center text-[11px] text-slate-400">
+            <p className="mt-2 flex items-center justify-center gap-1 text-center text-[11px] text-ink-soft">
               <Lock className="h-3 w-3" /> {t.requestForm.noAccount}
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl border border-green-200 bg-safe-soft p-4">
-          <p className="flex items-center gap-2 text-[12px] font-bold text-green-800">
+        <div className="rounded-xl border border-safe/25 bg-safe-soft p-4">
+          <p className="flex items-center gap-2 text-[12px] font-bold text-safe">
             <MessageCircle className="h-4 w-4" /> {t.requestForm.whatsappTitle}
           </p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-green-900/80">
+          <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
             {t.requestForm.whatsappBody}
           </p>
           <Link
             href="/whatsapp"
-            className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-green-800 underline"
+            className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-safe underline"
           >
             {t.requestForm.whatsappLink}
           </Link>
@@ -470,7 +470,7 @@ export function RequestForm() {
 
 function FieldError({ message }: { message: string }) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-red-600">
+    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-blood">
       <AlertCircle className="h-3 w-3" />
       {message}
     </p>

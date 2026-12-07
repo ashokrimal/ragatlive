@@ -64,7 +64,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
         <p className="flex items-center gap-2 text-[12px] font-bold text-ink">
           <CheckCircle2 className="h-4 w-4 text-safe" /> Report received
         </p>
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
           {message}
         </p>
       </div>
@@ -75,10 +75,10 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
     <div className="card p-5">
       {!open ? (
         <>
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
             Seen something wrong?
           </p>
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-soft">
             Flag a fake number or a request that is not real. Donors should never
             be sent to a number that does not answer.
           </p>
@@ -98,7 +98,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
           </p>
           <label
             htmlFor="report-reason"
-            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-slate-400"
+            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-ink-soft"
           >
             Reason
           </label>
@@ -117,7 +117,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
 
           <label
             htmlFor="report-details"
-            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-slate-400"
+            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-ink-soft"
           >
             Details (optional)
           </label>
@@ -133,7 +133,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
 
           <label
             htmlFor="report-phone"
-            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-slate-400"
+            className="mt-2.5 block text-[10px] font-bold uppercase tracking-wide text-ink-soft"
           >
             Your number (optional, so we can follow up)
           </label>
@@ -148,12 +148,12 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
           />
 
           {error && (
-            <p className="mt-2 flex items-start gap-1 text-[11px] font-medium text-red-600">
+            <p className="mt-2 flex items-start gap-1 text-[11px] font-medium text-blood">
               <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" /> {error}
             </p>
           )}
 
-          <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+          <p className="mt-2 text-[10px] leading-relaxed text-ink-soft">
             Your number is never shown. Three different people reporting the same
             request closes it automatically.
           </p>

@@ -1,17 +1,21 @@
 "use client";
 
+import { CheckCircle2, Clock3, Radio, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { RequestStatus, Urgency } from "@/lib/types";
 import { useLang } from "./LanguageProvider";
 
 const STATUS_STYLES: Record<RequestStatus, string> = {
-  ACTIVE: "bg-blood-soft text-blood border-red-200",
-  FULFILLED: "bg-safe-soft text-safe border-green-200",
-  EXPIRED: "bg-slate-100 text-slate-500 border-slate-200",
-  CANCELLED: "bg-slate-100 text-slate-500 border-slate-200",
+  ACTIVE: "bg-blood-soft text-blood border-blood/20",
+  FULFILLED: "bg-safe-soft text-safe border-safe/20",
+  EXPIRED: "bg-paper text-ink-soft border-line",
+  CANCELLED: "bg-paper text-ink-soft border-line",
 };
 
-const STATUS_KEYS: Record<RequestStatus, "statusActive" | "statusFulfilled" | "statusExpired" | "statusCancelled"> = {
+const STATUS_KEYS: Record<
+  RequestStatus,
+  "statusActive" | "statusFulfilled" | "statusExpired" | "statusCancelled"
+> = {
   ACTIVE: "statusActive",
   FULFILLED: "statusFulfilled",
   EXPIRED: "statusExpired",
@@ -19,12 +23,15 @@ const STATUS_KEYS: Record<RequestStatus, "statusActive" | "statusFulfilled" | "s
 };
 
 const URGENCY_STYLES: Record<Urgency, string> = {
-  CRITICAL: "bg-blood text-white",
-  URGENT: "bg-amber-100 text-amber-800",
-  NORMAL: "bg-slate-100 text-slate-600",
+  CRITICAL: "text-blood",
+  URGENT: "text-urgent",
+  NORMAL: "text-ink-soft",
 };
 
-const URGENCY_KEYS: Record<Urgency, "urgencyCritical" | "urgencyUrgent" | "urgencyNormal"> = {
+const URGENCY_KEYS: Record<
+  Urgency,
+  "urgencyCritical" | "urgencyUrgent" | "urgencyNormal"
+> = {
   CRITICAL: "urgencyCritical",
   URGENT: "urgencyUrgent",
   NORMAL: "urgencyNormal",
@@ -32,9 +39,11 @@ const URGENCY_KEYS: Record<Urgency, "urgencyCritical" | "urgencyUrgent" | "urgen
 
 export function StatusPill({
   status,
+  tone = "default",
   className,
 }: {
   status: RequestStatus;
+  tone?: "default" | "onDark";
   className?: string;
 }) {
   const { t } = useLang();
@@ -42,12 +51,17 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.09em]",
-        STATUS_STYLES[status],
+        "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold",
+        tone === "onDark"
+          ? "border-white/35 bg-black/20 text-white"
+          : STATUS_STYLES[status],
         className,
       )}
     >
-      {status === "ACTIVE" && <span className="live-dot" />}
+      {status === "ACTIVE" && <Radio className="h-3 w-3" aria-hidden />}
+      {status === "FULFILLED" && <CheckCircle2 className="h-3 w-3" aria-hidden />}
+      {status === "EXPIRED" && <Clock3 className="h-3 w-3" aria-hidden />}
+      {status === "CANCELLED" && <XCircle className="h-3 w-3" aria-hidden />}
       {t.card[STATUS_KEYS[status]]}
     </span>
   );
@@ -55,9 +69,11 @@ export function StatusPill({
 
 export function UrgencyPill({
   urgency,
+  tone = "default",
   className,
 }: {
   urgency: Urgency;
+  tone?: "default" | "onDark";
   className?: string;
 }) {
   const { t } = useLang();
@@ -65,8 +81,10 @@ export function UrgencyPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]",
-        URGENCY_STYLES[urgency],
+        "inline-flex shrink-0 items-center whitespace-nowrap text-xs font-semibold",
+        tone === "onDark"
+          ? "rounded-md border border-white/30 bg-black/20 px-2 py-0.5 text-white"
+          : URGENCY_STYLES[urgency],
         className,
       )}
     >

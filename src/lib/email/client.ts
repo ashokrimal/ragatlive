@@ -1,0 +1,123 @@
+import { isSafeHttpUrl, maskEmail } from "../utils";
+
+export const EMAIL_API_KEY_VAR = "RESEND_API_KEY";
+export const EMAIL_FROM_VAR = "EMAIL_FROM";
+export const EMAIL_ALERT_MAX_VAR = "DONOR_EMAIL_ALERT_MAX";
+export const DEFAULT_EMAIL_ALERT_MAX = 25;
+
+export interface EmailAlertConfig {
+  configured: boolean;
+  from: string | null;
+  maxPerRequest: number;
+}
+
+export interface EmailSendResult {
+  ok: boolean;
+  messageId: string | null;
+  error?: string;
+}
+
+export function emailAlertConfig(): EmailAlertConfig {
+  const apiKey = (process.env[EMAIL_API_KEY_VAR] ?? "").trim();
+  const from = (process.env[EMAIL_FROM_VAR] ?? "").trim() || null;
+  const configuredMax = Number(
+    process.env[EMAIL_ALERT_MAX_VAR] ?? DEFAULT_EMAIL_ALERT_MAX,
+  );
+  const maxPerRequest =
+    Number.isFinite(configuredMax) && configuredMax > 0
+      ? Math.min(100, Math.round(configuredMax))
+      : DEFAULT_EMAIL_ALERT_MAX;
+
+  return {
+    configured: Boolean(apiKey && from),
+    from,
+    maxPerRequest,
+  };
+}
+
+/**
+ * Send a transactional email via Resend REST API. Reads credentials solely
+ * from server environment variables; never sends or records anything when
+ * credentials are absent.
+ */
+export async function sendTransactionalEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  unsubscribeUrl?: string;
+}): Promise<EmailSendResult> {
+  const apiKey = (process.env[EMAIL_API_KEY_VAR] ?? "").trim();
+  const from = (process.env[EMAIL_FROM_VAR] ?? "").trim();
+  if (!apiKey || !from) {
+    console.info(
+      "[ragatlive] Email credentials missing; alert not sent to",
+      maskEmail(input.to) ?? "donor",
+    );
+    return {
+      ok: false,
+      messageId: null,
+      error: "Email provider is not configured.",
+    };
+  }
+
+  const safeUnsubscribe =
+    input.unsubscribeUrl && isSafeHttpUrl(input.unsubscribeUrl)
+      ? input.unsubscribeUrl
+      : undefined;
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [input.to],
+        subject: input.subject.replace(/[\r\n]+/g, " ").slice(0, 160),
+        html: input.html,
+        text: input.text,
+        ...(safeUnsubscribe
+          ? {
+              headers: {
+                "List-Unsubscribe": `<${safeUnsubscribe}>`,
+                "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+              },
+            }
+          : {}),
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      console.error(
+        "[ragatlive] Email send failed",
+        response.status,
+        errorText.slice(0, 200),
+      );
+      return {
+        ok: false,
+        messageId: null,
+        error: `Email API returned ${response.status}`,
+      };
+    }
+
+    const payload = (await response.json().catch(() => null)) as {
+      id?: string;
+    } | null;
+    return {
+      ok: true,
+      messageId: payload?.id ?? null,
+    };
+  } catch (error) {
+    console.error("[ragatlive] Email send error", (error as Error).message);
+    return {
+      ok: false,
+      messageId: null,
+      error: (error as Error).message,
+    };
+  }
+}

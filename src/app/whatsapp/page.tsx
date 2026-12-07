@@ -84,14 +84,14 @@ export default async function WhatsAppPage() {
         {BOT_LINK && BOT_DISPLAY ? (
           <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-green-700">
+              <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
                 <MessageCircle className="h-3 w-3" /> Live on WhatsApp
               </p>
               <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
                 Send one message.
                 <br className="hidden sm:block" /> It becomes a live request.
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
                 The bot reads the message people already know how to send, posts
                 it to the live board, and keeps the page and the chat in sync.
                 There is nothing to install and no account to create.
@@ -116,17 +116,17 @@ export default async function WhatsAppPage() {
                 {flows.map((flow) => (
                   <div
                     key={flow.title}
-                    className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4"
+                    className="flex gap-3 rounded-xl border border-line bg-white p-4"
                   >
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blood-soft text-blood">
                       <flow.icon className="h-4 w-4" />
                     </span>
                     <div>
                       <p className="text-[13px] font-bold text-ink">{flow.title}</p>
-                      <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+                      <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                         {flow.copy}
                       </p>
-                      <p className="mt-2 rounded-md bg-paper px-2 py-1 font-mono text-[10.5px] leading-relaxed text-slate-500">
+                      <p className="mt-2 rounded-md bg-paper px-2 py-1 font-mono text-[10.5px] leading-relaxed text-ink-soft">
                         {flow.example}
                       </p>
                     </div>
@@ -137,10 +137,10 @@ export default async function WhatsAppPage() {
 
             <aside className="space-y-4">
               <div className="card p-5">
-                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   <ShieldCheck className="h-3.5 w-3.5" /> What you can count on
                 </p>
-                <ul className="mt-3 space-y-2.5 text-[12px] leading-relaxed text-slate-600">
+                <ul className="mt-3 space-y-2.5 text-[12px] leading-relaxed text-ink-soft">
                   <li>Every message in the chat is answered by the bot itself.</li>
                   <li>A request is live on the board the moment it is accepted.</li>
                   <li>Reply DONE and the contact number disappears immediately.</li>
@@ -149,41 +149,41 @@ export default async function WhatsAppPage() {
               </div>
 
               <div className="card p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   Number
                 </p>
                 <p className="tabular mt-2 text-lg font-extrabold text-ink">
                   {BOT_DISPLAY}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
                   This is the only number RagatLive uses. Messages from any other
                   number are not from this project.
                 </p>
               </div>
 
               <div className="card p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   Configuration status
                 </p>
-                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
+                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-ink-soft">
                   {CONFIG_ROWS.map((row) => (
                     <li key={row.label} className="flex items-center justify-between gap-2">
                       <span>{row.label}</span>
-                      <span className={row.ok ? "font-semibold text-green-700" : "font-semibold text-amber-700"}>
+                      <span className={row.ok ? "font-semibold text-safe" : "font-semibold text-urgent"}>
                         {row.ok ? "ready" : "missing"}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
                   Alerts template: {ALERTS.template ?? "not set"} · language {ALERTS.language} · up to {ALERTS.maxPerRequest} donors per request.
                 </p>
                 {delivery ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
                     Delivery (aggregated, no secrets): {delivery.tracked} tracked · {delivery.sent} sent · {delivery.delivered} delivered · {delivery.read} read · {delivery.failed} failed · {delivery.pending} pending.
                   </p>
                 ) : null}
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
                   Full aggregate (no secrets): /api/health.
                 </p>
               </div>
@@ -192,14 +192,14 @@ export default async function WhatsAppPage() {
         ) : (
           <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-amber-700">
+              <p className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-urgent">
                 <Droplet className="h-3 w-3" /> Not connected to a number yet
               </p>
               <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
                 The WhatsApp bot
                 <br className="hidden sm:block" /> has no number yet.
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-soft">
                 We would rather say this plainly than show a number that does not
                 answer. The web flow works today: post a request, watch it live,
                 and close it with the last four digits of your number.
@@ -216,10 +216,10 @@ export default async function WhatsAppPage() {
               </div>
 
               <div className="mt-7 card p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   What works today
                 </p>
-                <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-slate-600">
+                <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-ink-soft">
                   <li className="flex gap-2">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
                     Post a request in four fields and share one live link.
@@ -240,24 +240,24 @@ export default async function WhatsAppPage() {
               </div>
             </div>
 
-            <aside>
+            <aside className="space-y-4">
               <div className="card p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   Why this page says so
                 </p>
-                <p className="mt-2 text-[12.5px] leading-relaxed text-slate-600">
+                <p className="mt-2 text-[12.5px] leading-relaxed text-ink-soft">
                   A blood request is urgent. A phone number that nobody answers
                   wastes the one thing a family at the hospital gate cannot spare,
                   so we only display a WhatsApp number once it is really live.
                 </p>
-                <p className="mt-3 text-[12px] leading-relaxed text-slate-500">
+                <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
                   If you are helping run RagatLive and want the bot enabled, point
                   Meta&apos;s Cloud API at{" "}
-                  <span className="font-mono text-[11px] text-slate-600">
+                  <span className="font-mono text-[11px] text-ink">
                     /api/webhooks/whatsapp
                   </span>{" "}
                   and set{" "}
-                  <span className="font-mono text-[11px] text-slate-600">
+                  <span className="font-mono text-[11px] text-ink">
                     WHATSAPP_BOT_NUMBER
                   </span>
                   .
@@ -265,24 +265,24 @@ export default async function WhatsAppPage() {
               </div>
 
               <div className="card p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-ink-soft">
                   Configuration status
                 </p>
-                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
+                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-ink-soft">
                   {CONFIG_ROWS.map((row) => (
                     <li key={row.label} className="flex items-center justify-between gap-2">
                       <span>{row.label}</span>
-                      <span className={row.ok ? "font-semibold text-green-700" : "font-semibold text-amber-700"}>
+                      <span className={row.ok ? "font-semibold text-safe" : "font-semibold text-urgent"}>
                         {row.ok ? "ready" : "missing"}
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
                   Alerts template: {ALERTS.template ?? "not set"} · language {ALERTS.language} · up to {ALERTS.maxPerRequest} donors per request.
                 </p>
                 {delivery ? (
-                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                  <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
                     Delivery (aggregated, no secrets): {delivery.tracked} tracked · {delivery.sent} sent · {delivery.delivered} delivered · {delivery.read} read · {delivery.failed} failed · {delivery.pending} pending.
                   </p>
                 ) : null}

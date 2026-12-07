@@ -8,13 +8,20 @@ import {
   Check,
   Droplet,
   Loader2,
+  Mail,
+  MessageCircle,
   ShieldCheck,
 } from "lucide-react";
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
-import { BLOOD_GROUPS, type BloodGroup } from "@/lib/types";
+import {
+  BLOOD_GROUPS,
+  type AlertChannel,
+  type BloodGroup,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { fill, translateServerMessage } from "@/lib/i18n";
 import { useLang } from "./LanguageProvider";
+import { useToast } from "./Toast";
 
 interface DonorResult {
   name: string;
@@ -22,8 +29,13 @@ interface DonorResult {
   city: string;
   district: string;
   isAvailable: boolean;
+  emailOptIn: boolean;
+  whatsappOptIn: boolean;
+  emailMasked: string | null;
   eligibleNow: boolean;
 }
+
+const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function DonorForm() {
   const [name, setName] = useState("");
@@ -31,6 +43,9 @@ export function DonorForm() {
   const [bloodGroup, setBloodGroup] = useState<BloodGroup | "">("");
   const [district, setDistrict] = useState("");
   const [city, setCity] = useState("");
+  const [alertChannel, setAlertChannel] = useState<AlertChannel>("WHATSAPP");
+  const [email, setEmail] = useState("");
+  const [emailConsent, setEmailConsent] = useState(true);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -39,8 +54,10 @@ export function DonorForm() {
   const [available, setAvailable] = useState(true);
   const [toggling, setToggling] = useState(false);
   const { lang, t } = useLang();
+  const { showToast } = useToast();
 
   const districtInfo = DISTRICTS.find((d) => d.name === district);
+  const wantsEmail = alertChannel === "EMAIL" || alertChannel === "BOTH";
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -50,11 +67,21 @@ export function DonorForm() {
     if (!district) next.district = t.donorForm.errDistrict;
     if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, "")))
       next.contactPhone = t.donorForm.errPhone;
+    const trimmedEmail = email.trim();
+    if (wantsEmail) {
+      if (!emailConsent || !SIMPLE_EMAIL_RE.test(trimmedEmail)) {
+        next.email = t.donorForm.errEmail;
+      }
+    } else if (trimmedEmail && !SIMPLE_EMAIL_RE.test(trimmedEmail)) {
+      next.email = t.donorForm.errEmail;
+    }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
     setSubmitting(true);
     try {
+      const effectiveChannel: AlertChannel =
+        wantsEmail && emailConsent ? alertChannel : "WHATSAPP";
       const res = await fetch("/api/donors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -64,6 +91,10 @@ export function DonorForm() {
           bloodGroup,
           district,
           city: city || districtInfo?.cities[0] || district,
+          alertChannel: effectiveChannel,
+          email: wantsEmail ? trimmedEmail : "",
+          emailOptIn: wantsEmail && emailConsent,
+          whatsappOptIn: effectiveChannel !== "EMAIL",
           donatedRecently,
         }),
       });
@@ -88,6 +119,15 @@ export function DonorForm() {
       }
       setResult(data.donor);
       setAvailable(data.donor.isAvailable);
+      showToast({
+        title: t.toast.donorRegisteredTitle,
+        description: fill(t.toast.donorRegisteredBody, {
+          group: data.donor.bloodGroup,
+          city: data.donor.city,
+          district: data.donor.district,
+        }),
+        variant: "success",
+      });
     } catch {
       setFormError(t.donorForm.errNetwork);
     } finally {
@@ -110,14 +150,25 @@ export function DonorForm() {
   }
 
   if (result) {
+    const channelSummary =
+      result.emailOptIn && result.whatsappOptIn
+        ? fill(t.donorForm.savedBothChannels, {
+            email: result.emailMasked ?? "",
+          })
+        : result.emailOptIn
+          ? fill(t.donorForm.savedEmailOnly, {
+              email: result.emailMasked ?? "",
+            })
+          : t.donorForm.savedWhatsappOnly;
+
     return (
       <div className="card overflow-hidden">
-        <div className="bg-gradient-to-br from-[#16a34a] to-[#15803d] p-6 text-white">
+        <div className="bg-gradient-to-br from-safe to-[#145435] p-6 text-white">
           <span className="grid h-11 w-11 place-items-center rounded-full bg-white/15">
             <Check className="h-5 w-5" strokeWidth={3} />
           </span>
           <h2 className="mt-3 text-xl font-extrabold">{t.donorForm.savedTitle}</h2>
-          <p className="mt-1 text-[13px] text-green-50/90">
+          <p className="mt-1 text-[13px] text-white/95">
             {fill(t.donorForm.savedLine, {
               group: result.bloodGroup,
               city: result.city,
@@ -127,13 +178,13 @@ export function DonorForm() {
         </div>
 
         <div className="space-y-4 p-6">
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-paper px-4 py-3">
+          <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-paper px-4 py-3">
             <div>
               <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
                 <BellRing className="h-4 w-4 text-safe" />
                 {t.donorForm.availableTitle}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-[11px] text-ink-soft">
                 {available ? t.donorForm.availableBody : t.donorForm.pausedBody}
               </p>
             </div>
@@ -146,7 +197,7 @@ export function DonorForm() {
               disabled={toggling}
               className={cn(
                 "relative h-7 w-12 shrink-0 rounded-full transition",
-                available ? "bg-safe" : "bg-slate-300",
+                available ? "bg-safe" : "bg-[#b7a6aa]",
                 toggling && "opacity-60",
               )}
             >
@@ -159,14 +210,32 @@ export function DonorForm() {
             </button>
           </div>
 
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-safe-soft text-safe">
+              {result.emailOptIn ? (
+                <Mail className="h-4 w-4" />
+              ) : (
+                <MessageCircle className="h-4 w-4" />
+              )}
+            </span>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-soft">
+                {t.donorForm.savedChannelsLabel}
+              </p>
+              <p className="text-[13px] font-semibold text-ink">
+                {channelSummary}
+              </p>
+            </div>
+          </div>
+
           {!result.eligibleNow && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-900">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[12px] leading-relaxed text-amber-950">
               <Droplet className="mt-0.5 h-4 w-4 shrink-0" />
               {t.donorForm.cooldownNotice}
             </div>
           )}
 
-          <div className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-500">
+          <div className="flex items-start gap-2 text-[12px] leading-relaxed text-ink-soft">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
             {t.donorForm.privacy}
           </div>
@@ -188,9 +257,12 @@ export function DonorForm() {
               setBloodGroup("");
               setDistrict("");
               setCity("");
+              setAlertChannel("WHATSAPP");
+              setEmail("");
+              setEmailConsent(true);
               setDonatedRecently(false);
             }}
-            className="text-[12px] font-medium text-slate-400 underline hover:text-slate-600"
+            className="text-[12px] font-medium text-ink-soft underline hover:text-ink"
           >
             {t.donorForm.registerAnother}
           </button>
@@ -198,6 +270,28 @@ export function DonorForm() {
       </div>
     );
   }
+
+  const channelOptions: Array<{
+    value: AlertChannel;
+    label: string;
+    hint: string;
+  }> = [
+    {
+      value: "WHATSAPP",
+      label: t.donorForm.channelWhatsapp,
+      hint: t.donorForm.channelWhatsappHint,
+    },
+    {
+      value: "EMAIL",
+      label: t.donorForm.channelEmail,
+      hint: t.donorForm.channelEmailHint,
+    },
+    {
+      value: "BOTH",
+      label: t.donorForm.channelBoth,
+      hint: t.donorForm.channelBothHint,
+    },
+  ];
 
   return (
     <form onSubmit={submit} className="card p-5 sm:p-6">
@@ -219,8 +313,8 @@ export function DonorForm() {
           <label className="label" htmlFor="donor-phone">
             {t.donorForm.phone}
           </label>
-          <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
-            <span className="flex items-center border-r border-slate-200 bg-slate-50 px-3 text-[13px] font-semibold text-slate-500">
+          <div className="flex overflow-hidden rounded-xl border border-line bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
+            <span className="flex items-center border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
               +977
             </span>
             <input
@@ -229,7 +323,7 @@ export function DonorForm() {
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               placeholder="98XXXXXXXX"
-              className="h-11 w-full border-0 px-3 text-[15px] outline-none placeholder:text-slate-400"
+              className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
             />
           </div>
           {errors.contactPhone && <FieldError message={errors.contactPhone} />}
@@ -251,7 +345,7 @@ export function DonorForm() {
                   "flex h-12 items-center justify-center rounded-xl border text-[14px] font-extrabold transition",
                   selected
                     ? "border-blood bg-blood text-white"
-                    : "border-slate-200 bg-white text-slate-700 hover:border-blood/40 hover:bg-blood-soft",
+                    : "border-line bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
                 )}
               >
                 {group}
@@ -309,20 +403,105 @@ export function DonorForm() {
         </div>
       </div>
 
-      <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-paper px-3.5 py-3">
+      <div className="mt-5 rounded-xl border border-line bg-paper p-4">
+        <span className="label mb-1">{t.donorForm.alertChannelLabel}</span>
+        <p className="text-[12px] leading-relaxed text-ink-soft">
+          {t.donorForm.alertChannelHint}
+        </p>
+
+        <div
+          role="radiogroup"
+          aria-label={t.donorForm.alertChannelLabel}
+          className="mt-3 grid gap-2 sm:grid-cols-3"
+        >
+          {channelOptions.map((option) => {
+            const active = alertChannel === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setAlertChannel(option.value);
+                  setErrors((prev) => {
+                    if (!prev.email) return prev;
+                    const next = { ...prev };
+                    delete next.email;
+                    return next;
+                  });
+                }}
+                className={cn(
+                  "rounded-xl border px-3 py-2.5 text-left transition",
+                  active
+                    ? "border-blood bg-white shadow-xs"
+                    : "border-line bg-white/70 hover:border-ink/30 hover:bg-white",
+                )}
+              >
+                <span className="flex items-center justify-between text-[13px] font-bold text-ink">
+                  {option.label}
+                  <span
+                    className={cn(
+                      "h-3.5 w-3.5 rounded-full border",
+                      active
+                        ? "border-4 border-blood bg-white"
+                        : "border-ink-soft/50 bg-white",
+                    )}
+                  />
+                </span>
+                <span className="mt-0.5 block text-[11px] text-ink-soft">
+                  {option.hint}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {wantsEmail && (
+          <div className="mt-3 space-y-2.5 border-t border-line pt-3">
+            <div>
+              <label className="label" htmlFor="donor-email">
+                {t.donorForm.emailLabel}
+              </label>
+              <input
+                id="donor-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder={t.donorForm.emailPlaceholder}
+                className="field"
+              />
+              {errors.email && <FieldError message={errors.email} />}
+            </div>
+
+            <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+              <input
+                type="checkbox"
+                checked={emailConsent}
+                onChange={(event) => setEmailConsent(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-blood"
+              />
+              <span>{t.donorForm.emailOptInConsent}</span>
+            </label>
+          </div>
+        )}
+      </div>
+
+      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-3.5 py-3">
         <input
           type="checkbox"
           checked={donatedRecently}
           onChange={(event) => setDonatedRecently(event.target.checked)}
-          className="mt-0.5 h-4 w-4 accent-[#dc2626]"
+          className="mt-0.5 h-4 w-4 accent-blood"
         />
-        <span className="text-[12px] leading-relaxed text-slate-600">
+        <span className="text-[12px] leading-relaxed text-ink-soft">
           {t.donorForm.donatedRecently}
         </span>
       </label>
 
       {formError && (
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
+        <div className="mt-4 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2.5 text-[12px] font-medium text-blood-dark">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {formError}
         </div>
@@ -340,7 +519,7 @@ export function DonorForm() {
         )}
         {submitting ? t.donorForm.submitting : t.donorForm.submit}
       </button>
-      <p className="mt-2 text-center text-[11px] text-slate-400">
+      <p className="mt-2 text-center text-[11px] text-ink-soft">
         {t.donorForm.noAccountShort}
       </p>
     </form>
@@ -349,7 +528,7 @@ export function DonorForm() {
 
 function FieldError({ message }: { message: string }) {
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-red-600">
+    <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-blood">
       <AlertCircle className="h-3 w-3" />
       {message}
     </p>
@@ -358,8 +537,12 @@ function FieldError({ message }: { message: string }) {
 
 export function ManageAlerts() {
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [showEmailPrefs, setShowEmailPrefs] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"pause" | "resume" | null>(null);
+  const [busy, setBusy] = useState<
+    "pause" | "resume" | "email-on" | "email-off" | null
+  >(null);
   const { lang, t } = useLang();
 
   async function update(isAvailable: boolean) {
@@ -393,10 +576,53 @@ export function ManageAlerts() {
     }
   }
 
+  async function updateEmail(enable: boolean) {
+    const trimmedEmail = email.trim();
+    if (enable && !SIMPLE_EMAIL_RE.test(trimmedEmail)) {
+      setMessage(t.donorForm.errEmail);
+      return;
+    }
+
+    setBusy(enable ? "email-on" : "email-off");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contactPhone: phone,
+          ...(enable ? { email: trimmedEmail } : {}),
+          emailOptIn: enable,
+        }),
+      });
+      const data = (await res.json()) as {
+        donor?: { emailOptIn: boolean; emailMasked: string | null };
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageError),
+        );
+        return;
+      }
+      setMessage(
+        data.donor.emailOptIn
+          ? fill(t.donorForm.manageEmailSaved, {
+              email: data.donor.emailMasked ?? trimmedEmail,
+            })
+          : t.donorForm.manageEmailDisabled,
+      );
+    } catch {
+      setMessage(t.donorForm.manageNetwork);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="rounded-xl border border-line bg-white p-4">
       <p className="text-[12px] font-bold text-ink">{t.donorForm.manageTitle}</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
         {t.donorForm.manageBody}
       </p>
       <input
@@ -426,8 +652,54 @@ export function ManageAlerts() {
           {t.donorForm.resume}
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setShowEmailPrefs((prev) => !prev)}
+        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+      >
+        <Mail className="h-3 w-3" />
+        {t.donorForm.manageEmailToggle}
+      </button>
+
+      {showEmailPrefs && (
+        <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t.donorForm.manageEmailPlaceholder}
+            className="field h-9 text-[12px]"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => updateEmail(true)}
+              disabled={!phone || !email.trim() || busy !== null}
+              className="btn btn-blood min-h-8 flex-1 px-2 text-[11px] disabled:opacity-50"
+            >
+              {busy === "email-on" ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : null}
+              {t.donorForm.manageSaveEmail}
+            </button>
+            <button
+              type="button"
+              onClick={() => updateEmail(false)}
+              disabled={!phone || busy !== null}
+              className="btn btn-outline min-h-8 px-2.5 text-[11px] disabled:opacity-50"
+            >
+              {busy === "email-off" ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : null}
+              {t.donorForm.manageEmailOff}
+            </button>
+          </div>
+        </div>
+      )}
+
       {message && (
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-600">{message}</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">{message}</p>
       )}
     </div>
   );

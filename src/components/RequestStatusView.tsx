@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Compass,
   Copy,
   Droplet,
   Lock,
@@ -19,7 +20,9 @@ import {
   ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
+import districtMapImg from "@/assets/images/district_hospital_map_1796655875501.jpg";
 import { compatibleDonorGroups } from "@/lib/blood-logic";
+import { fill } from "@/lib/i18n";
 import type { PublicRequest } from "@/lib/types";
 import {
   cn,
@@ -31,8 +34,10 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AbuseReport } from "./AbuseReport";
 import { BloodBadge } from "./BloodBadge";
+import { useLang } from "./LanguageProvider";
 import { EASE } from "./Motion";
 import { StatusPill, UrgencyPill } from "./StatusPill";
+import { useToast } from "./Toast";
 
 function prettyPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
@@ -58,12 +63,18 @@ export function RequestStatusView({
   const [marking, setMarking] = useState(false);
   const [justFulfilled, setJustFulfilled] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
+  const [mapImgFailed, setMapImgFailed] = useState(false);
 
-  const origin =
-    typeof window === "undefined" ? "" : window.location.origin;
+  const [origin, setOrigin] = useState("");
   const shareUrl = `${origin}/r/${request.shortCode}`;
   const isActive = request.status === "ACTIVE";
   const reduce = useReducedMotion();
+  const { lang, t } = useLang();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   useEffect(() => {
     if (!showNewBadge) return;
@@ -181,6 +192,11 @@ export function RequestStatusView({
       setVerifyOpen(false);
       setJustFulfilled(true);
       setDigits("");
+      showToast({
+        title: t.toast.fulfilledTitle,
+        description: t.toast.fulfilledBody,
+        variant: "success",
+      });
     } catch {
       setMarkError("Network error — try again.");
     } finally {
@@ -194,27 +210,27 @@ export function RequestStatusView({
 
   const banner = isActive
     ? {
-        wrapper: "border-red-200 bg-gradient-to-br from-blood to-blood-dark text-white",
+        wrapper: "border-blood-dark bg-gradient-to-br from-blood to-blood-dark text-white",
         icon: <span className="live-dot text-white" />,
         title: "Blood still needed",
         subtitle: `${request.urgency === "CRITICAL" ? "Critical case" : "Open request"} · expires in about ${hoursLeft(request.expiresAt, now)}h`,
       }
     : fulfilled
       ? {
-          wrapper: "border-green-200 bg-gradient-to-br from-[#16a34a] to-[#15803d] text-white",
+          wrapper: "border-safe bg-gradient-to-br from-safe to-[#145435] text-white",
           icon: <CheckCircle2 className="h-4 w-4" />,
           title: "Request fulfilled",
           subtitle: "Contact number hidden · donor alerts stopped",
         }
       : cancelled
         ? {
-            wrapper: "border-slate-300 bg-slate-700 text-white",
+            wrapper: "border-ink bg-ink text-white",
             icon: <Lock className="h-4 w-4" />,
             title: "Request cancelled",
             subtitle: "This request is no longer open",
           }
         : {
-            wrapper: "border-slate-300 bg-slate-600 text-white",
+            wrapper: "border-[#43383b] bg-[#43383b] text-white",
             icon: <Clock className="h-4 w-4" />,
             title: "Request expired",
             subtitle: "This request passed its 24-hour window",
@@ -225,19 +241,19 @@ export function RequestStatusView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 transition hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" /> Live board
         </Link>
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-2 text-[11px] text-ink-soft">
           <span
             className={cn(
               "live-dot",
-              isActive ? "text-safe" : "text-slate-400",
+              isActive ? "text-safe" : "text-ink-soft",
             )}
           />
           {isActive ? "Live" : "Closed"} · checked {secondsAgo}s ago
-          <span className="hidden font-mono text-slate-400 sm:inline">
+          <span className="hidden font-mono text-ink-soft sm:inline">
             /r/{request.shortCode}
           </span>
         </div>
@@ -253,7 +269,7 @@ export function RequestStatusView({
             transition={{ duration: 0.4, ease: EASE }}
             className="overflow-hidden"
           >
-            <div className="mt-4 flex items-start gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-safe/25 bg-safe-soft p-3.5 text-[13px] text-ink">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
               <div className="flex-1">
                 <strong className="font-bold">Your request is live.</strong> Share
@@ -263,7 +279,7 @@ export function RequestStatusView({
               <button
                 type="button"
                 onClick={() => setShowNewBadge(false)}
-                className="text-green-700 hover:text-green-900"
+                className="text-safe hover:text-ink"
                 aria-label="Dismiss"
               >
                 ✕
@@ -281,7 +297,7 @@ export function RequestStatusView({
             transition={{ duration: 0.4, ease: EASE }}
             className="overflow-hidden"
           >
-            <div className="mt-4 flex items-center gap-3 rounded-xl border border-green-200 bg-safe-soft p-3.5 text-[13px] text-green-900">
+            <div className="mt-4 flex items-center gap-3 rounded-xl border border-safe/25 bg-safe-soft p-3.5 text-[13px] text-ink">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
               <p>
                 Marked fulfilled. The board and every shared link now show{" "}
@@ -311,30 +327,40 @@ export function RequestStatusView({
               {banner.icon}
             </span>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/90">
                 Request {request.shortCode}
               </p>
               <h1 className="mt-0.5 text-xl font-extrabold leading-tight sm:text-2xl">
                 {banner.title}
               </h1>
-              <p className="mt-1 text-[13px] text-white/80">{banner.subtitle}</p>
+              <p className="mt-1 text-[13px] text-white/95">{banner.subtitle}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <UrgencyPill
-              urgency={request.urgency}
-              className={isActive ? "bg-white/20 text-white" : "bg-white/20 text-white"}
-            />
-            <StatusPill
-              status={request.status}
-              className="border-white/30 bg-white/15 text-white"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            {request.urgency === "CRITICAL" ? (
+              <span
+                role="status"
+                aria-label="Urgent critical blood request"
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-bold shadow-sm",
+                  isActive
+                    ? "border-amber-200 bg-amber-300 text-ink"
+                    : "border-white bg-white text-ink",
+                )}
+              >
+                <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden />
+                {lang === "ne" ? t.card.urgencyUrgent : "Urgent"}
+              </span>
+            ) : (
+              <UrgencyPill urgency={request.urgency} tone="onDark" />
+            )}
+            <StatusPill status={request.status} tone="onDark" />
           </div>
         </div>
 
         {isActive && (
           <div className="mt-4">
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{
@@ -344,10 +370,10 @@ export function RequestStatusView({
                   )}%`,
                 }}
                 transition={{ duration: 0.9, ease: EASE }}
-                className="h-full rounded-full bg-white/80"
+                className="h-full rounded-full bg-white/90"
               />
             </div>
-            <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-white/60">
+            <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-white/90">
               Time left in the 24-hour window
             </p>
           </div>
@@ -356,6 +382,7 @@ export function RequestStatusView({
       </AnimatePresence>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_300px]">
+        <div className="space-y-4">
         {/* Main detail */}
         <section className="card p-5 sm:p-6">
           <div className="flex items-start gap-4">
@@ -365,7 +392,7 @@ export function RequestStatusView({
                 size="lg"
                 muted={!isActive}
               />
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
                 needed
               </span>
             </div>
@@ -373,30 +400,30 @@ export function RequestStatusView({
               <h2 className="text-lg font-extrabold leading-snug text-ink sm:text-xl">
                 {request.hospitalName}
               </h2>
-              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-600">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-soft">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
                 {request.city}, {request.district}
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-paper px-2.5 py-1 font-semibold text-slate-700">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 font-semibold text-ink">
                   <Droplet className="h-3.5 w-3.5 text-blood" />
                   {request.unitsNeeded} unit{request.unitsNeeded > 1 ? "s" : ""}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-paper px-2.5 py-1 text-slate-600">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   <Clock className="h-3.5 w-3.5" />
                   {timeAgo(request.createdAt, now)}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-paper px-2.5 py-1 text-slate-600">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   via {request.source === "WHATSAPP" ? "WhatsApp" : "Web"}
                 </span>
               </div>
             </div>
           </div>
 
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-[13px]">
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-[13px]">
             {request.patientName && (
               <div>
-                <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
                   Patient
                 </dt>
                 <dd className="mt-0.5 font-medium text-ink">
@@ -405,14 +432,14 @@ export function RequestStatusView({
               </div>
             )}
             <div>
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
                 Compatible donors
               </dt>
               <dd className="mt-1 flex flex-wrap gap-1">
                 {compatibleDonorGroups(request.bloodGroup).map((group) => (
                   <span
                     key={group}
-                    className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-600"
+                    className="rounded-md border border-line bg-paper px-1.5 py-0.5 text-[11px] font-bold text-ink-soft"
                   >
                     {group}
                   </span>
@@ -420,7 +447,7 @@ export function RequestStatusView({
               </dd>
             </div>
             <div>
-              <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
                 {fulfilled ? "Fulfilled" : "Window"}
               </dt>
               <dd className="mt-0.5 font-medium text-ink">
@@ -434,14 +461,14 @@ export function RequestStatusView({
           </dl>
 
           {request.notes && (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900">
+            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-950">
               <span className="font-bold">Note from the family: </span>
               {request.notes}
             </div>
           )}
 
           {request.respondedDonors > 0 && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-green-200 bg-safe-soft px-3.5 py-3 text-[13px] text-green-900">
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-safe/25 bg-safe-soft px-3.5 py-3 text-[13px] text-ink">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
               <span>
                 <strong className="font-bold">
@@ -455,10 +482,10 @@ export function RequestStatusView({
           )}
 
           {/* Contact */}
-          <div className="mt-5 rounded-xl border border-slate-200 bg-paper p-4">
+          <div className="mt-5 rounded-xl border border-line bg-paper p-4">
             {isActive && request.contactPhone ? (
               <>
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
                   Call the family
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
@@ -485,7 +512,7 @@ export function RequestStatusView({
                     </a>
                   </div>
                 </div>
-                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500">
+                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-soft">
                   <ShieldCheck className="h-3.5 w-3.5 text-safe" />
                   Shown only while the request is active. Hidden automatically
                   after 24h or when fulfilled.
@@ -493,14 +520,14 @@ export function RequestStatusView({
               </>
             ) : (
               <div className="flex items-start gap-3">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-400 shadow-sm">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-ink-soft shadow-sm">
                   <Lock className="h-4 w-4" />
                 </span>
                 <div>
                   <p className="text-[13px] font-bold text-ink">
                     Contact number hidden
                   </p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-slate-500">
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
                     {fulfilled
                       ? "Blood was arranged. The family's number has been removed from this page and from the public board."
                       : "This request is no longer active, so the number is no longer public."}
@@ -512,10 +539,98 @@ export function RequestStatusView({
           </div>
         </section>
 
+        {/* Hospital district orientation map */}
+        <section className="card overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 sm:px-6">
+            <div className="flex items-center gap-2">
+              <Compass className="h-4 w-4 shrink-0 text-blood" aria-hidden />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                  {t.requestStatus.mapEyebrow}
+                </p>
+                <h2 className="text-sm font-bold text-ink">
+                  {fill(t.requestStatus.mapTitle, { district: request.district })}
+                </h2>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+              {t.requestStatus.mapBadge}
+            </span>
+          </div>
+
+          <div className="relative aspect-[16/9] w-full overflow-hidden bg-paper">
+            {!mapImgFailed ? (
+              <img
+                src={districtMapImg.src}
+                alt={fill(t.requestStatus.mapAlt, {
+                  hospital: request.hospitalName,
+                  city: request.city,
+                  district: request.district,
+                })}
+                referrerPolicy="no-referrer"
+                onError={() => setMapImgFailed(true)}
+                className="h-full w-full object-cover object-center"
+              />
+            ) : (
+              <div
+                aria-hidden
+                className="h-full w-full bg-[radial-gradient(#cfc1c4_1px,transparent_1px)] [background-size:18px_18px] bg-paper"
+              />
+            )}
+
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-ink/10"
+            />
+
+            {/* Top-left compass & area tag */}
+            <div className="absolute left-3 top-3 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm backdrop-blur-xs">
+                <MapPin className="h-3 w-3 shrink-0 text-blood" aria-hidden />
+                {fill(t.requestStatus.mapAreaChip, { city: request.city })}
+              </span>
+            </div>
+
+            <span
+              aria-hidden
+              className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md border border-line bg-white/95 font-mono text-[10px] font-bold text-ink-soft shadow-sm"
+            >
+              N↑
+            </span>
+
+            {/* Central approximate hospital zone marker */}
+            <div className="pointer-events-none absolute left-1/2 top-[47%] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center">
+              <div className="grid h-24 w-24 place-items-center rounded-full border border-blood/40 bg-blood/15">
+                <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-blood text-white shadow-md">
+                  <MapPin className="h-4 w-4" aria-hidden />
+                </span>
+              </div>
+              <span className="mt-1.5 max-w-[220px] truncate rounded-md bg-ink/90 px-2.5 py-1 text-[11px] font-bold text-white shadow-md sm:max-w-[280px]">
+                {request.hospitalName}
+              </span>
+            </div>
+
+            {/* Bottom district caption */}
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 px-4 py-2.5 text-white">
+              <p className="truncate text-xs font-semibold">
+                {request.city}, {request.district}
+              </p>
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-white/90">
+                {request.district}
+              </span>
+            </div>
+          </div>
+
+          <p className="border-t border-line bg-paper px-5 py-3 text-[12px] leading-relaxed text-ink-soft sm:px-6">
+            {t.requestStatus.mapDisclaimer}
+          </p>
+        </section>
+        </div>
+
         {/* Side actions */}
         <aside className="space-y-4">
           <div className="card p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
               Share this request
             </p>
             <a
@@ -538,21 +653,21 @@ export function RequestStatusView({
               )}
               {copied ? "Link copied" : "Copy live link"}
             </button>
-            <p className="mt-2 break-all rounded-lg bg-paper px-2.5 py-2 font-mono text-[11px] text-slate-500">
+            <p className="mt-2 break-all rounded-lg bg-paper px-2.5 py-2 font-mono text-[11px] text-ink-soft">
               {shareUrl}
             </p>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
               The WhatsApp preview shows the blood group, hospital and live status
               automatically.
             </p>
           </div>
 
           {isActive ? (
-            <div className="card border-red-100 p-5">
+            <div className="card border-blood/20 p-5">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
                 Are you the family?
               </p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
+              <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
                 Close the request the moment blood is arranged. This stops donor
                 calls and hides the phone number.
               </p>
@@ -583,7 +698,7 @@ export function RequestStatusView({
                 >
                   <label
                     htmlFor="last4"
-                    className="text-[11px] font-semibold text-slate-600"
+                    className="text-[11px] font-semibold text-ink-soft"
                   >
                     Confirm the last 4 digits of the contact number
                   </label>
@@ -607,7 +722,7 @@ export function RequestStatusView({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="mt-1.5 flex items-start gap-1 text-[11px] font-medium text-red-600"
+                        className="mt-1.5 flex items-start gap-1 text-[11px] font-medium text-blood"
                       >
                         <TriangleAlert className="mt-0.5 h-3 w-3 shrink-0" />
                         {markError}
@@ -642,7 +757,7 @@ export function RequestStatusView({
                 </motion.form>
                 )}
               </AnimatePresence>
-              <p className="mt-2 text-[10px] leading-relaxed text-slate-400">
+              <p className="mt-2 text-[10px] leading-relaxed text-ink-soft">
                 Posted from WhatsApp? Simply reply <strong>DONE</strong> in the
                 chat instead.
               </p>
@@ -655,7 +770,7 @@ export function RequestStatusView({
               <p className="mt-2.5 text-[13px] font-bold text-ink">
                 {fulfilled ? "Saved lives today" : expired ? "Window closed" : "Request cancelled"}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
                 {fulfilled
                   ? "Thank you for keeping the network honest — closing a request is as important as posting one."
                   : "Post a fresh request if blood is still needed."}
@@ -670,8 +785,8 @@ export function RequestStatusView({
         </aside>
       </div>
 
-      <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400">
-        <span className={cn("live-dot", isActive ? "text-safe" : "text-slate-300")} />
+      <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-soft">
+        <span className={cn("live-dot", isActive ? "text-safe" : "text-ink-soft")} />
         {isActive
           ? "This page updates live as the status changes."
           : "This request is closed and read-only."}

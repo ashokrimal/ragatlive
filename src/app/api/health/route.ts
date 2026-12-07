@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { alertConfig } from "@/lib/alerts";
-import { getAlertDeliverySummary, pingDatabase } from "@/lib/db";
+import {
+  getAlertDeliverySummary,
+  getEmailAlertDeliverySummary,
+  pingDatabase,
+} from "@/lib/db";
+import { emailAlertConfig } from "@/lib/email/client";
 
 /**
  * Liveness + readiness probe.
@@ -15,6 +20,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const database = await pingDatabase();
   const alerts = alertConfig();
+  const emailAlerts = emailAlertConfig();
   const whatsappConfigured = Boolean(
     process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
       process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
@@ -24,15 +30,24 @@ export async function GET() {
 
   // Counts only: delivered / read / failed / pending per tracked alert. A
   // failure here must not turn a healthy database into a 503.
-  const delivery = database.ok
-    ? await getAlertDeliverySummary().catch((error) => {
-        console.error(
-          "[ragatlive] alert delivery summary failed",
-          (error as Error).message,
-        );
-        return null;
-      })
-    : null;
+  const [delivery, emailDelivery] = database.ok
+    ? await Promise.all([
+        getAlertDeliverySummary().catch((error) => {
+          console.error(
+            "[ragatlive] alert delivery summary failed",
+            (error as Error).message,
+          );
+          return null;
+        }),
+        getEmailAlertDeliverySummary().catch((error) => {
+          console.error(
+            "[ragatlive] email alert delivery summary failed",
+            (error as Error).message,
+          );
+          return null;
+        }),
+      ])
+    : [null, null];
 
   const ok = database.ok;
 
@@ -55,6 +70,12 @@ export async function GET() {
           language: alerts.language,
           maxPerRequest: alerts.maxPerRequest,
           ...(delivery ? { delivery } : {}),
+        },
+        donorEmailAlerts: {
+          configured: emailAlerts.configured,
+          fromConfigured: Boolean(emailAlerts.from),
+          maxPerRequest: emailAlerts.maxPerRequest,
+          ...(emailDelivery ? { delivery: emailDelivery } : {}),
         },
         cronSecretConfigured: Boolean(process.env.CRON_SECRET?.trim()),
       },

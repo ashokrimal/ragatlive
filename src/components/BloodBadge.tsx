@@ -18,8 +18,8 @@ export function BloodBadge({
         size === "md" && "h-12 w-14 text-lg",
         size === "lg" && "h-16 w-20 text-2xl",
         muted
-          ? "border-slate-200 bg-slate-50 text-slate-400"
-          : "border-red-100 bg-blood-soft text-blood",
+          ? "border-line bg-paper text-ink-soft"
+          : "border-blood/20 bg-blood-soft text-blood",
       )}
       aria-label={`Blood group ${group}`}
     >
