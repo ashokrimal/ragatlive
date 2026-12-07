@@ -1,0 +1,33 @@
+name: Assemble i18n
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore src/lib/i18n.ts
+        run: |
+          set -euo pipefail
+          tr -d '\n' < .github/i18n.b64 > /tmp/i18n.b64
+          base64 -d /tmp/i18n.b64 > /tmp/i18n.ts.gz
+          gunzip -c /tmp/i18n.ts.gz > src/lib/i18n.ts
+          echo "fde74cc6f31b70634f2dbb7e512aa20a8b5babbcee685664106c556b189dd2d3  src/lib/i18n.ts" | sha256sum -c -
+
+      - name: Commit and remove the temp files
+        run: |
+          set -euo pipefail
+          git config user.name "RagatLive"
+          git config user.email "ashokrimal@users.noreply.github.com"
+          git rm -q .github/i18n.b64 .github/workflows/assemble-i18n.yml
+          git add src/lib/i18n.ts
+          git commit -m "Restore the full Nepali i18n dictionary"
+          git push origin HEAD:main
