@@ -840,14 +840,14 @@ export async function markDonorAlert(
 ): Promise<void> {
   await getPool().query(
     `UPDATE donor_alerts
-        SET status = $3,
+        SET status = $3::varchar,
             error = $4,
             message_id = COALESCE($5, message_id),
             -- A successful (re)send supersedes any stale failed delivery status
             -- reported by Meta for the previous attempt.
-            delivery_status = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_status END,
-            delivery_error = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_error END,
-            delivery_updated_at = CASE WHEN $3 = 'SENT' THEN NULL ELSE delivery_updated_at END
+            delivery_status = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_status END,
+            delivery_error = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_error END,
+            delivery_updated_at = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_updated_at END
       WHERE request_id = $1 AND phone = $2`,
     [
       requestId,
@@ -876,7 +876,7 @@ export async function recordWhatsAppDelivery(input: {
   await ready();
   const { rowCount } = await getPool().query(
     `UPDATE donor_alerts
-        SET delivery_status = $2,
+        SET delivery_status = $2::varchar,
             delivery_error = $3,
             delivery_updated_at = $4::timestamptz
       WHERE message_id = $1
@@ -937,7 +937,7 @@ export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
   const row = rows[0];
   return {
     tracked: Number(row?.tracked ?? 0),
-    sent: Number(row?.sent ?? 0),
+    sent: Number(row?.delivered ?? 0),
     delivered: Number(row?.delivered ?? 0),
     read: Number(row?.read ?? 0),
     failed: Number(row?.failed ?? 0),
