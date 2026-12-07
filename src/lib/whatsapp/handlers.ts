@@ -13,8 +13,10 @@ import {
   getRequestByCode,
   getSession,
   logMessage,
+  markDonorDonated,
   registerDonor,
   saveSession,
+  setDonorAvailability,
   setRequestStatus,
 } from "@/lib/db";
 import { buildShareMessage } from "@/lib/share";
@@ -39,6 +41,8 @@ const HELP = [
   "Try one of these:",
   "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
   "• _Register donor A+ Kathmandu_",
+  "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
+  "• _DONATED_ — start your 90-day cooldown",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
 ].join("\n");
@@ -59,6 +63,47 @@ export async function handleIncomingMessage(
   await logMessage(waId, "IN", text);
   const parsed = parseMessage(text);
   const session = await getSession(waId);
+
+  // Donor availability management (keeps the matching pool fresh).
+  if (/^(pause|unavailable|not available|stop alerts?|resume|available|ready)$/i.test(text)) {
+    const available = /^(resume|available|ready)$/i.test(text);
+    const donor = await setDonorAvailability(waId, available);
+    if (!donor) {
+      return {
+        replies: [
+          "No donor found for this number.",
+          "Register first: _Register donor A+ Butwal_",
+        ],
+      };
+    }
+    await logMessage(waId, "OUT", available ? "available" : "paused");
+    return {
+      replies: [
+        available
+          ? `✅ You're available for matching again (${donor.bloodGroup}, ${donor.district}).`
+          : `⏸ Matching paused. Reply *AVAILABLE* when you're ready to donate.`,
+      ],
+    };
+  }
+
+  if (/^(donated|i donated|donation done|donated recently)$/i.test(text)) {
+    const donor = await markDonorDonated(waId);
+    if (!donor) {
+      return {
+        replies: [
+          "No donor found for this number.",
+          "Register first: _Register donor A+ Butwal_",
+        ],
+      };
+    }
+    await logMessage(waId, "OUT", "donated");
+    return {
+      replies: [
+        `🩸 Recorded. You're on a 90-day cooldown; matching resumes automatically.`,
+        `Update your availability any time at ${origin}/donor`,
+      ],
+    };
+  }
 
   // 1. Closing a request -------------------------------------------------------
   if (parsed.intent === "MARK_FULFILLED") {
@@ -206,6 +251,7 @@ export async function handleIncomingMessage(
       };
     }
 
+    const donatedRecently = /donated recently|just donated|recently donated/i.test(text);
     const donor = await registerDonor({
       name: "Volunteer donor",
       bloodGroup: draft.bloodGroup as BloodGroup,
@@ -213,6 +259,7 @@ export async function handleIncomingMessage(
       city: draft.city ?? draft.district,
       district: draft.district,
       waId,
+      lastDonatedAt: donatedRecently ? new Date().toISOString() : undefined,
     });
     await clearSession(waId);
 
