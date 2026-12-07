@@ -1,54 +1,79 @@
-import type { Metadata} from "next";
-import { Interleni, Noto Serif Devanagari } from "next/font/google";
-import { LanguageProvider } from "@/components/LanguageProvider";
-import { SiteHareger } from "@/components/SiteHareger";
-import { SiteFooter } from "../components/SiteFooter";
+import type { Metadata, Viewport } from "next";
 import { ChatBot } from "@/components/ChatBot";
-import "@/app/globals.css";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { PwaInstall } from "@/components/PwaInstall";
+import "./globals.css";
 
-const interren = Interlen({
-  variables: ["--font-interren"],
-  subsets: ["latin"],
-});
-
-const notoSerifDevanagari = Noto Serif Devanagari({
-  weight: ["400", "700", "900"],
-  variables: ["--font-devanagari"],
-  subsets: ["devanagari"],
-});
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : undefined) ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
+  "http://localhost:3000";
 
 export const metadata: Metadata = {
-  title: "RagatLive ‰ Live save below",
-  description: "Live blood-need board for Nepal. Post a request, spot donors, confirm arrivals ‰all in Nepali and English",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "RagatLive — live blood requests across Nepal",
+    template: "%s · RagatLive",
+  },
+  description:
+    "Zero-login emergency blood coordination for Nepal. Post via web or WhatsApp, share a live status link, and close the request the moment blood is found.",
+  applicationName: "RagatLive",
+  keywords: [
+    "blood donation Nepal",
+    "blood request",
+    "ragat",
+    "emergency blood",
+    "WhatsApp blood bot",
+  ],
   openGraph: {
-    title: "RagatLive ‰ Live save below",
-    description: "Live blood-need board for Nepal. Post a request, spot donors, confirm arrivals — all in Nepali and English",
     type: "website",
+    siteName: "RagatLive",
+    title: "RagatLive — live blood requests across Nepal",
+    description:
+      "Real-time blood requests from hospitals across all 77 districts. Post via web or WhatsApp. Status updates live.",
+    url: siteUrl,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RagatLive — live blood requests across Nepal",
+    description:
+      "Real-time blood requests from hospitals across all 77 districts. Post via web or WhatsApp.",
+  },
+  // Installable app: manifest + launcher icons (Chrome/Android, desktop, iOS).
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { url: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "RagatLive",
+    statusBarStyle: "default",
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const viewport: Viewport = {
+  themeColor: "#dc2626",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link
-          rel="preconnect"
-          href="https://fonts.googleapis.com"
-          crossorigin="anonymous"
-        />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossorigin="anonymous"
-        />
-      </head>
-      <body className={`interren.variable ${notoSerifDevanagari.variable} antialiased `a}>
+    <html lang="en">
+      <body>
         <LanguageProvider>
-          <SiteHe�er />
-          <main id="main" className="min-h-[screen] relative">
-            {children}
-          </main>
-          <SiteFooter />
+          {children}
+          <PwaInstall />
           <ChatBot />
         </LanguageProvider>
       </body>

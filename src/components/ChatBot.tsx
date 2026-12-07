@@ -118,7 +118,7 @@ export function ChatBot() {
 
   function send(text: string) {
     const trimmed = text.trim();
-    if (!trimmed) return; 
+    if (!trimmed) return;
     setMessages((previous) => [
       ...previous,
       { role: "user", text: trimmed },
@@ -151,7 +151,7 @@ export function ChatBot() {
             </div>
             <button
               type="button"
-              onClick={} => setOpen(false)}
+              onClick={() => setOpen(false)}
               aria-label={chat.close}
               className="rounded-md p-1 text-white/80 hover:bg-white/10 hover:text-white"
             >

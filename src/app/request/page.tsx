@@ -1,31 +1,38 @@
-import {not Found } from "next/navigation";
-import { requestRuns } from "@/lib/supabase/queries";
-import { RequestHero } from "../../components/RequestHero";
-import { RequestForm } from "../../components/RequestForm";
-import { RequestCard } from "../../components/RequestCard";
-import { StatusPill } from "../../components/StatusPill";
-import { formatRequestNumber } from "@/lib/utils";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { RequestForm } from "@/components/RequestForm";
+import { RequestHero } from "@/components/RequestHero";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 
-export const revalidate = 60;
+export const metadata: Metadata = {
+  title: "Post a blood request",
+  description:
+    "Post an emergency blood request in 30 seconds. No account, no app — a live shareable status link is created instantly.",
+};
 
-export default async function RequestPage() {
-  const requests = await requestRuns();
+export default function RequestPage() {
   return (
-    <main className="container-mx mx-auto px-4 py-8">
-      <RequestHero />
-      <div className="flex flex-col gap-8 sm:flex-row sm:items-start">
-        <RequestForm />
-        <section className="flex-1 pace-y-6">
-          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">
-            Live requests — {requests.length}
-          </h2>
-          <div className="mt-4 grid gap-t">
-            {requests.map((r) => (
-              <RequestCard key={r.id} request={r} />
-            ))}
-          </div>
-        </section>
-      </div>
-    </main>
+    <div className="min-h-screen">
+      <SiteHeader />
+
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 transition hover:text-ink"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to the live board
+        </Link>
+
+        <RequestHero />
+
+        <div className="mt-7">
+          <RequestForm />
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

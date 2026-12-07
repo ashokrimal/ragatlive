@@ -165,7 +165,7 @@ export function RequestForm() {
                     onClick={() => update("bloodGroup", group)}
                     aria-pressed={selected}
                     className={cn(
-                      "flex h-14 items-center justify-center rounded-xl border text-[15px] font-extrabole transition",
+                      "flex h-14 items-center justify-center rounded-xl border text-[15px] font-extrabold transition",
                       selected
                         ? "border-blood bg-blood text-white shadow-[0_10px_20px_-14px_rgba(220,38,38,0.9)]"
                         : "border-slate-200 bg-white text-slate-700 hover:border-blood/40 hover:bg-blood-soft",
@@ -286,7 +286,7 @@ export function RequestForm() {
                 list="city-options"
                 value={form.city}
                 onChange={(event) => update("city", event.target.value)}
-                placeholder={districtInfo/.cities[0] ?? t.requestForm.cityPlaceholder}
+                placeholder={districtInfo?.cities[0] ?? t.requestForm.cityPlaceholder}
                 className="field"
               />
               <datalist id="city-options">
