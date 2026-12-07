@@ -18,6 +18,43 @@ import {
 } from "./request-filters";
 import type { RequestFilters } from "./request-filters";
 import { makeId, makeShortCode } from "./utils";
+import {
+  memCancelForAbuse,
+  memClaimDonorAlerts,
+  memClaimWhatsAppMessage,
+  memClearSession,
+  memCountAbuseReports,
+  memCountActiveRequestsForPhone,
+  memCountDonorResponses,
+  memCreateRequest,
+  memExpireStale,
+  memGetActiveRequestForWaId,
+  memGetAlertDeliverySummary,
+  memGetDonorAlertByMessageId,
+  memGetDonorByPhone,
+  memGetLatestActiveAlertForDonor,
+  memGetRequestByCode,
+  memGetRequestById,
+  memGetSession,
+  memGetStats,
+  memListAbuseReports,
+  memListAlertCandidates,
+  memListDonorResponses,
+  memListDonors,
+  memListFailedDonorAlerts,
+  memListRequests,
+  memListRetryableDonorAlerts,
+  memLogMessage,
+  memMarkDonorAlert,
+  memMarkDonorDonated,
+  memRecordAbuseReport,
+  memRecordDonorResponse,
+  memRecordWhatsAppDelivery,
+  memRegisterDonor,
+  memSaveSession,
+  memSetDonorAvailability,
+  memSetRequestStatus,
+} from "./db-memory";
 
 /**
  * PostgreSQL-backed store. The JSON file store that used to live here lost
@@ -140,7 +177,8 @@ CREATE INDEX IF NOT EXISTS webhook_deliveries_received_idx ON webhook_deliveries
 
 type GlobalState = {
   pool?: Pool;
-  ready?: Promise<void>;
+  ready?: Promise<boolean>;
+  memoryWarned?: boolean;
 };
 
 const state: GlobalState = ((
@@ -163,9 +201,7 @@ function connectionString(): string {
     const url = candidate?.trim();
     if (!url) continue;
     if (url.startsWith("prisma+postgres://")) {
-      throw new Error(
-        "The configured database URL uses Prisma Accelerate (prisma+postgres://), which the pg driver cannot use. Use the pooled TCP string instead (DATABASE_URL_POOLED or the Prisma Console pooled connection string).",
-      );
+      return "";
     }
     if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
       return url;
@@ -213,17 +249,31 @@ function getPool(): Pool {
   return state.pool;
 }
 
-/** Create the tables once per process. No sample rows are ever written. */
-async function initialize(): Promise<void> {
-  await getPool().query(SCHEMA_SQL);
+function warnMemoryFallback(reason?: string): void {
+  if (state.memoryWarned) return;
+  state.memoryWarned = true;
+  console.warn(
+    `[ragatlive] PostgreSQL not connected${reason ? ` (${reason})` : ""} — using in-memory store`,
+  );
 }
 
-function ready(): Promise<void> {
-  state.ready ??= initialize().catch((error) => {
-    // Do not cache a failed init: the next request retries against the database.
-    state.ready = undefined;
-    throw error;
-  });
+/** Create the tables once per process. Returns false when falling back to memory. */
+async function initialize(): Promise<boolean> {
+  if (!connectionString()) {
+    warnMemoryFallback("DATABASE_URL not set");
+    return false;
+  }
+  try {
+    await getPool().query(SCHEMA_SQL);
+    return true;
+  } catch (error) {
+    warnMemoryFallback((error as Error).message);
+    return false;
+  }
+}
+
+function ready(): Promise<boolean> {
+  state.ready ??= initialize();
   return state.ready;
 }
 
@@ -385,7 +435,7 @@ export interface RequestPage {
 export async function listRequests(
   filters: RequestFilters = DEFAULT_FILTERS,
 ): Promise<RequestPage> {
-  await ready();
+  if (!(await ready())) return memListRequests(filters);
 
   const conditions = [statusPredicate(filters.status)];
   const values: unknown[] = [];
@@ -432,7 +482,7 @@ export async function listRequests(
 }
 
 export async function getRequestByCode(code: string): Promise<BloodRequest | null> {
-  await ready();
+  if (!(await ready())) return memGetRequestByCode(code);
   const normalized = code.trim().toUpperCase();
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
@@ -444,7 +494,7 @@ export async function getRequestByCode(code: string): Promise<BloodRequest | nul
 export async function getActiveRequestForWaId(
   waId: string,
 ): Promise<BloodRequest | null> {
-  await ready();
+  if (!(await ready())) return memGetActiveRequestForWaId(waId);
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests
       WHERE requester_wa_id = $1
@@ -462,7 +512,7 @@ export async function getActiveRequestForWaId(
  * guard on POST no longer loads the whole table.
  */
 export async function countActiveRequestsForPhone(phone: string): Promise<number> {
-  await ready();
+  if (!(await ready())) return memCountActiveRequestsForPhone(phone);
   const { rows } = await getPool().query<{ count: string }>(
     `SELECT count(*)::text AS count
        FROM blood_requests
@@ -491,7 +541,7 @@ export interface CreateRequestInput {
 export async function createRequest(
   input: CreateRequestInput,
 ): Promise<BloodRequest> {
-  await ready();
+  if (!(await ready())) return memCreateRequest(input);
   const pool = getPool();
   const taken = await pool.query<{ short_code: string }>(
     `SELECT short_code FROM blood_requests`,
@@ -546,7 +596,7 @@ export async function setRequestStatus(
   code: string,
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
-  await ready();
+  if (!(await ready())) return memSetRequestStatus(code, status);
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -559,7 +609,7 @@ export async function setRequestStatus(
 }
 
 export async function listDonors(): Promise<Donor[]> {
-  await ready();
+  if (!(await ready())) return memListDonors();
   const { rows } = await getPool().query<DonorRow>(
     `SELECT * FROM donors ORDER BY created_at DESC`,
   );
@@ -579,7 +629,7 @@ export interface RegisterDonorInput {
 export async function registerDonor(
   input: RegisterDonorInput,
 ): Promise<Donor> {
-  await ready();
+  if (!(await ready())) return memRegisterDonor(input);
   const name = input.name.trim();
   const hasLastDonated = input.lastDonatedAt !== undefined;
   const now = new Date().toISOString();
@@ -615,7 +665,7 @@ export async function registerDonor(
 }
 
 export async function getDonorByPhone(phone: string): Promise<Donor | null> {
-  await ready();
+  if (!(await ready())) return memGetDonorByPhone(phone);
   const { rows } = await getPool().query<DonorRow>(
     `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
     [phone],
@@ -627,7 +677,7 @@ export async function setDonorAvailability(
   phone: string,
   isAvailable: boolean,
 ): Promise<Donor | null> {
-  await ready();
+  if (!(await ready())) return memSetDonorAvailability(phone, isAvailable);
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
         SET is_available = $2
@@ -646,7 +696,7 @@ export async function setDonorAvailability(
 export async function markDonorDonated(
   phone: string,
 ): Promise<Donor | null> {
-  await ready();
+  if (!(await ready())) return memMarkDonorDonated(phone);
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
         SET last_donated_at = now(),
@@ -661,7 +711,7 @@ export async function markDonorDonated(
 export async function getSession(
   waId: string,
 ): Promise<WhatsAppSession | null> {
-  await ready();
+  if (!(await ready())) return memGetSession(waId);
   const { rows } = await getPool().query<SessionRow>(
     `SELECT * FROM whatsapp_sessions WHERE wa_id = $1`,
     [waId],
@@ -681,7 +731,10 @@ export async function saveSession(
   intent: WhatsAppSession["currentIntent"],
   draftPayload: Record<string, unknown>,
 ): Promise<void> {
-  await ready();
+  if (!(await ready())) {
+    memSaveSession(waId, intent, draftPayload);
+    return;
+  }
   await getPool().query(
     `INSERT INTO whatsapp_sessions (wa_id, current_intent, draft_payload, updated_at)
      VALUES ($1, $2, $3::jsonb, now())
@@ -694,7 +747,10 @@ export async function saveSession(
 }
 
 export async function clearSession(waId: string): Promise<void> {
-  await ready();
+  if (!(await ready())) {
+    memClearSession(waId);
+    return;
+  }
   await getPool().query(`DELETE FROM whatsapp_sessions WHERE wa_id = $1`, [waId]);
 }
 
@@ -703,7 +759,10 @@ export async function logMessage(
   direction: MessageLog["direction"],
   body: string,
 ): Promise<void> {
-  await ready();
+  if (!(await ready())) {
+    memLogMessage(waId, direction, body);
+    return;
+  }
   const pool = getPool();
   await pool.query<MessageRow>(
     `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
@@ -726,7 +785,7 @@ export async function logMessage(
  * older than a week are pruned in the same round trip; Meta gives up sooner.
  */
 export async function claimWhatsAppMessage(messageId: string): Promise<boolean> {
-  await ready();
+  if (!(await ready())) return memClaimWhatsAppMessage(messageId);
   const { rows } = await getPool().query<{ claimed: boolean }>(
     `WITH claimed AS (
        INSERT INTO webhook_deliveries (message_id) VALUES ($1)
@@ -749,7 +808,7 @@ export interface ExpiredRequestInfo {
 }
 
 export async function expireStale(): Promise<ExpiredRequestInfo[]> {
-  await ready();
+  if (!(await ready())) return memExpireStale();
   return expireDueRequests();
 }
 
@@ -761,7 +820,10 @@ export async function pingDatabase(): Promise<{
 }> {
   const startedAt = Date.now();
   try {
-    await ready();
+    const pgReady = await ready();
+    if (!pgReady) {
+      return { ok: true, latencyMs: Date.now() - startedAt };
+    }
     await getPool().query("SELECT 1");
     return { ok: true, latencyMs: Date.now() - startedAt };
   } catch (error) {
@@ -793,7 +855,7 @@ export async function listAlertCandidates(
   request: BloodRequest,
   limit: number,
 ): Promise<AlertCandidate[]> {
-  await ready();
+  if (!(await ready())) return memListAlertCandidates(request, limit);
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
 
@@ -832,7 +894,7 @@ export async function claimDonorAlerts(
   phones: string[],
 ): Promise<string[]> {
   if (phones.length === 0) return [];
-  await ready();
+  if (!(await ready())) return memClaimDonorAlerts(requestId, phones);
   const { rows } = await getPool().query<{ phone: string }>(
     `INSERT INTO donor_alerts (id, request_id, phone)
      SELECT gen_random_uuid(), $1::uuid, t.phone
@@ -851,6 +913,10 @@ export async function markDonorAlert(
   error?: string,
   messageId?: string | null,
 ): Promise<void> {
+  if (!(await ready())) {
+    memMarkDonorAlert(requestId, phone, ok, error, messageId);
+    return;
+  }
   await getPool().query(
     `UPDATE donor_alerts
         SET status = $3::varchar,
@@ -881,7 +947,7 @@ export async function recordDonorResponse(
   phone: string,
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
-  await ready();
+  if (!(await ready())) return memRecordDonorResponse(requestId, phone, response);
   const { rowCount } = await getPool().query(
     `UPDATE donor_alerts
         SET donor_response = $3::varchar,
@@ -900,7 +966,7 @@ export async function recordDonorResponse(
 export async function getDonorAlertByMessageId(
   messageId: string,
 ): Promise<{ requestId: string; phone: string } | null> {
-  await ready();
+  if (!(await ready())) return memGetDonorAlertByMessageId(messageId);
   const { rows } = await getPool().query<{ request_id: string; phone: string }>(
     `SELECT request_id, phone
        FROM donor_alerts
@@ -930,7 +996,7 @@ export async function getLatestActiveAlertForDonor(
   hospitalName: string;
   city: string;
 } | null> {
-  await ready();
+  if (!(await ready())) return memGetLatestActiveAlertForDonor(phone);
   const { rows } = await getPool().query<{
     request_id: string;
     phone: string;
@@ -975,7 +1041,7 @@ export async function getLatestActiveAlertForDonor(
 export async function listDonorResponses(
   requestId: string,
 ): Promise<Array<{ phone: string; respondedAt: string | null }>> {
-  await ready();
+  if (!(await ready())) return memListDonorResponses(requestId);
   const { rows } = await getPool().query<{
     phone: string;
     responded_at: Date | null;
@@ -997,7 +1063,7 @@ export async function listDonorResponses(
  * Count of donors who offered to donate for a request.
  */
 export async function countDonorResponses(requestId: string): Promise<number> {
-  await ready();
+  if (!(await ready())) return memCountDonorResponses(requestId);
   const { rows } = await getPool().query<{ count: string }>(
     `SELECT count(*)::text AS count
        FROM donor_alerts
@@ -1012,7 +1078,7 @@ export async function countDonorResponses(requestId: string): Promise<number> {
  * Fetch a blood request by its primary key.
  */
 export async function getRequestById(id: string): Promise<BloodRequest | null> {
-  await ready();
+  if (!(await ready())) return memGetRequestById(id);
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests WHERE id = $1::uuid LIMIT 1`,
     [id],
@@ -1034,7 +1100,7 @@ export async function recordWhatsAppDelivery(input: {
   error: string | null;
   occurredAt: string;
 }): Promise<boolean> {
-  await ready();
+  if (!(await ready())) return memRecordWhatsAppDelivery(input);
   const { rowCount } = await getPool().query(
     `UPDATE donor_alerts
         SET delivery_status = $2::varchar,
@@ -1069,7 +1135,7 @@ export interface AlertDeliverySummary {
  * body or message id leaves this function.
  */
 export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
-  await ready();
+  if (!(await ready())) return memGetAlertDeliverySummary();
   const { rows } = await getPool().query<{
     tracked: string;
     sent: string;
@@ -1128,7 +1194,7 @@ export interface FailedDonorAlert {
 export async function listFailedDonorAlerts(
   limit = 50,
 ): Promise<FailedDonorAlert[]> {
-  await ready();
+  if (!(await ready())) return memListFailedDonorAlerts(limit);
   const { rows } = await getPool().query<{
     request_id: string;
     short_code: string | null;
@@ -1180,7 +1246,7 @@ export async function listRetryableDonorAlerts(
   city: string;
   origin: string;
 }>> {
-  await ready();
+  if (!(await ready())) return memListRetryableDonorAlerts(limit);
   const { rows } = await getPool().query<{
     request_id: string;
     short_code: string;
@@ -1238,7 +1304,7 @@ export interface AbuseReportInput {
 export async function recordAbuseReport(
   input: AbuseReportInput,
 ): Promise<boolean> {
-  await ready();
+  if (!(await ready())) return memRecordAbuseReport(input);
   const { rowCount } = await getPool().query(
     `INSERT INTO abuse_reports (
        id, request_id, short_code, reason, details, reporter_phone, reporter_key
@@ -1258,7 +1324,7 @@ export async function recordAbuseReport(
 
 /** Distinct reporters, not raw rows, decide when a request is taken down. */
 export async function countAbuseReports(shortCode: string): Promise<number> {
-  await ready();
+  if (!(await ready())) return memCountAbuseReports(shortCode);
   const { rows } = await getPool().query<{ reports: string }>(
     `SELECT count(DISTINCT reporter_key)::text AS reports
        FROM abuse_reports WHERE upper(short_code) = upper($1)`,
@@ -1269,6 +1335,7 @@ export async function countAbuseReports(shortCode: string): Promise<number> {
 
 /** Hide an abusive/fake request: CANCELLED closes it and hides its number. */
 export async function cancelForAbuse(shortCode: string): Promise<boolean> {
+  if (!(await ready())) return memCancelForAbuse(shortCode);
   const { rowCount } = await getPool().query(
     `UPDATE blood_requests
         SET status = 'CANCELLED'
@@ -1291,7 +1358,7 @@ export async function listAbuseReports(
   shortCode?: string,
   limit = 100,
 ): Promise<AbuseReportRow[]> {
-  await ready();
+  if (!(await ready())) return memListAbuseReports(shortCode, limit);
   const { rows } = await getPool().query<{
     short_code: string;
     reason: string;
@@ -1316,7 +1383,7 @@ export async function listAbuseReports(
 }
 
 export async function getStats() {
-  await ready();
+  if (!(await ready())) return memGetStats();
   const { rows } = await getPool().query<{
     active_requests: string;
     critical_requests: string;

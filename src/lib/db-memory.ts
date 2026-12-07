@@ -1,0 +1,710 @@
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "./blood-logic";
+import {
+  DEFAULT_FILTERS,
+  MAX_PAGE_SIZE,
+  resolveRequestStatus,
+} from "./request-filters";
+import type { RequestFilters } from "./request-filters";
+import type {
+  BloodGroup,
+  BloodRequest,
+  Donor,
+  MessageLog,
+  RequestStatus,
+  WhatsAppSession,
+} from "./types";
+import { makeId, makeShortCode } from "./utils";
+import type {
+  AbuseReportInput,
+  AbuseReportRow,
+  AlertCandidate,
+  AlertDeliverySummary,
+  CreateRequestInput,
+  ExpiredRequestInfo,
+  FailedDonorAlert,
+  RegisterDonorInput,
+  RequestPage,
+} from "./db";
+
+const REQUEST_TTL_HOURS = 24;
+
+interface MemoryDonorAlert {
+  id: string;
+  requestId: string;
+  phone: string;
+  status: "SENT" | "FAILED";
+  error: string | null;
+  createdAt: string;
+  messageId: string | null;
+  deliveryStatus: string | null;
+  deliveryError: string | null;
+  deliveryUpdatedAt: string | null;
+  donorResponse: "OFFERED" | "DECLINED" | null;
+  respondedAt: string | null;
+}
+
+interface MemoryAbuseReport {
+  id: string;
+  requestId: string;
+  shortCode: string;
+  reason: string;
+  details: string | null;
+  reporterPhone: string | null;
+  reporterKey: string;
+  createdAt: string;
+}
+
+interface MemoryStore {
+  requests: BloodRequest[];
+  donors: Donor[];
+  sessions: Map<string, WhatsAppSession>;
+  messages: MessageLog[];
+  donorAlerts: MemoryDonorAlert[];
+  abuseReports: MemoryAbuseReport[];
+  webhookDeliveries: Map<string, number>;
+}
+
+function getStore(): MemoryStore {
+  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
+  g.__ragatLiveMemoryDb ??= {
+    requests: [],
+    donors: [],
+    sessions: new Map(),
+    messages: [],
+    donorAlerts: [],
+    abuseReports: [],
+    webhookDeliveries: new Map(),
+  };
+  return g.__ragatLiveMemoryDb;
+}
+
+function normalizeRequest(r: BloodRequest): BloodRequest {
+  return {
+    ...r,
+    status: resolveRequestStatus(r.status, r.expiresAt),
+  };
+}
+
+function urgencyRank(urgency: BloodRequest["urgency"]): number {
+  if (urgency === "CRITICAL") return 0;
+  if (urgency === "URGENT") return 1;
+  return 2;
+}
+
+function matchesStatus(
+  status: RequestStatus,
+  filter: RequestFilters["status"],
+): boolean {
+  switch (filter) {
+    case "all":
+      return true;
+    case "active":
+    case "ACTIVE":
+      return status === "ACTIVE";
+    case "closed":
+      return status !== "ACTIVE";
+    default:
+      return status === filter;
+  }
+}
+
+export function memListRequests(
+  filters: RequestFilters = DEFAULT_FILTERS,
+): RequestPage {
+  const store = getStore();
+  const filtered = store.requests
+    .map(normalizeRequest)
+    .filter((r) => {
+      if (!matchesStatus(r.status, filters.status)) return false;
+      if (filters.district && r.district !== filters.district) return false;
+      if (filters.bloodGroup && r.bloodGroup !== filters.bloodGroup) return false;
+      if (filters.urgency && r.urgency !== filters.urgency) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const aActive = a.status === "ACTIVE" ? 1 : 0;
+      const bActive = b.status === "ACTIVE" ? 1 : 0;
+      if (aActive !== bActive) return bActive - aActive;
+      const uDiff = urgencyRank(a.urgency) - urgencyRank(b.urgency);
+      if (uDiff !== 0) return uDiff;
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+
+  const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit));
+  const offset = Math.max(0, filters.offset);
+  return {
+    requests: filtered.slice(offset, offset + limit),
+    total: filtered.length,
+  };
+}
+
+export function memGetRequestByCode(code: string): BloodRequest | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  return found ? normalizeRequest(found) : null;
+}
+
+export function memGetActiveRequestForWaId(waId: string): BloodRequest | null {
+  const found = getStore()
+    .requests.map(normalizeRequest)
+    .filter((r) => r.requesterWaId === waId && r.status === "ACTIVE")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return found ?? null;
+}
+
+export function memCountActiveRequestsForPhone(phone: string): number {
+  return getStore()
+    .requests.map(normalizeRequest)
+    .filter(
+      (r) =>
+        r.status === "ACTIVE" &&
+        (r.contactPhone === phone || r.requesterWaId === phone),
+    ).length;
+}
+
+export function memCreateRequest(input: CreateRequestInput): BloodRequest {
+  const store = getStore();
+  const codes = new Set(store.requests.map((r) => r.shortCode));
+  const shortCode = makeShortCode(codes);
+  const now = new Date();
+  const unitsNeeded = Math.min(
+    10,
+    Math.max(1, Math.round(input.unitsNeeded ?? 1)),
+  );
+  const created: BloodRequest = {
+    id: makeId(),
+    shortCode,
+    bloodGroup: input.bloodGroup,
+    unitsNeeded,
+    urgency: input.urgency ?? "URGENT",
+    patientName: input.patientName?.trim() || null,
+    hospitalName: input.hospitalName.trim(),
+    city: input.city.trim(),
+    district: input.district.trim(),
+    contactPhone: input.contactPhone,
+    requesterWaId: input.requesterWaId ?? input.contactPhone,
+    status: "ACTIVE",
+    source: input.source ?? "WEB",
+    notes: input.notes?.trim() || null,
+    createdAt: now.toISOString(),
+    fulfilledAt: null,
+    expiresAt: new Date(
+      now.getTime() + REQUEST_TTL_HOURS * 3600_000,
+    ).toISOString(),
+  };
+  store.requests.push(created);
+  return { ...created };
+}
+
+export function memSetRequestStatus(
+  code: string,
+  status: RequestStatus,
+): BloodRequest | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  if (!found) return null;
+  found.status = status;
+  found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
+  return normalizeRequest(found);
+}
+
+export function memListDonors(): Donor[] {
+  return [...getStore().donors]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((d) => ({ ...d }));
+}
+
+export function memRegisterDonor(input: RegisterDonorInput): Donor {
+  const store = getStore();
+  const name = input.name.trim();
+  const existing = store.donors.find((d) => d.phone === input.phone);
+  if (existing) {
+    if (name) existing.name = name;
+    existing.bloodGroup = input.bloodGroup;
+    existing.city = input.city;
+    existing.district = input.district;
+    existing.waId = input.waId ?? existing.waId;
+    existing.isAvailable = true;
+    if (input.lastDonatedAt !== undefined) {
+      existing.lastDonatedAt = input.lastDonatedAt;
+    }
+    return { ...existing };
+  }
+
+  const created: Donor = {
+    id: makeId(),
+    name: name || "Volunteer donor",
+    bloodGroup: input.bloodGroup,
+    phone: input.phone,
+    waId: input.waId ?? input.phone,
+    city: input.city,
+    district: input.district,
+    isAvailable: true,
+    lastDonatedAt: input.lastDonatedAt ?? null,
+    createdAt: new Date().toISOString(),
+  };
+  store.donors.push(created);
+  return { ...created };
+}
+
+export function memGetDonorByPhone(phone: string): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  return found ? { ...found } : null;
+}
+
+export function memSetDonorAvailability(
+  phone: string,
+  isAvailable: boolean,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  found.isAvailable = isAvailable;
+  return { ...found };
+}
+
+export function memMarkDonorDonated(phone: string): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  found.lastDonatedAt = new Date().toISOString();
+  found.isAvailable = true;
+  return { ...found };
+}
+
+export function memGetSession(waId: string): WhatsAppSession | null {
+  const session = getStore().sessions.get(waId);
+  return session
+    ? { ...session, draftPayload: { ...session.draftPayload } }
+    : null;
+}
+
+export function memSaveSession(
+  waId: string,
+  intent: WhatsAppSession["currentIntent"],
+  draftPayload: Record<string, unknown>,
+): void {
+  getStore().sessions.set(waId, {
+    waId,
+    currentIntent: intent,
+    draftPayload: draftPayload ?? {},
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function memClearSession(waId: string): void {
+  getStore().sessions.delete(waId);
+}
+
+export function memLogMessage(
+  waId: string,
+  direction: MessageLog["direction"],
+  body: string,
+): void {
+  const store = getStore();
+  store.messages.unshift({
+    id: makeId(),
+    waId,
+    direction,
+    body,
+    createdAt: new Date().toISOString(),
+  });
+  if (store.messages.length > 500) {
+    store.messages.length = 500;
+  }
+}
+
+export function memClaimWhatsAppMessage(messageId: string): boolean {
+  const store = getStore();
+  const key = messageId.slice(0, 120);
+  const cutoff = Date.now() - 7 * 86400_000;
+  for (const [id, ts] of store.webhookDeliveries) {
+    if (ts < cutoff) store.webhookDeliveries.delete(id);
+  }
+  if (store.webhookDeliveries.has(key)) return false;
+  store.webhookDeliveries.set(key, Date.now());
+  return true;
+}
+
+export function memExpireStale(): ExpiredRequestInfo[] {
+  const now = Date.now();
+  const expired: ExpiredRequestInfo[] = [];
+  for (const r of getStore().requests) {
+    if (r.status === "ACTIVE" && new Date(r.expiresAt).getTime() <= now) {
+      r.status = "EXPIRED";
+      expired.push({
+        shortCode: r.shortCode,
+        requesterWaId: r.requesterWaId,
+        contactPhone: r.contactPhone,
+      });
+    }
+  }
+  return expired;
+}
+
+export function memListAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): AlertCandidate[] {
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+  const cooldownCutoff = Date.now() - 90 * 86400_000;
+
+  return getStore()
+    .donors.filter((d) => {
+      if (d.district !== request.district) return false;
+      if (!d.isAvailable) return false;
+      if (!groups.includes(d.bloodGroup)) return false;
+      if (d.phone === request.contactPhone) return false;
+      if (
+        d.lastDonatedAt &&
+        new Date(d.lastDonatedAt).getTime() > cooldownCutoff
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (!a.lastDonatedAt && b.lastDonatedAt) return -1;
+      if (a.lastDonatedAt && !b.lastDonatedAt) return 1;
+      if (a.lastDonatedAt && b.lastDonatedAt) {
+        const diff = a.lastDonatedAt.localeCompare(b.lastDonatedAt);
+        if (diff !== 0) return diff;
+      }
+      return a.createdAt.localeCompare(b.createdAt);
+    })
+    .slice(0, limit)
+    .map((d) => ({
+      phone: d.phone,
+      waId: d.waId,
+      bloodGroup: d.bloodGroup,
+      district: d.district,
+    }));
+}
+
+export function memClaimDonorAlerts(
+  requestId: string,
+  phones: string[],
+): string[] {
+  const store = getStore();
+  const claimed: string[] = [];
+  const now = new Date().toISOString();
+  for (const phone of phones) {
+    const exists = store.donorAlerts.some(
+      (a) => a.requestId === requestId && a.phone === phone,
+    );
+    if (!exists) {
+      store.donorAlerts.push({
+        id: makeId(),
+        requestId,
+        phone,
+        status: "SENT",
+        error: null,
+        createdAt: now,
+        messageId: null,
+        deliveryStatus: null,
+        deliveryError: null,
+        deliveryUpdatedAt: null,
+        donorResponse: null,
+        respondedAt: null,
+      });
+      claimed.push(phone);
+    }
+  }
+  return claimed;
+}
+
+export function memMarkDonorAlert(
+  requestId: string,
+  phone: string,
+  ok: boolean,
+  error?: string,
+  messageId?: string | null,
+): void {
+  const row = getStore().donorAlerts.find(
+    (a) => a.requestId === requestId && a.phone === phone,
+  );
+  if (!row) return;
+  row.status = ok ? "SENT" : "FAILED";
+  row.error = error?.slice(0, 500) ?? null;
+  if (messageId) row.messageId = messageId.slice(0, 120);
+  if (ok) {
+    row.deliveryStatus = null;
+    row.deliveryError = null;
+    row.deliveryUpdatedAt = null;
+  }
+}
+
+export function memRecordDonorResponse(
+  requestId: string,
+  phone: string,
+  response: "OFFERED" | "DECLINED",
+): boolean {
+  const row = getStore().donorAlerts.find(
+    (a) => a.requestId === requestId && a.phone === phone,
+  );
+  if (!row) return false;
+  row.donorResponse = response;
+  row.respondedAt = new Date().toISOString();
+  return true;
+}
+
+export function memGetDonorAlertByMessageId(
+  messageId: string,
+): { requestId: string; phone: string } | null {
+  const row = getStore().donorAlerts.find((a) => a.messageId === messageId);
+  return row ? { requestId: row.requestId, phone: row.phone } : null;
+}
+
+export function memGetLatestActiveAlertForDonor(phone: string) {
+  const store = getStore();
+  const candidates = store.donorAlerts
+    .filter((a) => a.phone === phone)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  for (const alert of candidates) {
+    const req = store.requests.find((r) => r.id === alert.requestId);
+    if (!req) continue;
+    if (resolveRequestStatus(req.status, req.expiresAt) !== "ACTIVE") continue;
+    return {
+      requestId: alert.requestId,
+      phone: alert.phone,
+      messageId: alert.messageId,
+      shortCode: req.shortCode,
+      requesterWaId: req.requesterWaId,
+      contactPhone: req.contactPhone,
+      bloodGroup: req.bloodGroup,
+      hospitalName: req.hospitalName,
+      city: req.city,
+    };
+  }
+  return null;
+}
+
+export function memListDonorResponses(
+  requestId: string,
+): Array<{ phone: string; respondedAt: string | null }> {
+  return getStore()
+    .donorAlerts.filter(
+      (a) => a.requestId === requestId && a.donorResponse === "OFFERED",
+    )
+    .sort((a, b) => (a.respondedAt ?? "").localeCompare(b.respondedAt ?? ""))
+    .map((a) => ({ phone: a.phone, respondedAt: a.respondedAt }));
+}
+
+export function memCountDonorResponses(requestId: string): number {
+  return getStore().donorAlerts.filter(
+    (a) => a.requestId === requestId && a.donorResponse === "OFFERED",
+  ).length;
+}
+
+export function memGetRequestById(id: string): BloodRequest | null {
+  const found = getStore().requests.find((r) => r.id === id);
+  return found ? normalizeRequest(found) : null;
+}
+
+export function memRecordWhatsAppDelivery(input: {
+  messageId: string;
+  status: string;
+  error: string | null;
+  occurredAt: string;
+}): boolean {
+  const row = getStore().donorAlerts.find(
+    (a) => a.messageId === input.messageId,
+  );
+  if (!row) return false;
+  if (
+    row.deliveryUpdatedAt &&
+    row.deliveryUpdatedAt > input.occurredAt
+  ) {
+    return false;
+  }
+  row.deliveryStatus = input.status.slice(0, 12);
+  row.deliveryError = input.error?.slice(0, 160) ?? null;
+  row.deliveryUpdatedAt = input.occurredAt;
+  return true;
+}
+
+export function memGetAlertDeliverySummary(): AlertDeliverySummary {
+  const alerts = getStore().donorAlerts;
+  let tracked = 0;
+  let sent = 0;
+  let delivered = 0;
+  let read = 0;
+  let failed = 0;
+  let pending = 0;
+  let lastFailure: { error: string | null; at: string } | null = null;
+
+  for (const a of alerts) {
+    if (a.messageId !== null) tracked += 1;
+    if (a.deliveryStatus === "sent") sent += 1;
+    else if (a.deliveryStatus === "delivered") delivered += 1;
+    else if (a.deliveryStatus === "read") read += 1;
+    else if (a.deliveryStatus === "failed") {
+      failed += 1;
+      if (
+        a.deliveryUpdatedAt &&
+        (!lastFailure || a.deliveryUpdatedAt > lastFailure.at)
+      ) {
+        lastFailure = { error: a.deliveryError, at: a.deliveryUpdatedAt };
+      }
+    } else if (a.messageId !== null) {
+      pending += 1;
+    }
+  }
+
+  return { tracked, sent, delivered, read, failed, pending, lastFailure };
+}
+
+export function memListFailedDonorAlerts(limit = 50): FailedDonorAlert[] {
+  const store = getStore();
+  return store.donorAlerts
+    .filter((a) => a.status === "FAILED" || a.deliveryStatus === "failed")
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
+    .map((a) => {
+      const req = store.requests.find((r) => r.id === a.requestId);
+      return {
+        requestId: a.requestId,
+        shortCode: req?.shortCode ?? null,
+        requestStatus: req ? resolveRequestStatus(req.status, req.expiresAt) : null,
+        phone: a.phone,
+        error: a.error,
+        deliveryStatus: a.deliveryStatus,
+        deliveryError: a.deliveryError,
+        createdAt: a.createdAt,
+      };
+    });
+}
+
+export function memListRetryableDonorAlerts(limit = 50) {
+  const store = getStore();
+  const results: Array<{
+    requestId: string;
+    shortCode: string;
+    phone: string;
+    waId: string | null;
+    bloodGroup: string;
+    unitsNeeded: number;
+    hospitalName: string;
+    city: string;
+    origin: string;
+  }> = [];
+
+  const sorted = store.donorAlerts
+    .filter((a) => a.status === "FAILED" || a.deliveryStatus === "failed")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+  for (const a of sorted) {
+    if (results.length >= limit) break;
+    const req = store.requests.find((r) => r.id === a.requestId);
+    if (!req || resolveRequestStatus(req.status, req.expiresAt) !== "ACTIVE") {
+      continue;
+    }
+    const donor = store.donors.find((d) => d.phone === a.phone);
+    results.push({
+      requestId: a.requestId,
+      shortCode: req.shortCode,
+      phone: a.phone,
+      waId: donor?.waId ?? null,
+      bloodGroup: req.bloodGroup,
+      unitsNeeded: req.unitsNeeded,
+      hospitalName: req.hospitalName,
+      city: req.city,
+      origin: "",
+    });
+  }
+  return results;
+}
+
+export function memRecordAbuseReport(input: AbuseReportInput): boolean {
+  const store = getStore();
+  const code = input.shortCode.toUpperCase();
+  const exists = store.abuseReports.some(
+    (r) => r.shortCode.toUpperCase() === code && r.reporterKey === input.reporterKey,
+  );
+  if (exists) return false;
+  store.abuseReports.push({
+    id: makeId(),
+    requestId: input.requestId,
+    shortCode: code,
+    reason: input.reason,
+    details: input.details?.slice(0, 500) ?? null,
+    reporterPhone: input.reporterPhone,
+    reporterKey: input.reporterKey,
+    createdAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+export function memCountAbuseReports(shortCode: string): number {
+  const code = shortCode.toUpperCase();
+  const keys = new Set(
+    getStore()
+      .abuseReports.filter((r) => r.shortCode.toUpperCase() === code)
+      .map((r) => r.reporterKey),
+  );
+  return keys.size;
+}
+
+export function memCancelForAbuse(shortCode: string): boolean {
+  const code = shortCode.toUpperCase();
+  const req = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === code && r.status === "ACTIVE",
+  );
+  if (!req) return false;
+  req.status = "CANCELLED";
+  return true;
+}
+
+export function memListAbuseReports(
+  shortCode?: string,
+  limit = 100,
+): AbuseReportRow[] {
+  const code = shortCode?.toUpperCase();
+  return getStore()
+    .abuseReports.filter((r) => !code || r.shortCode.toUpperCase() === code)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
+    .map((r) => ({
+      shortCode: r.shortCode,
+      reason: r.reason,
+      details: r.details,
+      reporterPhone: r.reporterPhone,
+      createdAt: r.createdAt,
+    }));
+}
+
+export function memGetStats() {
+  const store = getStore();
+  const normalized = store.requests.map(normalizeRequest);
+  const activeRequests = normalized.filter((r) => r.status === "ACTIVE").length;
+  const criticalRequests = normalized.filter(
+    (r) => r.status === "ACTIVE" && r.urgency === "CRITICAL",
+  ).length;
+  const closedRequests = normalized.filter((r) => r.status !== "ACTIVE").length;
+  const fulfilledTotal = normalized.filter(
+    (r) => r.status === "FULFILLED",
+  ).length;
+  const donors = store.donors.length;
+  const availableDonors = store.donors.filter((d) => d.isAvailable).length;
+  const districtsCovered = new Set(normalized.map((r) => r.district)).size;
+
+  return {
+    activeRequests,
+    criticalRequests,
+    closedRequests,
+    donors,
+    availableDonors,
+    districtsCovered,
+    fulfilledTotal,
+  };
+}
