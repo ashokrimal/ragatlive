@@ -167,22 +167,28 @@ export async function dispatchDonorAlerts(
       const to = candidate.waId ?? candidate.phone;
       let ok = false;
       let error: string | undefined;
+      let messageId: string | null = null;
       try {
-        ok = await sendWhatsAppTemplate(
+        const result = await sendWhatsAppTemplate(
           to,
           config.template as string,
           config.language,
           params,
         );
+        ok = result.ok;
+        messageId = result.messageId;
         if (!ok) error = "WhatsApp Cloud API rejected the message";
       } catch (caught) {
+        ok = false;
         error = (caught as Error).message;
       }
 
       if (ok) sent += 1;
       else failed += 1;
 
-      await markDonorAlert(request.id, candidate.phone, ok, error).catch(
+      // The message id is what lets Meta's status callback find this alert
+      // later, so "delivered" and "failed" can be recorded against the donor.
+      await markDonorAlert(request.id, candidate.phone, ok, error, messageId).catch(
         (caught) =>
           console.error(
             "[ragatlive] could not record donor alert",

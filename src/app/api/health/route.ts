@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { alertConfig } from "@/lib/alerts";
-import { pingDatabase } from "@/lib/db";
+import { getAlertDeliverySummary, pingDatabase } from "@/lib/db";
 
 /**
  * Liveness + readiness probe.
  *
  * 200 when the database answers, 503 when it does not. Everything else is
- * reported as a boolean so monitoring can alert on configuration drift without
- * ever exposing a credential.
+ * reported as a boolean or an aggregate so monitoring can alert on
+ * configuration drift or failing donor alerts without ever exposing a
+ * credential, a phone number or a message body.
  */
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,18 @@ export async function GET() {
   );
   const botNumberConfigured =
     (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "").length >= 10;
+
+  // Counts only: delivered / read / failed / pending per tracked alert. A
+  // failure here must not turn a healthy database into a 503.
+  const delivery = database.ok
+    ? await getAlertDeliverySummary().catch((error) => {
+        console.error(
+          "[ragatlive] alert delivery summary failed",
+          (error as Error).message,
+        );
+        return null;
+      })
+    : null;
 
   const ok = database.ok;
 
@@ -41,6 +54,7 @@ export async function GET() {
           template: alerts.template,
           language: alerts.language,
           maxPerRequest: alerts.maxPerRequest,
+          ...(delivery ? { delivery } : {}),
         },
         cronSecretConfigured: Boolean(process.env.CRON_SECRET?.trim()),
       },

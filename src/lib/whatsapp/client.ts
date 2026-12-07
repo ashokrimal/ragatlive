@@ -1,5 +1,11 @@
 const GRAPH_VERSION = "v22.0";
 
+export interface WhatsAppSendResult {
+  ok: boolean;
+  /** Meta's message id (`wamid...`), present only when the send was accepted. */
+  messageId: string | null;
+}
+
 /** Send a plain text WhatsApp message through the Meta Cloud API. */
 export async function sendWhatsAppText(to: string, body: string): Promise<boolean> {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
@@ -45,13 +51,16 @@ export async function sendWhatsAppText(to: string, body: string): Promise<boolea
  * Send an approved template message. Business-initiated messages — donor
  * alerts to people who never messaged us first — are only allowed by Meta as a
  * pre-approved template, never as free text.
+ *
+ * The returned message id is what a later `statuses` callback carries, so the
+ * caller can record delivered/failed against the right donor.
  */
 export async function sendWhatsAppTemplate(
   to: string,
   template: string,
   language: string,
   bodyParams: string[],
-): Promise<boolean> {
+): Promise<WhatsAppSendResult> {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   if (!token || !phoneNumberId) {
@@ -59,7 +68,7 @@ export async function sendWhatsAppTemplate(
       `[ragatlive] WhatsApp credentials missing; template "${template}" not sent to`,
       to.replace(/\d(?=\d{2})/g, "*"),
     );
-    return false;
+    return { ok: false, messageId: null };
   }
 
   try {
@@ -98,11 +107,16 @@ export async function sendWhatsAppTemplate(
         response.status,
         await response.text(),
       );
-      return false;
+      return { ok: false, messageId: null };
     }
-    return true;
+
+    const payload = (await response.json().catch(() => null)) as {
+      messages?: Array<{ id?: string }>;
+    } | null;
+
+    return { ok: true, messageId: payload?.messages?.[0]?.id ?? null };
   } catch (error) {
     console.error("[ragatlive] WhatsApp template send error", error);
-    return false;
+    return { ok: false, messageId: null };
   }
 }

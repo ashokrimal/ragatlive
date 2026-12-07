@@ -102,6 +102,16 @@ CREATE TABLE IF NOT EXISTS donor_alerts (
 );
 CREATE INDEX IF NOT EXISTS donor_alerts_request_idx ON donor_alerts (request_id);
 
+-- Added after the table shipped: Meta's message id links a status callback back
+-- to the alert, and the delivery columns record what Meta reported. ALTER ...
+-- IF NOT EXISTS keeps existing databases in step; CREATE TABLE only runs once.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS message_id varchar(120);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_status varchar(12);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_error varchar(160);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_updated_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
+  ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS abuse_reports (
   id uuid PRIMARY KEY,
   request_id uuid NOT NULL,
@@ -791,13 +801,115 @@ export async function markDonorAlert(
   phone: string,
   ok: boolean,
   error?: string,
+  messageId?: string | null,
 ): Promise<void> {
   await getPool().query(
     `UPDATE donor_alerts
-        SET status = $3, error = $4
+        SET status = $3,
+            error = $4,
+            message_id = COALESCE($5, message_id)
       WHERE request_id = $1 AND phone = $2`,
-    [requestId, phone, ok ? "SENT" : "FAILED", error?.slice(0, 500) ?? null],
+    [
+      requestId,
+      phone,
+      ok ? "SENT" : "FAILED",
+      error?.slice(0, 500) ?? null,
+      messageId?.slice(0, 120) ?? null,
+    ],
   );
+}
+
+/**
+ * Record a `statuses` callback against the alert that produced the message.
+ *
+ * Meta retries callbacks and can deliver them out of order, so a status is
+ * applied only when its timestamp is at least the one already stored: a replay
+ * changes nothing and an older event never overwrites a newer one. The update
+ * is matched by message id — the caller never passes a phone number or a body.
+ */
+export async function recordWhatsAppDelivery(input: {
+  messageId: string;
+  status: string;
+  error: string | null;
+  occurredAt: string;
+}): Promise<boolean> {
+  await ready();
+  const { rowCount } = await getPool().query(
+    `UPDATE donor_alerts
+        SET delivery_status = $2,
+            delivery_error = $3,
+            delivery_updated_at = $4::timestamptz
+      WHERE message_id = $1
+        AND (delivery_updated_at IS NULL OR delivery_updated_at <= $4::timestamptz)`,
+    [
+      input.messageId,
+      input.status.slice(0, 12),
+      input.error?.slice(0, 160) ?? null,
+      input.occurredAt,
+    ],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export interface AlertDeliverySummary {
+  tracked: number;
+  sent: number;
+  delivered: number;
+  read: number;
+  failed: number;
+  /** Accepted by Meta but no status callback has arrived yet. */
+  pending: number;
+  lastFailure: { error: string | null; at: string } | null;
+}
+
+/**
+ * Delivery counts for `/api/health`, so an operator can see a rejected template
+ * alert without reading the database. Aggregate only: no phone number, message
+ * body or message id leaves this function.
+ */
+export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
+  await ready();
+  const { rows } = await getPool().query<{
+    tracked: string;
+    sent: string;
+    delivered: string;
+    read: string;
+    failed: string;
+    pending: string;
+    last_failure_error: string | null;
+    last_failure_at: Date | null;
+  }>(
+    `SELECT
+       count(*) FILTER (WHERE message_id IS NOT NULL)::text AS tracked,
+       count(*) FILTER (WHERE delivery_status = 'sent')::text AS sent,
+       count(*) FILTER (WHERE delivery_status = 'delivered')::text AS delivered,
+       count(*) FILTER (WHERE delivery_status = 'read')::text AS read,
+       count(*) FILTER (WHERE delivery_status = 'failed')::text AS failed,
+       count(*) FILTER (WHERE message_id IS NOT NULL AND delivery_status IS NULL)::text AS pending,
+       (SELECT delivery_error FROM donor_alerts
+         WHERE delivery_status = 'failed'
+         ORDER BY delivery_updated_at DESC NULLS LAST LIMIT 1) AS last_failure_error,
+       (SELECT delivery_updated_at FROM donor_alerts
+         WHERE delivery_status = 'failed'
+         ORDER BY delivery_updated_at DESC NULLS LAST LIMIT 1) AS last_failure_at
+     FROM donor_alerts`,
+  );
+  const row = rows[0];
+  return {
+    tracked: Number(row?.tracked ?? 0),
+    sent: Number(row?.sent ?? 0),
+    delivered: Number(row?.delivered ?? 0),
+    read: Number(row?.read ?? 0),
+    failed: Number(row?.failed ?? 0),
+    pending: Number(row?.pending ?? 0),
+    lastFailure:
+      row?.last_failure_at
+        ? {
+            error: row.last_failure_error,
+            at: iso(row.last_failure_at),
+          }
+        : null,
+  };
 }
 
 // --- Abuse reports ---------------------------------------------------------
