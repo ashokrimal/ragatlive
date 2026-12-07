@@ -1,5 +1,1 @@
-import type { Lang } from './lang';
-
-export type { Lang };
-
-// test
+<°s‹DB8ÔÄ5
