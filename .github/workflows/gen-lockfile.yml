@@ -1,0 +1,42 @@
+name: Generate lockfile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Resolve the dependency tree into a lockfile
+        run: |
+          set -euo pipefail
+          npm install --package-lock-only --no-audit --no-fund
+          test -s package-lock.json
+          wc -c package-lock.json
+
+      - name: Prove npm ci accepts it
+        run: |
+          set -euo pipefail
+          rm -rf node_modules
+          npm ci --no-audit --no-fund
+
+      - name: Commit the lockfile and remove this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "RagatLive"
+          git config user.email "ashokrimal@users.noreply.github.com"
+          git add package-lock.json
+          git rm -q .github/workflows/gen-lockfile.yml
+          git commit -m "chore: commit package-lock.json for reproducible installs"
+          git push origin HEAD:main
