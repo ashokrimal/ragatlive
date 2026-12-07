@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { expireStale } from "@/lib/db";
+import { sendWhatsAppText } from "@/lib/whatsapp/client";
 
 /**
  * 24-hour expiry sweep, scheduled by `vercel.json` (daily on Vercel's Hobby
  * plan). Every read also expires due requests, so the board is never stale even
  * if the cron does not run; this endpoint is the belt-and-braces sweep for
  * traffic-free periods.
+ *
+ * Requesters are notified on WhatsApp when their request lapses, so the family
+ * is not left wondering whether anyone is still calling.
  */
 export const dynamic = "force-dynamic";
 
@@ -20,11 +24,24 @@ export async function GET(request: Request) {
 
   try {
     const expired = await expireStale();
-    console.info(`[ragatlive] cron expire: ${expired} request(s) expired`);
+    let notified = 0;
+    for (const item of expired) {
+      const to = item.requesterWaId ?? item.contactPhone;
+      if (!to) continue;
+      const ok = await sendWhatsAppText(
+        to,
+        `Your blood request ${item.shortCode} has expired after 24 hours and is now closed. Post a fresh request if blood is still needed: ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/request`,
+      );
+      if (ok) notified += 1;
+    }
+    console.info(
+      `[ragatlive] cron expire: ${expired.length} request(s) expired, ${notified} notified`,
+    );
     return NextResponse.json(
       {
         ok: true,
-        expired,
+        expired: expired.length,
+        notified,
         ranAt: new Date().toISOString(),
         note: "ACTIVE requests older than 24h are marked EXPIRED and their numbers hidden.",
       },
