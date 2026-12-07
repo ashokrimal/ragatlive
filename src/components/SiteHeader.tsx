@@ -7,6 +7,7 @@ const links = [
   { href: "/", label: "Live board" },
   { href: "/donor", label: "Become a donor" },
   { href: "/contributors", label: "Contributors" },
+  { href: "/support", label: "Support" },
 ];
 
 export function SiteHeader() {
