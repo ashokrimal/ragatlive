@@ -1,1 +1,444 @@
-PLACEHOLDER_HANDLERS
+import {
+  draftMissing,
+  mergeDraft,
+  parseDonorDraft,
+  parseMessage,
+  type RequestDraft,
+} from "@/lib/ai/parser";
+import { dispatchDonorAlerts } from "@/lib/alerts";
+import {
+  clearSession,
+  createRequest,
+  getActiveRequestForWaId,
+  getDonorAlertByMessageId,
+  getDonorByPhone,
+  getLatestActiveAlertForDonor,
+  getRequestByCode,
+  getRequestById,
+  getSession,
+  logMessage,
+  markDonorDonated,
+  recordDonorResponse,
+  registerDonor,
+  saveSession,
+  setDonorAvailability,
+  setRequestStatus,
+} from "@/lib/db";
+import { sendWhatsAppText } from "./client";
+import { buildShareMessage } from "@/lib/share";
+import type { BloodGroup } from "@/lib/types";
+import { maskPhone, normalizePhone } from "@/lib/utils";
+
+export interface WhatsAppButton {
+  id: string;
+  title: string;
+}
+
+export interface BotResult {
+  replies: string[];
+  /** One reply (by index) may be sent as interactive buttons instead of text. */
+  buttons?: { replyIndex: number; buttons: WhatsAppButton[] };
+  code?: string;
+}
+
+const HELP = [
+  "🩸 *RagatLive* — blood requests, live on the web.",
+  "",
+  "Try one of these:",
+  "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
+  "• _Register donor A+ Kathmandu_",
+  "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
+  "• _DONATED_ — start your 90-day cooldown",
+  "• _DONE_ — to close your active request",
+  "• _STATUS_ — to check your live request",
+].join("\n");
+
+const HELP_NE = [
+  "🩸 *RagatLive* — रगत अनुरोध, लाइभ वेबमा।",
+  "",
+  "यी मध्ये एउटा प्रयास गर्नुहोस्:",
+  "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
+  "• _Register donor A+ Kathmandu_",
+  "• _PAUSE_ / _AVAILABLE_ — मिलान बन्द/खोल्न",
+  "• _DONATED_ — ९० दिन कुलडाउन सुरु",
+  "• _DONE_ — आफ्नो अनुरोध बन्द गर्न",
+  "• _STATUS_ — लाइभ अनुरोध हेर्न",
+].join("\n");
+
+function link(origin: string, code: string) {
+  return `${origin}/r/${code}`;
+}
+
+export async function handleIncomingMessage(
+  waIdRaw: string,
+  textRaw: string,
+  origin = "",
+  contextMessageId?: string | null,
+): Promise<BotResult> {
+  const waId = normalizePhone(waIdRaw) ?? waIdRaw.replace(/[^\d+]/g, "");
+  const text = textRaw.trim();
+  const isNe = /[\u0900-\u097F]/.test(text);
+  const HELP_TEXT = isNe ? HELP_NE : HELP;
+  if (!text)
+    return {
+      replies: [
+        isNe
+          ? "मद्दत गर्न मलाई सन्देश पठाउनुहोस्।"
+          : "Please send a message so I can help.",
+      ],
+    };
+
+  await logMessage(waId, "IN", text);
+  const parsed = parseMessage(text);
+  const session = await getSession(waId);
+
+  // Donor availability management (keeps the matching pool fresh).
+  if (/^(pause|unavailable|not available|stop alerts?|resume|available|ready)$/i.test(text)) {
+    const available = /^(resume|available|ready)$/i.test(text);
+    const donor = await setDonorAvailability(waId, available);
+    if (!donor) {
+      return {
+        replies: isNe
+          ? ["यो नम्बरमा रक्तदाता भेटिएन।", "पहिले दर्ता गर्नुहोस्: _Register donor A+ Butwal_"]
+          : ["No donor found for this number.", "Register first: _Register donor A+ Butwal_"],
+      };
+    }
+    await logMessage(waId, "OUT", available ? "available" : "paused");
+    return {
+      replies: [
+        available
+          ? `✅ You're available for matching again (${donor.bloodGroup}, ${donor.district}).`
+          : `⏸ Matching paused. Reply *AVAILABLE* when you're ready to donate.`,
+      ],
+    };
+  }
+
+  if (/^(donated|i donated|donation done|donated recently)$/i.test(text)) {
+    const donor = await markDonorDonated(waId);
+    if (!donor) {
+      return {
+        replies: isNe
+          ? ["यो नम्बरमा रक्तदाता भेटिएन।", "पहिले दर्ता गर्नुहोस्: _Register donor A+ Butwal_"]
+          : ["No donor found for this number.", "Register first: _Register donor A+ Butwal_"],
+      };
+    }
+    await logMessage(waId, "OUT", "donated");
+    return {
+      replies: [
+        `🩸 Recorded. You're on a 90-day cooldown; matching resumes automatically.`,
+        `Update your availability any time at ${origin}/donor`,
+      ],
+    };
+  }
+
+  // Donor response to an alert ------------------------------------------------
+  // A donor who was alerted can reply to offer (or decline) to donate. This is
+  // handled before the request-closing flow so a quick "YES" never gets
+  // misread as a request action.
+  const buttonId = text.toUpperCase();
+  const isOffer =
+    buttonId === "I_CAN_DONATE" ||
+    buttonId === "CAN_DONATE" ||
+    buttonId === "DONATE" ||
+    buttonId === "YES_DONATE" ||
+    buttonId === "YES" ||
+    /^(yes|y|can donate|i can donate|i can help|i'm available|i am available|available to donate|म सक्छु|सक्छु)$/i.test(
+      text,
+    );
+  const isDecline =
+    buttonId === "NOT_NOW" ||
+    buttonId === "NO" ||
+    buttonId === "DECLINE" ||
+    /^(no|not now|can't|cannot|busy|no thanks|म सक्दिना|सक्दिन)$/i.test(text);
+
+  if ((isOffer || isDecline) && !session) {
+    const target = contextMessageId
+      ? await (async () => {
+          const found = await getDonorAlertByMessageId(contextMessageId);
+          if (!found) return null;
+          const info = await getLatestActiveAlertForDonor(waId);
+          // Prefer the alert matching the quoted message id.
+          if (info && info.requestId === found.requestId) return info;
+          // Fall back to fetching by request id.
+          const req = await getRequestById(found.requestId);
+          if (!req || req.status !== "ACTIVE") return null;
+          return {
+            requestId: found.requestId,
+            phone: found.phone,
+            messageId: contextMessageId,
+            shortCode: req.shortCode,
+            requesterWaId: req.requesterWaId,
+            contactPhone: req.contactPhone,
+            bloodGroup: req.bloodGroup,
+            hospitalName: req.hospitalName,
+            city: req.city,
+          };
+        })()
+      : await getLatestActiveAlertForDonor(waId);
+
+    if (!target) {
+      return {
+        replies: isNe
+          ? [
+              "तपाईंलाई सूचित गरिएको हालसालैको अनुरोध भेटिएन।",
+              "अलर्ट सन्देशमा जवाफ दिनुहोस्, वा *HELP* पठाउनुहोस्।",
+            ]
+          : [
+              "I couldn't find a recent request you were alerted about.",
+              "Reply to the alert message, or send *HELP* to see what I can do.",
+            ],
+      };
+    }
+
+    const response = isOffer ? "OFFERED" : "DECLINED";
+    await recordDonorResponse(target.requestId, target.phone, response);
+
+    if (isOffer) {
+      const donor = await getDonorByPhone(waId);
+      const donorBlood = donor?.bloodGroup ?? "";
+      // Notify the requester (when they are a WhatsApp user) that a donor offered.
+      if (target.requesterWaId && target.requesterWaId !== waId) {
+        const msg = [
+          `🩸 Good news for ${target.shortCode}!`,
+          `A donor has offered to donate ${donorBlood ? `(${donorBlood}) ` : ""}for your ${target.bloodGroup} request at ${target.hospitalName}, ${target.city}.`,
+          `Donor contact: ${target.phone}`,
+          "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
+        ].join("\n");
+        await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+      }
+      await logMessage(waId, "OUT", "donor-offered");
+      return {
+        replies: [
+          `✅ Thank you! You've offered to donate for ${target.shortCode}.`,
+          `The family has been notified and may contact you at ${waId}.`,
+          `Family contact: ${target.contactPhone}`,
+          "Please coordinate directly. Reply *NOT NOW* if you can no longer donate.",
+        ],
+      };
+    }
+
+    await logMessage(waId, "OUT", "donor-declined");
+    return {
+      replies: [
+        `Noted — we won't count on you for ${target.shortCode}.`,
+        "Thank you for letting us know. Stay available for future requests.",
+      ],
+    };
+  }
+
+  // 1. Closing a request -------------------------------------------------------
+  if (parsed.intent === "MARK_FULFILLED") {
+    const mentioned = text.match(/\bR\d{3,6}\b/i)?.[0];
+    const request = mentioned
+      ? await getRequestByCode(mentioned)
+      : await getActiveRequestForWaId(waId);
+
+    if (!request) {
+      return {
+        replies: isNe
+          ? [
+              "यो नम्बरमा सक्रिय अनुरोध भेटिएन।",
+              "पोस्ट गर्न *NEED* पठाउनुहोस्, वा *HELP* हेर्नुहोस्।",
+            ]
+          : [
+              "I couldn't find an active request on this number.",
+              "Send *NEED* to post one, or *HELP* to see what I can do.",
+            ],
+      };
+    }
+
+    if (request.requesterWaId !== waId && request.contactPhone !== waId) {
+      return {
+        replies: [
+          `Only the family who posted ${request.shortCode} can close it from this number.`,
+          `Open ${link(origin, request.shortCode)} and confirm the last 4 digits instead.`,
+        ],
+      };
+    }
+
+    const isCancel = /cancel|रद्द/i.test(text);
+    const updated = await setRequestStatus(
+      request.shortCode,
+      isCancel ? "CANCELLED" : "FULFILLED",
+    );
+    await clearSession(waId);
+    const replies = isCancel
+      ? [
+          `❌ ${request.shortCode} is now CANCELLED on the website.`,
+          `The request is closed and the contact number is hidden.`,
+          `Page: ${link(origin, request.shortCode)}`,
+        ]
+      : [
+          `✅ Thank you! ${request.shortCode} is now marked FULFILLED on the website.`,
+          `Contact number hidden: ${maskPhone(updated?.contactPhone)}. The request is closed on the site.`,
+          `Share the good news: ${link(origin, request.shortCode)}`,
+        ];
+    await logMessage(waId, "OUT", replies.join("\n"));
+    return { replies };
+  }
+
+  // 2. New request -------------------------------------------------------------
+  if (parsed.intent === "CREATE_REQUEST") {
+    const base: RequestDraft =
+      session?.currentIntent === "CREATE_REQUEST"
+        ? (session.draftPayload as RequestDraft)
+        : {};
+    const draft = mergeDraft(base, parsed);
+    draft.contactPhone ??= normalizePhone(waId);
+
+    const missing = draftMissing(draft);
+    if (!draft.hospitalName) missing.push("hospital name");
+
+    if (missing.length > 0) {
+      await saveSession(waId, "CREATE_REQUEST", draft as Record<string, unknown>);
+      const known = [
+        draft.bloodGroup ? `Blood group: ${draft.bloodGroup}` : null,
+        draft.district ? `Location: ${draft.city ?? draft.district}, ${draft.district}` : null,
+        draft.contactPhone ? `Contact: ${draft.contactPhone}` : null,
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      return {
+        replies: [
+          `I have:${known ? `\n${known}` : " nothing yet"}`,
+          `Please send: *${missing.join(", ")}*.`,
+          "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 98XXXXXXXX_",
+        ],
+      };
+    }
+
+    const request = await createRequest({
+      bloodGroup: draft.bloodGroup as BloodGroup,
+      unitsNeeded: draft.unitsNeeded ?? 1,
+      urgency: draft.urgency ?? "URGENT",
+      patientName: draft.patientName ?? null,
+      hospitalName: draft.hospitalName as string,
+      city: draft.city ?? draft.district!,
+      district: draft.district!,
+      contactPhone: draft.contactPhone!,
+      requesterWaId: waId,
+      source: "WHATSAPP",
+    });
+
+    await clearSession(waId);
+    const alerts = await dispatchDonorAlerts(request, origin);
+    const replies = [
+      `✅ *${request.shortCode} is live* — ${request.bloodGroup} · ${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`,
+      `${request.hospitalName}, ${request.city} (${request.district})`,
+      "",
+      `Live page: ${link(origin, request.shortCode)}`,
+      "",
+      ...(alerts.sent > 0
+        ? [
+            `📣 ${alerts.sent} matching donor${alerts.sent === 1 ? "" : "s"} in ${request.district} alerted on WhatsApp.`,
+            "",
+          ]
+        : []),
+      "Forward this to your groups:",
+      buildShareMessage(request, origin),
+      "",
+      "Reply *DONE* the moment blood is arranged, or *CANCEL* to close it — the page updates instantly and your number is hidden.",
+    ];
+    await logMessage(waId, "OUT", replies.join("\n"));
+    return {
+      replies,
+      buttons: {
+        replyIndex: replies.length - 1,
+        buttons: [
+          { id: "DONE", title: "Mark Done" },
+          { id: "CANCEL", title: "Cancel" },
+        ],
+      },
+      code: request.shortCode,
+    };
+  }
+
+  // 3. Donor registration ------------------------------------------------------
+  if (parsed.intent === "REGISTER_DONOR") {
+    const base: RequestDraft =
+      session?.currentIntent === "REGISTER_DONOR"
+        ? (session.draftPayload as RequestDraft)
+        : {};
+    const draft = parseDonorDraft(base, parsed);
+    draft.contactPhone ??= normalizePhone(waId);
+
+    if (!draft.bloodGroup || !draft.district) {
+      await saveSession(waId, "REGISTER_DONOR", draft as Record<string, unknown>);
+      const missing = [
+        !draft.bloodGroup ? "blood group" : null,
+        !draft.district ? "your city or district" : null,
+      ].filter(Boolean);
+      return {
+        replies: [
+          `Almost there — please send your *${missing.join(" and ")}*.`,
+          "Example: _Register donor O+ Butwal_",
+        ],
+      };
+    }
+
+    const donatedRecently = /donated recently|just donated|recently donated/i.test(text);
+    const donor = await registerDonor({
+      name: "Volunteer donor",
+      bloodGroup: draft.bloodGroup as BloodGroup,
+      phone: draft.contactPhone!,
+      city: draft.city ?? draft.district,
+      district: draft.district,
+      waId,
+      lastDonatedAt: donatedRecently ? new Date().toISOString() : undefined,
+    });
+    await clearSession(waId);
+
+    const replies = [
+      `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
+      "Your number stays private — it is never shown on the site or to other donors.",
+      `Donated in the last 90 days? Change your availability any time at ${origin}/donor`,
+      `See live requests: ${origin}/`,
+    ];
+    await logMessage(waId, "OUT", replies.join("\n"));
+    return { replies };
+  }
+
+  // 4. Status check ------------------------------------------------------------
+  if (parsed.intent === "STATUS_CHECK") {
+    const request = await getActiveRequestForWaId(waId);
+    if (!request) {
+      return { replies: ["You have no active request right now.", "Send *NEED* to post one."] };
+    }
+    const replies = [
+      `*${request.shortCode}* — ${request.status} · ${request.bloodGroup} at ${request.hospitalName}`,
+      `Live page: ${link(origin, request.shortCode)}`,
+    ];
+    if (request.status !== "ACTIVE") {
+      return { replies };
+    }
+    replies.push("Reply *DONE* when blood is arranged, or *CANCEL* to close it.");
+    await logMessage(waId, "OUT", replies.join("\n"));
+    return {
+      replies,
+      buttons: {
+        replyIndex: replies.length - 1,
+        buttons: [
+          { id: "DONE", title: "Mark Done" },
+          { id: "CANCEL", title: "Cancel" },
+        ],
+      },
+    };
+  }
+
+  if (/^(hi|hello|namaste|hey|help|start|नमस्ते)$/i.test(text)) {
+    return { replies: [HELP_TEXT] };
+  }
+
+  return {
+    replies: isNe
+      ? [
+          "मैले बुझिनँ। रगत अनुरोध पोस्ट गर्न, रक्तदाता दर्ता गर्न वा अनुरोध बन्द गर्न सक्छु।",
+          HELP_TEXT,
+        ]
+      : [
+          "I didn't catch that. I can post a blood request, register you as a donor, or close a request.",
+          HELP_TEXT,
+        ],
+  };
+}
