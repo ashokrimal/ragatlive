@@ -8,6 +8,8 @@ import {
   Radio,
   ShieldCheck,
 } from "lucide-react";
+import { alertConfig } from "@/lib/alerts";
+import { getAlertDeliverySummary } from "@/lib/db";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -25,6 +27,17 @@ const BOT_LINK = BOT_NUMBER ? `https://wa.me/${BOT_NUMBER}` : null;
 const BOT_DISPLAY = BOT_NUMBER
   ? `+${BOT_NUMBER.slice(0, 3)} ${BOT_NUMBER.slice(3, 5)}-${BOT_NUMBER.slice(5, 9)}-${BOT_NUMBER.slice(9)}`
   : null;
+
+// Configuration status, surfaced as booleans only — never the secret values.
+const ALERTS = alertConfig();
+const CONFIG_ROWS = [
+  { label: "Webhook secret (WHATSAPP_APP_SECRET)", ok: Boolean(process.env.WHATSAPP_APP_SECRET?.trim()) },
+  { label: "Verify token (WHATSAPP_VERIFY_TOKEN)", ok: Boolean(process.env.WHATSAPP_VERIFY_TOKEN?.trim()) },
+  { label: "Access token (WHATSAPP_ACCESS_TOKEN)", ok: Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim()) },
+  { label: "Phone number ID (WHATSAPP_PHONE_NUMBER_ID)", ok: Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID?.trim()) },
+  { label: "Bot number (WHATSAPP_BOT_NUMBER)", ok: BOT_NUMBER !== null },
+  { label: "Donor alerts (template + credentials)", ok: ALERTS.configured },
+];
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +68,14 @@ const flows = [
   },
 ];
 
-export default function WhatsAppPage() {
+export default async function WhatsAppPage() {
+  let delivery: Awaited<ReturnType<typeof getAlertDeliverySummary>> | null = null;
+  try {
+    delivery = await getAlertDeliverySummary();
+  } catch {
+    delivery = null;
+  }
+
   return (
     <div className="min-h-screen">
       <SiteHeader />
@@ -140,6 +160,33 @@ export default function WhatsAppPage() {
                   number are not from this project.
                 </p>
               </div>
+
+              <div className="card p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  Configuration status
+                </p>
+                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
+                  {CONFIG_ROWS.map((row) => (
+                    <li key={row.label} className="flex items-center justify-between gap-2">
+                      <span>{row.label}</span>
+                      <span className={row.ok ? "font-semibold text-green-700" : "font-semibold text-amber-700"}>
+                        {row.ok ? "ready" : "missing"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                  Alerts template: {ALERTS.template ?? "not set"} · language {ALERTS.language} · up to {ALERTS.maxPerRequest} donors per request.
+                </p>
+                {delivery ? (
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                    Delivery (aggregated, no secrets): {delivery.tracked} tracked · {delivery.sent} sent · {delivery.delivered} delivered · {delivery.read} read · {delivery.failed} failed · {delivery.pending} pending.
+                  </p>
+                ) : null}
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                  Full aggregate (no secrets): /api/health.
+                </p>
+              </div>
             </aside>
           </div>
         ) : (
@@ -215,6 +262,30 @@ export default function WhatsAppPage() {
                   </span>
                   .
                 </p>
+              </div>
+
+              <div className="card p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.11em] text-slate-400">
+                  Configuration status
+                </p>
+                <ul className="mt-3 space-y-1.5 text-[12px] leading-relaxed text-slate-600">
+                  {CONFIG_ROWS.map((row) => (
+                    <li key={row.label} className="flex items-center justify-between gap-2">
+                      <span>{row.label}</span>
+                      <span className={row.ok ? "font-semibold text-green-700" : "font-semibold text-amber-700"}>
+                        {row.ok ? "ready" : "missing"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+                  Alerts template: {ALERTS.template ?? "not set"} · language {ALERTS.language} · up to {ALERTS.maxPerRequest} donors per request.
+                </p>
+                {delivery ? (
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                    Delivery (aggregated, no secrets): {delivery.tracked} tracked · {delivery.sent} sent · {delivery.delivered} delivered · {delivery.read} read · {delivery.failed} failed · {delivery.pending} pending.
+                  </p>
+                ) : null}
               </div>
             </aside>
           </div>
