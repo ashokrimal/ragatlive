@@ -10,15 +10,21 @@ import {
   clearSession,
   createRequest,
   getActiveRequestForWaId,
+  getDonorAlertByMessageId,
+  getDonorByPhone,
+  getLatestActiveAlertForDonor,
   getRequestByCode,
+  getRequestById,
   getSession,
   logMessage,
   markDonorDonated,
+  recordDonorResponse,
   registerDonor,
   saveSession,
   setDonorAvailability,
   setRequestStatus,
 } from "@/lib/db";
+import { sendWhatsAppText } from "./client";
 import { buildShareMessage } from "@/lib/share";
 import type { BloodGroup } from "@/lib/types";
 import { maskPhone, normalizePhone } from "@/lib/utils";
@@ -55,6 +61,7 @@ export async function handleIncomingMessage(
   waIdRaw: string,
   textRaw: string,
   origin = "",
+  contextMessageId?: string | null,
 ): Promise<BotResult> {
   const waId = normalizePhone(waIdRaw) ?? waIdRaw.replace(/[^\d+]/g, "");
   const text = textRaw.trim();
@@ -101,6 +108,96 @@ export async function handleIncomingMessage(
       replies: [
         `🩸 Recorded. You're on a 90-day cooldown; matching resumes automatically.`,
         `Update your availability any time at ${origin}/donor`,
+      ],
+    };
+  }
+
+  // Donor response to an alert ------------------------------------------------
+  // A donor who was alerted can reply to offer (or decline) to donate. This is
+  // handled before the request-closing flow so a quick "YES" never gets
+  // misread as a request action.
+  const buttonId = text.toUpperCase();
+  const isOffer =
+    buttonId === "I_CAN_DONATE" ||
+    buttonId === "CAN_DONATE" ||
+    buttonId === "DONATE" ||
+    buttonId === "YES_DONATE" ||
+    buttonId === "YES" ||
+    /^(yes|y|can donate|i can donate|i can help|i'm available|i am available|available to donate|म सक्छु|सक्छु)$/i.test(
+      text,
+    );
+  const isDecline =
+    buttonId === "NOT_NOW" ||
+    buttonId === "NO" ||
+    buttonId === "DECLINE" ||
+    /^(no|not now|can't|cannot|busy|no thanks|म सक्दिना|सक्दिन)$/i.test(text);
+
+  if ((isOffer || isDecline) && !session) {
+    const target = contextMessageId
+      ? await (async () => {
+          const found = await getDonorAlertByMessageId(contextMessageId);
+          if (!found) return null;
+          const info = await getLatestActiveAlertForDonor(waId);
+          // Prefer the alert matching the quoted message id.
+          if (info && info.requestId === found.requestId) return info;
+          // Fall back to fetching by request id.
+          const req = await getRequestById(found.requestId);
+          if (!req || req.status !== "ACTIVE") return null;
+          return {
+            requestId: found.requestId,
+            phone: found.phone,
+            messageId: contextMessageId,
+            shortCode: req.shortCode,
+            requesterWaId: req.requesterWaId,
+            contactPhone: req.contactPhone,
+            bloodGroup: req.bloodGroup,
+            hospitalName: req.hospitalName,
+            city: req.city,
+          };
+        })()
+      : await getLatestActiveAlertForDonor(waId);
+
+    if (!target) {
+      return {
+        replies: [
+          "I couldn't find a recent request you were alerted about.",
+          "Reply to the alert message, or send *HELP* to see what I can do.",
+        ],
+      };
+    }
+
+    const response = isOffer ? "OFFERED" : "DECLINED";
+    await recordDonorResponse(target.requestId, target.phone, response);
+
+    if (isOffer) {
+      const donor = await getDonorByPhone(waId);
+      const donorBlood = donor?.bloodGroup ?? "";
+      // Notify the requester (when they are a WhatsApp user) that a donor offered.
+      if (target.requesterWaId && target.requesterWaId !== waId) {
+        const msg = [
+          `🩸 Good news for ${target.shortCode}!`,
+          `A donor has offered to donate ${donorBlood ? `(${donorBlood}) ` : ""}for your ${target.bloodGroup} request at ${target.hospitalName}, ${target.city}.`,
+          `Donor contact: ${target.phone}`,
+          "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
+        ].join("\n");
+        await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+      }
+      await logMessage(waId, "OUT", "donor-offered");
+      return {
+        replies: [
+          `✅ Thank you! You've offered to donate for ${target.shortCode}.`,
+          `The family has been notified and may contact you at ${waId}.`,
+          `Family contact: ${target.contactPhone}`,
+          "Please coordinate directly. Reply *NOT NOW* if you can no longer donate.",
+        ],
+      };
+    }
+
+    await logMessage(waId, "OUT", "donor-declined");
+    return {
+      replies: [
+        `Noted — we won't count on you for ${target.shortCode}.`,
+        "Thank you for letting us know. Stay available for future requests.",
       ],
     };
   }
