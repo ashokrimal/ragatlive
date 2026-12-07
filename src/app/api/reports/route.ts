@@ -9,7 +9,8 @@ import {
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import {
   ABUSE_REASONS,
-  AUTO_TAKEDOWN_REPORTS,
+  reporterKey,
+  shouldAutoTakedown,
 } from "@/lib/reports";
 import { normalizePhone } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   const details = String(body.details ?? "").trim();
   const phone = normalizePhone(String(body.contactPhone ?? ""));
 
-  if (!/^R\d{3,6}$/.test(shortCode)) {
+  if (!/^R\\d{3,6}$/.test(shortCode)) {
     return NextResponse.json(
       { error: "Send a valid request code.", field: "shortCode" },
       { status: 400 },
@@ -65,10 +66,10 @@ export async function POST(request: Request) {
 
   // A reporter can only flag the same request once; the limits stop a script
   // from mass-reporting different requests from one number or address.
-  const reporterKey = phone ? `phone:${phone}` : `ip:${clientIp(request)}`;
+  const key = reporterKey(phone, clientIp(request));
 
   const perReporter = await rateLimit(
-    `report:${reporterKey}`,
+    `report:${key}`,
     LIMITS.reportPerReporter,
   );
   if (!perReporter.allowed) {
@@ -94,14 +95,13 @@ export async function POST(request: Request) {
     reason,
     details: details || null,
     reporterPhone: phone,
-    reporterKey,
+    reporterKey: key,
   });
 
   const reports = await countAbuseReports(existing.shortCode);
-  const takenDown =
-    reports >= AUTO_TAKEDOWN_REPORTS
-      ? await cancelForAbuse(existing.shortCode)
-      : false;
+  const takenDown = shouldAutoTakedown(reports)
+    ? await cancelForAbuse(existing.shortCode)
+    : false;
 
   return NextResponse.json({
     ok: true,
