@@ -1,0 +1,32 @@
+name: Publish README
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore README.md
+        run: |
+          set -euo pipefail
+          tr -d '\n' < .github/readme.b64 > /tmp/readme.b64
+          base64 -d /tmp/readme.b64 | gunzip > README.md
+          echo "d0179846ccef4779536f27066924150215cec656b7d4cf4a01cbbe186c94c523  README.md" | sha256sum -c -
+
+      - name: Commit and remove the temp files
+        run: |
+          set -euo pipefail
+          git config user.name "RagatLive"
+          git config user.email "ashokrimal@users.noreply.github.com"
+          git rm -q .github/readme.b64 .github/workflows/publish-readme.yml
+          git add README.md
+          git commit -m "docs: rewrite README and add the contributor Slack"
+          git push origin HEAD:main
