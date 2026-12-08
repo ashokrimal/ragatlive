@@ -74,7 +74,9 @@ export async function handleIncomingMessage(
   origin = "",
   contextMessageId?: string | null,
 ): Promise<BotResult> {
-  const waId = normalizePhone(waIdRaw) ?? waIdRaw.replace(/[^\d+]/g, "");
+  // Phone-based senders normalise to E.164; other channels (Telegram) pass a
+  // namespaced id such as "tg:123", which must stay intact.
+  const waId = normalizePhone(waIdRaw) ?? waIdRaw.trim();
   const text = textRaw.trim();
   const isNe = /[\u0900-\u097F]/.test(text);
   const HELP_TEXT = isNe ? HELP_NE : HELP;
@@ -196,7 +198,13 @@ export async function handleIncomingMessage(
       const donor = await getDonorByPhone(waId);
       const donorBlood = donor?.bloodGroup ?? "";
       // Notify the requester (when they are a WhatsApp user) that a donor offered.
-      if (target.requesterWaId && target.requesterWaId !== waId) {
+      // Only a phone-based requester can be reached on WhatsApp; a request
+      // posted from Telegram stores a "tg:" id and is notified in-channel.
+      if (
+        target.requesterWaId &&
+        target.requesterWaId !== waId &&
+        /^\+?\d{10,}$/.test(target.requesterWaId)
+      ) {
         const msg = [
           `🩸 Good news for ${target.shortCode}!`,
           `A donor has offered to donate ${donorBlood ? `(${donorBlood}) ` : ""}for your ${target.bloodGroup} request at ${target.hospitalName}, ${target.city}.`,
@@ -388,11 +396,13 @@ export async function handleIncomingMessage(
     const draft = parseDonorDraft(base, parsed);
     draft.contactPhone ??= normalizePhone(waId);
 
-    if (!draft.bloodGroup || !draft.district) {
+    if (!draft.bloodGroup || !draft.district || !draft.contactPhone) {
       await saveSession(waId, "REGISTER_DONOR", draft as Record<string, unknown>);
       const missing = [
         !draft.bloodGroup ? "blood group" : null,
         !draft.district ? "your city or district" : null,
+        // Channels that do not carry a phone number (Telegram) need it typed.
+        !draft.contactPhone ? "your mobile number (98XXXXXXXX)" : null,
       ].filter(Boolean);
       return {
         replies: [

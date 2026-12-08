@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22"
   },
-  "description": "RagatLive — zero-login, WhatsApp + web realtime blood donation coordination for Nepal.",
+  "description": "RagatLive \u2014 zero-login, WhatsApp + web realtime blood donation coordination for Nepal.",
   "scripts": {
     "dev": "next dev -p 3000 -H 0.0.0.0",
     "build": "next build",
@@ -13,7 +13,8 @@
     "lint": "tsc --noEmit",
     "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test --test-concurrency=1 tests/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "telegram:webhook": "node scripts/set-telegram-webhook.mjs"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",

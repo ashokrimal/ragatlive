@@ -55,6 +55,8 @@ export function databaseUrl(): string {
   return "";
 }
 
+const TELEGRAM_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"] as const;
+
 const WHATSAPP_KEYS = [
   "WHATSAPP_ACCESS_TOKEN",
   "WHATSAPP_PHONE_NUMBER_ID",
@@ -83,6 +85,13 @@ export function envProblems(): string[] {
   if (whatsappSet.length > 0 && whatsappSet.length < WHATSAPP_KEYS.length) {
     const missing = WHATSAPP_KEYS.filter((key) => !optionalEnv(key));
     problems.push(`WhatsApp is half-configured; missing ${missing.join(", ")}`);
+  }
+
+  // A bot token without a webhook secret would accept unverified updates.
+  const telegramSet = TELEGRAM_KEYS.filter((key) => optionalEnv(key));
+  if (telegramSet.length > 0 && telegramSet.length < TELEGRAM_KEYS.length) {
+    const missing = TELEGRAM_KEYS.filter((key) => !optionalEnv(key));
+    problems.push(`Telegram is half-configured; missing ${missing.join(", ")}`);
   }
 
   for (const key of ["CRON_SECRET", "ALERT_SIGNING_SECRET"] as const) {
