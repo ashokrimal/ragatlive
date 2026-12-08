@@ -309,7 +309,7 @@ flowchart TD
 
 ### Prerequisites
 
-- Node.js (a current LTS version) and npm
+- Node.js 22 (see `.nvmrc`) and npm
 - A PostgreSQL database
 - *(Optional)* An Upstash Redis database for rate limiting
 - *(Optional)* Meta WhatsApp Cloud API credentials for WhatsApp features
@@ -321,8 +321,8 @@ flowchart TD
 git clone https://github.com/ashokrimal/ragatlive.git
 cd ragatlive
 
-# 2. Install dependencies
-npm install
+# 2. Install dependencies from the lockfile
+npm ci
 
 # 3. Configure environment variables
 cp .env.example .env.local
@@ -357,6 +357,7 @@ Check `package.json` for the authoritative list of scripts. Typically:
 ```bash
 npm run dev        # start the development server
 npm run build      # create a production build
+npm run typegen    # generate Next.js route types (next-env.d.ts)
 npm run typecheck  # type-check the project
 npm test           # run the unit tests
 ```
@@ -439,7 +440,10 @@ ragatlive/
 │       ├── ai/
 │       │   └── parser.ts
 │       └── whatsapp/    # WhatsApp integration modules
-├── tests/
+├── docs/               # technical reference
+├── tests/              # unit and database-backed tests
+├── .github/            # CI, Dependabot, issue and pull request templates
+├── docker-compose.yml  # local PostgreSQL for the DB-backed tests
 ├── vercel.json
 ├── package.json
 ├── tsconfig.json
@@ -666,6 +670,10 @@ Ideas are welcome. Please open a GitHub issue before undertaking large architect
 | Contributors | [GitHub Contributors](https://github.com/ashokrimal/ragatlive/graphs/contributors) |
 | Project creator | [Ashok Rimal](https://github.com/ashokrimal) |
 | Contributor chat | [RagatLive on Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) |
+| Contributing guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
+| Security policy | [SECURITY.md](SECURITY.md) |
+| Technical reference | [docs/reference.md](docs/reference.md) |
 
 When reporting a bug, please include a clear description, steps to reproduce, expected behavior, and screenshots where relevant.
 
