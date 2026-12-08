@@ -81,14 +81,14 @@ export interface DonorOfferedAlert {
 export function donorOfferedText(
   alert: DonorOfferedAlert,
   donorBlood: string | null | undefined,
-  donorContact: string,
+  relayCode: string,
 ): string {
   const blood = donorBlood?.trim() || "";
   return [
     `🩸 Good news for ${alert.shortCode}!`,
     `A donor has offered to donate ${blood ? `(${blood}) ` : ""}for your ${alert.bloodGroup} request at ${alert.hospitalName}, ${alert.city}.`,
-    `Donor contact: ${donorContact}`,
-    "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
+    `Coordinate via RagatLive (relay ${relayCode}): reply RELAY ${relayCode} <your message> to message the donor.`,
+    "Donor and requester numbers stay private. Reply *DONE* the moment blood is arranged.",
   ].join("\n");
 }
 

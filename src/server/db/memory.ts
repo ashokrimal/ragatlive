@@ -94,11 +94,23 @@ interface MemoryPhoneVerification {
   createdAt: string;
 }
 
+interface MemoryContactRelay {
+  id: string;
+  code: string;
+  requestId: string;
+  donorPhone: string;
+  donorWaId: string | null;
+  requesterWaId: string | null;
+  status: "OPEN" | "CLOSED";
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
   verifiedHospitals: MemoryVerifiedHospital[];
   phoneVerifications: MemoryPhoneVerification[];
+  contactRelays: MemoryContactRelay[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
@@ -114,6 +126,7 @@ function getStore(): MemoryStore {
      donors: [],
      verifiedHospitals: [],
      phoneVerifications: [],
+    contactRelays: [],
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
@@ -122,6 +135,7 @@ function getStore(): MemoryStore {
     webhookDeliveries: new Map(),
   };
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
+  g.__ragatLiveMemoryDb.contactRelays ??= [];
   return g.__ragatLiveMemoryDb;
 }
 
@@ -1106,6 +1120,118 @@ export function memListPhoneVerifications(phone: string): Array<{
       expiresAt: r.expiresAt,
       attempts: r.attempts,
       verifiedAt: r.verifiedAt,
+      createdAt: r.createdAt,
+    }));
+}
+
+// --- Contact relay helpers (masked donor/requester coordination) ---
+
+export interface ContactRelay {
+  id: string;
+  code: string;
+  requestId: string;
+  donorPhone: string;
+  donorWaId: string | null;
+  requesterWaId: string | null;
+  status: "OPEN" | "CLOSED";
+  createdAt: string;
+}
+
+function makeRelayCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+export function memCreateContactRelay(input: {
+  requestId: string;
+  donorPhone: string;
+  donorWaId?: string | null;
+  requesterWaId?: string | null;
+}): ContactRelay {
+  const store = getStore();
+  const existing = store.contactRelays.find(
+    (r) =>
+      r.requestId === input.requestId &&
+      r.donorPhone === input.donorPhone &&
+      r.status === "OPEN",
+  );
+  if (existing) {
+    return {
+      id: existing.id,
+      code: existing.code,
+      requestId: existing.requestId,
+      donorPhone: existing.donorPhone,
+      donorWaId: existing.donorWaId,
+      requesterWaId: existing.requesterWaId,
+      status: existing.status,
+      createdAt: existing.createdAt,
+    };
+  }
+  const codes = new Set(store.contactRelays.map((r) => r.code));
+  let code = makeRelayCode();
+  while (codes.has(code)) code = makeRelayCode();
+  const created: MemoryContactRelay = {
+    id: makeId(),
+    code,
+    requestId: input.requestId,
+    donorPhone: input.donorPhone,
+    donorWaId: input.donorWaId ?? null,
+    requesterWaId: input.requesterWaId ?? null,
+    status: "OPEN",
+    createdAt: new Date().toISOString(),
+  };
+  store.contactRelays.push(created);
+  return {
+    id: created.id,
+    code: created.code,
+    requestId: created.requestId,
+    donorPhone: created.donorPhone,
+    donorWaId: created.donorWaId,
+    requesterWaId: created.requesterWaId,
+    status: created.status,
+    createdAt: created.createdAt,
+  };
+}
+
+export function memGetContactRelayByCode(code: string): ContactRelay | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().contactRelays.find(
+    (r) => r.code.toUpperCase() === normalized,
+  );
+  if (!found) return null;
+  return {
+    id: found.id,
+    code: found.code,
+    requestId: found.requestId,
+    donorPhone: found.donorPhone,
+    donorWaId: found.donorWaId,
+    requesterWaId: found.requesterWaId,
+    status: found.status,
+    createdAt: found.createdAt,
+  };
+}
+
+export function memCloseContactRelaysForRequest(requestId: string): void {
+  for (const r of getStore().contactRelays) {
+    if (r.requestId === requestId) r.status = "CLOSED";
+  }
+}
+
+export function memListContactRelaysForRequest(requestId: string): ContactRelay[] {
+  return getStore()
+    .contactRelays.filter((r) => r.requestId === requestId)
+    .map((r) => ({
+      id: r.id,
+      code: r.code,
+      requestId: r.requestId,
+      donorPhone: r.donorPhone,
+      donorWaId: r.donorWaId,
+      requesterWaId: r.requesterWaId,
+      status: r.status,
       createdAt: r.createdAt,
     }));
 }

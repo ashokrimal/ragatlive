@@ -102,7 +102,8 @@ test("a donor offering notifies a Telegram requester on Telegram", async () => {
     assert.equal(newCalls[0].body.chat_id, 100);
     const text = String(newCalls[0].body.text);
     assert.match(text, /Good news for/);
-    assert.match(text, /\+9779800000002/);
+    assert.match(text, /relay/i);
+    assert.doesNotMatch(text, /\+9779800000002/);
   } finally {
     mocked.restore();
     restoreEnv();
@@ -131,7 +132,8 @@ test("a donor offering notifies a phone requester on WhatsApp", async () => {
     assert.match(newCalls[0].url, /graph\.facebook\.com/);
     const body = JSON.stringify(newCalls[0].body);
     assert.match(body, /Good news for/);
-    assert.match(body, /\+9779800000002/);
+    assert.match(body, /relay/i);
+    assert.doesNotMatch(body, /\+9779800000002/);
   } finally {
     mocked.restore();
     restoreEnv();

@@ -8,8 +8,11 @@ import {
 import { createBloodRequest } from "@/features/requests/service";
 import {
   clearSession,
+  closeContactRelaysForRequest,
+  createContactRelay,
   getActiveRequestForWaId,
   getDonorAlertByMessageId,
+  getContactRelayByCode,
   getDonorByPhone,
   getLatestActiveAlertForDonor,
   getRequestByCode,
@@ -134,6 +137,53 @@ export async function handleIncomingMessage(
     };
   }
 
+  // Contact relay: forward a message to the other party without exposing numbers.
+  const relayMatch = /^relay\s+([A-Za-z0-9]{4,12})(?:\s+([\s\S]+))?$/i.exec(text);
+  if (relayMatch) {
+    const code = relayMatch[1];
+    const message = (relayMatch[2] ?? "").trim();
+    const relay = await getContactRelayByCode(code);
+    if (!relay || relay.status !== "OPEN") {
+      return {
+        replies: [
+          "Relay code not found or already closed.",
+          "Check the code from your RagatLive message and try again.",
+        ],
+      };
+    }
+    const isDonor =
+      relay.donorWaId === waId || relay.donorPhone === waId;
+    const isRequester = relay.requesterWaId === waId;
+    if (!isDonor && !isRequester) {
+      return {
+        replies: ["You are not part of this relay."],
+      };
+    }
+    const otherWaId = isDonor ? relay.requesterWaId : relay.donorWaId;
+    if (!otherWaId) {
+      return {
+        replies: ["The other party is not reachable on RagatLive."],
+      };
+    }
+    const body = message
+      ? `via RagatLive relay ${relay.code}: ${message}`
+      : `via RagatLive relay ${relay.code}: Hi, I'd like to coordinate regarding your blood request.`;
+    if (/^\+?\d{10,}$/.test(otherWaId)) {
+      await sendWhatsAppText(otherWaId, body).catch(() => undefined);
+    } else {
+      const chatId = telegramChatId(otherWaId);
+      if (chatId !== null) {
+        await sendTelegramMessage(chatId, body).catch(() => undefined);
+      }
+    }
+    await logMessage(waId, "OUT", "relay-forwarded");
+    return {
+      replies: [
+        `✅ Message sent via RagatLive relay ${relay.code}. Your number stays private.`,
+      ],
+    };
+  }
+
   // Donor response to an alert ------------------------------------------------
   // A donor who was alerted can reply to offer (or decline) to donate. This is
   // handled before the request-closing flow so a quick "YES" never gets
@@ -199,6 +249,14 @@ export async function handleIncomingMessage(
     if (isOffer) {
       const donor = await getDonorByPhone(waId);
       const donorBlood = donor?.bloodGroup ?? "";
+      // Mask both sides: create a relay pairing and never hand out raw phone
+      // numbers. Coordination happens through RELAY <code>.
+      const relay = await createContactRelay({
+        requestId: target.requestId,
+        donorPhone: waId,
+        donorWaId: waId,
+        requesterWaId: target.requesterWaId,
+      });
       // Notify the requester that a donor offered. Phone-based requesters are
       // reached on WhatsApp; a request posted through @RagatLiveBot stores a
       // "tg:<id>" requester id and is notified in that chat instead.
@@ -211,7 +269,7 @@ export async function handleIncomingMessage(
             city: target.city,
           },
           donorBlood,
-          target.phone,
+          relay.code,
         );
         if (/^\+?\d{10,}$/.test(target.requesterWaId)) {
           await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
@@ -226,9 +284,8 @@ export async function handleIncomingMessage(
       return {
         replies: [
           `✅ Thank you! You've offered to donate for ${target.shortCode}.`,
-          `The family has been notified and may contact you at ${waId}.`,
-          `Family contact: ${target.contactPhone}`,
-          "Please coordinate directly. Reply *NOT NOW* if you can no longer donate.",
+          `Your number stays private. Coordinate via RagatLive relay ${relay.code}: reply RELAY ${relay.code} <message>.`,
+          "Please coordinate through the relay. Reply *NOT NOW* if you can no longer donate.",
         ],
       };
     }
@@ -277,6 +334,7 @@ export async function handleIncomingMessage(
       request.shortCode,
       isCancel ? "CANCELLED" : "FULFILLED",
     );
+    await closeContactRelaysForRequest(request.id).catch(() => undefined);
     await clearSession(waId);
     const replies = isCancel
       ? [
