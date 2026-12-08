@@ -1037,6 +1037,11 @@ export function memIssuePhoneOtp(
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const hash = hashCode(code, p);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const store = getStore();
+  // Invalidate outstanding unverified codes for this number.
+  store.phoneVerifications = store.phoneVerifications.filter(
+    (r) => !(r.phone === p && r.verifiedAt === null),
+  );
   const created = {
     id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     phone: p,
@@ -1046,7 +1051,7 @@ export function memIssuePhoneOtp(
     verifiedAt: null,
     createdAt: new Date().toISOString(),
   };
-  getStore().phoneVerifications.push(created);
+  store.phoneVerifications.push(created);
   return { code, expiresAt };
 }
 

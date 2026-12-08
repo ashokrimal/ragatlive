@@ -35,6 +35,11 @@ export async function issuePhoneOtp(
   const code = generateOtpCode();
   const hash = hashCode(code, p);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+  // Invalidate any outstanding unverified codes for this number.
+  await getPool().query(
+    `DELETE FROM phone_verifications WHERE phone = $1 AND verified_at IS NULL`,
+    [p],
+  );
   const { rows } = await getPool().query<{ expires_at: Date }>(
     `INSERT INTO phone_verifications (id, phone, code_hash, expires_at)
      VALUES (gen_random_uuid(), $1, $2, $3)
