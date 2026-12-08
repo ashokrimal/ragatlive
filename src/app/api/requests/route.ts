@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
+import {
+  HONEYPOT_FIELD,
+  duplicateRequestMessage,
+  honeypotTripped,
+} from "@/lib/anti-abuse";
 import { dispatchDonorAlerts } from "@/lib/alerts";
 import {
   countActiveRequestsForPhone,
   createRequest,
+  findRecentDuplicateRequest,
   getStats,
   listRequests,
 } from "@/lib/db";
@@ -39,6 +45,15 @@ export async function POST(request: Request) {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  // The hidden field is invisible to a person and never filled in by one.
+  // Answering generically means a bot learns nothing from the rejection.
+  if (honeypotTripped(body[HONEYPOT_FIELD])) {
+    return NextResponse.json(
+      { error: "This request could not be accepted." },
+      { status: 400 },
+    );
   }
 
   const bloodGroup = body.bloodGroup;
@@ -83,6 +98,16 @@ export async function POST(request: Request) {
       "Too many requests from this number. Please wait a few minutes and try again.",
     );
   }
+  const perPhoneDay = await rateLimit(
+    `create-day:${phone}`,
+    LIMITS.createRequestPerPhoneDaily,
+  );
+  if (!perPhoneDay.allowed) {
+    return rateLimited(
+      perPhoneDay,
+      "Too many requests from this number today. Please wait before posting another.",
+    );
+  }
   const perIp = await rateLimit(
     `create-ip:${clientIp(request)}`,
     LIMITS.createRequestPerIp,
@@ -91,6 +116,21 @@ export async function POST(request: Request) {
     return rateLimited(
       perIp,
       "Too many requests from this connection. Please wait a few minutes and try again.",
+    );
+  }
+
+  // A second copy of the same request is noise on the board and wastes donor
+  // alerts. Point the requester at the request they already have instead.
+  const duplicate = await findRecentDuplicateRequest({
+    phone,
+    bloodGroup,
+    district,
+    hospitalName,
+  });
+  if (duplicate) {
+    return NextResponse.json(
+      { error: duplicateRequestMessage(duplicate) },
+      { status: 409 },
     );
   }
 

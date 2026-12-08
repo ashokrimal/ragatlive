@@ -903,6 +903,10 @@ const SERVER_TRANSLATIONS_NE: Array<[RegExp, string]> = [
   [/Units must be between/i, "युनिट १ देखि १० बीचमा हुनुपर्छ।"],
   [/Please fix the highlighted fields/i, "चिन्ह लगाइएका विवरण सच्याउनुहोस्।"],
   [/already has 3 active requests/i, "यो नम्बरबाट पहिले नै ३ सक्रिय अनुरोध छन्।"],
+  [
+    /already posted an active .* request/i,
+    "यो नम्बरबाट पहिले नै सक्रिय अनुरोध पोस्ट भइसक्यो। नयाँ पोस्ट गर्नुअघि पहिलेको अनुरोध पूरा वा रद्द गर्नुहोस्।",
+  ],
   [/Too many requests|Too many registrations/i, "धेरै प्रयास भयो — कृपया केही समयपछि फेरि प्रयास गर्नुहोस्।"],
   [/No donor found with that number/i, "यो नम्बरबाट दर्ता भएको रक्तदाता भेटिएन।"],
   [/Enter the number you registered with/i, "दर्ता गर्दा प्रयोग गरेको नम्बर लेख्नुहोस्।"],

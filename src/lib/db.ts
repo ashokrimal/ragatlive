@@ -19,6 +19,11 @@ import {
 import type { RequestFilters } from "./request-filters";
 import { makeId, makeShortCode } from "./utils";
 import {
+  DUPLICATE_REQUEST_WINDOW_MS,
+  normalizeText,
+  type DuplicateCandidate,
+} from "./anti-abuse";
+import {
   memCancelForAbuse,
   memClaimDonorAlerts,
   memClaimDonorEmailAlerts,
@@ -29,6 +34,7 @@ import {
   memCountDonorResponses,
   memCreateRequest,
   memExpireStale,
+  memFindRecentDuplicateRequest,
   memGetActiveRequestForWaId,
   memGetAlertDeliverySummary,
   memGetDonorAlertByMessageId,
@@ -552,6 +558,48 @@ export async function countActiveRequestsForPhone(phone: string): Promise<number
     [phone],
   );
   return Number(rows[0]?.count ?? 0);
+}
+
+/**
+ * The live request a new post would duplicate, if any. Same district, or the
+ * same hospital typed a little differently, and the same blood group — so a
+ * hospital asking for two groups is not blocked.
+ */
+export async function findRecentDuplicateRequest(
+  candidate: DuplicateCandidate,
+  windowMs: number = DUPLICATE_REQUEST_WINDOW_MS,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memFindRecentDuplicateRequest(candidate, windowMs);
+  const hospitalKey = normalizeText(candidate.hospitalName);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT *
+       FROM (
+         SELECT *,
+                btrim(regexp_replace(lower(hospital_name), '[^a-z0-9]+', ' ', 'g')) AS hospital_key
+           FROM blood_requests
+          WHERE status = 'ACTIVE'
+            AND expires_at > now()
+            AND created_at > now() - ($4::int * interval '1 millisecond')
+            AND blood_group = $2
+            AND (contact_phone = $1 OR requester_wa_id = $1)
+       ) candidates
+      WHERE lower(district) = lower($3)
+         OR (
+           length($5) >= 5
+           AND length(hospital_key) >= 5
+           AND (hospital_key LIKE '%' || $5 || '%' OR $5 LIKE '%' || hospital_key || '%')
+         )
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [
+      candidate.phone,
+      candidate.bloodGroup,
+      candidate.district.trim(),
+      Math.max(1, Math.round(windowMs)),
+      hospitalKey,
+    ],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 export interface CreateRequestInput {

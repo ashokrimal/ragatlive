@@ -29,6 +29,8 @@ interface FormState {
   contactPhone: string;
   patientName: string;
   notes: string;
+  /** Honeypot: invisible to a person, so only a bot ever fills it in. */
+  website: string;
 }
 
 export function RequestForm() {
@@ -61,6 +63,7 @@ export function RequestForm() {
     contactPhone: "",
     patientName: "",
     notes: "",
+    website: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -141,6 +144,24 @@ export function RequestForm() {
 
   return (
     <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      {/* Kept off-screen rather than display:none so bots that skip hidden
+          inputs still fill it in. Never focusable, never announced. */}
+      <div
+        aria-hidden="true"
+        className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden"
+      >
+        <label htmlFor="website">Website</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={(event) => update("website", event.target.value)}
+        />
+      </div>
+
       <div className="space-y-5">
         {/* Blood group + urgency */}
         <section className="card p-5 sm:p-6">

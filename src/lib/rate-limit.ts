@@ -168,7 +168,11 @@ export function rateLimited(result: RateLimitResult, message: string) {
 
 /** Public write limits. Sized so a family in an emergency is never blocked. */
 export const LIMITS = {
-  createRequestPerPhone: { limit: 5, windowMs: 10 * 60_000 },
+  // A family posts one request, and maybe a corrected second one. Three in ten
+  // minutes leaves room for that and stops a loop of spam posts.
+  createRequestPerPhone: { limit: 3, windowMs: 10 * 60_000 },
+  // The day cap catches the slower drip that a short window never sees.
+  createRequestPerPhoneDaily: { limit: 6, windowMs: 24 * 60 * 60_000 },
   createRequestPerIp: { limit: 20, windowMs: 10 * 60_000 },
   fulfilAttemptPerCode: { limit: 10, windowMs: 10 * 60_000 },
   registerDonorPerPhone: { limit: 5, windowMs: 10 * 60_000 },
