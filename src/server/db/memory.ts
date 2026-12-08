@@ -304,6 +304,7 @@ export function memSetRequestStatus(
   if (!found) return null;
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
+  if (status !== "ACTIVE") memCloseContactRelaysForRequest(found.id);
   return normalizeRequest(found);
 }
 
@@ -489,6 +490,7 @@ export function memExpireStale(): ExpiredRequestInfo[] {
   for (const r of getStore().requests) {
     if (r.status === "ACTIVE" && new Date(r.expiresAt).getTime() <= now) {
       r.status = "EXPIRED";
+      memCloseContactRelaysForRequest(r.id);
       expired.push({
         shortCode: r.shortCode,
         requesterWaId: r.requesterWaId,

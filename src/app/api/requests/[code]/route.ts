@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -77,6 +77,7 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   const updated = await setRequestStatus(existing.shortCode, action);
+  await closeContactRelaysForRequest(existing.id).catch(() => undefined);
   if (!updated) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
@@ -102,5 +103,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active request for this number." }, { status: 404 });
   }
   const updated = await setRequestStatus(found.shortCode, "FULFILLED");
+  await closeContactRelaysForRequest(found.id).catch(() => undefined);
   return NextResponse.json({ request: updated ? toPublicRequest(updated) : null });
 }
