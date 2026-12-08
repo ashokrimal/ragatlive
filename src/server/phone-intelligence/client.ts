@@ -107,15 +107,15 @@ export async function lookupPhoneIntelligence(
     return { ok: false, error: "Phone Intelligence provider is not configured." };
   }
 
-  const url = `${PHONE_INTELLIGENCE_ENDPOINT}?phone=${encodeURIComponent(normalized)}`;
-
   try {
-    const response = await fetch(url, {
-      method: "GET",
+    const response = await fetch(PHONE_INTELLIGENCE_ENDPOINT, {
+      method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
         Accept: "application/json",
       },
+      body: JSON.stringify({ phone: normalized }),
       signal: AbortSignal.timeout(PHONE_INTELLIGENCE_TIMEOUT_MS),
     });
 
