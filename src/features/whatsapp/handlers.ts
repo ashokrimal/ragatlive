@@ -5,11 +5,9 @@ import {
   parseMessage,
   type RequestDraft,
 } from "@/features/whatsapp/parser";
-import { dispatchDonorAlerts } from "@/lib/alerts";
+import { createBloodRequest } from "@/features/requests/service";
 import {
   clearSession,
-  createRequest,
-  findRecentDuplicateRequest,
   getActiveRequestForWaId,
   getDonorAlertByMessageId,
   getDonorByPhone,
@@ -309,36 +307,47 @@ export async function handleIncomingMessage(
       };
     }
 
-    // The same number asking for the same group in the same district while its
-    // earlier request is live would only double the donor alerts.
-    const duplicate = await findRecentDuplicateRequest({
-      phone: draft.contactPhone!,
-      bloodGroup: draft.bloodGroup as BloodGroup,
-      district: draft.district!,
-      hospitalName: draft.hospitalName as string,
-    });
-    if (duplicate) {
-      await clearSession(waId);
-      const reply = `⚠️ *${duplicate.shortCode}* is already live for ${duplicate.bloodGroup} in ${duplicate.district}. Reply *DONE* when blood is arranged, or *CANCEL* to close it — a duplicate request will not be accepted.`;
+    // One creation path for both channels: the rate limits, the duplicate
+    // check, the active-request cap and donor alerts all live in the service.
+    const outcome = await createBloodRequest(
+      {
+        bloodGroup: draft.bloodGroup,
+        unitsNeeded: draft.unitsNeeded ?? 1,
+        urgency: draft.urgency ?? "URGENT",
+        patientName: draft.patientName ?? null,
+        hospitalName: draft.hospitalName,
+        city: draft.city ?? draft.district,
+        district: draft.district,
+        contactPhone: draft.contactPhone,
+      },
+      { channel: "WHATSAPP", origin, requesterWaId: waId },
+    );
+
+    if (!outcome.ok) {
+      if (outcome.reason === "invalid") {
+        const reply = [
+          Object.values(outcome.fieldErrors).join(" "),
+          "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 98XXXXXXXX_",
+        ].join("\n");
+        await logMessage(waId, "OUT", reply);
+        return { replies: [reply] };
+      }
+      if (outcome.reason === "duplicate") {
+        await clearSession(waId);
+        const reply = `⚠️ *${outcome.duplicate.shortCode}* is already live for ${outcome.duplicate.bloodGroup} in ${outcome.duplicate.district}. Reply *DONE* when blood is arranged, or *CANCEL* to close it — a duplicate request will not be accepted.`;
+        await logMessage(waId, "OUT", reply);
+        return { replies: [reply] };
+      }
+      // Rate limited or already at the active cap: keep the draft so a retry
+      // after closing an older request needs no re-typing.
+      const reply = `${outcome.message}\nReply *DONE* to close an older request first.`;
       await logMessage(waId, "OUT", reply);
       return { replies: [reply] };
     }
 
-    const request = await createRequest({
-      bloodGroup: draft.bloodGroup as BloodGroup,
-      unitsNeeded: draft.unitsNeeded ?? 1,
-      urgency: draft.urgency ?? "URGENT",
-      patientName: draft.patientName ?? null,
-      hospitalName: draft.hospitalName as string,
-      city: draft.city ?? draft.district!,
-      district: draft.district!,
-      contactPhone: draft.contactPhone!,
-      requesterWaId: waId,
-      source: "WHATSAPP",
-    });
-
     await clearSession(waId);
-    const alerts = await dispatchDonorAlerts(request, origin);
+    const request = outcome.request;
+    const alerts = outcome.alerts;
     const replies = [
       `✅ *${request.shortCode} is live* — ${request.bloodGroup} · ${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`,
       `${request.hospitalName}, ${request.city} (${request.district})`,
