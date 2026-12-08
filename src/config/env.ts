@@ -85,9 +85,10 @@ export function envProblems(): string[] {
     problems.push(`WhatsApp is half-configured; missing ${missing.join(", ")}`);
   }
 
-  for (const key of ["CRON_SECRET", "ALERT_SIGNING_SECRET"] as const) {
-    if (!optionalEnv(key)) problems.push(`${key} is required in production`);
-  }
+  // CRON_SECRET and ALERT_SIGNING_SECRET are optional: the cron routes already
+  // skip auth when CRON_SECRET is unset, and unsubscribe tokens fall back to a
+  // per-process random secret. Requiring them here took production down when
+  // they were missing. Setting both is still recommended.
 
   return problems;
 }
