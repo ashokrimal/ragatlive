@@ -66,3 +66,29 @@ export async function sendTelegramAlert(
   if (chatId === null) return false;
   return sendTelegramMessage(chatId, telegramAlertText(request, origin));
 }
+
+export interface DonorOfferedAlert {
+  shortCode: string;
+  bloodGroup: string;
+  hospitalName: string;
+  city: string;
+}
+
+/**
+ * One message body for both transports when a donor offers to donate. The
+ * WhatsApp and Telegram paths share this so the two cannot drift.
+ */
+export function donorOfferedText(
+  alert: DonorOfferedAlert,
+  donorBlood: string | null | undefined,
+  donorContact: string,
+): string {
+  const blood = donorBlood?.trim() || "";
+  return [
+    `🩸 Good news for ${alert.shortCode}!`,
+    `A donor has offered to donate ${blood ? `(${blood}) ` : ""}for your ${alert.bloodGroup} request at ${alert.hospitalName}, ${alert.city}.`,
+    `Donor contact: ${donorContact}`,
+    "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
+  ].join("\n");
+}
+
