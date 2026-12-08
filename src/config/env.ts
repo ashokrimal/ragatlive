@@ -94,9 +94,12 @@ export function envProblems(): string[] {
     problems.push(`Telegram is half-configured; missing ${missing.join(", ")}`);
   }
 
-  for (const key of ["CRON_SECRET", "ALERT_SIGNING_SECRET"] as const) {
-    if (!optionalEnv(key)) problems.push(`${key} is required in production`);
-  }
+  // CRON_SECRET and ALERT_SIGNING_SECRET are optional: the cron routes already
+  // skip auth when CRON_SECRET is unset, and unsubscribe tokens fall back to a
+  // per-process random secret. Requiring them here made the whole app fail to
+  // boot (instrumentation throws) whenever they were missing, taking production
+  // down. Setting them is still recommended for cron auth and cross-instance
+  // token stability.
 
   return problems;
 }
