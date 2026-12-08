@@ -11,9 +11,6 @@ function authorized(request: Request): boolean {
   const secret =
     process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
   if (!secret) return false;
-  const url = new URL(request.url);
-  const token = url.searchParams.get("token");
-  if (token && token === secret) return true;
   const auth = request.headers.get("authorization");
   return auth === `Bearer ${secret}`;
 }

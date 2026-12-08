@@ -21,9 +21,12 @@ export function VerifiedHospitalsManager({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/hospitals?token=${encodeURIComponent(token)}`, {
+      const res = await fetch(`/api/admin/hospitals`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ name, district }),
       });
       const data = await res.json().catch(() => ({}));
@@ -48,8 +51,8 @@ export function VerifiedHospitalsManager({
     setError(null);
     try {
       const res = await fetch(
-        `/api/admin/hospitals?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`,
-        { method: "DELETE" },
+        `/api/admin/hospitals?id=${encodeURIComponent(id)}`,
+        { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
       );
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
