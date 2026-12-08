@@ -2,26 +2,10 @@ import { ALL_HOSPITALS, DISTRICTS, PROVINCES } from "@/data/nepal-locations";
 import type { BloodGroup, Urgency } from "@/shared/types";
 import { normalizePhone } from "@/shared/utils";
 
-export type MessageIntent =
-  | "CREATE_REQUEST"
-  | "MARK_FULFILLED"
-  | "REGISTER_DONOR"
-  | "STATUS_CHECK"
-  | "UNKNOWN";
+import type { ParsedMessage } from "./schema";
+export type { ParsedMessage } from "./schema";
 
-export interface ParsedMessage {
-  intent: MessageIntent;
-  bloodGroup: BloodGroup | null;
-  unitsNeeded: number;
-  urgency: Urgency;
-  hospitalName: string | null;
-  city: string | null;
-  district: string | null;
-  contactPhone: string | null;
-  patientName: string | null;
-  missingFields: string[];
-  raw: string;
-}
+export type MessageIntent = ParsedMessage["intent"];
 
 const REQUEST_TRIGGERS =
   /(chahiyo|chahincha|chahinchha|chahiye|chahin|need(ed)?|required?|lagyo|lagchha|emergency|icu|surgery|operation|accident|\b(unit|pint|bag|pack)s?\b|चाहियो|चाहिन्छ|आवश्यक|अपरेशन|दुर्घटना|युनिट|पिन्ट)/i;
