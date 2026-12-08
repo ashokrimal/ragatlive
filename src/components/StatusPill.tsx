@@ -1,8 +1,8 @@
 "use client";
 
 import { CheckCircle2, Clock3, Radio, XCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { RequestStatus, Urgency } from "@/lib/types";
+import { cn } from "@/shared/utils";
+import type { RequestStatus, Urgency } from "@/shared/types";
 import { useLang } from "./LanguageProvider";
 
 const STATUS_STYLES: Record<RequestStatus, string> = {

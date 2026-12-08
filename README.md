@@ -460,11 +460,11 @@ This is a conceptual overview of the main project areas, not an exhaustive listi
 | `src/server/db/` | Database client, one repository per table, and request expiry |
 | `migrations/` | Versioned SQL, kept in sync with the runtime schema |
 | `src/shared/blood-logic.ts` | Blood compatibility and donation cooldown rules |
-| `src/lib/alerts.ts` | Donor matching and notification dispatch |
-| `src/lib/rate-limit.ts` | Public API rate limiting |
+| `src/server/alerts/` | Donor matching and notification dispatch |
+| `src/server/rate-limit.ts` | Public API rate limiting |
 | `src/features/whatsapp/parser/` | Rule-based multilingual message parsing |
 | `src/features/whatsapp/` | WhatsApp bot state management and Cloud API integration |
-| `src/lib/contributors.ts` | GitHub contributor information and feature attribution |
+| `src/shared/contributors.ts` | GitHub contributor information and feature attribution |
 | `src/data/` | Nepal's district, city and hospital information |
 | `src/app/api/` | Backend API endpoints and integrations |
 | `src/components/` | Reusable interface components |
@@ -487,12 +487,12 @@ RagatLive's development is not restricted to a single developer or organization.
 | Blood request system | `src/app/api/requests/` | Request workflows and validation |
 | Donor system | `src/app/api/donors/` | Donor registration and availability |
 | Blood compatibility | `src/shared/blood-logic.ts` | Compatibility rules and tests |
-| Notifications | `src/lib/alerts.ts` | Matching and alert improvements |
+| Notifications | `src/server/alerts/` | Matching and alert improvements |
 | WhatsApp | `src/features/whatsapp/` | Bot commands and messaging |
 | Language support | `src/features/whatsapp/parser/` | Nepali and Roman Nepali parsing |
 | Location data | `src/data/` | District, city and hospital information |
 | Database | `src/server/db/` | Data model and repository improvements |
-| Security | API routes and `src/lib/` | Validation, privacy and abuse prevention |
+| Security | API routes and `src/server/` | Validation, privacy and abuse prevention |
 | Documentation | `README.md` and project docs | User guides and technical explanations |
 | Testing | `tests/` | Unit and integration tests |
 
@@ -533,7 +533,7 @@ Some parts of RagatLive directly affect emergency communication and personal inf
 
 **Privacy and request status.** Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired. Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
 
-**Donor notifications.** `src/lib/alerts.ts` matches eligible donors and prevents duplicate alerts. New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
+**Donor notifications.** `src/server/alerts/` matches eligible donors and prevents duplicate alerts. New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
 
 ---
 

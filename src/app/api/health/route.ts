@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { alertConfig } from "@/lib/alerts";
+import { alertConfig } from "@/server/alerts";
 import {
   getAlertDeliverySummary,
   getEmailAlertDeliverySummary,
   pingDatabase,
 } from "@/server/db";
-import { emailAlertConfig } from "@/lib/email/client";
+import { emailAlertConfig } from "@/server/email/client";
 
 /**
  * Liveness + readiness probe.

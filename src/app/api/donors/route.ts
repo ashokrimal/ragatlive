@@ -6,18 +6,18 @@ import {
   registerDonor,
   updateDonorAlertPreferences,
 } from "@/server/db";
-import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
+import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import {
   BLOOD_GROUPS,
   type AlertChannel,
   type BloodGroup,
-} from "@/lib/types";
+} from "@/shared/types";
 import {
   isBloodGroup,
   maskEmail,
   normalizeEmail,
   normalizePhone,
-} from "@/lib/utils";
+} from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 

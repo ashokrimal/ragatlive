@@ -17,8 +17,8 @@ import {
   BLOOD_GROUPS,
   type AlertChannel,
   type BloodGroup,
-} from "@/lib/types";
-import { cn } from "@/lib/utils";
+} from "@/shared/types";
+import { cn } from "@/shared/utils";
 import { fill, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { HONEYPOT_FIELD, honeypotTripped } from "@/lib/anti-abuse";
+import { HONEYPOT_FIELD, honeypotTripped } from "@/shared/anti-abuse";
 import { getStats, listRequests } from "@/server/db";
-import { parseRequestFilters } from "@/lib/request-filters";
-import { toPublicRequest } from "@/lib/serialize";
-import { buildShareMessage } from "@/lib/share";
-import { clientIp } from "@/lib/rate-limit";
+import { parseRequestFilters } from "@/shared/request-filters";
+import { toPublicRequest } from "@/shared/serialize";
+import { buildShareMessage } from "@/shared/share";
+import { clientIp } from "@/server/rate-limit";
 import { createBloodRequest } from "@/features/requests/service";
-import { BLOOD_GROUPS } from "@/lib/types";
-import { requestOrigin } from "@/lib/utils";
+import { BLOOD_GROUPS } from "@/shared/types";
+import { requestOrigin } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { toPublicRequest } from "../src/lib/serialize";
-import type { BloodRequest, RequestStatus } from "../src/lib/types";
+import { toPublicRequest } from "@/shared/serialize";
+import type { BloodRequest, RequestStatus } from "@/shared/types";
 
 const activeRequest: BloodRequest = {
   id: "8f0b1f0e-0000-4000-8000-000000000001",

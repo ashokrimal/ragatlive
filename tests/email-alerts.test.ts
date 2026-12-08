@@ -5,7 +5,7 @@ import {
   POST as postDonorRoute,
 } from "../src/app/api/donors/route";
 import { POST as unsubscribeRoute } from "../src/app/api/donors/unsubscribe/route";
-import { dispatchDonorAlerts } from "../src/lib/alerts";
+import { dispatchDonorAlerts } from "@/server/alerts";
 import {
   createRequest,
   listAlertCandidates,
@@ -17,15 +17,15 @@ import {
   buildEmailAlertContent,
   dispatchEmailAlerts,
   isHighUrgency,
-} from "../src/lib/email/alerts";
-import { emailAlertConfig } from "../src/lib/email/client";
+} from "@/server/email/alerts";
+import { emailAlertConfig } from "@/server/email/client";
 import {
   signEmailOptOutToken,
   verifyEmailOptOutToken,
-} from "../src/lib/email/unsubscribe-token";
-import { resetRateLimitClient } from "../src/lib/rate-limit";
-import type { BloodRequest } from "../src/lib/types";
-import { maskEmail, normalizeEmail } from "../src/lib/utils";
+} from "@/server/email/unsubscribe-token";
+import { resetRateLimitClient } from "@/server/rate-limit";
+import type { BloodRequest } from "@/shared/types";
+import { maskEmail, normalizeEmail } from "@/shared/utils";
 
 function clearMemoryStore() {
   (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =

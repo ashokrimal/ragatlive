@@ -6,7 +6,7 @@ import {
   filterAlertsByError,
   normalizeAlertError,
   type AdminFailedAlertItem,
-} from "../src/lib/admin-alerts-filter";
+} from "@/server/admin-alerts-filter";
 
 const sampleAlerts: AdminFailedAlertItem[] = [
   {

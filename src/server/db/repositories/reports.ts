@@ -9,19 +9,19 @@ import type {
   RequestStatus,
   Urgency,
   WhatsAppSession,
-} from "@/lib/types";
+} from "@/shared/types";
 import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
   resolveRequestStatus,
-} from "@/lib/request-filters";
-import type { RequestFilters } from "@/lib/request-filters";
-import { makeId, makeShortCode } from "@/lib/utils";
+} from "@/shared/request-filters";
+import type { RequestFilters } from "@/shared/request-filters";
+import { makeId, makeShortCode } from "@/shared/utils";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
   type DuplicateCandidate,
-} from "@/lib/anti-abuse";
+} from "@/shared/anti-abuse";
 import {
   getPool,
   ready,

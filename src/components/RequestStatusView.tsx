@@ -23,14 +23,14 @@ import {
 import districtMapImg from "@/assets/images/district_hospital_map_1796655875501.jpg";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
 import { fill } from "@/shared/i18n";
-import type { PublicRequest } from "@/lib/types";
+import type { PublicRequest } from "@/shared/types";
 import {
   cn,
   hoursLeft,
   timeAgo,
   waChatLink,
   waShareLink,
-} from "@/lib/utils";
+} from "@/shared/utils";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AbuseReport } from "./AbuseReport";
 import { BloodBadge } from "./BloodBadge";

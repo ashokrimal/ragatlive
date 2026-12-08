@@ -9,7 +9,7 @@ import { LiveBoard } from "@/components/LiveBoard";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getFulfilledTrend, getStats, listRequests } from "@/server/db";
-import { toPublicRequest } from "@/lib/serialize";
+import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
 

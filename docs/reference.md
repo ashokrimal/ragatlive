@@ -242,7 +242,7 @@ ragatlive/
 
 ## 7. AI Integration Specification
 
-### 7.1 AI Parser System Prompt (`src/lib/ai/prompts.ts`)
+### 7.1 AI Parser System Prompt (`src/features/whatsapp/parser/`)
 > **Prompt Guidelines for AI Coding Agents:**
 > * Always use **Structured Outputs (JSON Schema)** so the LLM never returns conversational prose to the backend parser.
 > * Normalize Nepali city/district names (e.g., `"KTM"` -> `"Kathmandu"`, `"BTL"` -> `"Butwal"`, `"PKR"` -> `"Pokhara"`, `"BRT"` -> `"Biratnagar"`, `"BHR"` -> `"Bhairahawa"`).
@@ -268,8 +268,8 @@ AI coding assistants working on this repository should execute tasks strictly in
 - [ ] Build `QuickRequestForm.tsx` and `/api/requests` endpoints (`POST`, `GET`, `PATCH` for status updates).
 
 ### Phase 2: AI NLP Parser & Blood Compatibility Engine (Day 3)
-- [ ] Implement `src/lib/blood-logic.ts` (ABO/Rh donor compatibility table + 90-day cooldown calculator).
-- [ ] Implement `src/lib/ai/parser.ts` with structured JSON output for English, Nepali, and Roman Nepali messages.
+- [ ] Implement `src/shared/blood-logic.ts` (ABO/Rh donor compatibility table + 90-day cooldown calculator).
+- [ ] Implement `src/features/whatsapp/parser/` with structured JSON output for English, Nepali, and Roman Nepali messages.
 - [ ] Write unit tests in `tests/parser.test.ts` covering at least 15 realistic Nepalese emergency messages.
 
 ### Phase 3: WhatsApp Cloud API Bidirectional Sync (Days 4–5)

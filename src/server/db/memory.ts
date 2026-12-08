@@ -3,8 +3,8 @@ import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
   resolveRequestStatus,
-} from "@/lib/request-filters";
-import type { RequestFilters } from "@/lib/request-filters";
+} from "@/shared/request-filters";
+import type { RequestFilters } from "@/shared/request-filters";
 import type {
   BloodGroup,
   BloodRequest,
@@ -12,13 +12,13 @@ import type {
   MessageLog,
   RequestStatus,
   WhatsAppSession,
-} from "@/lib/types";
+} from "@/shared/types";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   isDuplicateRequest,
   type DuplicateCandidate,
-} from "@/lib/anti-abuse";
-import { makeId, makeShortCode } from "@/lib/utils";
+} from "@/shared/anti-abuse";
+import { makeId, makeShortCode } from "@/shared/utils";
 import type {
   AbuseReportInput,
   AbuseReportRow,
