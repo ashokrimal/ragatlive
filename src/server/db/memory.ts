@@ -866,6 +866,39 @@ export function memGetAlertDeliverySummary(): AlertDeliverySummary {
   return { tracked, sent, delivered, read, failed, pending, lastFailure };
 }
 
+export function memGetRequestAlertDelivery(requestId: string): AlertDeliverySummary {
+  const alerts = getStore().donorAlerts.filter((a) => a.requestId === requestId);
+  let tracked = 0;
+  let sent = 0;
+  let delivered = 0;
+  let read = 0;
+  let failed = 0;
+  let pending = 0;
+  let lastFailure: { error: string | null; at: string } | null = null;
+
+  for (const a of alerts) {
+    if (a.messageId !== null) tracked += 1;
+    if (a.deliveryStatus === "sent") sent += 1;
+    else if (a.deliveryStatus === "delivered") delivered += 1;
+    else if (a.deliveryStatus === "read") read += 1;
+    else if (a.deliveryStatus === "failed") {
+      failed += 1;
+      if (a.deliveryUpdatedAt && (!lastFailure || a.deliveryUpdatedAt > lastFailure.at)) {
+        lastFailure = { error: a.deliveryError, at: a.deliveryUpdatedAt };
+      }
+    } else if (a.messageId !== null) {
+      pending += 1;
+    }
+    // Count initial send failures even before a Meta status callback.
+    if (a.status === "FAILED" && a.messageId === null) failed += 0;
+  }
+  // Also treat rows that never reached Meta as failed when their send status is FAILED.
+  const sendFailed = alerts.filter((a) => a.status === "FAILED").length;
+  if (sendFailed > failed) failed = sendFailed;
+
+  return { tracked, sent, delivered, read, failed, pending, lastFailure };
+}
+
 export function memListFailedDonorAlerts(limit = 50): FailedDonorAlert[] {
   const store = getStore();
   return store.donorAlerts

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -16,8 +16,9 @@ export async function GET(_request: Request, { params }: Context) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
   const responded = await countDonorResponses(request.id).catch(() => 0);
+  const alerts = await getRequestAlertDelivery(request.id).catch(() => null);
   return NextResponse.json(
-    { request: toPublicRequest(request, responded) },
+    { request: toPublicRequest(request, responded), alerts },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

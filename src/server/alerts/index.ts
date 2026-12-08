@@ -11,6 +11,7 @@ import {
 } from "@/server/email/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 import { sendTelegramAlert } from "@/features/telegram/alerts";
+import { sendSms } from "@/server/sms";
 
 /**
  * Donor alerts.
@@ -92,6 +93,8 @@ export interface AlertDispatchResult {
   /** Telegram sends; a bot needs no approved template. */
   telegramSent: number;
   telegramFailed: number;
+  /** SMS fallback sends when WhatsApp/Telegram primary delivery fails. */
+  smsFallbackSent: number;
   /** Why nothing was sent, when that is the case. */
   skipped?: "not-configured" | "not-active" | "no-donors";
   email?: EmailAlertDispatchResult;
@@ -137,6 +140,7 @@ export async function dispatchDonorAlerts(
       failed: 0,
       telegramSent: 0,
       telegramFailed: 0,
+      smsFallbackSent: 0,
       skipped: "not-active",
       email: await emailPromise,
     };
@@ -160,6 +164,7 @@ export async function dispatchDonorAlerts(
         failed: 0,
         telegramSent: 0,
         telegramFailed: 0,
+        smsFallbackSent: 0,
         skipped: whatsappReady ? "no-donors" : "not-configured",
         email: await emailPromise,
       };
@@ -176,6 +181,7 @@ export async function dispatchDonorAlerts(
     let failed = 0;
     let telegramSent = 0;
     let telegramFailed = 0;
+    let smsFallbackSent = 0;
 
     await mapLimit(targets, 5, async (candidate) => {
       if (candidate.channel === "TELEGRAM") {
@@ -228,8 +234,29 @@ export async function dispatchDonorAlerts(
         }
       }
 
-      if (ok) sent += 1;
-      else failed += 1;
+      const whatsappOk = ok;
+
+      // Fallback channel: when the primary WhatsApp delivery fails after all
+      // retries, try an SMS so the donor still hears about the request.
+      if (!ok) {
+        const sms = await sendSms(
+          candidate.phone,
+          `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
+        ).catch((caught) => ({
+          ok: false,
+          error: (caught as Error).message,
+        }));
+        if (sms.ok) {
+          smsFallbackSent += 1;
+          ok = true;
+          error = undefined;
+        } else if (!error) {
+          error = sms.error;
+        }
+      }
+
+      if (whatsappOk) sent += 1;
+      if (!ok) failed += 1;
 
       // The message id is what lets Meta's status callback find this alert
       // later, so "delivered" and "failed" can be recorded against the donor.
@@ -259,6 +286,7 @@ export async function dispatchDonorAlerts(
       failed,
       telegramSent,
       telegramFailed,
+      smsFallbackSent,
       email: await emailPromise,
     };
   } catch (error) {
@@ -273,6 +301,7 @@ export async function dispatchDonorAlerts(
       failed: 0,
       telegramSent: 0,
       telegramFailed: 0,
+      smsFallbackSent: 0,
       email: await emailPromise,
     };
   }
@@ -356,6 +385,16 @@ export async function retryFailedDonorAlerts(): Promise<{
     } catch (caught) {
       ok = false;
       error = (caught as Error).message;
+    }
+    if (!ok) {
+      const sms = await sendSms(
+        item.phone,
+        `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,
+      ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
+      if (sms.ok) {
+        ok = true;
+        error = undefined;
+      }
     }
     if (ok) sent += 1;
     else failed += 1;
