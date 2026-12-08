@@ -13,3 +13,4 @@ END $$;
 
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS hospital_verified boolean NOT NULL DEFAULT false;
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS phone_verified boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS blood_requests_hospital_verified_idx ON blood_requests (hospital_verified) WHERE status = 'ACTIVE';

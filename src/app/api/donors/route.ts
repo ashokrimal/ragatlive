@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/shared/blood-logic";
 import {
   getDonorByPhone,
+  isPhoneVerified,
   listDonors,
   registerDonor,
   updateDonorAlertPreferences,
@@ -137,8 +138,23 @@ export async function POST(request: Request) {
     );
   }
 
+  const phoneVerified = await isPhoneVerified(phone as string);
+  if (!phoneVerified) {
+    return NextResponse.json(
+      {
+        error: "Verify your phone number with the code sent to it before registering.",
+        field: "contactPhone",
+      },
+      { status: 403 },
+    );
+  }
+
   const donatedRecently = body.donatedRecently === true;
   const lastDonatedAt = donatedRecently ? new Date().toISOString() : null;
+
+  const locationConsent = body.locationConsent === true;
+  const rawLat = typeof body.locationLat === "number" ? body.locationLat : null;
+  const rawLng = typeof body.locationLng === "number" ? body.locationLng : null;
 
   const donor = await registerDonor({
     name,
@@ -150,6 +166,9 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     lastDonatedAt,
+    locationConsent,
+    locationLat: locationConsent && rawLat !== null ? Math.round(rawLat * 100) / 100 : null,
+    locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
   });
 
   return NextResponse.json(

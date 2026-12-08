@@ -98,6 +98,9 @@ export interface RegisterDonorInput {
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
   lastDonatedAt?: string | null;
+  locationConsent?: boolean;
+  locationLat?: number | null;
+  locationLng?: number | null;
 }
 
 export async function registerDonor(
@@ -114,22 +117,31 @@ export async function registerDonor(
   const whatsappOptIn = input.whatsappOptIn ?? true;
   const now = new Date().toISOString();
 
+  const consent = Boolean(input.locationConsent);
+  const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
+  const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
+  const hasLocation = input.locationConsent !== undefined;
+
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
-       city, district, is_available, last_donated_at, created_at
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12)
+       city, district, is_available, last_donated_at, created_at,
+       location_consent, location_lat, location_lng
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
-       email = CASE WHEN $13 THEN EXCLUDED.email ELSE donors.email END,
-       email_opt_in = CASE WHEN $14 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
-       whatsapp_opt_in = CASE WHEN $15 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
+       email = CASE WHEN $16 THEN EXCLUDED.email ELSE donors.email END,
+       email_opt_in = CASE WHEN $17 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
+       whatsapp_opt_in = CASE WHEN $18 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
        is_available = true,
-       last_donated_at = CASE WHEN $16 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
+       last_donated_at = CASE WHEN $19 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
+       location_consent = CASE WHEN $20 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
+       location_lat = CASE WHEN $20 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
+       location_lng = CASE WHEN $20 THEN EXCLUDED.location_lng ELSE donors.location_lng END
      RETURNING *`,
     [
       makeId(),
@@ -144,10 +156,14 @@ export async function registerDonor(
       input.district,
       input.lastDonatedAt ?? null,
       now,
+      consent,
+      lat,
+      lng,
       hasEmail,
       hasEmailOptIn,
       hasWhatsappOptIn,
       hasLastDonated,
+      hasLocation,
     ],
   );
   return mapDonor(rows[0]);

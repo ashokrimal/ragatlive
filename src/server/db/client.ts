@@ -128,6 +128,9 @@ export interface DonorRow {
   is_available: boolean;
   last_donated_at: Date | null;
   created_at: Date;
+  location_consent?: boolean;
+  location_lat?: number | null;
+  location_lng?: number | null;
 }
 
 export interface SessionRow {
@@ -188,6 +191,9 @@ export function mapDonor(row: DonorRow): Donor {
     isAvailable: row.is_available,
     lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
     createdAt: iso(row.created_at),
+    locationConsent: Boolean(row.location_consent),
+    locationLat: row.location_lat ?? null,
+    locationLng: row.location_lng ?? null,
   };
 }
 

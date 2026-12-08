@@ -62,6 +62,11 @@ export interface Donor {
   isAvailable: boolean;
   lastDonatedAt: string | null;
   createdAt: string;
+  // Opt-in, privacy-preserving coarse location. Stored rounded to ~1 km and
+  // never rendered publicly; used only to rank donors by proximity to a hospital.
+  locationConsent?: boolean;
+  locationLat?: number | null;
+  locationLng?: number | null;
 }
 
 export interface WhatsAppSession {

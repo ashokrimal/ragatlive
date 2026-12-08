@@ -12,7 +12,9 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
-import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
+import { DISTRICTS } from "@/data/nepal-locations";
+import { DistrictPicker } from "@/components/DistrictPicker";
+import { CityPicker } from "@/components/CityPicker";
 import {
   BLOOD_GROUPS,
   type AlertChannel,
@@ -53,13 +55,80 @@ export function DonorForm() {
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
   const { lang, t } = useLang();
   const { showToast } = useToast();
 
   const districtInfo = DISTRICTS.find((d) => d.name === district);
   const wantsEmail = alertChannel === "EMAIL" || alertChannel === "BOTH";
 
+  async function sendOtp() {
+    setOtpError(null);
+    const normalized = phone.replace(/\s/g, "");
+    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+      setOtpError(t.donorForm.errPhone);
+      return;
+    }
+    setSendingOtp(true);
+    try {
+      const res = await fetch("/api/verify/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setOtpError(translateServerMessage(lang, data.error ?? t.donorForm.errGeneric));
+        return;
+      }
+      setOtpSent(true);
+    } catch {
+      setOtpError(t.donorForm.errNetwork);
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function verifyOtp() {
+    setOtpError(null);
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpError("Enter the 6-digit code.");
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const res = await fetch("/api/verify/phone/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: otpCode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setOtpError(translateServerMessage(lang, data.error ?? "Verification failed."));
+        return;
+      }
+      setPhoneVerified(true);
+      setVerifiedPhone(phone.trim());
+      setOtpSent(false);
+      setOtpCode("");
+    } catch {
+      setOtpError(t.donorForm.errNetwork);
+    } finally {
+      setVerifyingOtp(false);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
+    if (!phoneVerified) {
+      setFormError("Verify your phone number with the code sent to it before registering.");
+      return;
+    }
     event.preventDefault();
     setFormError(null);
     const next: Record<string, string> = {};
@@ -321,12 +390,70 @@ export function DonorForm() {
               id="donor-phone"
               inputMode="numeric"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setPhone(next);
+                if (next.trim() !== verifiedPhone) {
+                  setPhoneVerified(false);
+                  setOtpSent(false);
+                  setOtpCode("");
+                  setOtpError(null);
+                }
+              }}
               placeholder="98XXXXXXXX"
               className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
             />
           </div>
           {errors.contactPhone && <FieldError message={errors.contactPhone} />}
+
+          <div className="mt-2 space-y-2">
+            {phoneVerified ? (
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
+                <Check className="h-3.5 w-3.5" /> Phone verified
+              </p>
+            ) : otpSent ? (
+              <div className="flex items-center gap-2">
+                <input
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={otpCode}
+                  onChange={(e) =>
+                    setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="6-digit code"
+                  className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                />
+                <button
+                  type="button"
+                  onClick={verifyOtp}
+                  disabled={verifyingOtp}
+                  className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+                >
+                  {verifyingOtp ? "Verifying…" : "Verify"}
+                </button>
+                <button
+                  type="button"
+                  onClick={sendOtp}
+                  disabled={sendingOtp}
+                  className="text-[11px] font-semibold text-ink-soft underline"
+                >
+                  Resend
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={sendOtp}
+                disabled={sendingOtp || !phone.trim()}
+                className="text-[11px] font-semibold text-blood underline disabled:opacity-60"
+              >
+                {sendingOtp ? "Sending…" : "Verify this phone (required)"}
+              </button>
+            )}
+            {otpError && (
+              <p className="text-[11px] font-medium text-blood">{otpError}</p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -361,45 +488,26 @@ export function DonorForm() {
           <label className="label" htmlFor="donor-district">
             {t.donorForm.district}
           </label>
-          <select
-            id="donor-district"
+          <DistrictPicker
             value={district}
-            onChange={(event) => {
-              setDistrict(event.target.value);
+            onChange={(value) => {
+              setDistrict(value);
               setCity("");
             }}
-            className="field"
-          >
-            <option value="">{t.donorForm.selectDistrict}</option>
-            {PROVINCES.map((province) => (
-              <optgroup key={province} label={province}>
-                {DISTRICTS.filter((d) => d.province === province).map((d) => (
-                  <option key={d.name} value={d.name}>
-                    {d.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+            placeholder={t.donorForm.selectDistrict}
+          />
           {errors.district && <FieldError message={errors.district} />}
         </div>
         <div>
           <label className="label" htmlFor="donor-city">
             {t.donorForm.city}
           </label>
-          <input
-            id="donor-city"
-            list="donor-city-options"
+          <CityPicker
+            district={district}
             value={city}
-            onChange={(event) => setCity(event.target.value)}
+            onChange={setCity}
             placeholder={districtInfo?.cities[0] ?? t.donorForm.cityPlaceholder}
-            className="field"
           />
-          <datalist id="donor-city-options">
-            {(districtInfo?.cities ?? []).map((option) => (
-              <option key={option} value={option} />
-            ))}
-          </datalist>
         </div>
       </div>
 

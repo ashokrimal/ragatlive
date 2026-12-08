@@ -11,7 +11,9 @@ import {
   listAlertCandidates,
   listEmailAlertCandidates,
   optOutDonorEmail,
+  issuePhoneOtp,
   registerDonor,
+  verifyPhoneOtp,
 } from "../src/server/db";
 import {
   buildEmailAlertContent,
@@ -253,6 +255,10 @@ test("donor API validates email opt-in and signed unsubscribe route opts out don
     }),
   );
   assert.equal(badRes.status, 400);
+
+  // Verify the phone before registering (anti-prank)
+  const { code: donorCode } = await issuePhoneOtp("9841000021");
+  await verifyPhoneOtp("9841000021", donorCode);
 
   // Accepts EMAIL alertChannel with valid email and masks email in response
   const okRes = await postDonorRoute(
