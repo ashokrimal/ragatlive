@@ -69,6 +69,15 @@ export function RequestForm() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Phone verification (OTP) state. Verification is optional but boosts trust.
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+
   const districtInfo = useMemo(
     () => DISTRICTS.find((d) => d.name === form.district),
     [form.district],
@@ -87,6 +96,62 @@ export function RequestForm() {
       delete next[key as string];
       return next;
     });
+  }
+
+  async function sendOtp() {
+    setOtpError(null);
+    const phone = form.contactPhone.replace(/\s/g, "");
+    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone)) {
+      setOtpError(t.requestForm.errPhone);
+      return;
+    }
+    setSendingOtp(true);
+    try {
+      const res = await fetch("/api/verify/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: form.contactPhone }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string; expiresAt?: string };
+      if (!res.ok || !data.ok) {
+        setOtpError(translateServerMessage(lang, data.error ?? t.requestForm.errGeneric));
+        return;
+      }
+      setOtpSent(true);
+    } catch {
+      setOtpError(t.requestForm.errNetwork);
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function verifyOtp() {
+    setOtpError(null);
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpError("Enter the 6-digit code.");
+      return;
+    }
+    setVerifyingOtp(true);
+    try {
+      const res = await fetch("/api/verify/phone/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: form.contactPhone, code: otpCode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setOtpError(translateServerMessage(lang, data.error ?? "Verification failed."));
+        return;
+      }
+      setPhoneVerified(true);
+      setVerifiedPhone(form.contactPhone.trim());
+      setOtpSent(false);
+      setOtpCode("");
+    } catch {
+      setOtpError(t.requestForm.errNetwork);
+    } finally {
+      setVerifyingOtp(false);
+    }
   }
 
   async function submit(event: React.FormEvent) {
@@ -364,12 +429,69 @@ export function RequestForm() {
                   id="phone"
                   inputMode="numeric"
                   value={form.contactPhone}
-                  onChange={(event) => update("contactPhone", event.target.value)}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    update("contactPhone", next);
+                    if (next.trim() !== verifiedPhone) {
+                      setPhoneVerified(false);
+                      setOtpSent(false);
+                      setOtpCode("");
+                      setOtpError(null);
+                    }
+                  }}
                   placeholder="98XXXXXXXX"
                   className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
                 />
               </div>
               {errors.contactPhone && <FieldError message={errors.contactPhone} />}
+
+              {/* Phone verification (optional, boosts trust) */}
+              <div className="mt-2 space-y-2">
+                {phoneVerified ? (
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
+                    <Check className="h-3.5 w-3.5" /> Phone verified
+                  </p>
+                ) : otpSent ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="6-digit code"
+                      className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                    />
+                    <button
+                      type="button"
+                      onClick={verifyOtp}
+                      disabled={verifyingOtp}
+                      className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+                    >
+                      {verifyingOtp ? "Verifying…" : "Verify"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={sendOtp}
+                      disabled={sendingOtp}
+                      className="text-[11px] font-semibold text-ink-soft underline"
+                    >
+                      Resend
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={sendOtp}
+                    disabled={sendingOtp}
+                    className="text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                  >
+                    {sendingOtp ? "Sending…" : "Verify this phone (optional)"}
+                  </button>
+                )}
+                {otpError && (
+                  <p className="text-[11px] font-medium text-blood">{otpError}</p>
+                )}
+              </div>
             </div>
 
             <div>

@@ -179,6 +179,7 @@ export async function listRequests(
       WHERE ${conditions.join(" AND ")}
       ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
                hospital_verified DESC,
+               phone_verified DESC,
                CASE urgency
                  WHEN 'CRITICAL' THEN 0
                  WHEN 'URGENT' THEN 1
@@ -289,10 +290,11 @@ export interface CreateRequestInput {
   city: string;
   district: string;
   contactPhone: string;
-  requesterWaId?: string | null;
-  source?: RequestSource;
-  notes?: string | null;
-  hospitalVerified?: boolean;
+     requesterWaId?: string | null;
+   source?: RequestSource;
+   notes?: string | null;
+   hospitalVerified?: boolean;
+   phoneVerified?: boolean;
 }
 
 export async function createRequest(
@@ -315,8 +317,8 @@ export async function createRequest(
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
            status, source, notes, created_at, fulfilled_at, expires_at,
-           hospital_verified
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16)
+           hospital_verified, phone_verified
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17)
          RETURNING *`,
         [
           makeId(),
@@ -331,11 +333,12 @@ export async function createRequest(
           input.contactPhone,
           input.requesterWaId ?? input.contactPhone,
           input.source ?? "WEB",
-          input.notes?.trim() || null,
-          now.toISOString(),
-          new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
-          input.hospitalVerified ?? false,
-        ],
+                     input.notes?.trim() || null,
+           now.toISOString(),
+           new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
+           input.hospitalVerified ?? false,
+           input.phoneVerified ?? false,
+         ],
       );
       return mapRequest(rows[0]);
     } catch (error) {

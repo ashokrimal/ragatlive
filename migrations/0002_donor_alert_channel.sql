@@ -12,3 +12,4 @@ EXCEPTION
 END $$;
 
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS hospital_verified boolean NOT NULL DEFAULT false;
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS phone_verified boolean NOT NULL DEFAULT false;

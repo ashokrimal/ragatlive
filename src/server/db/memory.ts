@@ -1,3 +1,5 @@
+import { createHash, randomInt } from "node:crypto";
+import { normalizePhone } from "@/shared/utils";
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import {
   DEFAULT_FILTERS,
@@ -82,10 +84,21 @@ interface MemoryVerifiedHospital {
   createdAt: string;
 }
 
+interface MemoryPhoneVerification {
+  id: string;
+  phone: string;
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
   verifiedHospitals: MemoryVerifiedHospital[];
+  phoneVerifications: MemoryPhoneVerification[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
@@ -97,9 +110,10 @@ interface MemoryStore {
 function getStore(): MemoryStore {
   const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
   g.__ragatLiveMemoryDb ??= {
-    requests: [],
-    donors: [],
-    verifiedHospitals: [],
+         requests: [],
+     donors: [],
+     verifiedHospitals: [],
+     phoneVerifications: [],
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
@@ -160,6 +174,9 @@ export function memListRequests(
       if (aActive !== bActive) return bActive - aActive;
       if (a.hospitalVerified !== b.hospitalVerified) {
         return a.hospitalVerified ? -1 : 1;
+      }
+      if (a.phoneVerified !== b.phoneVerified) {
+        return a.phoneVerified ? -1 : 1;
       }
       const uDiff = urgencyRank(a.urgency) - urgencyRank(b.urgency);
       if (uDiff !== 0) return uDiff;
@@ -242,6 +259,13 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
         (h) =>
           h.name.toLowerCase() === input.hospitalName.trim().toLowerCase() &&
           h.district.toLowerCase() === input.district.trim().toLowerCase(),
+      ),
+    phoneVerified:
+      input.phoneVerified ??
+      getStore().phoneVerifications.some(
+        (v) =>
+          v.phone === (normalizePhone(input.contactPhone) || input.contactPhone.trim()) &&
+          v.verifiedAt !== null,
       ),
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
@@ -1000,4 +1024,88 @@ export function memRemoveVerifiedHospital(id: string): boolean {
   if (idx === -1) return false;
   store.verifiedHospitals.splice(idx, 1);
   return true;
+}
+
+function hashCode(code: string, phone: string): string {
+  return createHash("sha256").update(`${phone}:${code}`).digest("hex");
+}
+
+export function memIssuePhoneOtp(
+  phone: string,
+): { code: string; expiresAt: string } {
+  const p = normalizePhone(phone) || phone.trim();
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const hash = hashCode(code, p);
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const store = getStore();
+  // Invalidate outstanding unverified codes for this number.
+  store.phoneVerifications = store.phoneVerifications.filter(
+    (r) => !(r.phone === p && r.verifiedAt === null),
+  );
+  const created = {
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    phone: p,
+    codeHash: hash,
+    expiresAt,
+    attempts: 0,
+    verifiedAt: null,
+    createdAt: new Date().toISOString(),
+  };
+  store.phoneVerifications.push(created);
+  return { code, expiresAt };
+}
+
+export function memVerifyPhoneOtp(
+  phone: string,
+  code: string,
+): { ok: boolean; reason?: string } {
+  const store = getStore();
+  const p = normalizePhone(phone) || phone.trim();
+  const rows = store.phoneVerifications
+    .filter((r) => r.phone === p)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const row = rows[0];
+  if (!row) return { ok: false, reason: "no-code" };
+  if (row.attempts >= 5) return { ok: false, reason: "too-many-attempts" };
+  if (new Date(row.expiresAt).getTime() < Date.now()) {
+    return { ok: false, reason: "expired" };
+  }
+  row.attempts += 1;
+  if (hashCode(code.trim(), p) !== row.codeHash) {
+    return { ok: false, reason: "invalid-code" };
+  }
+  row.verifiedAt = new Date().toISOString();
+  return { ok: true };
+}
+
+export function memIsPhoneVerified(phone: string): boolean {
+  const p = normalizePhone(phone) || phone.trim();
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  return getStore().phoneVerifications.some(
+    (r) =>
+      r.phone === p &&
+      r.verifiedAt !== null &&
+      new Date(r.verifiedAt).getTime() > cutoff,
+  );
+}
+
+export function memListPhoneVerifications(phone: string): Array<{
+  id: string;
+  phone: string;
+  expiresAt: string;
+  attempts: number;
+  verifiedAt: string | null;
+  createdAt: string;
+}> {
+  return getStore()
+    .phoneVerifications.filter((r) => r.phone === (normalizePhone(phone) || phone.trim()))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((r) => ({
+      id: r.id,
+      phone: r.phone,
+      expiresAt: r.expiresAt,
+      attempts: r.attempts,
+      verifiedAt: r.verifiedAt,
+      createdAt: r.createdAt,
+    }));
 }
