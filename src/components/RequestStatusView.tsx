@@ -519,16 +519,30 @@ export function RequestStatusView({
             </div>
           )}
 
-          {isActive && alerts && (alerts.tracked === 0 || alerts.failed === alerts.tracked) && (
-            <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
-              <TriangleAlert className="h-4 w-4 shrink-0 text-amber-700" />
-              <span>
-                {alerts.tracked === 0
-                  ? "No matching donors were alerted for this request yet."
-                  : "Donor alerts have not been delivered yet; the system is retrying."}
-              </span>
-            </div>
-          )}
+          {isActive &&
+            alerts &&
+            (() => {
+              const delivered =
+                alerts.sent + alerts.delivered + alerts.read;
+              const hasRows =
+                alerts.tracked > 0 ||
+                alerts.failed > 0 ||
+                alerts.pending > 0 ||
+                delivered > 0;
+              const hasFailures = alerts.failed > 0;
+              return (
+                (!hasRows || (hasFailures && delivered === 0)) && (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
+                    <TriangleAlert className="h-4 w-4 shrink-0 text-amber-700" />
+                    <span>
+                      {!hasRows
+                        ? "No matching donors were alerted for this request yet."
+                        : "Donor alerts have not been delivered yet; the system is retrying."}
+                    </span>
+                  </div>
+                )
+              );
+            })()}
 
           {/* Contact */}
           <div className="mt-5 rounded-xl border border-line bg-paper p-4">
