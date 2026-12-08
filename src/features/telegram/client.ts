@@ -1,3 +1,5 @@
+import { stripWhatsAppMarkers, toTelegramHtml } from "./format";
+
 const API = "https://api.telegram.org";
 
 /** Telegram's hard limit is 4096 characters; leave room for the chunk join. */
@@ -47,9 +49,19 @@ export function chunkMessage(text: string, limit = MAX_MESSAGE_LENGTH): string[]
   return chunks;
 }
 
-async function post(path: string, body: Record<string, unknown>): Promise<boolean> {
+export interface TelegramPostResult {
+  ok: boolean;
+  status?: number;
+  /** Telegram's human-readable reason, e.g. "Bad Request: can't parse entities". */
+  description?: string;
+}
+
+async function post(
+  path: string,
+  body: Record<string, unknown>,
+): Promise<TelegramPostResult> {
   const token = botToken();
-  if (!token) return false;
+  if (!token) return { ok: false };
   try {
     const response = await fetch(`${API}/bot${token}/${path}`, {
       method: "POST",
@@ -57,17 +69,14 @@ async function post(path: string, body: Record<string, unknown>): Promise<boolea
       body: JSON.stringify(body),
     });
     if (!response.ok) {
-      console.error(
-        `[ragatlive] Telegram ${path} failed`,
-        response.status,
-        await response.text(),
-      );
-      return false;
+      const raw = await response.text();
+      console.error(`[ragatlive] Telegram ${path} failed`, response.status, raw);
+      return { ok: false, status: response.status, description: raw };
     }
-    return true;
+    return { ok: true, status: response.status };
   } catch (error) {
     console.error(`[ragatlive] Telegram ${path} error`, error);
-    return false;
+    return { ok: false, description: String(error) };
   }
 }
 
@@ -87,17 +96,38 @@ export async function sendTelegramMessage(
 
   const chunks = chunkMessage(body);
   let ok = true;
+
   for (let index = 0; index < chunks.length; index++) {
-    const payload: Record<string, unknown> = {
+    const chunk = chunks[index];
+    const markup =
+      buttons && index === chunks.length - 1
+        ? { reply_markup: { inline_keyboard: buttons } }
+        : {};
+
+    // The bot writes WhatsApp markers, so the same reply is converted to the
+    // HTML subset Telegram renders.
+    const html = await post("sendMessage", {
       chat_id: chatId,
-      text: chunks[index],
+      text: toTelegramHtml(chunk),
+      parse_mode: "HTML",
       link_preview_options: { is_disabled: false },
-    };
-    if (buttons && index === chunks.length - 1) {
-      payload.reply_markup = { inline_keyboard: buttons };
-    }
-    ok = (await post("sendMessage", payload)) && ok;
+      ...markup,
+    });
+
+    // A rejected message is lost, and a reply that never arrives is worse than
+    // plain text: retry the same chunk with the markers removed.
+    const sent = html.ok
+      ? html
+      : await post("sendMessage", {
+          chat_id: chatId,
+          text: stripWhatsAppMarkers(chunk),
+          link_preview_options: { is_disabled: false },
+          ...markup,
+        });
+
+    ok = sent.ok && ok;
   }
+
   return ok;
 }
 
@@ -106,10 +136,11 @@ export async function answerTelegramCallback(
   callbackQueryId: string,
   text?: string,
 ): Promise<boolean> {
-  return post("answerCallbackQuery", {
+  const result = await post("answerCallbackQuery", {
     callback_query_id: callbackQueryId,
     ...(text ? { text } : {}),
   });
+  return result.ok;
 }
 
 /**
@@ -120,12 +151,13 @@ export async function setTelegramWebhook(
   url: string,
   secret: string,
 ): Promise<boolean> {
-  return post("setWebhook", {
+  const result = await post("setWebhook", {
     url,
     secret_token: secret,
     allowed_updates: ["message", "edited_message", "callback_query"],
     drop_pending_updates: true,
   });
+  return result.ok;
 }
 
 /** Identity check for setup: proves the token is valid without a webhook. */
