@@ -10,4 +10,5 @@ export * from "./repositories/donors";
 export * from "./repositories/whatsapp";
 export * from "./repositories/alerts";
 export * from "./repositories/reports";
+export * from "./repositories/verified-hospitals";
 export * from "./repositories/stats";

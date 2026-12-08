@@ -80,6 +80,7 @@ test("the public shape never carries private fields", () => {
     "expiresAt",
     "fulfilledAt",
     "hospitalName",
+    "hospitalVerified",
     "notes",
     "patientName",
     "respondedDonors",

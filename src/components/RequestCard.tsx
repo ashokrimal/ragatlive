@@ -101,6 +101,11 @@ export function RequestCard({
           <div className="min-w-0">
             <h3 className="font-display text-base font-bold leading-snug text-ink">
               {request.hospitalName}
+              {request.hospitalVerified && (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-safe/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-safe align-middle">
+                  Verified hospital
+                </span>
+              )}
             </h3>
             <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
               <UrgencyPill urgency={request.urgency} />
