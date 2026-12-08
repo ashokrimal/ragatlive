@@ -5,8 +5,8 @@ import {
   AUTO_TAKEDOWN_REPORTS,
   reporterKey,
   shouldAutoTakedown,
-} from "../src/lib/reports";
-import { toPublicRequest } from "../src/lib/serialize";
+} from "@/server/reports";
+import { toPublicRequest } from "@/shared/serialize";
 
 const url = process.env.TEST_DATABASE_URL?.trim();
 

@@ -1,5 +1,5 @@
-import type { BloodGroup } from "./types";
-import { BLOOD_GROUPS } from "./types";
+import type { BloodGroup } from "@/shared/types";
+import { BLOOD_GROUPS } from "@/shared/types";
 
 export function cn(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(" ");

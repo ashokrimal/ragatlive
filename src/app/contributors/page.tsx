@@ -20,7 +20,7 @@ import {
   REPO_NAME,
   REPO_OWNER,
   REPO_URL,
-} from "@/lib/contributors";
+} from "@/shared/contributors";
 
 // Render per request so a GitHub failure is never baked into an hour of cached
 // HTML. The report itself is still cached for an hour in the data cache (see

@@ -103,3 +103,6 @@ export interface PublicRequest {
   fulfilledAt: string | null;
   expiresAt: string;
 }
+
+/** Which transport carried a donor alert. */
+export type DonorAlertChannel = "WHATSAPP" | "TELEGRAM";

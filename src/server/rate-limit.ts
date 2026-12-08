@@ -180,4 +180,5 @@ export const LIMITS = {
   reportPerReporter: { limit: 5, windowMs: 60 * 60_000 },
   reportPerIp: { limit: 10, windowMs: 60 * 60_000 },
   whatsappMessagePerSender: { limit: 30, windowMs: 60_000 },
+  telegramMessagePerSender: { limit: 30, windowMs: 60_000 },
 } satisfies Record<string, RateLimitOptions>;

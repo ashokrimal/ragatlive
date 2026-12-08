@@ -343,10 +343,29 @@ Then open <http://localhost:3000>.
 | Database | PostgreSQL connection string |
 | Rate limiting | Upstash Redis credentials |
 | WhatsApp | Meta Cloud API token, phone number ID, webhook verify token, and app secret (`WHATSAPP_APP_SECRET`) |
+| Telegram | Bot token (`TELEGRAM_BOT_TOKEN`) and webhook secret (`TELEGRAM_WEBHOOK_SECRET`) |
 | Moderation | Credentials protecting the moderator reports endpoint |
 | Contributors page | Optional GitHub token to avoid API rate limits |
 
 `WHATSAPP_APP_SECRET` is the app secret from the Meta dashboard (App settings → Basic), not the webhook verify token. Until it is set, `POST /api/webhooks/whatsapp` answers `503` rather than trusting an unverified caller, and a delivery whose `X-Hub-Signature-256` does not match it is rejected with `401`.
+
+#### Telegram bot
+
+The same bot brain answers on Telegram through `@RagatLiveBot`. Two variables are needed, and the endpoint fails closed without the second one:
+
+- `TELEGRAM_BOT_TOKEN` — the token BotFather gave you. It is a secret: keep it in `.env.local` or in the deployment's environment variables, never in the repository.
+- `TELEGRAM_WEBHOOK_SECRET` — a long random string (`openssl rand -hex 32`) that Telegram echoes back on every delivery as `X-Telegram-Bot-Api-Secret-Token`. Without it, anyone who learns the URL could post or close requests.
+
+Point the bot at the deployment once the site is reachable:
+
+```bash
+TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... \
+  NEXT_PUBLIC_SITE_URL=https://your-deployment.example npm run telegram:webhook
+```
+
+The script calls `getMe` (so a wrong token fails immediately), registers `${NEXT_PUBLIC_SITE_URL}/api/webhooks/telegram`, and prints `getWebhookInfo` so a delivery error is visible. Telegram only delivers over HTTPS, so use a deployed URL rather than `localhost`. To remove the webhook, call `https://api.telegram.org/bot<token>/deleteWebhook`.
+
+Commands work with or without a slash: `/start`, `/help`, `need …`, `status`, `done`, `pause`, `available`, `donated`, plus the same free-text Nepali, Roman Nepali and English requests the WhatsApp bot understands. A request posted from Telegram stores `tg:<id>` as its requester and still needs the contact number typed into the message, because Telegram does not expose phone numbers.
 
 > **Never commit `.env.local` or any real secrets.**
 
@@ -460,11 +479,12 @@ This is a conceptual overview of the main project areas, not an exhaustive listi
 | `src/server/db/` | Database client, one repository per table, and request expiry |
 | `migrations/` | Versioned SQL, kept in sync with the runtime schema |
 | `src/shared/blood-logic.ts` | Blood compatibility and donation cooldown rules |
-| `src/lib/alerts.ts` | Donor matching and notification dispatch |
-| `src/lib/rate-limit.ts` | Public API rate limiting |
+| `src/server/alerts/` | Donor matching and notification dispatch |
+| `src/server/rate-limit.ts` | Public API rate limiting |
 | `src/features/whatsapp/parser/` | Rule-based multilingual message parsing |
 | `src/features/whatsapp/` | WhatsApp bot state management and Cloud API integration |
-| `src/lib/contributors.ts` | GitHub contributor information and feature attribution |
+| `src/features/telegram/` | Telegram transport: webhook handling, replies and inline buttons |
+| `src/shared/contributors.ts` | GitHub contributor information and feature attribution |
 | `src/data/` | Nepal's district, city and hospital information |
 | `src/app/api/` | Backend API endpoints and integrations |
 | `src/components/` | Reusable interface components |
@@ -487,12 +507,12 @@ RagatLive's development is not restricted to a single developer or organization.
 | Blood request system | `src/app/api/requests/` | Request workflows and validation |
 | Donor system | `src/app/api/donors/` | Donor registration and availability |
 | Blood compatibility | `src/shared/blood-logic.ts` | Compatibility rules and tests |
-| Notifications | `src/lib/alerts.ts` | Matching and alert improvements |
+| Notifications | `src/server/alerts/` | Matching and alert improvements |
 | WhatsApp | `src/features/whatsapp/` | Bot commands and messaging |
 | Language support | `src/features/whatsapp/parser/` | Nepali and Roman Nepali parsing |
 | Location data | `src/data/` | District, city and hospital information |
 | Database | `src/server/db/` | Data model and repository improvements |
-| Security | API routes and `src/lib/` | Validation, privacy and abuse prevention |
+| Security | API routes and `src/server/` | Validation, privacy and abuse prevention |
 | Documentation | `README.md` and project docs | User guides and technical explanations |
 | Testing | `tests/` | Unit and integration tests |
 
@@ -533,7 +553,7 @@ Some parts of RagatLive directly affect emergency communication and personal inf
 
 **Privacy and request status.** Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired. Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
 
-**Donor notifications.** `src/lib/alerts.ts` matches eligible donors and prevents duplicate alerts. New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
+**Donor notifications.** `src/server/alerts/` matches eligible donors and prevents duplicate alerts. New notification features must respect donor availability, compatibility, cooldowns, and approved WhatsApp messaging requirements.
 
 ---
 
@@ -553,6 +573,7 @@ Some parts of RagatLive directly affect emergency communication and personal inf
 | `GET` | `/api/health` | Check application health |
 | `GET` / `POST` | `/api/cron/expire` | Process expired requests |
 | `GET` / `POST` | `/api/webhooks/whatsapp` | WhatsApp webhook verification and messages |
+| `POST` | `/api/webhooks/telegram` | Telegram updates (secret header required; `GET` answers `405`) |
 
 The request listing endpoint supports the filters `status`, `district`, `bloodGroup`, and `urgency`, with pagination through `limit` and `offset`. Public request responses hide contact information when a request is no longer active.
 
@@ -582,6 +603,7 @@ RagatLive handles information that can be sensitive, especially during medical e
 - Suspicious requests can be reported.
 - Multiple distinct reports are required for automatic closure.
 - Moderator access to reports is protected.
+- Telegram updates must carry the `X-Telegram-Bot-Api-Secret-Token` header matching `TELEGRAM_WEBHOOK_SECRET` (constant-time compare); without the secret the endpoint fails closed with `503`, and a repeated `update_id` is ignored so a retry cannot post twice.
 
 **Webhook integrity**
 

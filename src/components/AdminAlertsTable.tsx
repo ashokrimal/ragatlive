@@ -6,7 +6,7 @@ import {
   extractAlertErrorTypes,
   filterAlertsByError,
   type AdminFailedAlertItem,
-} from "@/lib/admin-alerts-filter";
+} from "@/server/admin-alerts-filter";
 
 export function AdminAlertsTable({
   alerts,

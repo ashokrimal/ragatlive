@@ -18,7 +18,7 @@ import {
   SUPPORTER_TIERS,
   TIER_RANK,
 } from "@/data/supporters";
-import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/lib/contributors";
+import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
 
 const DONATION_LINKS = [
   {
