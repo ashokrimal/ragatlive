@@ -6,6 +6,15 @@
  */
 
 export const PHONE_INTELLIGENCE_API_KEY_VAR = "ABSTRACT_PHONE_INTELLIGENCE_API_KEY";
+
+export interface PhoneIntelligenceConfig {
+  configured: boolean;
+}
+
+export function phoneIntelligenceConfig(): PhoneIntelligenceConfig {
+  const apiKey = (process.env[PHONE_INTELLIGENCE_API_KEY_VAR] ?? "").trim();
+  return { configured: Boolean(apiKey) };
+}
 export const PHONE_INTELLIGENCE_ENDPOINT = "https://phoneintelligence.abstractapi.com/v1/";
 export const PHONE_INTELLIGENCE_TIMEOUT_MS = 10_000;
 

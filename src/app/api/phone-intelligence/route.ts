@@ -1,9 +1,25 @@
 import { NextResponse } from "next/server";
-import { lookupPhoneIntelligence, validatePhone } from "@/server/phone-intelligence/client";
+import {
+  lookupPhoneIntelligence,
+  phoneIntelligenceConfig,
+  validatePhone,
+} from "@/server/phone-intelligence/client";
 
 export const dynamic = "force-dynamic";
 
+function authorized(request: Request): boolean {
+  const secret =
+    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
+  if (!secret) return false;
+  const auth = request.headers.get("authorization");
+  return auth === `Bearer ${secret}`;
+}
+
 export async function GET(request: Request) {
+  if (!authorized(request)) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
   const { searchParams } = new URL(request.url);
   const phone = searchParams.get("phone");
   const normalized = validatePhone(phone);
@@ -13,6 +29,14 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   }
+
+  if (!phoneIntelligenceConfig().configured) {
+    return NextResponse.json(
+      { error: "Phone Intelligence provider is not configured." },
+      { status: 503 },
+    );
+  }
+
   const result = await lookupPhoneIntelligence(normalized);
   if (!result.ok) {
     return NextResponse.json(
