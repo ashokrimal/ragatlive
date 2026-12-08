@@ -198,6 +198,8 @@ export interface UpdateDonorAlertPreferencesInput {
   email?: string | null;
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
+  alertDistricts?: string[];
+  alertBloodGroups?: string[];
 }
 
 export async function updateDonorAlertPreferences(
@@ -209,6 +211,8 @@ export async function updateDonorAlertPreferences(
   const hasEmail = prefs.email !== undefined;
   const hasEmailOptIn = prefs.emailOptIn !== undefined;
   const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
+  const hasAlertDistricts = prefs.alertDistricts !== undefined;
+  const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
   const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
 
   const { rows } = await getPool().query<DonorRow>(
@@ -216,7 +220,9 @@ export async function updateDonorAlertPreferences(
         SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
             email = CASE WHEN $4 THEN $5::varchar ELSE email END,
             email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
-            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END
+            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
+            alert_districts = CASE WHEN $10 THEN $11::text[] ELSE alert_districts END,
+            alert_blood_groups = CASE WHEN $12 THEN $13::text[] ELSE alert_blood_groups END
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [
@@ -229,6 +235,10 @@ export async function updateDonorAlertPreferences(
       Boolean(prefs.emailOptIn),
       hasWhatsappOptIn,
       Boolean(prefs.whatsappOptIn),
+      hasAlertDistricts,
+      prefs.alertDistricts ?? [],
+      hasAlertBloodGroups,
+      prefs.alertBloodGroups ?? [],
     ],
   );
   return rows[0] ? mapDonor(rows[0]) : null;

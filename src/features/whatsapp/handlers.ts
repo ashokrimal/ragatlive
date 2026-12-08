@@ -24,6 +24,7 @@ import {
   registerDonor,
   saveSession,
   setDonorAvailability,
+  updateDonorAlertPreferences,
   setRequestStatus,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
@@ -116,6 +117,54 @@ export async function handleIncomingMessage(
         available
           ? `✅ You're available for matching again (${donor.bloodGroup}, ${donor.district}).`
           : `⏸ Matching paused. Reply *AVAILABLE* when you're ready to donate.`,
+      ],
+    };
+  }
+
+  const districtPrefMatch = text.match(/^districts?\s*[:=]?\s*(.*)$/i);
+  if (districtPrefMatch) {
+    const donor = await getDonorByPhone(waId);
+    if (!donor) {
+      return { replies: ["No donor found for this number. Register first: _Register donor A+ Butwal_"] };
+    }
+    const raw = districtPrefMatch[1].trim();
+    const prefs = raw.toLowerCase() === "all" || raw === ""
+      ? []
+      : raw.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+    const updated = await updateDonorAlertPreferences(waId, { alertDistricts: prefs });
+    if (!updated) {
+      return { replies: ["Could not update preferences. Try again."] };
+    }
+    await logMessage(waId, "OUT", "district-prefs");
+    return {
+      replies: [
+        prefs.length === 0
+          ? "✅ District preferences cleared — you'll be alerted in your home district only."
+          : `✅ You'll now receive alerts for: ${prefs.join(", ")}.`,
+      ],
+    };
+  }
+
+  const groupPrefMatch = text.match(/^groups?\s*[:=]?\s*(.*)$/i);
+  if (groupPrefMatch) {
+    const donor = await getDonorByPhone(waId);
+    if (!donor) {
+      return { replies: ["No donor found for this number. Register first: _Register donor A+ Butwal_"] };
+    }
+    const raw = groupPrefMatch[1].trim();
+    const prefs = raw.toLowerCase() === "all" || raw === ""
+      ? []
+      : raw.split(/[,;]/).map((s) => s.trim().toUpperCase()).filter(Boolean);
+    const updated = await updateDonorAlertPreferences(waId, { alertBloodGroups: prefs });
+    if (!updated) {
+      return { replies: ["Could not update preferences. Try again."] };
+    }
+    await logMessage(waId, "OUT", "group-prefs");
+    return {
+      replies: [
+        prefs.length === 0
+          ? "✅ Blood-group preferences cleared — all compatible groups."
+          : `✅ You'll now receive alerts for groups: ${prefs.join(", ")}.`,
       ],
     };
   }

@@ -248,6 +248,12 @@ export async function PATCH(request: Request) {
           whatsappOptIn: channelInfo.whatsappOptIn,
         }
       : {}),
+    ...(Array.isArray(body.alertDistricts)
+      ? { alertDistricts: body.alertDistricts as string[] }
+      : {}),
+    ...(Array.isArray(body.alertBloodGroups)
+      ? { alertBloodGroups: body.alertBloodGroups as string[] }
+      : {}),
   });
 
   if (!donor) {

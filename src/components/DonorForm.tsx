@@ -9,6 +9,7 @@ import {
   Droplet,
   Loader2,
   Mail,
+  MapPin,
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
@@ -647,6 +648,9 @@ export function ManageAlerts() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [showEmailPrefs, setShowEmailPrefs] = useState(false);
+  const [showDistrictPrefs, setShowDistrictPrefs] = useState(false);
+  const [prefDistricts, setPrefDistricts] = useState<string[]>([]);
+  const [prefGroups, setPrefGroups] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<
     "pause" | "resume" | "email-on" | "email-off" | null
@@ -720,6 +724,35 @@ export function ManageAlerts() {
             })
           : t.donorForm.manageEmailDisabled,
       );
+    } catch {
+      setMessage(t.donorForm.manageNetwork);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function updatePreferences() {
+    if (!phone) return;
+    setBusy("email-on");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contactPhone: phone,
+          alertDistricts: prefDistricts,
+          alertBloodGroups: prefGroups,
+        }),
+      });
+      const data = (await res.json()) as { donor?: unknown; error?: string };
+      if (!res.ok) {
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageError),
+        );
+        return;
+      }
+      setMessage(t.donorForm.manageSaved);
     } catch {
       setMessage(t.donorForm.manageNetwork);
     } finally {
@@ -803,6 +836,68 @@ export function ManageAlerts() {
               {t.donorForm.manageEmailOff}
             </button>
           </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setShowDistrictPrefs((prev) => !prev)}
+        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+      >
+        <MapPin className="h-3 w-3" />
+        Cross-district preferences
+      </button>
+
+      {showDistrictPrefs && (
+        <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+          <p className="text-[11px] text-ink-soft">
+            Leave empty to only receive alerts in your home district.
+          </p>
+          <div className="max-h-32 overflow-auto rounded border border-line p-2">
+            {DISTRICTS.map((d) => (
+              <label key={d.name} className="flex items-center gap-2 text-[11px]">
+                <input
+                  type="checkbox"
+                  checked={prefDistricts.includes(d.name)}
+                  onChange={(e) =>
+                    setPrefDistricts((prev) =>
+                      e.target.checked
+                        ? [...prev, d.name]
+                        : prev.filter((x) => x !== d.name),
+                    )
+                  }
+                />
+                {d.name}
+              </label>
+            ))}
+          </div>
+          <p className="text-[11px] text-ink-soft">Blood groups to cover:</p>
+          <div className="flex flex-wrap gap-2">
+            {BLOOD_GROUPS.map((g) => (
+              <label key={g} className="flex items-center gap-1 text-[11px]">
+                <input
+                  type="checkbox"
+                  checked={prefGroups.includes(g)}
+                  onChange={(e) =>
+                    setPrefGroups((prev) =>
+                      e.target.checked
+                        ? [...prev, g]
+                        : prev.filter((x) => x !== g),
+                    )
+                  }
+                />
+                {g}
+              </label>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={updatePreferences}
+            disabled={!phone || busy !== null}
+            className="btn btn-blood min-h-8 w-full px-2 text-[11px] disabled:opacity-50"
+          >
+            Save preferences
+          </button>
         </div>
       )}
 
