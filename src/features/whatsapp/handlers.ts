@@ -24,6 +24,8 @@ import {
   setRequestStatus,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
+import { sendTelegramMessage } from "@/features/telegram/client";
+import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
@@ -197,21 +199,28 @@ export async function handleIncomingMessage(
     if (isOffer) {
       const donor = await getDonorByPhone(waId);
       const donorBlood = donor?.bloodGroup ?? "";
-      // Notify the requester (when they are a WhatsApp user) that a donor offered.
-      // Only a phone-based requester can be reached on WhatsApp; a request
-      // posted from Telegram stores a "tg:" id and is notified in-channel.
-      if (
-        target.requesterWaId &&
-        target.requesterWaId !== waId &&
-        /^\+?\d{10,}$/.test(target.requesterWaId)
-      ) {
-        const msg = [
-          `🩸 Good news for ${target.shortCode}!`,
-          `A donor has offered to donate ${donorBlood ? `(${donorBlood}) ` : ""}for your ${target.bloodGroup} request at ${target.hospitalName}, ${target.city}.`,
-          `Donor contact: ${target.phone}`,
-          "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
-        ].join("\n");
-        await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+      // Notify the requester that a donor offered. Phone-based requesters are
+      // reached on WhatsApp; a request posted through @RagatLiveBot stores a
+      // "tg:<id>" requester id and is notified in that chat instead.
+      if (target.requesterWaId && target.requesterWaId !== waId) {
+        const msg = donorOfferedText(
+          {
+            shortCode: target.shortCode,
+            bloodGroup: target.bloodGroup,
+            hospitalName: target.hospitalName,
+            city: target.city,
+          },
+          donorBlood,
+          target.phone,
+        );
+        if (/^\+?\d{10,}$/.test(target.requesterWaId)) {
+          await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+        } else {
+          const chatId = telegramChatId(target.requesterWaId);
+          if (chatId !== null) {
+            await sendTelegramMessage(chatId, msg).catch(() => undefined);
+          }
+        }
       }
       await logMessage(waId, "OUT", "donor-offered");
       return {
