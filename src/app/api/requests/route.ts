@@ -6,6 +6,8 @@ import { toPublicRequest } from "@/shared/serialize";
 import { buildShareMessage } from "@/shared/share";
 import { clientIp } from "@/server/rate-limit";
 import { createBloodRequest } from "@/features/requests/service";
+import { requestInputSchema } from "@/features/requests/schema";
+import { z } from "zod";
 import { BLOOD_GROUPS } from "@/shared/types";
 import { requestOrigin } from "@/shared/utils";
 
@@ -52,8 +54,19 @@ export async function POST(request: Request) {
     );
   }
 
+  const parsed = requestInputSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        error: "Please fix the highlighted fields.",
+        errors: z.flattenError(parsed.error).fieldErrors,
+      },
+      { status: 400 },
+    );
+  }
+
   const origin = requestOrigin(request);
-  const outcome = await createBloodRequest(body, {
+  const outcome = await createBloodRequest(parsed.data as Record<string, unknown>, {
     channel: "WEB",
     origin,
     ip: clientIp(request),

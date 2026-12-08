@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/shared/blood-logic";
+import { donorInputSchema } from "@/features/donors/schema";
+import { z } from "zod";
 import {
   getDonorByPhone,
   isPhoneVerified,
@@ -90,6 +92,17 @@ export async function POST(request: Request) {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const donorParsed = donorInputSchema.safeParse(body);
+  if (!donorParsed.success) {
+    return NextResponse.json(
+      {
+        error: "Please fix the highlighted fields.",
+        errors: z.flattenError(donorParsed.error).fieldErrors,
+      },
+      { status: 400 },
+    );
   }
 
   const bloodGroup = body.bloodGroup;
