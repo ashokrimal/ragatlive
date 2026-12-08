@@ -95,7 +95,6 @@ export interface AlertDispatchResult {
   telegramFailed: number;
   /** SMS fallback sends when WhatsApp/Telegram primary delivery fails. */
   smsFallbackSent: number;
-  smsFallbackFailed: number;
   /** Why nothing was sent, when that is the case. */
   skipped?: "not-configured" | "not-active" | "no-donors";
   email?: EmailAlertDispatchResult;
@@ -142,7 +141,6 @@ export async function dispatchDonorAlerts(
       telegramSent: 0,
       telegramFailed: 0,
       smsFallbackSent: 0,
-      smsFallbackFailed: 0,
       skipped: "not-active",
       email: await emailPromise,
     };
@@ -167,7 +165,6 @@ export async function dispatchDonorAlerts(
         telegramSent: 0,
         telegramFailed: 0,
         smsFallbackSent: 0,
-        smsFallbackFailed: 0,
         skipped: whatsappReady ? "no-donors" : "not-configured",
         email: await emailPromise,
       };
@@ -185,7 +182,6 @@ export async function dispatchDonorAlerts(
     let telegramSent = 0;
     let telegramFailed = 0;
     let smsFallbackSent = 0;
-    let smsFallbackFailed = 0;
 
     await mapLimit(targets, 5, async (candidate) => {
       if (candidate.channel === "TELEGRAM") {
@@ -254,9 +250,8 @@ export async function dispatchDonorAlerts(
           smsFallbackSent += 1;
           ok = true;
           error = undefined;
-        } else {
-          smsFallbackFailed += 1;
-          if (!error) error = sms.error;
+        } else if (!error) {
+          error = sms.error;
         }
       }
 
@@ -292,7 +287,6 @@ export async function dispatchDonorAlerts(
       telegramSent,
       telegramFailed,
       smsFallbackSent,
-      smsFallbackFailed,
       email: await emailPromise,
     };
   } catch (error) {
@@ -308,7 +302,6 @@ export async function dispatchDonorAlerts(
       telegramSent: 0,
       telegramFailed: 0,
       smsFallbackSent: 0,
-      smsFallbackFailed: 0,
       email: await emailPromise,
     };
   }
