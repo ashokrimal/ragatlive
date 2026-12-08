@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Run on every push to any branch, so stacked branches without an open PR
+  # still get checked. (Dependabot branches are noisy but rare; ignore them.)
   push:
-    branches: [main]
+    branches-ignore: ["dependabot/**"]
   # Every pull request, whatever its base: the refactor landed as a stack of
   # PRs against each other, and those need the same checks as a PR to main.
   pull_request:
