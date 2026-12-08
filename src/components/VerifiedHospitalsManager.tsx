@@ -1,0 +1,120 @@
+"use client";
+
+import { useState } from "react";
+import type { VerifiedHospital } from "@/server/db";
+
+export function VerifiedHospitalsManager({
+  token,
+  initial,
+}: {
+  token: string;
+  initial: VerifiedHospital[];
+}) {
+  const [hospitals, setHospitals] = useState<VerifiedHospital[]>(initial);
+  const [name, setName] = useState("");
+  const [district, setDistrict] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/hospitals?token=${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, district }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error ?? "Could not add hospital.");
+        return;
+      }
+      if (data?.hospital) {
+        setHospitals((prev) => [data.hospital, ...prev]);
+      }
+      setName("");
+      setDistrict("");
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/admin/hospitals?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data?.error ?? "Could not remove hospital.");
+        return;
+      }
+      setHospitals((prev) => prev.filter((h) => h.id !== id));
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <form onSubmit={add} className="flex flex-col gap-3 sm:flex-row">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Hospital name"
+          className="flex-1 rounded-lg border border-ink/10 px-3 py-2 text-sm"
+          required
+        />
+        <input
+          value={district}
+          onChange={(e) => setDistrict(e.target.value)}
+          placeholder="District"
+          className="flex-1 rounded-lg border border-ink/10 px-3 py-2 text-sm"
+          required
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-lg bg-blood px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          Add
+        </button>
+      </form>
+
+      {error && <p className="text-sm text-blood">{error}</p>}
+
+      <ul className="space-y-2">
+        {hospitals.length === 0 && (
+          <li className="text-sm text-ink-soft">No verified hospitals yet.</li>
+        )}
+        {hospitals.map((h) => (
+          <li
+            key={h.id}
+            className="flex items-center justify-between rounded-lg border border-ink/10 px-3 py-2 text-sm"
+          >
+            <span>
+              <strong>{h.name}</strong> — {h.district}
+            </span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => remove(h.id)}
+              className="text-xs text-blood disabled:opacity-60"
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
