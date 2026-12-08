@@ -36,7 +36,12 @@ function request(overrides: Partial<BloodRequest> = {}): BloodRequest {
 
 const now = Date.parse("2026-12-08T06:05:00.000Z");
 
-const candidate = { phone: PHONE, bloodGroup: "O+" as const, district: "Kathmandu" };
+const candidate = {
+  phone: PHONE,
+  bloodGroup: "O+" as const,
+  district: "Kathmandu",
+  hospitalName: "Manmohan Cardiothoracic Centre",
+};
 
 test("an untouched honeypot is a person", () => {
   assert.equal(honeypotTripped(undefined), false);
@@ -64,7 +69,11 @@ test("a duplicate is matched on the WhatsApp id too", () => {
 
 test("another district, group or number is new demand", () => {
   assert.equal(
-    isDuplicateRequest(request(), { ...candidate, district: "Lalitpur" }, now),
+    isDuplicateRequest(
+      request(),
+      { ...candidate, district: "Lalitpur", hospitalName: "Patan Hospital" },
+      now,
+    ),
     false,
   );
   assert.equal(
@@ -73,6 +82,54 @@ test("another district, group or number is new demand", () => {
   );
   assert.equal(
     isDuplicateRequest(request(), { ...candidate, phone: "+9779800000002" }, now),
+    false,
+  );
+});
+
+test("the same hospital in a corrected district is still a duplicate", () => {
+  assert.equal(
+    isDuplicateRequest(request(), { ...candidate, district: "Lalitpur" }, now),
+    true,
+  );
+});
+
+test("a shorter or punctuated hospital name matches the stored one", () => {
+  assert.equal(
+    isDuplicateRequest(
+      request({ hospitalName: "Manmohan Cardiothoracic Centre" }),
+      { ...candidate, district: "Lalitpur", hospitalName: "manmohan" },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    isDuplicateRequest(
+      request({ hospitalName: "Patan Hospital" }),
+      { ...candidate, district: "Lalitpur", hospitalName: "Patan Hospital, Lagankhel" },
+      now,
+    ),
+    true,
+  );
+});
+
+test("different hospitals in different districts do not match", () => {
+  assert.equal(
+    isDuplicateRequest(
+      request({ hospitalName: "Bir Hospital" }),
+      { ...candidate, district: "Kaski", hospitalName: "Pokhara Regional Hospital" },
+      now,
+    ),
+    false,
+  );
+});
+
+test("hospital fragments too short to be meaningful match nothing", () => {
+  assert.equal(
+    isDuplicateRequest(
+      request({ hospitalName: "A" }),
+      { ...candidate, district: "Kaski", hospitalName: "B" },
+      now,
+    ),
     false,
   );
 });

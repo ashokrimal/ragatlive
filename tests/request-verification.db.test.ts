@@ -105,16 +105,31 @@ test("the same number cannot post the same request twice", { skip }, async () =>
   assert.equal(await db.countActiveRequestsForPhone(`+977${PHONE}`), 1);
 });
 
-test("a different district is new demand, not a duplicate", { skip }, async () => {
+test("a different district and hospital is new demand", { skip }, async () => {
   const first = await post(payload());
   assert.equal(first.status, 201);
 
   const second = await post(
-    payload({ district: "Lalitpur", city: "Patan" }),
+    payload({ district: "Lalitpur", city: "Patan", hospitalName: "Patan Hospital" }),
   );
 
   assert.equal(second.status, 201);
   assert.equal(await db.countActiveRequestsForPhone(`+977${PHONE}`), 2);
+});
+
+test("the same hospital in a corrected district is a duplicate", { skip }, async () => {
+  const first = await post(payload());
+  assert.equal(first.status, 201);
+
+  // Same hospital typed shorter, same blood group, district corrected: SQL
+  // normalises the hospital name the same way the memory store does.
+  const second = await post(
+    payload({ district: "Lalitpur", city: "Patan", hospitalName: "manmohan cardiothoracic" }),
+  );
+
+  assert.equal(second.status, 409);
+  assert.match(second.body.error ?? "", /already posted an active/);
+  assert.equal(await db.countActiveRequestsForPhone(`+977${PHONE}`), 1);
 });
 
 test("a closed duplicate no longer blocks a repost", { skip }, async () => {
@@ -131,12 +146,19 @@ test("a closed duplicate no longer blocks a repost", { skip }, async () => {
 });
 
 test("the per-number burst limit stops a loop of posts", { skip }, async () => {
-  for (const district of ["Kathmandu", "Lalitpur", "Bhaktapur"]) {
-    const { status } = await post(payload({ district }));
+  const places = [
+    { district: "Kathmandu", hospitalName: "Manmohan Cardiothoracic Centre" },
+    { district: "Lalitpur", city: "Patan", hospitalName: "Patan Hospital" },
+    { district: "Bhaktapur", hospitalName: "Bhaktapur Hospital" },
+  ];
+  for (const place of places) {
+    const { status } = await post(payload(place));
     assert.equal(status, 201);
   }
 
-  const fourth = await post(payload({ district: "Kaski", city: "Pokhara" }));
+  const fourth = await post(
+    payload({ district: "Kaski", city: "Pokhara", hospitalName: "Pokhara Regional Hospital" }),
+  );
 
   assert.equal(fourth.status, 429);
   assert.match(fourth.body.error ?? "", /Too many requests from this number/);

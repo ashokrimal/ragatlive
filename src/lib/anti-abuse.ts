@@ -23,6 +23,31 @@ export interface DuplicateCandidate {
   phone: string;
   bloodGroup: BloodGroup;
   district: string;
+  hospitalName: string;
+}
+
+/**
+ * Compare names the way a person types them, not the way they are stored:
+ * lower-case, punctuation as a space, runs of spaces collapsed. The SQL in
+ * `findRecentDuplicateRequest` applies the same rule with regexp_replace.
+ */
+export function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * "Manmohan" and "Manmohan Cardiothoracic Centre" are the same hospital a
+ * minute apart. Short fragments are ignored, otherwise a two-letter name would
+ * match everything.
+ */
+export function sameHospital(a: string, b: string): boolean {
+  const left = normalizeText(a);
+  const right = normalizeText(b);
+  if (left.length < 5 || right.length < 5) return false;
+  return left.includes(right) || right.includes(left);
 }
 
 /** True when the hidden field arrived with something in it: a bot, not a person. */
@@ -46,10 +71,12 @@ export function isDuplicateRequest(
     existing.requesterWaId === candidate.phone;
   if (!samePhone || existing.status !== "ACTIVE") return false;
   if (existing.bloodGroup !== candidate.bloodGroup) return false;
-  if (
-    existing.district.trim().toLowerCase() !==
-    candidate.district.trim().toLowerCase()
-  ) {
+  const sameDistrict =
+    existing.district.trim().toLowerCase() ===
+    candidate.district.trim().toLowerCase();
+  // A family that corrects the district, or types the hospital a little
+  // differently, is still posting the same need, not new demand.
+  if (!sameDistrict && !sameHospital(existing.hospitalName, candidate.hospitalName)) {
     return false;
   }
 

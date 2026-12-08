@@ -315,6 +315,7 @@ export async function handleIncomingMessage(
       phone: draft.contactPhone!,
       bloodGroup: draft.bloodGroup as BloodGroup,
       district: draft.district!,
+      hospitalName: draft.hospitalName as string,
     });
     if (duplicate) {
       await clearSession(waId);

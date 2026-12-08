@@ -125,6 +125,7 @@ export async function POST(request: Request) {
     phone,
     bloodGroup,
     district,
+    hospitalName,
   });
   if (duplicate) {
     return NextResponse.json(
