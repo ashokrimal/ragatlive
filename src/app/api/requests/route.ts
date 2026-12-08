@@ -95,6 +95,7 @@ export async function POST(request: Request) {
       donorAlerts: {
         configured: alerts.configured,
         sent: alerts.sent,
+        telegramSent: alerts.telegramSent,
         emailConfigured: Boolean(alerts.email?.configured),
         emailSent: alerts.email?.sent ?? 0,
       },

@@ -24,6 +24,8 @@ import {
   setRequestStatus,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
+import { sendTelegramMessage } from "@/features/telegram/client";
+import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
@@ -74,7 +76,9 @@ export async function handleIncomingMessage(
   origin = "",
   contextMessageId?: string | null,
 ): Promise<BotResult> {
-  const waId = normalizePhone(waIdRaw) ?? waIdRaw.replace(/[^\d+]/g, "");
+  // Phone-based senders normalise to E.164; other channels (Telegram) pass a
+  // namespaced id such as "tg:123", which must stay intact.
+  const waId = normalizePhone(waIdRaw) ?? waIdRaw.trim();
   const text = textRaw.trim();
   const isNe = /[\u0900-\u097F]/.test(text);
   const HELP_TEXT = isNe ? HELP_NE : HELP;
@@ -195,15 +199,28 @@ export async function handleIncomingMessage(
     if (isOffer) {
       const donor = await getDonorByPhone(waId);
       const donorBlood = donor?.bloodGroup ?? "";
-      // Notify the requester (when they are a WhatsApp user) that a donor offered.
+      // Notify the requester that a donor offered. Phone-based requesters are
+      // reached on WhatsApp; a request posted through @RagatLiveBot stores a
+      // "tg:<id>" requester id and is notified in that chat instead.
       if (target.requesterWaId && target.requesterWaId !== waId) {
-        const msg = [
-          `🩸 Good news for ${target.shortCode}!`,
-          `A donor has offered to donate ${donorBlood ? `(${donorBlood}) ` : ""}for your ${target.bloodGroup} request at ${target.hospitalName}, ${target.city}.`,
-          `Donor contact: ${target.phone}`,
-          "Please coordinate directly. Reply *DONE* the moment blood is arranged.",
-        ].join("\n");
-        await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+        const msg = donorOfferedText(
+          {
+            shortCode: target.shortCode,
+            bloodGroup: target.bloodGroup,
+            hospitalName: target.hospitalName,
+            city: target.city,
+          },
+          donorBlood,
+          target.phone,
+        );
+        if (/^\+?\d{10,}$/.test(target.requesterWaId)) {
+          await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+        } else {
+          const chatId = telegramChatId(target.requesterWaId);
+          if (chatId !== null) {
+            await sendTelegramMessage(chatId, msg).catch(() => undefined);
+          }
+        }
       }
       await logMessage(waId, "OUT", "donor-offered");
       return {
@@ -388,11 +405,13 @@ export async function handleIncomingMessage(
     const draft = parseDonorDraft(base, parsed);
     draft.contactPhone ??= normalizePhone(waId);
 
-    if (!draft.bloodGroup || !draft.district) {
+    if (!draft.bloodGroup || !draft.district || !draft.contactPhone) {
       await saveSession(waId, "REGISTER_DONOR", draft as Record<string, unknown>);
       const missing = [
         !draft.bloodGroup ? "blood group" : null,
         !draft.district ? "your city or district" : null,
+        // Channels that do not carry a phone number (Telegram) need it typed.
+        !draft.contactPhone ? "your mobile number (98XXXXXXXX)" : null,
       ].filter(Boolean);
       return {
         replies: [
