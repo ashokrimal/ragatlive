@@ -1,0 +1,394 @@
+export const REQUEST_TTL_HOURS = 24;
+
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import type {
+  BloodGroup,
+  BloodRequest,
+  Database,
+  Donor,
+  MessageLog,
+  RequestSource,
+  RequestStatus,
+  Urgency,
+  WhatsAppSession,
+} from "@/lib/types";
+import {
+  DEFAULT_FILTERS,
+  MAX_PAGE_SIZE,
+  resolveRequestStatus,
+} from "@/lib/request-filters";
+import type { RequestFilters } from "@/lib/request-filters";
+import { makeId, makeShortCode } from "@/lib/utils";
+import {
+  DUPLICATE_REQUEST_WINDOW_MS,
+  normalizeText,
+  type DuplicateCandidate,
+} from "@/lib/anti-abuse";
+import {
+  getPool,
+  ready,
+  iso,
+  mapRequest,
+  mapDonor,
+  type RequestRow,
+  type DonorRow,
+  type SessionRow,
+  type MessageRow,
+} from "../client";
+import {
+  memCancelForAbuse,
+  memClaimDonorAlerts,
+  memClaimDonorEmailAlerts,
+  memClaimWhatsAppMessage,
+  memClearSession,
+  memCountAbuseReports,
+  memCountActiveRequestsForPhone,
+  memCountDonorResponses,
+  memCreateRequest,
+  memExpireStale,
+  memFindRecentDuplicateRequest,
+  memGetActiveRequestForWaId,
+  memGetAlertDeliverySummary,
+  memGetDonorAlertByMessageId,
+  memGetDonorByPhone,
+  memGetEmailAlertDeliverySummary,
+  memGetFulfilledTrend,
+  memGetLatestActiveAlertForDonor,
+  memGetRequestByCode,
+  memGetRequestById,
+  memGetSession,
+  memGetStats,
+  memListAbuseReports,
+  memListAlertCandidates,
+  memListDonorResponses,
+  memListDonors,
+  memListEmailAlertCandidates,
+  memListFailedDonorAlerts,
+  memListRequests,
+  memListRetryableDonorAlerts,
+  memLogMessage,
+  memMarkDonorAlert,
+  memMarkDonorDonated,
+  memMarkDonorEmailAlert,
+  memOptOutDonorEmail,
+  memRecordAbuseReport,
+  memRecordDonorResponse,
+  memRecordWhatsAppDelivery,
+  memRegisterDonor,
+  memSaveSession,
+  memSetDonorAvailability,
+  memSetRequestStatus,
+  memUpdateDonorAlertPreferences,
+} from "../memory";
+
+/** Expire stale ACTIVE requests (24h TTL) in memory. Kept for callers/tests. */
+export function expireStaleRequests(db: Database, now = Date.now()): boolean {
+  let changed = false;
+  for (const request of db.requests) {
+    if (request.status === "ACTIVE" && new Date(request.expiresAt).getTime() <= now) {
+      request.status = "EXPIRED";
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
+  const { rows } = await getPool().query<{
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+  }>(
+    `UPDATE blood_requests
+        SET status = 'EXPIRED'
+      WHERE status = 'ACTIVE'
+        AND expires_at <= now()
+      RETURNING short_code, requester_wa_id, contact_phone`,
+  );
+  return rows.map((row) => ({
+    shortCode: row.short_code,
+    requesterWaId: row.requester_wa_id,
+    contactPhone: row.contact_phone,
+  }));
+}
+
+/**
+ * SQL predicate for each status view. ACTIVE rows are matched against their
+ * TTL, so an expired request stops being active the moment its 24 hours are up
+ * even if the cron sweep has not stamped it yet — no write on the read path.
+ */
+function statusPredicate(status: RequestFilters["status"]): string {
+  switch (status) {
+    case "all":
+      return "TRUE";
+    case "active":
+    case "ACTIVE":
+      return "(status = 'ACTIVE' AND expires_at > now())";
+    case "closed":
+      return "(status <> 'ACTIVE' OR expires_at <= now())";
+    case "EXPIRED":
+      return "(status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))";
+    default:
+      // FULFILLED or CANCELLED: a whitelisted literal, never caller text.
+      return `status = '${status}'`;
+  }
+}
+
+export interface RequestPage {
+  requests: BloodRequest[];
+  /** Rows matching the same filters, for the "x of y" count and paging. */
+  total: number;
+}
+
+/**
+ * One page of the board, filtered and paged in SQL. `count(*) OVER ()` returns
+ * the filtered total in the same round trip, so the client can say "x of y"
+ * and ask for the next page without a second query.
+ */
+export async function listRequests(
+  filters: RequestFilters = DEFAULT_FILTERS,
+): Promise<RequestPage> {
+  if (!(await ready())) return memListRequests(filters);
+
+  const conditions = [statusPredicate(filters.status)];
+  const values: unknown[] = [];
+
+  if (filters.district) {
+    values.push(filters.district);
+    conditions.push(`district = $${values.length}`);
+  }
+  if (filters.bloodGroup) {
+    values.push(filters.bloodGroup);
+    conditions.push(`blood_group = $${values.length}`);
+  }
+  if (filters.urgency) {
+    values.push(filters.urgency);
+    conditions.push(`urgency = $${values.length}`);
+  }
+
+  // Clamp again here: this is where the SQL LIMIT is decided, whatever the
+  // caller passed (the query-string parser already normalises the URL).
+  values.push(Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit)));
+  const limitParam = `$${values.length}`;
+  values.push(Math.max(0, filters.offset));
+  const offsetParam = `$${values.length}`;
+
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT blood_requests.*, count(*) OVER () AS total_count
+       FROM blood_requests
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
+               CASE urgency
+                 WHEN 'CRITICAL' THEN 0
+                 WHEN 'URGENT' THEN 1
+                 ELSE 2
+               END,
+               created_at DESC
+      LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    values,
+  );
+
+  return {
+    requests: rows.map(mapRequest),
+    total: Number(rows[0]?.total_count ?? 0),
+  };
+}
+
+export async function getRequestByCode(code: string): Promise<BloodRequest | null> {
+  if (!(await ready())) return memGetRequestByCode(code);
+  const normalized = code.trim().toUpperCase();
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
+    [normalized],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export async function getActiveRequestForWaId(
+  waId: string,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memGetActiveRequestForWaId(waId);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests
+      WHERE requester_wa_id = $1
+        AND status = 'ACTIVE'
+        AND expires_at > now()
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [waId],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+/**
+ * Live requests already posted from this number. Counted in SQL so the anti-spam
+ * guard on POST no longer loads the whole table.
+ */
+export async function countActiveRequestsForPhone(phone: string): Promise<number> {
+  if (!(await ready())) return memCountActiveRequestsForPhone(phone);
+  const { rows } = await getPool().query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM blood_requests
+      WHERE status = 'ACTIVE'
+        AND expires_at > now()
+        AND (contact_phone = $1 OR requester_wa_id = $1)`,
+    [phone],
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
+/**
+ * The live request a new post would duplicate, if any. Same district, or the
+ * same hospital typed a little differently, and the same blood group — so a
+ * hospital asking for two groups is not blocked.
+ */
+export async function findRecentDuplicateRequest(
+  candidate: DuplicateCandidate,
+  windowMs: number = DUPLICATE_REQUEST_WINDOW_MS,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memFindRecentDuplicateRequest(candidate, windowMs);
+  const hospitalKey = normalizeText(candidate.hospitalName);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT *
+       FROM (
+         SELECT *,
+                btrim(regexp_replace(lower(hospital_name), '[^a-z0-9]+', ' ', 'g')) AS hospital_key
+           FROM blood_requests
+          WHERE status = 'ACTIVE'
+            AND expires_at > now()
+            AND created_at > now() - ($4::int * interval '1 millisecond')
+            AND blood_group = $2
+            AND (contact_phone = $1 OR requester_wa_id = $1)
+       ) candidates
+      WHERE lower(district) = lower($3)
+         OR (
+           length($5) >= 5
+           AND length(hospital_key) >= 5
+           AND (hospital_key LIKE '%' || $5 || '%' OR $5 LIKE '%' || hospital_key || '%')
+         )
+      ORDER BY created_at DESC
+      LIMIT 1`,
+    [
+      candidate.phone,
+      candidate.bloodGroup,
+      candidate.district.trim(),
+      Math.max(1, Math.round(windowMs)),
+      hospitalKey,
+    ],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export interface CreateRequestInput {
+  bloodGroup: BloodGroup;
+  unitsNeeded?: number;
+  urgency?: Urgency;
+  patientName?: string | null;
+  hospitalName: string;
+  city: string;
+  district: string;
+  contactPhone: string;
+  requesterWaId?: string | null;
+  source?: RequestSource;
+  notes?: string | null;
+}
+
+export async function createRequest(
+  input: CreateRequestInput,
+): Promise<BloodRequest> {
+  if (!(await ready())) return memCreateRequest(input);
+  const pool = getPool();
+  const taken = await pool.query<{ short_code: string }>(
+    `SELECT short_code FROM blood_requests`,
+  );
+  const codes = new Set(taken.rows.map((row) => row.short_code));
+  const now = new Date();
+  const unitsNeeded = Math.min(10, Math.max(1, Math.round(input.unitsNeeded ?? 1)));
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const shortCode = makeShortCode(codes);
+    try {
+      const { rows } = await pool.query<RequestRow>(
+        `INSERT INTO blood_requests (
+           id, short_code, blood_group, units_needed, urgency, patient_name,
+           hospital_name, city, district, contact_phone, requester_wa_id,
+           status, source, notes, created_at, fulfilled_at, expires_at
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15)
+         RETURNING *`,
+        [
+          makeId(),
+          shortCode,
+          input.bloodGroup,
+          unitsNeeded,
+          input.urgency ?? "URGENT",
+          input.patientName?.trim() || null,
+          input.hospitalName.trim(),
+          input.city.trim(),
+          input.district.trim(),
+          input.contactPhone,
+          input.requesterWaId ?? input.contactPhone,
+          input.source ?? "WEB",
+          input.notes?.trim() || null,
+          now.toISOString(),
+          new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
+        ],
+      );
+      return mapRequest(rows[0]);
+    } catch (error) {
+      // 23505 = unique_violation on the short code: draw another one.
+      if ((error as { code?: string }).code === "23505") {
+        codes.add(shortCode);
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new Error("Could not allocate a unique short code; please retry.");
+}
+
+export async function setRequestStatus(
+  code: string,
+  status: RequestStatus,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memSetRequestStatus(code, status);
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET status = $2::text,
+            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END
+      WHERE upper(short_code) = $1
+      RETURNING *`,
+    [code.trim().toUpperCase(), status],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export interface ExpiredRequestInfo {
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+}
+
+export async function expireStale(): Promise<ExpiredRequestInfo[]> {
+  if (!(await ready())) return memExpireStale();
+  return expireDueRequests();
+}
+
+/** Health-check probe: one round trip that also creates the schema if needed. */
+export async function getRequestById(id: string): Promise<BloodRequest | null> {
+  if (!(await ready())) return memGetRequestById(id);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE id = $1::uuid LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+/**
+ * Record a `statuses` callback against the alert that produced the message.
+ *
+ * Meta retries callbacks and can deliver them out of order, so a status is
+ * applied only when its timestamp is at least the one already stored: a replay
+ * changes nothing and an older event never overwrites a newer one. The update
+ * is matched by message id — the caller never passes a phone number or a body.
+ */

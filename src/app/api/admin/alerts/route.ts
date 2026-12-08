@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/lib/db";
+import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
 import { alertConfig } from "@/lib/alerts";
 
 export const dynamic = "force-dynamic";

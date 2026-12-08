@@ -5,7 +5,7 @@ import {
   normalizeAlertError,
   type AdminFailedAlertItem,
 } from "@/lib/admin-alerts-filter";
-import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/lib/db";
+import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 

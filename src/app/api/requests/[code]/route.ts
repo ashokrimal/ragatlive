@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/lib/db";
+import { countDonorResponses, getActiveRequestForWaId, getRequestByCode, setRequestStatus } from "@/server/db";
 import { toPublicRequest } from "@/lib/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import { buildShareMessage } from "@/lib/share";

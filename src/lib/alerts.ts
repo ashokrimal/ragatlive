@@ -3,13 +3,13 @@ import {
   listAlertCandidates,
   listRetryableDonorAlerts,
   markDonorAlert,
-} from "./db";
+} from "@/server/db";
 import type { BloodRequest } from "./types";
 import {
   dispatchEmailAlerts,
   type EmailAlertDispatchResult,
 } from "./email/alerts";
-import { sendWhatsAppTemplate } from "./whatsapp/client";
+import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 
 /**
  * Donor alerts.

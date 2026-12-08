@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deliveryFromStatus } from "../src/lib/whatsapp/status";
+import { deliveryFromStatus } from "../src/features/whatsapp/status";
 
 const NOW = Date.parse("2026-12-07T08:00:00.000Z");
 

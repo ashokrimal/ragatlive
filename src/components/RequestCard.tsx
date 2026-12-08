@@ -15,7 +15,7 @@ import { BloodBadge } from "./BloodBadge";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import type { PublicRequest } from "@/lib/types";
 import { cn, waShareLink } from "@/lib/utils";
-import { fill, relativeTime } from "@/lib/i18n";
+import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
 export function RequestCard({

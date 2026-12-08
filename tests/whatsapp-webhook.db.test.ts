@@ -22,7 +22,7 @@ const FROM = "9779800000001";
 const WA_ID = "+9779800000001";
 const PHONE = WA_ID;
 
-let db: typeof import("../src/lib/db");
+let db: typeof import("../src/server/db");
 let admin: Pool;
 
 function payload(messageId: string | undefined, text = "HELP") {
@@ -148,7 +148,7 @@ before(async () => {
   delete process.env.WHATSAPP_ACCESS_TOKEN;
   delete process.env.WHATSAPP_PHONE_NUMBER_ID;
 
-  db = await import("../src/lib/db");
+  db = await import("../src/server/db");
   admin = new Pool({ connectionString: url, max: 1, ssl: false });
   // First read creates the schema; truncating before that would fail.
   await db.pingDatabase();

@@ -4,7 +4,7 @@ import {
   parseDonorDraft,
   parseMessage,
   type RequestDraft,
-} from "@/lib/ai/parser";
+} from "@/features/whatsapp/parser";
 import { dispatchDonorAlerts } from "@/lib/alerts";
 import {
   clearSession,
@@ -24,7 +24,7 @@ import {
   saveSession,
   setDonorAvailability,
   setRequestStatus,
-} from "@/lib/db";
+} from "@/server/db";
 import { sendWhatsAppText } from "./client";
 import { buildShareMessage } from "@/lib/share";
 import type { BloodGroup } from "@/lib/types";

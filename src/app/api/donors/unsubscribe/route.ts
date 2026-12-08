@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { optOutDonorEmail } from "@/lib/db";
+import { optOutDonorEmail } from "@/server/db";
 import { verifyEmailOptOutToken } from "@/lib/email/unsubscribe-token";
 import { maskEmail } from "@/lib/utils";
 

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/lib/db";
+import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/server/db";
 import { LIMITS, rateLimit } from "@/lib/rate-limit";
-import { handleIncomingMessage } from "@/lib/whatsapp/handlers";
-import { sendWhatsAppButtons, sendWhatsAppText } from "@/lib/whatsapp/client";
+import { handleIncomingMessage } from "@/features/whatsapp/handlers";
+import { sendWhatsAppButtons, sendWhatsAppText } from "@/features/whatsapp/client";
 import {
   SIGNATURE_HEADER,
   verifyMetaSignature,
-} from "@/lib/whatsapp/signature";
-import { deliveryFromStatus, type MetaStatusEvent } from "@/lib/whatsapp/status";
+} from "@/features/whatsapp/signature";
+import { deliveryFromStatus, type MetaStatusEvent } from "@/features/whatsapp/status";
 
 export const dynamic = "force-dynamic";
 

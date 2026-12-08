@@ -14,8 +14,8 @@ import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { isEligibleToDonate } from "@/lib/blood-logic";
-import { listDonors } from "@/lib/db";
+import { isEligibleToDonate } from "@/shared/blood-logic";
+import { listDonors } from "@/server/db";
 import { BLOOD_GROUPS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";

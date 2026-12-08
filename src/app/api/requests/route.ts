@@ -11,7 +11,7 @@ import {
   findRecentDuplicateRequest,
   getStats,
   listRequests,
-} from "@/lib/db";
+} from "@/server/db";
 import { parseRequestFilters } from "@/lib/request-filters";
 import { toPublicRequest } from "@/lib/serialize";
 import { buildShareMessage } from "@/lib/share";

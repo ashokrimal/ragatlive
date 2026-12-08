@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { expireStale } from "@/lib/db";
-import { sendWhatsAppText } from "@/lib/whatsapp/client";
+import { expireStale } from "@/server/db";
+import { sendWhatsAppText } from "@/features/whatsapp/client";
 
 /**
  * 24-hour expiry sweep, scheduled by `vercel.json` (daily on Vercel's Hobby

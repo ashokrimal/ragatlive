@@ -5,7 +5,7 @@ import {
   getRequestByCode,
   listAbuseReports,
   recordAbuseReport,
-} from "@/lib/db";
+} from "@/server/db";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import {
   ABUSE_REASONS,

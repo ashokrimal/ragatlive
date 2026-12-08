@@ -6,7 +6,7 @@ import {
   compatibleDonorGroups,
   daysUntilEligible,
   isEligibleToDonate,
-} from "../src/lib/blood-logic";
+} from "../src/shared/blood-logic";
 
 test("O- is the universal red-cell donor", () => {
   for (const recipient of ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const) {

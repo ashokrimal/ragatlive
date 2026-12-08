@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { dictionaries, type Dict, type Lang } from "@/lib/i18n";
+import { dictionaries, type Dict, type Lang } from "@/shared/i18n";
 
 const STORAGE_KEY = "ragatlive.lang";
 

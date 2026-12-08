@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { sendWhatsAppButtons } from "../src/lib/whatsapp/client";
+import { sendWhatsAppButtons } from "../src/features/whatsapp/client";
 
 const originalFetch = globalThis.fetch;
 

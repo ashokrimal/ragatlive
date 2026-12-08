@@ -6,7 +6,7 @@ import { ArrowRight, Droplet, MapPin, MessageCircle, Plus, Users } from "lucide-
 import heroCoordinationImg from "@/assets/images/hero_blood_coordination_1796654356427.jpg";
 import gateMobileImg from "@/assets/images/hospital_gate_mobile_1796654355455.jpg";
 import type { PublicRequest } from "@/lib/types";
-import { fill, relativeTime } from "@/lib/i18n";
+import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { LanguageToggle } from "./LanguageToggle";
 import { AnimatedNumber, Reveal, Stagger, StaggerItem } from "./Motion";

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { countDonorResponses, getRequestByCode } from "@/lib/db";
+import { countDonorResponses, getRequestByCode } from "@/server/db";
 import { toPublicRequest } from "@/lib/serialize";
 
 export const dynamic = "force-dynamic";

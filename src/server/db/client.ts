@@ -1,0 +1,189 @@
+import { Pool } from "pg";
+import { resolveRequestStatus } from "@/lib/request-filters";
+import type {
+  BloodGroup,
+  BloodRequest,
+  Donor,
+  MessageLog,
+  RequestSource,
+  RequestStatus,
+  Urgency,
+  WhatsAppSession,
+} from "@/lib/types";
+import { databaseUrl } from "@/config/env";
+import { SCHEMA_SQL } from "./schema";
+
+type GlobalState = {
+  pool?: Pool;
+  ready?: Promise<boolean>;
+  memoryWarned?: boolean;
+};
+
+const state: GlobalState = ((
+  globalThis as unknown as { __ragatLiveDb?: GlobalState }
+).__ragatLiveDb ??= {});
+
+function sslFor(url: string): boolean | { rejectUnauthorized: boolean } | undefined {
+  let mode: string | null = null;
+  try {
+    mode = new URL(url).searchParams.get("sslmode");
+  } catch {
+    mode = null;
+  }
+  // Prisma Postgres requires TLS (sslmode=require); local Postgres does not.
+  if (mode === "disable") return false;
+  if (mode === "verify-full") return { rejectUnauthorized: true };
+  if (mode) return { rejectUnauthorized: false };
+  if (/@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(url)) return false;
+  // Managed Postgres (Prisma, Neon, Supabase, Vercel) presents a CA we do not ship.
+  return { rejectUnauthorized: false };
+}
+
+export function getPool(): Pool {
+  if (state.pool) return state.pool;
+  const url = databaseUrl();
+  if (!url) {
+    throw new Error(
+      "DATABASE_URL is not set. Add the PostgreSQL connection string (Neon, Supabase, Vercel Postgres or local) to the environment.",
+    );
+  }
+  state.pool = new Pool({
+    connectionString: url,
+    // Small pools per serverless instance; the pooled endpoint multiplexes them.
+    max: Number(process.env.PGPOOL_MAX ?? 3),
+    ssl: sslFor(url),
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    allowExitOnIdle: true,
+  });
+  state.pool.on("error", (error) => {
+    console.error("[ragatlive] idle postgres client error", error);
+  });
+  return state.pool;
+}
+
+function warnMemoryFallback(reason?: string): void {
+  if (state.memoryWarned) return;
+  state.memoryWarned = true;
+  console.warn(
+    `[ragatlive] PostgreSQL not connected${reason ? ` (${reason})` : ""} — using in-memory store`,
+  );
+}
+
+/** Create the tables once per process. Returns false when falling back to memory. */
+async function initialize(): Promise<boolean> {
+  if (!databaseUrl()) {
+    warnMemoryFallback("DATABASE_URL not set");
+    return false;
+  }
+  try {
+    await getPool().query(SCHEMA_SQL);
+    return true;
+  } catch (error) {
+    warnMemoryFallback((error as Error).message);
+    return false;
+  }
+}
+
+export function ready(): Promise<boolean> {
+  state.ready ??= initialize();
+  return state.ready;
+}
+
+export interface RequestRow {
+  id: string;
+  short_code: string;
+  blood_group: BloodGroup;
+  units_needed: number;
+  urgency: Urgency;
+  patient_name: string | null;
+  hospital_name: string;
+  city: string;
+  district: string;
+  contact_phone: string;
+  requester_wa_id: string | null;
+  status: RequestStatus;
+  source: RequestSource;
+  notes: string | null;
+  created_at: Date;
+  fulfilled_at: Date | null;
+  expires_at: Date;
+  /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
+  total_count?: string;
+}
+
+export interface DonorRow {
+  id: string;
+  name: string;
+  blood_group: BloodGroup;
+  phone: string;
+  wa_id: string | null;
+  email: string | null;
+  email_opt_in: boolean;
+  whatsapp_opt_in: boolean;
+  city: string;
+  district: string;
+  is_available: boolean;
+  last_donated_at: Date | null;
+  created_at: Date;
+}
+
+export interface SessionRow {
+  wa_id: string;
+  current_intent: WhatsAppSession["currentIntent"];
+  draft_payload: Record<string, unknown>;
+  updated_at: Date;
+}
+
+export interface MessageRow {
+  id: string;
+  wa_id: string;
+  direction: MessageLog["direction"];
+  body: string;
+  created_at: Date;
+}
+
+export function iso(value: Date | string): string {
+  return (value instanceof Date ? value : new Date(value)).toISOString();
+}
+
+export function mapRequest(row: RequestRow): BloodRequest {
+  return {
+    id: row.id,
+    shortCode: row.short_code,
+    bloodGroup: row.blood_group,
+    unitsNeeded: row.units_needed,
+    urgency: row.urgency,
+    patientName: row.patient_name,
+    hospitalName: row.hospital_name,
+    city: row.city,
+    district: row.district,
+    contactPhone: row.contact_phone,
+    requesterWaId: row.requester_wa_id,
+    status: resolveRequestStatus(row.status, row.expires_at),
+    source: row.source,
+    notes: row.notes,
+    createdAt: iso(row.created_at),
+    fulfilledAt: row.fulfilled_at ? iso(row.fulfilled_at) : null,
+    expiresAt: iso(row.expires_at),
+  };
+}
+
+export function mapDonor(row: DonorRow): Donor {
+  return {
+    id: row.id,
+    name: row.name,
+    bloodGroup: row.blood_group,
+    phone: row.phone,
+    waId: row.wa_id,
+    email: row.email ?? null,
+    emailOptIn: Boolean(row.email_opt_in),
+    whatsappOptIn: row.whatsapp_opt_in ?? true,
+    city: row.city,
+    district: row.district,
+    isAvailable: row.is_available,
+    lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
+    createdAt: iso(row.created_at),
+  };
+}
+

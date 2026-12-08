@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { isEligibleToDonate } from "@/lib/blood-logic";
+import { isEligibleToDonate } from "@/shared/blood-logic";
 import {
   getDonorByPhone,
   listDonors,
   registerDonor,
   updateDonorAlertPreferences,
-} from "@/lib/db";
+} from "@/server/db";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
 import {
   BLOOD_GROUPS,

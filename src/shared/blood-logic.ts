@@ -1,4 +1,4 @@
-import type { BloodGroup } from "./types";
+import type { BloodGroup } from "@/lib/types";
 
 /**
  * Recipient → donor groups whose red cells are compatible.

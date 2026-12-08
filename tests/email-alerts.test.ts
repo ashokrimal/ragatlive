@@ -12,7 +12,7 @@ import {
   listEmailAlertCandidates,
   optOutDonorEmail,
   registerDonor,
-} from "../src/lib/db";
+} from "../src/server/db";
 import {
   buildEmailAlertContent,
   dispatchEmailAlerts,

@@ -1,0 +1,633 @@
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import type {
+  BloodGroup,
+  BloodRequest,
+  Database,
+  Donor,
+  MessageLog,
+  RequestSource,
+  RequestStatus,
+  Urgency,
+  WhatsAppSession,
+} from "@/lib/types";
+import {
+  DEFAULT_FILTERS,
+  MAX_PAGE_SIZE,
+  resolveRequestStatus,
+} from "@/lib/request-filters";
+import type { RequestFilters } from "@/lib/request-filters";
+import { makeId, makeShortCode } from "@/lib/utils";
+import {
+  DUPLICATE_REQUEST_WINDOW_MS,
+  normalizeText,
+  type DuplicateCandidate,
+} from "@/lib/anti-abuse";
+import {
+  getPool,
+  ready,
+  iso,
+  mapRequest,
+  mapDonor,
+  type RequestRow,
+  type DonorRow,
+  type SessionRow,
+  type MessageRow,
+} from "../client";
+import {
+  memCancelForAbuse,
+  memClaimDonorAlerts,
+  memClaimDonorEmailAlerts,
+  memClaimWhatsAppMessage,
+  memClearSession,
+  memCountAbuseReports,
+  memCountActiveRequestsForPhone,
+  memCountDonorResponses,
+  memCreateRequest,
+  memExpireStale,
+  memFindRecentDuplicateRequest,
+  memGetActiveRequestForWaId,
+  memGetAlertDeliverySummary,
+  memGetDonorAlertByMessageId,
+  memGetDonorByPhone,
+  memGetEmailAlertDeliverySummary,
+  memGetFulfilledTrend,
+  memGetLatestActiveAlertForDonor,
+  memGetRequestByCode,
+  memGetRequestById,
+  memGetSession,
+  memGetStats,
+  memListAbuseReports,
+  memListAlertCandidates,
+  memListDonorResponses,
+  memListDonors,
+  memListEmailAlertCandidates,
+  memListFailedDonorAlerts,
+  memListRequests,
+  memListRetryableDonorAlerts,
+  memLogMessage,
+  memMarkDonorAlert,
+  memMarkDonorDonated,
+  memMarkDonorEmailAlert,
+  memOptOutDonorEmail,
+  memRecordAbuseReport,
+  memRecordDonorResponse,
+  memRecordWhatsAppDelivery,
+  memRegisterDonor,
+  memSaveSession,
+  memSetDonorAvailability,
+  memSetRequestStatus,
+  memUpdateDonorAlertPreferences,
+} from "../memory";
+
+export interface AlertCandidate {
+  phone: string;
+  waId: string | null;
+  bloodGroup: BloodGroup;
+  district: string;
+}
+
+/**
+ * Donors who can actually help with this request: same district, compatible
+ * group, opted in, and past the 90-day cooldown. The requester's own number is
+ * never alerted. Ordered so people who have not donated in a long time (or
+ * never) go first, then the limit keeps a single request from becoming a
+ * broadcast to the whole network.
+ */
+export async function listAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): Promise<AlertCandidate[]> {
+  if (!(await ready())) return memListAlertCandidates(request, limit);
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+
+  const { rows } = await getPool().query<{
+    phone: string;
+    wa_id: string | null;
+    blood_group: BloodGroup;
+    district: string;
+  }>(
+    `SELECT phone, wa_id, blood_group, district
+       FROM donors
+      WHERE district = $1
+        AND is_available
+        AND whatsapp_opt_in
+        AND blood_group = ANY($2::text[])
+        AND phone <> $3
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+      ORDER BY last_donated_at NULLS FIRST, created_at ASC
+      LIMIT $4`,
+    [request.district, groups, request.contactPhone, limit],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    waId: row.wa_id,
+    bloodGroup: row.blood_group,
+    district: row.district,
+  }));
+}
+
+export interface EmailAlertCandidate {
+  phone: string;
+  email: string;
+  bloodGroup: BloodGroup;
+  district: string;
+}
+
+export async function listEmailAlertCandidates(
+  request: BloodRequest,
+  limit: number,
+): Promise<EmailAlertCandidate[]> {
+  if (!(await ready())) return memListEmailAlertCandidates(request, limit);
+  const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
+  if (groups.length === 0 || limit <= 0) return [];
+
+  const { rows } = await getPool().query<{
+    phone: string;
+    email: string;
+    blood_group: BloodGroup;
+    district: string;
+  }>(
+    `SELECT phone, email, blood_group, district
+       FROM donors
+      WHERE district = $1
+        AND is_available
+        AND email_opt_in
+        AND email IS NOT NULL
+        AND email <> ''
+        AND blood_group = ANY($2::text[])
+        AND phone <> $3
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+      ORDER BY last_donated_at NULLS FIRST, created_at ASC
+      LIMIT $4`,
+    [request.district, groups, request.contactPhone, limit],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    email: row.email,
+    bloodGroup: row.blood_group,
+    district: row.district,
+  }));
+}
+
+export async function claimDonorEmailAlerts(
+  requestId: string,
+  targets: Array<{ phone: string; email: string }>,
+): Promise<string[]> {
+  if (targets.length === 0) return [];
+  if (!(await ready())) return memClaimDonorEmailAlerts(requestId, targets);
+  const phones = targets.map((t) => t.phone);
+  const emails = targets.map((t) => t.email);
+  const { rows } = await getPool().query<{ email: string }>(
+    `INSERT INTO donor_email_alerts (id, request_id, phone, email)
+     SELECT gen_random_uuid(), $1::uuid, t.phone, t.email
+       FROM unnest($2::varchar[], $3::varchar[]) AS t(phone, email)
+     ON CONFLICT (request_id, email) DO NOTHING
+     RETURNING email`,
+    [requestId, phones, emails],
+  );
+  return rows.map((row) => row.email);
+}
+
+export async function markDonorEmailAlert(
+  requestId: string,
+  email: string,
+  ok: boolean,
+  error?: string,
+  messageId?: string | null,
+): Promise<void> {
+  if (!(await ready())) {
+    memMarkDonorEmailAlert(requestId, email, ok, error, messageId);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donor_email_alerts
+        SET status = $3::varchar,
+            error = $4,
+            message_id = COALESCE($5, message_id)
+      WHERE request_id = $1::uuid AND email = $2`,
+    [
+      requestId,
+      email,
+      ok ? "SENT" : "FAILED",
+      error?.slice(0, 500) ?? null,
+      messageId?.slice(0, 160) ?? null,
+    ],
+  );
+}
+
+export interface EmailAlertDeliverySummary {
+  total: number;
+  sent: number;
+  failed: number;
+}
+
+export async function getEmailAlertDeliverySummary(): Promise<EmailAlertDeliverySummary> {
+  if (!(await ready())) return memGetEmailAlertDeliverySummary();
+  const { rows } = await getPool().query<{
+    total: string;
+    sent: string;
+    failed: string;
+  }>(
+    `SELECT count(*)::text AS total,
+            count(*) FILTER (WHERE status = 'SENT')::text AS sent,
+            count(*) FILTER (WHERE status = 'FAILED')::text AS failed
+       FROM donor_email_alerts`,
+  );
+  const row = rows[0];
+  return {
+    total: Number(row?.total ?? 0),
+    sent: Number(row?.sent ?? 0),
+    failed: Number(row?.failed ?? 0),
+  };
+}
+
+/**
+ * Claim a batch of donors for one request. The unique (request_id, phone) index
+ * makes this idempotent: a retry, a double POST or a webhook replay can never
+ * send the same donor a second alert for the same request.
+ */
+export async function claimDonorAlerts(
+  requestId: string,
+  phones: string[],
+): Promise<string[]> {
+  if (phones.length === 0) return [];
+  if (!(await ready())) return memClaimDonorAlerts(requestId, phones);
+  const { rows } = await getPool().query<{ phone: string }>(
+    `INSERT INTO donor_alerts (id, request_id, phone)
+     SELECT gen_random_uuid(), $1::uuid, t.phone
+       FROM unnest($2::varchar[]) AS t(phone)
+     ON CONFLICT (request_id, phone) DO NOTHING
+     RETURNING phone`,
+    [requestId, phones],
+  );
+  return rows.map((row) => row.phone);
+}
+
+export async function markDonorAlert(
+  requestId: string,
+  phone: string,
+  ok: boolean,
+  error?: string,
+  messageId?: string | null,
+): Promise<void> {
+  if (!(await ready())) {
+    memMarkDonorAlert(requestId, phone, ok, error, messageId);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donor_alerts
+        SET status = $3::varchar,
+            error = $4,
+            message_id = COALESCE($5, message_id),
+            -- A successful (re)send supersedes any stale failed delivery status
+            -- reported by Meta for the previous attempt.
+            delivery_status = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_status END,
+            delivery_error = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_error END,
+            delivery_updated_at = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_updated_at END
+      WHERE request_id = $1 AND phone = $2`,
+    [
+      requestId,
+      phone,
+      ok ? "SENT" : "FAILED",
+      error?.slice(0, 500) ?? null,
+      messageId?.slice(0, 120) ?? null,
+    ],
+  );
+}
+
+/**
+ * Record that a donor who received an alert has offered (or declined) to donate.
+ * Returns true when an alert row existed for this (request, donor).
+ */
+export async function recordDonorResponse(
+  requestId: string,
+  phone: string,
+  response: "OFFERED" | "DECLINED",
+): Promise<boolean> {
+  if (!(await ready())) return memRecordDonorResponse(requestId, phone, response);
+  const { rowCount } = await getPool().query(
+    `UPDATE donor_alerts
+        SET donor_response = $3::varchar,
+            responded_at = now()
+      WHERE request_id = $1::uuid AND phone = $2`,
+    [requestId, phone, response],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+/**
+ * Find the alert (and its request) a donor is responding to, by the Meta
+ * message id of the alert we sent them. Returns null when we never sent that
+ * message (or it has expired).
+ */
+export async function getDonorAlertByMessageId(
+  messageId: string,
+): Promise<{ requestId: string; phone: string } | null> {
+  if (!(await ready())) return memGetDonorAlertByMessageId(messageId);
+  const { rows } = await getPool().query<{ request_id: string; phone: string }>(
+    `SELECT request_id, phone
+       FROM donor_alerts
+      WHERE message_id = $1
+      LIMIT 1`,
+    [messageId],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return { requestId: row.request_id, phone: row.phone };
+}
+
+/**
+ * The most recent alert for a donor that is still on an ACTIVE request, used
+ * when a donor replies without quoting the original alert message.
+ */
+export async function getLatestActiveAlertForDonor(
+  phone: string,
+): Promise<{
+  requestId: string;
+  phone: string;
+  messageId: string | null;
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+  bloodGroup: string;
+  hospitalName: string;
+  city: string;
+} | null> {
+  if (!(await ready())) return memGetLatestActiveAlertForDonor(phone);
+  const { rows } = await getPool().query<{
+    request_id: string;
+    phone: string;
+    message_id: string | null;
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+    blood_group: string;
+    hospital_name: string;
+    city: string;
+  }>(
+    `SELECT da.request_id, da.phone, da.message_id,
+            br.short_code, br.requester_wa_id, br.contact_phone,
+            br.blood_group, br.hospital_name, br.city
+       FROM donor_alerts da
+       JOIN blood_requests br ON br.id = da.request_id
+      WHERE da.phone = $1
+        AND br.status = 'ACTIVE'
+        AND br.expires_at > now()
+      ORDER BY da.created_at DESC
+      LIMIT 1`,
+    [phone],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    requestId: row.request_id,
+    phone: row.phone,
+    messageId: row.message_id,
+    shortCode: row.short_code,
+    requesterWaId: row.requester_wa_id,
+    contactPhone: row.contact_phone,
+    bloodGroup: row.blood_group,
+    hospitalName: row.hospital_name,
+    city: row.city,
+  };
+}
+
+/**
+ * Donors who offered to donate for a request, oldest first.
+ */
+export async function listDonorResponses(
+  requestId: string,
+): Promise<Array<{ phone: string; respondedAt: string | null }>> {
+  if (!(await ready())) return memListDonorResponses(requestId);
+  const { rows } = await getPool().query<{
+    phone: string;
+    responded_at: Date | null;
+  }>(
+    `SELECT phone, responded_at
+       FROM donor_alerts
+      WHERE request_id = $1::uuid
+        AND donor_response = 'OFFERED'
+      ORDER BY responded_at ASC NULLS LAST`,
+    [requestId],
+  );
+  return rows.map((row) => ({
+    phone: row.phone,
+    respondedAt: row.responded_at ? row.responded_at.toISOString() : null,
+  }));
+}
+
+/**
+ * Count of donors who offered to donate for a request.
+ */
+export async function countDonorResponses(requestId: string): Promise<number> {
+  if (!(await ready())) return memCountDonorResponses(requestId);
+  const { rows } = await getPool().query<{ count: string }>(
+    `SELECT count(*)::text AS count
+       FROM donor_alerts
+      WHERE request_id = $1::uuid
+        AND donor_response = 'OFFERED'`,
+    [requestId],
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
+/**
+ * Fetch a blood request by its primary key.
+ */
+export async function recordWhatsAppDelivery(input: {
+  messageId: string;
+  status: string;
+  error: string | null;
+  occurredAt: string;
+}): Promise<boolean> {
+  if (!(await ready())) return memRecordWhatsAppDelivery(input);
+  const { rowCount } = await getPool().query(
+    `UPDATE donor_alerts
+        SET delivery_status = $2::varchar,
+            delivery_error = $3,
+            delivery_updated_at = $4::timestamptz
+      WHERE message_id = $1
+        AND (delivery_updated_at IS NULL OR delivery_updated_at <= $4::timestamptz)`,
+    [
+      input.messageId,
+      input.status.slice(0, 12),
+      input.error?.slice(0, 160) ?? null,
+      input.occurredAt,
+    ],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+export interface AlertDeliverySummary {
+  tracked: number;
+  sent: number;
+  delivered: number;
+  read: number;
+  failed: number;
+  /** Accepted by Meta but no status callback has arrived yet. */
+  pending: number;
+  lastFailure: { error: string | null; at: string } | null;
+}
+
+/**
+ * Delivery counts for `/api/health`, so an operator can see a rejected template
+ * alert without reading the database. Aggregate only: no phone number, message
+ * body or message id leaves this function.
+ */
+export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
+  if (!(await ready())) return memGetAlertDeliverySummary();
+  const { rows } = await getPool().query<{
+    tracked: string;
+    sent: string;
+    delivered: string;
+    read: string;
+    failed: string;
+    pending: string;
+    last_failure_error: string | null;
+    last_failure_at: Date | null;
+  }>(
+    `SELECT
+       count(*) FILTER (WHERE message_id IS NOT NULL)::text AS tracked,
+       count(*) FILTER (WHERE delivery_status = 'sent')::text AS sent,
+       count(*) FILTER (WHERE delivery_status = 'delivered')::text AS delivered,
+       count(*) FILTER (WHERE delivery_status = 'read')::text AS read,
+       count(*) FILTER (WHERE delivery_status = 'failed')::text AS failed,
+       count(*) FILTER (WHERE message_id IS NOT NULL AND delivery_status IS NULL)::text AS pending,
+       (SELECT delivery_error FROM donor_alerts
+         WHERE delivery_status = 'failed'
+         ORDER BY delivery_updated_at DESC NULLS LAST LIMIT 1) AS last_failure_error,
+       (SELECT delivery_updated_at FROM donor_alerts
+         WHERE delivery_status = 'failed'
+         ORDER BY delivery_updated_at DESC NULLS LAST LIMIT 1) AS last_failure_at
+     FROM donor_alerts`,
+  );
+  const row = rows[0];
+  return {
+    tracked: Number(row?.tracked ?? 0),
+    sent: Number(row?.sent ?? 0),
+    delivered: Number(row?.delivered ?? 0),
+    read: Number(row?.read ?? 0),
+    failed: Number(row?.failed ?? 0),
+    pending: Number(row?.pending ?? 0),
+    lastFailure:
+      row?.last_failure_at
+        ? {
+            error: row.last_failure_error,
+            at: iso(row.last_failure_at),
+          }
+        : null,
+  };
+}
+
+export interface FailedDonorAlert {
+  requestId: string;
+  shortCode: string | null;
+  requestStatus: string | null;
+  phone: string;
+  error: string | null;
+  deliveryStatus: string | null;
+  deliveryError: string | null;
+  createdAt: string;
+}
+
+/** Failed donor alerts joined to their request, for an operator view. */
+export async function listFailedDonorAlerts(
+  limit = 50,
+): Promise<FailedDonorAlert[]> {
+  if (!(await ready())) return memListFailedDonorAlerts(limit);
+  const { rows } = await getPool().query<{
+    request_id: string;
+    short_code: string | null;
+    request_status: string | null;
+    phone: string;
+    error: string | null;
+    delivery_status: string | null;
+    delivery_error: string | null;
+    created_at: Date;
+  }>(
+    `SELECT da.request_id,
+            br.short_code,
+            br.status AS request_status,
+            da.phone,
+            da.error,
+            da.delivery_status,
+            da.delivery_error,
+            da.created_at
+       FROM donor_alerts da
+       LEFT JOIN blood_requests br ON br.id = da.request_id
+      WHERE da.status = 'FAILED' OR da.delivery_status = 'failed'
+      ORDER BY da.created_at DESC
+      LIMIT $1`,
+    [limit],
+  );
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    shortCode: row.short_code,
+    requestStatus: row.request_status,
+    phone: row.phone,
+    error: row.error,
+    deliveryStatus: row.delivery_status,
+    deliveryError: row.delivery_error,
+    createdAt: iso(row.created_at),
+  }));
+}
+
+/** Failed alerts for still-active requests, so they can be retried. */
+export async function listRetryableDonorAlerts(
+  limit = 50,
+): Promise<Array<{
+  requestId: string;
+  shortCode: string;
+  phone: string;
+  waId: string | null;
+  bloodGroup: string;
+  unitsNeeded: number;
+  hospitalName: string;
+  city: string;
+  origin: string;
+}>> {
+  if (!(await ready())) return memListRetryableDonorAlerts(limit);
+  const { rows } = await getPool().query<{
+    request_id: string;
+    short_code: string;
+    phone: string;
+    wa_id: string | null;
+    blood_group: string;
+    units_needed: number;
+    hospital_name: string;
+    city: string;
+  }>(
+    `SELECT da.request_id,
+            br.short_code,
+            da.phone,
+            d.wa_id,
+            br.blood_group,
+            br.units_needed,
+            br.hospital_name,
+            br.city
+       FROM donor_alerts da
+       JOIN blood_requests br ON br.id = da.request_id
+       LEFT JOIN donors d ON d.phone = da.phone
+      WHERE br.status = 'ACTIVE'
+        AND br.expires_at > now()
+        AND (da.status = 'FAILED' OR da.delivery_status = 'failed')
+      ORDER BY da.created_at ASC
+      LIMIT $1`,
+    [limit],
+  );
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    shortCode: row.short_code,
+    phone: row.phone,
+    waId: row.wa_id,
+    bloodGroup: row.blood_group,
+    unitsNeeded: row.units_needed,
+    hospitalName: row.hospital_name,
+    city: row.city,
+    origin: "",
+  }));
+}
+
+// --- Abuse reports ---------------------------------------------------------
+
