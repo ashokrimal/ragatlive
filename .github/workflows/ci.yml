@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every pull request, whatever its base: the refactor landed as a stack of
+  # PRs against each other, and those need the same checks as a PR to main.
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
