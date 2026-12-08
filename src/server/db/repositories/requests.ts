@@ -105,6 +105,18 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
         AND expires_at <= now()
       RETURNING short_code, requester_wa_id, contact_phone`,
   );
+  await getPool()
+    .query(
+      `UPDATE contact_relays
+          SET status = 'CLOSED'
+        WHERE request_id IN (
+              SELECT id FROM blood_requests
+               WHERE status = 'EXPIRED'
+                 AND expires_at <= now()
+            )
+          AND status = 'OPEN'`,
+    )
+    .catch(() => undefined);
   return rows.map((row) => ({
     shortCode: row.short_code,
     requesterWaId: row.requester_wa_id,
@@ -367,6 +379,17 @@ export async function setRequestStatus(
       RETURNING *`,
     [code.trim().toUpperCase(), status],
   );
+  if (rows[0] && status !== "ACTIVE") {
+    await getPool()
+      .query(
+        `UPDATE contact_relays
+            SET status = 'CLOSED'
+          WHERE request_id = $1::uuid
+            AND status = 'OPEN'`,
+        [rows[0].id],
+      )
+      .catch(() => undefined);
+  }
   return rows[0] ? mapRequest(rows[0]) : null;
 }
 
