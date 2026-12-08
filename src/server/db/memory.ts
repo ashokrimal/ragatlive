@@ -9,6 +9,7 @@ import type {
   BloodGroup,
   BloodRequest,
   Donor,
+  DonorAlertChannel,
   MessageLog,
   RequestStatus,
   WhatsAppSession,
@@ -42,6 +43,7 @@ interface MemoryDonorAlert {
   phone: string;
   status: "SENT" | "FAILED";
   error: string | null;
+  channel: DonorAlertChannel;
   createdAt: string;
   messageId: string | null;
   deliveryStatus: string | null;
@@ -477,6 +479,7 @@ export function memListAlertCandidates(
       phone: d.phone,
       waId: d.waId,
       bloodGroup: d.bloodGroup,
+      channel: (d.waId?.startsWith("tg:") ? "TELEGRAM" : "WHATSAPP") as DonorAlertChannel,
       district: d.district,
     }));
 }
@@ -595,6 +598,7 @@ export function memClaimDonorAlerts(
         phone,
         status: "SENT",
         error: null,
+        channel: "WHATSAPP",
         createdAt: now,
         messageId: null,
         deliveryStatus: null,
@@ -615,6 +619,7 @@ export function memMarkDonorAlert(
   ok: boolean,
   error?: string,
   messageId?: string | null,
+  channel?: DonorAlertChannel,
 ): void {
   const row = getStore().donorAlerts.find(
     (a) => a.requestId === requestId && a.phone === phone,
@@ -623,6 +628,7 @@ export function memMarkDonorAlert(
   row.status = ok ? "SENT" : "FAILED";
   row.error = error?.slice(0, 500) ?? null;
   if (messageId) row.messageId = messageId.slice(0, 120);
+  if (channel) row.channel = channel;
   if (ok) {
     row.deliveryStatus = null;
     row.deliveryError = null;
@@ -654,7 +660,12 @@ export function memGetDonorAlertByMessageId(
 export function memGetLatestActiveAlertForDonor(phone: string) {
   const store = getStore();
   const candidates = store.donorAlerts
-    .filter((a) => a.phone === phone)
+    .filter((a) => {
+      if (a.phone === phone) return true;
+      // A Telegram donor replies from a chat id, not from their phone.
+      const donor = store.donors.find((d) => d.phone === a.phone);
+      return donor?.waId === phone;
+    })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   for (const alert of candidates) {
@@ -784,6 +795,8 @@ export function memListRetryableDonorAlerts(limit = 50) {
     hospitalName: string;
     city: string;
     origin: string;
+    district: string;
+    channel: DonorAlertChannel;
   }> = [];
 
   const sorted = store.donorAlerts
@@ -806,7 +819,9 @@ export function memListRetryableDonorAlerts(limit = 50) {
       unitsNeeded: req.unitsNeeded,
       hospitalName: req.hospitalName,
       city: req.city,
+      district: req.district,
       origin: "",
+      channel: a.channel,
     });
   }
   return results;

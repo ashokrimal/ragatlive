@@ -4,6 +4,7 @@ import type {
   BloodRequest,
   Database,
   Donor,
+  DonorAlertChannel,
   MessageLog,
   RequestSource,
   RequestStatus,
@@ -84,6 +85,8 @@ export interface AlertCandidate {
   waId: string | null;
   bloodGroup: BloodGroup;
   district: string;
+  /** Where this donor can be reached: a `tg:` wa_id means Telegram. */
+  channel: DonorAlertChannel;
 }
 
 /**
@@ -106,8 +109,10 @@ export async function listAlertCandidates(
     wa_id: string | null;
     blood_group: BloodGroup;
     district: string;
+    channel: DonorAlertChannel;
   }>(
-    `SELECT phone, wa_id, blood_group, district
+    `SELECT phone, wa_id, blood_group, district,
+            CASE WHEN wa_id LIKE 'tg:%' THEN 'TELEGRAM' ELSE 'WHATSAPP' END AS channel
        FROM donors
       WHERE district = $1
         AND is_available
@@ -124,6 +129,7 @@ export async function listAlertCandidates(
     waId: row.wa_id,
     bloodGroup: row.blood_group,
     district: row.district,
+    channel: row.channel,
   }));
 }
 
@@ -270,9 +276,10 @@ export async function markDonorAlert(
   ok: boolean,
   error?: string,
   messageId?: string | null,
+  channel?: DonorAlertChannel,
 ): Promise<void> {
   if (!(await ready())) {
-    memMarkDonorAlert(requestId, phone, ok, error, messageId);
+    memMarkDonorAlert(requestId, phone, ok, error, messageId, channel);
     return;
   }
   await getPool().query(
@@ -280,6 +287,7 @@ export async function markDonorAlert(
         SET status = $3::varchar,
             error = $4,
             message_id = COALESCE($5, message_id),
+            channel = COALESCE($6, channel),
             -- A successful (re)send supersedes any stale failed delivery status
             -- reported by Meta for the previous attempt.
             delivery_status = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_status END,
@@ -292,6 +300,7 @@ export async function markDonorAlert(
       ok ? "SENT" : "FAILED",
       error?.slice(0, 500) ?? null,
       messageId?.slice(0, 120) ?? null,
+      channel ?? null,
     ],
   );
 }
@@ -371,7 +380,10 @@ export async function getLatestActiveAlertForDonor(
             br.blood_group, br.hospital_name, br.city
        FROM donor_alerts da
        JOIN blood_requests br ON br.id = da.request_id
-      WHERE da.phone = $1
+       LEFT JOIN donors d ON d.phone = da.phone
+      -- A Telegram donor replies from a chat id, not from their phone, so the
+      -- donor row's wa_id has to match too.
+      WHERE (da.phone = $1 OR d.wa_id = $1)
         AND br.status = 'ACTIVE'
         AND br.expires_at > now()
       ORDER BY da.created_at DESC
@@ -585,7 +597,9 @@ export async function listRetryableDonorAlerts(
   unitsNeeded: number;
   hospitalName: string;
   city: string;
+  district: string;
   origin: string;
+  channel: DonorAlertChannel;
 }>> {
   if (!(await ready())) return memListRetryableDonorAlerts(limit);
   const { rows } = await getPool().query<{
@@ -597,6 +611,8 @@ export async function listRetryableDonorAlerts(
     units_needed: number;
     hospital_name: string;
     city: string;
+    district: string;
+    channel: DonorAlertChannel;
   }>(
     `SELECT da.request_id,
             br.short_code,
@@ -605,7 +621,9 @@ export async function listRetryableDonorAlerts(
             br.blood_group,
             br.units_needed,
             br.hospital_name,
-            br.city
+            br.city,
+            br.district,
+            da.channel
        FROM donor_alerts da
        JOIN blood_requests br ON br.id = da.request_id
        LEFT JOIN donors d ON d.phone = da.phone
@@ -625,7 +643,9 @@ export async function listRetryableDonorAlerts(
     unitsNeeded: row.units_needed,
     hospitalName: row.hospital_name,
     city: row.city,
+    district: row.district,
     origin: "",
+    channel: row.channel,
   }));
 }
 
