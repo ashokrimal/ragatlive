@@ -1,0 +1,13 @@
+/**
+ * Server-side persistence. One client owns the pool and the schema; each
+ * repository owns the queries for its table. Import from here, not from a
+ * repository file, so call sites stay stable if a table moves.
+ */
+export * from "./client";
+export * from "./schema";
+export * from "./repositories/requests";
+export * from "./repositories/donors";
+export * from "./repositories/whatsapp";
+export * from "./repositories/alerts";
+export * from "./repositories/reports";
+export * from "./repositories/stats";

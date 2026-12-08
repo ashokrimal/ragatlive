@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseMessage } from "../src/lib/ai/parser";
+import { parseMessage } from "../src/features/whatsapp/parser";
 
 const cases: Array<{
   message: string;

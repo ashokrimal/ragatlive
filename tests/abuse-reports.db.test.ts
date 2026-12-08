@@ -22,7 +22,7 @@ const skip = url ? false : "TEST_DATABASE_URL is not set";
 
 const PHONE = "+9779800000001";
 
-let db: typeof import("../src/lib/db");
+let db: typeof import("../src/server/db");
 let admin: Pool;
 
 async function newRequest(contactPhone = PHONE) {
@@ -58,7 +58,7 @@ before(async () => {
   if (skip) return;
   process.env.DATABASE_URL_POOLED = url;
   process.env.DATABASE_URL = url;
-  db = await import("../src/lib/db");
+  db = await import("../src/server/db");
   admin = new Pool({ connectionString: url, max: 1, ssl: false });
   // First read creates the schema; truncating before that would fail.
   await db.countActiveRequestsForPhone(PHONE);

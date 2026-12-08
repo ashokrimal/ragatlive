@@ -16,7 +16,7 @@ import {
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
 import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { translateServerMessage } from "@/lib/i18n";
+import { translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
 interface FormState {

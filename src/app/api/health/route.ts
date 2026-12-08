@@ -4,7 +4,7 @@ import {
   getAlertDeliverySummary,
   getEmailAlertDeliverySummary,
   pingDatabase,
-} from "@/lib/db";
+} from "@/server/db";
 import { emailAlertConfig } from "@/lib/email/client";
 
 /**

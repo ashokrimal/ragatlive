@@ -19,7 +19,7 @@ import {
   type BloodGroup,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { fill, translateServerMessage } from "@/lib/i18n";
+import { fill, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
 

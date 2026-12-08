@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { alertConfig } from "@/lib/alerts";
-import { getAlertDeliverySummary } from "@/lib/db";
+import { getAlertDeliverySummary } from "@/server/db";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 

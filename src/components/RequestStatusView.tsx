@@ -21,8 +21,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import districtMapImg from "@/assets/images/district_hospital_map_1796655875501.jpg";
-import { compatibleDonorGroups } from "@/lib/blood-logic";
-import { fill } from "@/lib/i18n";
+import { compatibleDonorGroups } from "@/shared/blood-logic";
+import { fill } from "@/shared/i18n";
 import type { PublicRequest } from "@/lib/types";
 import {
   cn,

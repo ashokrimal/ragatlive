@@ -1,0 +1,256 @@
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import type {
+  BloodGroup,
+  BloodRequest,
+  Database,
+  Donor,
+  MessageLog,
+  RequestSource,
+  RequestStatus,
+  Urgency,
+  WhatsAppSession,
+} from "@/lib/types";
+import {
+  DEFAULT_FILTERS,
+  MAX_PAGE_SIZE,
+  resolveRequestStatus,
+} from "@/lib/request-filters";
+import type { RequestFilters } from "@/lib/request-filters";
+import { makeId, makeShortCode } from "@/lib/utils";
+import {
+  DUPLICATE_REQUEST_WINDOW_MS,
+  normalizeText,
+  type DuplicateCandidate,
+} from "@/lib/anti-abuse";
+import {
+  getPool,
+  ready,
+  iso,
+  mapRequest,
+  mapDonor,
+  type RequestRow,
+  type DonorRow,
+  type SessionRow,
+  type MessageRow,
+} from "../client";
+import {
+  memCancelForAbuse,
+  memClaimDonorAlerts,
+  memClaimDonorEmailAlerts,
+  memClaimWhatsAppMessage,
+  memClearSession,
+  memCountAbuseReports,
+  memCountActiveRequestsForPhone,
+  memCountDonorResponses,
+  memCreateRequest,
+  memExpireStale,
+  memFindRecentDuplicateRequest,
+  memGetActiveRequestForWaId,
+  memGetAlertDeliverySummary,
+  memGetDonorAlertByMessageId,
+  memGetDonorByPhone,
+  memGetEmailAlertDeliverySummary,
+  memGetFulfilledTrend,
+  memGetLatestActiveAlertForDonor,
+  memGetRequestByCode,
+  memGetRequestById,
+  memGetSession,
+  memGetStats,
+  memListAbuseReports,
+  memListAlertCandidates,
+  memListDonorResponses,
+  memListDonors,
+  memListEmailAlertCandidates,
+  memListFailedDonorAlerts,
+  memListRequests,
+  memListRetryableDonorAlerts,
+  memLogMessage,
+  memMarkDonorAlert,
+  memMarkDonorDonated,
+  memMarkDonorEmailAlert,
+  memOptOutDonorEmail,
+  memRecordAbuseReport,
+  memRecordDonorResponse,
+  memRecordWhatsAppDelivery,
+  memRegisterDonor,
+  memSaveSession,
+  memSetDonorAvailability,
+  memSetRequestStatus,
+  memUpdateDonorAlertPreferences,
+} from "../memory";
+
+export async function listDonors(): Promise<Donor[]> {
+  if (!(await ready())) return memListDonors();
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors ORDER BY created_at DESC`,
+  );
+  return rows.map(mapDonor);
+}
+
+export interface RegisterDonorInput {
+  name: string;
+  bloodGroup: BloodGroup;
+  phone: string;
+  city: string;
+  district: string;
+  waId?: string | null;
+  email?: string | null;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
+  lastDonatedAt?: string | null;
+}
+
+export async function registerDonor(
+  input: RegisterDonorInput,
+): Promise<Donor> {
+  if (!(await ready())) return memRegisterDonor(input);
+  const name = input.name.trim();
+  const hasLastDonated = input.lastDonatedAt !== undefined;
+  const hasEmail = input.email !== undefined;
+  const hasEmailOptIn = input.emailOptIn !== undefined;
+  const hasWhatsappOptIn = input.whatsappOptIn !== undefined;
+  const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
+  const emailOptIn = Boolean(input.emailOptIn && normalizedEmail);
+  const whatsappOptIn = input.whatsappOptIn ?? true;
+  const now = new Date().toISOString();
+
+  const { rows } = await getPool().query<DonorRow>(
+    `INSERT INTO donors (
+       id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
+       city, district, is_available, last_donated_at, created_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12)
+     ON CONFLICT (phone) DO UPDATE SET
+       name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
+       blood_group = EXCLUDED.blood_group,
+       city = EXCLUDED.city,
+       district = EXCLUDED.district,
+       wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       email = CASE WHEN $13 THEN EXCLUDED.email ELSE donors.email END,
+       email_opt_in = CASE WHEN $14 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
+       whatsapp_opt_in = CASE WHEN $15 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
+       is_available = true,
+       last_donated_at = CASE WHEN $16 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END
+     RETURNING *`,
+    [
+      makeId(),
+      name,
+      input.bloodGroup,
+      input.phone,
+      input.waId ?? input.phone,
+      normalizedEmail,
+      emailOptIn,
+      whatsappOptIn,
+      input.city,
+      input.district,
+      input.lastDonatedAt ?? null,
+      now,
+      hasEmail,
+      hasEmailOptIn,
+      hasWhatsappOptIn,
+      hasLastDonated,
+    ],
+  );
+  return mapDonor(rows[0]);
+}
+
+export async function getDonorByPhone(phone: string): Promise<Donor | null> {
+  if (!(await ready())) return memGetDonorByPhone(phone);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
+    [phone],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorAvailability(
+  phone: string,
+  isAvailable: boolean,
+): Promise<Donor | null> {
+  if (!(await ready())) return memSetDonorAvailability(phone, isAvailable);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = $2
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, isAvailable],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export interface UpdateDonorAlertPreferencesInput {
+  isAvailable?: boolean;
+  email?: string | null;
+  emailOptIn?: boolean;
+  whatsappOptIn?: boolean;
+}
+
+export async function updateDonorAlertPreferences(
+  phone: string,
+  prefs: UpdateDonorAlertPreferencesInput,
+): Promise<Donor | null> {
+  if (!(await ready())) return memUpdateDonorAlertPreferences(phone, prefs);
+  const hasAvailable = prefs.isAvailable !== undefined;
+  const hasEmail = prefs.email !== undefined;
+  const hasEmailOptIn = prefs.emailOptIn !== undefined;
+  const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
+  const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
+
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
+            email = CASE WHEN $4 THEN $5::varchar ELSE email END,
+            email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
+            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [
+      phone,
+      hasAvailable,
+      Boolean(prefs.isAvailable),
+      hasEmail,
+      normalizedEmail,
+      hasEmailOptIn,
+      Boolean(prefs.emailOptIn),
+      hasWhatsappOptIn,
+      Boolean(prefs.whatsappOptIn),
+    ],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function optOutDonorEmail(
+  phone: string,
+  email: string,
+): Promise<Donor | null> {
+  if (!(await ready())) return memOptOutDonorEmail(phone, email);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET email_opt_in = false
+      WHERE (phone = $1 OR wa_id = $1)
+        AND lower(email) = lower($2)
+      RETURNING *`,
+    [phone, email.trim().toLowerCase()],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+/**
+ * Record that a donor has just donated: move them onto the 90-day cooldown
+ * without deleting their registration, so they re-enter matching automatically
+ * once eligible again.
+ */
+export async function markDonorDonated(
+  phone: string,
+): Promise<Donor | null> {
+  if (!(await ready())) return memMarkDonorDonated(phone);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET last_donated_at = now(),
+            is_available = true
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+

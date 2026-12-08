@@ -1,10 +1,10 @@
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "./blood-logic";
+import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
   resolveRequestStatus,
-} from "./request-filters";
-import type { RequestFilters } from "./request-filters";
+} from "@/lib/request-filters";
+import type { RequestFilters } from "@/lib/request-filters";
 import type {
   BloodGroup,
   BloodRequest,
@@ -12,13 +12,13 @@ import type {
   MessageLog,
   RequestStatus,
   WhatsAppSession,
-} from "./types";
+} from "@/lib/types";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   isDuplicateRequest,
   type DuplicateCandidate,
-} from "./anti-abuse";
-import { makeId, makeShortCode } from "./utils";
+} from "@/lib/anti-abuse";
+import { makeId, makeShortCode } from "@/lib/utils";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -32,7 +32,7 @@ import type {
   RegisterDonorInput,
   RequestPage,
   UpdateDonorAlertPreferencesInput,
-} from "./db";
+} from "./index";
 
 const REQUEST_TTL_HOURS = 24;
 

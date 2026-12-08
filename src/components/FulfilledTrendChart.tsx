@@ -10,8 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { FulfilledTrendPoint } from "@/lib/db";
-import { fill } from "@/lib/i18n";
+import type { FulfilledTrendPoint } from "@/server/db";
+import { fill } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
 interface ChartPoint {

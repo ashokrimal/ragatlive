@@ -15,7 +15,7 @@ import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
 import type { BoardTab } from "@/lib/request-filters";
 import { BLOOD_GROUPS, type PublicRequest } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { fill } from "@/lib/i18n";
+import { fill } from "@/shared/i18n";
 import { FOCUS_BOARD_SEARCH_EVENT } from "./GlobalShortcuts";
 import { useLang } from "./LanguageProvider";
 import { EASE } from "./Motion";

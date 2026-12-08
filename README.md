@@ -457,12 +457,13 @@ This is a conceptual overview of the main project areas, not an exhaustive listi
 
 | File / Directory | Responsibility |
 | --- | --- |
-| `src/lib/db.ts` | Database operations, schema creation, persistence and request expiry |
-| `src/lib/blood-logic.ts` | Blood compatibility and donation cooldown rules |
+| `src/server/db/` | Database client, one repository per table, and request expiry |
+| `migrations/` | Versioned SQL, kept in sync with the runtime schema |
+| `src/shared/blood-logic.ts` | Blood compatibility and donation cooldown rules |
 | `src/lib/alerts.ts` | Donor matching and notification dispatch |
 | `src/lib/rate-limit.ts` | Public API rate limiting |
-| `src/lib/ai/parser.ts` | Rule-based multilingual message parsing |
-| `src/lib/whatsapp/` | WhatsApp bot state management and Cloud API integration |
+| `src/features/whatsapp/parser/` | Rule-based multilingual message parsing |
+| `src/features/whatsapp/` | WhatsApp bot state management and Cloud API integration |
 | `src/lib/contributors.ts` | GitHub contributor information and feature attribution |
 | `src/data/` | Nepal's district, city and hospital information |
 | `src/app/api/` | Backend API endpoints and integrations |
@@ -485,12 +486,12 @@ RagatLive's development is not restricted to a single developer or organization.
 | Frontend | `src/app/`, `src/components/` | Improve pages, forms and responsive layouts |
 | Blood request system | `src/app/api/requests/` | Request workflows and validation |
 | Donor system | `src/app/api/donors/` | Donor registration and availability |
-| Blood compatibility | `src/lib/blood-logic.ts` | Compatibility rules and tests |
+| Blood compatibility | `src/shared/blood-logic.ts` | Compatibility rules and tests |
 | Notifications | `src/lib/alerts.ts` | Matching and alert improvements |
-| WhatsApp | `src/lib/whatsapp/` | Bot commands and messaging |
-| Language support | `src/lib/ai/parser.ts` | Nepali and Roman Nepali parsing |
+| WhatsApp | `src/features/whatsapp/` | Bot commands and messaging |
+| Language support | `src/features/whatsapp/parser/` | Nepali and Roman Nepali parsing |
 | Location data | `src/data/` | District, city and hospital information |
-| Database | `src/lib/db.ts` | Data model and persistence improvements |
+| Database | `src/server/db/` | Data model and repository improvements |
 | Security | API routes and `src/lib/` | Validation, privacy and abuse prevention |
 | Documentation | `README.md` and project docs | User guides and technical explanations |
 | Testing | `tests/` | Unit and integration tests |
@@ -522,13 +523,13 @@ RagatLive's development is not restricted to a single developer or organization.
 
 Some parts of RagatLive directly affect emergency communication and personal information. Changes to these modules require particular care.
 
-**Blood compatibility.** `src/lib/blood-logic.ts` is the central location for blood group compatibility and donation cooldown calculations. Do not implement separate compatibility rules in frontend components or API handlers. Any change must be supported by tests.
+**Blood compatibility.** `src/shared/blood-logic.ts` is the central location for blood group compatibility and donation cooldown calculations. Do not implement separate compatibility rules in frontend components or API handlers. Any change must be supported by tests.
 
 > Compatibility information in RagatLive is intended for preliminary donor matching. Actual transfusion suitability must always be confirmed by qualified medical professionals and appropriate blood-bank testing.
 
-**Message parsing.** `src/lib/ai/parser.ts` uses deterministic, rule-based parsing. This is intentional: it does not require paid AI API calls. New language patterns should be implemented in the parser and return the established `ParsedMessage` structure. The parser is also the extension point for any future alternative extraction engine.
+**Message parsing.** `src/features/whatsapp/parser/` uses deterministic, rule-based parsing. This is intentional: it does not require paid AI API calls. New language patterns should be implemented in the parser and return the established `ParsedMessage` structure. The parser is also the extension point for any future alternative extraction engine.
 
-**Database operations.** `src/lib/db.ts` is the central persistence module. Keep database operations consistent with the existing schema and avoid introducing duplicate database access patterns. Schema evolution should use proper migration tooling as the project develops.
+**Database operations.** `src/server/db/` is the persistence layer: `client.ts` owns the connection pool and schema bootstrap, and each repository file owns the queries for its table. Import from `@/server/db` rather than reaching into a repository directly, and add a new repository instead of duplicating a query. The DDL lives in `src/server/db/schema.ts` as the runtime source of truth, with a matching versioned copy in `migrations/0001_init.sql` that a test keeps byte-identical.
 
 **Privacy and request status.** Contact information must not be exposed after a request becomes fulfilled, cancelled, or expired. Any feature that reads, displays, or exports personal information must preserve the existing privacy rules.
 

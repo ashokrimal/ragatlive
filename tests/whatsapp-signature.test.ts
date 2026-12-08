@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   SIGNATURE_HEADER,
   verifyMetaSignature,
-} from "../src/lib/whatsapp/signature";
+} from "../src/features/whatsapp/signature";
 
 const SECRET = "test-app-secret";
 const BODY = JSON.stringify({ object: "whatsapp_business_account", entry: [] });

@@ -56,7 +56,7 @@ Especially relevant to this project:
 - authorization on moderator, cron and admin endpoints (`REPORTS_SECRET`,
   `CRON_SECRET`, `src/app/api/admin/`);
 - SQL injection, unsafe query construction and mass-assignment in
-  `src/lib/db.ts`;
+  `src/server/db/`;
 - cross-site scripting in user-supplied request text, and unsafe rendering of
   URLs;
 - rate-limit bypass in `src/lib/rate-limit.ts`;

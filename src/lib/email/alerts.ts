@@ -2,7 +2,7 @@ import {
   claimDonorEmailAlerts,
   listEmailAlertCandidates,
   markDonorEmailAlert,
-} from "../db";
+} from "@/server/db";
 import type { BloodRequest, Urgency } from "../types";
 import { escapeHtml, isSafeHttpUrl } from "../utils";
 import { emailAlertConfig, sendTransactionalEmail } from "./client";

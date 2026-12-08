@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { alertConfig, buildAlertParams } from "@/lib/alerts";
-import { sendWhatsAppTemplate } from "@/lib/whatsapp/client";
+import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 
 export const dynamic = "force-dynamic";
 

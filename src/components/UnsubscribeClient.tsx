@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, MailX } from "lucide-react";
 import { useLang } from "./LanguageProvider";
-import { fill } from "@/lib/i18n";
+import { fill } from "@/shared/i18n";
 
 export function UnsubscribeClient({ token }: { token: string }) {
   const { t } = useLang();

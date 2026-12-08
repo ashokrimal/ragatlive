@@ -1,0 +1,120 @@
+export const SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS blood_requests (
+  id uuid PRIMARY KEY,
+  short_code varchar(8) NOT NULL,
+  blood_group varchar(3) NOT NULL CHECK (blood_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  units_needed integer NOT NULL DEFAULT 1 CHECK (units_needed BETWEEN 1 AND 10),
+  urgency varchar(10) NOT NULL DEFAULT 'URGENT' CHECK (urgency IN ('CRITICAL','URGENT','NORMAL')),
+  patient_name varchar(100),
+  hospital_name varchar(150) NOT NULL,
+  city varchar(100) NOT NULL,
+  district varchar(100) NOT NULL,
+  contact_phone varchar(20) NOT NULL,
+  requester_wa_id varchar(30),
+  status varchar(12) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','FULFILLED','EXPIRED','CANCELLED')),
+  source varchar(10) NOT NULL DEFAULT 'WEB' CHECK (source IN ('WEB','WHATSAPP')),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  fulfilled_at timestamptz,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS blood_requests_short_code_key ON blood_requests (upper(short_code));
+CREATE INDEX IF NOT EXISTS blood_requests_status_created_idx ON blood_requests (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS blood_requests_contact_phone_idx ON blood_requests (contact_phone);
+CREATE INDEX IF NOT EXISTS blood_requests_requester_wa_id_idx ON blood_requests (requester_wa_id);
+CREATE INDEX IF NOT EXISTS blood_requests_district_idx ON blood_requests (district);
+
+CREATE TABLE IF NOT EXISTS donors (
+  id uuid PRIMARY KEY,
+  name varchar(100) NOT NULL,
+  blood_group varchar(3) NOT NULL CHECK (blood_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-')),
+  phone varchar(20) NOT NULL UNIQUE,
+  wa_id varchar(30),
+  city varchar(100) NOT NULL,
+  district varchar(100) NOT NULL,
+  is_available boolean NOT NULL DEFAULT true,
+  last_donated_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS email varchar(254);
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS email_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT true;
+CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
+CREATE INDEX IF NOT EXISTS donors_wa_id_idx ON donors (wa_id);
+CREATE INDEX IF NOT EXISTS donors_email_opt_in_idx ON donors (district, blood_group) WHERE email_opt_in = true AND email IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS whatsapp_sessions (
+  wa_id varchar(30) PRIMARY KEY,
+  current_intent varchar(50) NOT NULL,
+  draft_payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS message_logs (
+  id uuid PRIMARY KEY,
+  wa_id varchar(30) NOT NULL,
+  direction varchar(3) NOT NULL CHECK (direction IN ('IN','OUT')),
+  body text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS message_logs_created_idx ON message_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS message_logs_wa_id_idx ON message_logs (wa_id);
+
+CREATE TABLE IF NOT EXISTS donor_alerts (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  phone varchar(20) NOT NULL,
+  status varchar(10) NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT','FAILED')),
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (request_id, phone)
+);
+CREATE INDEX IF NOT EXISTS donor_alerts_request_idx ON donor_alerts (request_id);
+
+-- Added after the table shipped: Meta's message id links a status callback back
+-- to the alert, and the delivery columns record what Meta reported. ALTER ...
+-- IF NOT EXISTS keeps existing databases in step; CREATE TABLE only runs once.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS message_id varchar(120);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_status varchar(12);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_error varchar(160);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_updated_at timestamptz;
+-- Donor response tracking: a donor who received an alert can reply "I can donate"
+-- and that offer is recorded here, then surfaced to the requester.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS donor_response varchar(12);
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS responded_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
+  ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS donor_email_alerts (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  phone varchar(20) NOT NULL,
+  email varchar(254) NOT NULL,
+  status varchar(10) NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT','FAILED')),
+  message_id varchar(160),
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (request_id, email)
+);
+CREATE INDEX IF NOT EXISTS donor_email_alerts_request_idx ON donor_email_alerts (request_id);
+
+CREATE TABLE IF NOT EXISTS abuse_reports (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL,
+  short_code varchar(8) NOT NULL,
+  reason varchar(20) NOT NULL,
+  details text,
+  reporter_phone varchar(20),
+  reporter_key varchar(80) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS abuse_reports_code_idx ON abuse_reports (upper(short_code));
+-- One report per person per request, so a single reporter cannot take a request down.
+CREATE UNIQUE INDEX IF NOT EXISTS abuse_reports_reporter_key ON abuse_reports (upper(short_code), reporter_key);
+
+-- One row per inbound WhatsApp message id, so a Meta retry is a no-op.
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+  message_id varchar(120) PRIMARY KEY,
+  received_at timestamptz NOT NULL DEFAULT now()
+);
+`;
