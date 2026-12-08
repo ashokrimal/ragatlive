@@ -22,6 +22,7 @@ import {
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
 import { makeId, makeShortCode } from "@/shared/utils";
+import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -330,6 +331,16 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.city = input.city;
     existing.district = input.district;
     existing.waId = input.waId ?? existing.waId;
+    if (input.locationConsent !== undefined) {
+      existing.locationConsent = Boolean(input.locationConsent);
+      if (input.locationConsent) {
+        if (typeof input.locationLat === "number") existing.locationLat = input.locationLat;
+        if (typeof input.locationLng === "number") existing.locationLng = input.locationLng;
+      } else {
+        existing.locationLat = null;
+        existing.locationLng = null;
+      }
+    }
     if (normalizedEmail !== undefined) {
       existing.email = normalizedEmail;
     }
@@ -347,6 +358,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
   }
 
   const emailValue = normalizedEmail ?? null;
+  const consent = Boolean(input.locationConsent);
+  const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
+  const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
+
   const created: Donor = {
     id: makeId(),
     name: name || "Volunteer donor",
@@ -361,6 +376,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     isAvailable: true,
     lastDonatedAt: input.lastDonatedAt ?? null,
     createdAt: new Date().toISOString(),
+    locationConsent: consent,
+    locationLat: lat,
+    locationLng: lng,
   };
   store.donors.push(created);
   return { ...created };
@@ -508,8 +526,9 @@ export function memListAlertCandidates(
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
+  const hosp = hospitalCoordinates(request.hospitalName, request.district);
 
-  return getStore()
+  const filtered = getStore()
     .donors.filter((d) => {
       if (d.district !== request.district) return false;
       if (!d.isAvailable) return false;
@@ -523,18 +542,44 @@ export function memListAlertCandidates(
         return false;
       }
       return true;
-    })
-    .sort((a, b) => {
-      if (!a.lastDonatedAt && b.lastDonatedAt) return -1;
-      if (a.lastDonatedAt && !b.lastDonatedAt) return 1;
-      if (a.lastDonatedAt && b.lastDonatedAt) {
-        const diff = a.lastDonatedAt.localeCompare(b.lastDonatedAt);
-        if (diff !== 0) return diff;
-      }
-      return a.createdAt.localeCompare(b.createdAt);
-    })
+    });
+
+  const withDistance = filtered.map((d) => {
+    let distance: number | null = null;
+    if (
+      d.locationConsent &&
+      typeof d.locationLat === "number" &&
+      typeof d.locationLng === "number" &&
+      hosp
+    ) {
+      distance = haversineKm(
+        { lat: d.locationLat, lng: d.locationLng },
+        hosp,
+      );
+    }
+    return { donor: d, distance };
+  });
+
+  withDistance.sort((a, b) => {
+    const aHas = a.distance !== null;
+    const bHas = b.distance !== null;
+    if (aHas && !bHas) return -1;
+    if (!aHas && bHas) return 1;
+    if (aHas && bHas && a.distance !== b.distance) {
+      return (a.distance as number) - (b.distance as number);
+    }
+    if (!a.donor.lastDonatedAt && b.donor.lastDonatedAt) return -1;
+    if (a.donor.lastDonatedAt && !b.donor.lastDonatedAt) return 1;
+    if (a.donor.lastDonatedAt && b.donor.lastDonatedAt) {
+      const diff = a.donor.lastDonatedAt.localeCompare(b.donor.lastDonatedAt);
+      if (diff !== 0) return diff;
+    }
+    return a.donor.createdAt.localeCompare(b.donor.createdAt);
+  });
+
+  return withDistance
     .slice(0, limit)
-    .map((d) => ({
+    .map(({ donor: d }) => ({
       phone: d.phone,
       waId: d.waId,
       bloodGroup: d.bloodGroup,

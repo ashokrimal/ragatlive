@@ -1,4 +1,5 @@
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import type {
   BloodGroup,
   BloodRequest,
@@ -110,27 +111,70 @@ export async function listAlertCandidates(
     blood_group: BloodGroup;
     district: string;
     channel: DonorAlertChannel;
+    last_donated_at: Date | null;
+    created_at: Date;
+    location_consent: boolean;
+    location_lat: number | null;
+    location_lng: number | null;
   }>(
     `SELECT phone, wa_id, blood_group, district,
-            CASE WHEN wa_id LIKE 'tg:%' THEN 'TELEGRAM' ELSE 'WHATSAPP' END AS channel
+            CASE WHEN wa_id LIKE 'tg:%' THEN 'TELEGRAM' ELSE 'WHATSAPP' END AS channel,
+            last_donated_at, created_at, location_consent, location_lat, location_lng
        FROM donors
       WHERE district = $1
         AND is_available
         AND whatsapp_opt_in
         AND blood_group = ANY($2::text[])
         AND phone <> $3
-        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
-      ORDER BY last_donated_at NULLS FIRST, created_at ASC
-      LIMIT $4`,
-    [request.district, groups, request.contactPhone, limit],
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')`,
+    [request.district, groups, request.contactPhone],
   );
-  return rows.map((row) => ({
-    phone: row.phone,
-    waId: row.wa_id,
-    bloodGroup: row.blood_group,
-    district: row.district,
-    channel: row.channel,
-  }));
+
+  const hosp = hospitalCoordinates(request.hospitalName, request.district);
+  const withDistance = rows.map((row) => {
+    let distance: number | null = null;
+    if (
+      row.location_consent &&
+      typeof row.location_lat === "number" &&
+      typeof row.location_lng === "number" &&
+      hosp
+    ) {
+      distance = haversineKm(
+        { lat: row.location_lat, lng: row.location_lng },
+        hosp,
+      );
+    }
+    return { row, distance };
+  });
+
+  withDistance.sort((a, b) => {
+    const aHas = a.distance !== null;
+    const bHas = b.distance !== null;
+    if (aHas && !bHas) return -1;
+    if (!aHas && bHas) return 1;
+    if (aHas && bHas && a.distance !== b.distance) {
+      return (a.distance as number) - (b.distance as number);
+    }
+    const aLast = a.row.last_donated_at ? a.row.last_donated_at.toISOString() : null;
+    const bLast = b.row.last_donated_at ? b.row.last_donated_at.toISOString() : null;
+    if (!aLast && bLast) return -1;
+    if (aLast && !bLast) return 1;
+    if (aLast && bLast) {
+      const diff = aLast.localeCompare(bLast);
+      if (diff !== 0) return diff;
+    }
+    return a.row.created_at.toISOString().localeCompare(b.row.created_at.toISOString());
+  });
+
+  return withDistance
+    .slice(0, limit)
+    .map(({ row }) => ({
+      phone: row.phone,
+      waId: row.wa_id,
+      bloodGroup: row.blood_group,
+      district: row.district,
+      channel: row.channel,
+    }));
 }
 
 export interface EmailAlertCandidate {

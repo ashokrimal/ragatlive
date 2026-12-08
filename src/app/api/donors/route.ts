@@ -140,6 +140,10 @@ export async function POST(request: Request) {
   const donatedRecently = body.donatedRecently === true;
   const lastDonatedAt = donatedRecently ? new Date().toISOString() : null;
 
+  const locationConsent = body.locationConsent === true;
+  const rawLat = typeof body.locationLat === "number" ? body.locationLat : null;
+  const rawLng = typeof body.locationLng === "number" ? body.locationLng : null;
+
   const donor = await registerDonor({
     name,
     bloodGroup: bloodGroup as BloodGroup,
@@ -150,6 +154,9 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     lastDonatedAt,
+    locationConsent,
+    locationLat: locationConsent && rawLat !== null ? Math.round(rawLat * 100) / 100 : null,
+    locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
   });
 
   return NextResponse.json(
