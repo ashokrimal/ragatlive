@@ -9,6 +9,7 @@ import { dispatchDonorAlerts } from "@/lib/alerts";
 import {
   clearSession,
   createRequest,
+  findRecentDuplicateRequest,
   getActiveRequestForWaId,
   getDonorAlertByMessageId,
   getDonorByPhone,
@@ -306,6 +307,20 @@ export async function handleIncomingMessage(
           "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 98XXXXXXXX_",
         ],
       };
+    }
+
+    // The same number asking for the same group in the same district while its
+    // earlier request is live would only double the donor alerts.
+    const duplicate = await findRecentDuplicateRequest({
+      phone: draft.contactPhone!,
+      bloodGroup: draft.bloodGroup as BloodGroup,
+      district: draft.district!,
+    });
+    if (duplicate) {
+      await clearSession(waId);
+      const reply = `⚠️ *${duplicate.shortCode}* is already live for ${duplicate.bloodGroup} in ${duplicate.district}. Reply *DONE* when blood is arranged, or *CANCEL* to close it — a duplicate request will not be accepted.`;
+      await logMessage(waId, "OUT", reply);
+      return { replies: [reply] };
     }
 
     const request = await createRequest({

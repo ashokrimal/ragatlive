@@ -13,6 +13,11 @@ import type {
   RequestStatus,
   WhatsAppSession,
 } from "./types";
+import {
+  DUPLICATE_REQUEST_WINDOW_MS,
+  isDuplicateRequest,
+  type DuplicateCandidate,
+} from "./anti-abuse";
 import { makeId, makeShortCode } from "./utils";
 import type {
   AbuseReportInput,
@@ -179,6 +184,20 @@ export function memCountActiveRequestsForPhone(phone: string): number {
         r.status === "ACTIVE" &&
         (r.contactPhone === phone || r.requesterWaId === phone),
     ).length;
+}
+
+export function memFindRecentDuplicateRequest(
+  candidate: DuplicateCandidate,
+  windowMs: number = DUPLICATE_REQUEST_WINDOW_MS,
+): BloodRequest | null {
+  const now = Date.now();
+  const matches = getStore()
+    .requests.map(normalizeRequest)
+    .filter((request) =>
+      isDuplicateRequest(request, candidate, now, windowMs),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return matches[0] ?? null;
 }
 
 export function memCreateRequest(input: CreateRequestInput): BloodRequest {
