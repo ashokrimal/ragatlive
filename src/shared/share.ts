@@ -1,4 +1,4 @@
-import type { BloodRequest } from "./types";
+import type { BloodRequest } from "@/shared/types";
 
 export function buildShareMessage(
   request: Pick<

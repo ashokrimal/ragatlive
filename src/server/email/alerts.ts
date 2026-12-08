@@ -3,8 +3,8 @@ import {
   listEmailAlertCandidates,
   markDonorEmailAlert,
 } from "@/server/db";
-import type { BloodRequest, Urgency } from "../types";
-import { escapeHtml, isSafeHttpUrl } from "../utils";
+import type { BloodRequest, Urgency } from "@/shared/types";
+import { escapeHtml, isSafeHttpUrl } from "@/shared/utils";
 import { emailAlertConfig, sendTransactionalEmail } from "./client";
 import { signEmailOptOutToken } from "./unsubscribe-token";
 

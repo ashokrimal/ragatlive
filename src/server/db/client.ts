@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { resolveRequestStatus } from "@/lib/request-filters";
+import { resolveRequestStatus } from "@/shared/request-filters";
 import type {
   BloodGroup,
   BloodRequest,
@@ -9,7 +9,7 @@ import type {
   RequestStatus,
   Urgency,
   WhatsAppSession,
-} from "@/lib/types";
+} from "@/shared/types";
 import { databaseUrl } from "@/config/env";
 import { SCHEMA_SQL } from "./schema";
 

@@ -4,7 +4,7 @@ import {
   buildContributorReport,
   inferFeatures,
   inferRole,
-} from "../src/lib/contributors";
+} from "@/shared/contributors";
 
 test("inferFeatures maps commit messages to product areas", () => {
   const features = inferFeatures([

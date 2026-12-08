@@ -4,12 +4,13 @@ import {
   listRetryableDonorAlerts,
   markDonorAlert,
 } from "@/server/db";
-import type { BloodRequest } from "./types";
+import type { BloodRequest } from "@/shared/types";
 import {
   dispatchEmailAlerts,
   type EmailAlertDispatchResult,
-} from "./email/alerts";
+} from "@/server/email/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
+import { sendTelegramAlert } from "@/features/telegram/alerts";
 
 /**
  * Donor alerts.
@@ -82,10 +83,15 @@ export function buildAlertParams(
 }
 
 export interface AlertDispatchResult {
+  /** True when the WhatsApp template and credentials are both present. */
   configured: boolean;
   matched: number;
+  /** WhatsApp sends. */
   sent: number;
   failed: number;
+  /** Telegram sends; a bot needs no approved template. */
+  telegramSent: number;
+  telegramFailed: number;
   /** Why nothing was sent, when that is the case. */
   skipped?: "not-configured" | "not-active" | "no-donors";
   email?: EmailAlertDispatchResult;
@@ -121,59 +127,80 @@ export async function dispatchDonorAlerts(
 ): Promise<AlertDispatchResult> {
   const emailPromise = dispatchEmailAlerts(request, origin);
   const config = alertConfig();
-
-  if (!config.configured || !config.template) {
-    return {
-      configured: false,
-      matched: 0,
-      sent: 0,
-      failed: 0,
-      skipped: "not-configured",
-      email: await emailPromise,
-    };
-  }
+  const whatsappReady = Boolean(config.template) && config.configured;
 
   if (request.status !== "ACTIVE") {
     return {
-      configured: true,
+      configured: config.configured,
       matched: 0,
       sent: 0,
       failed: 0,
+      telegramSent: 0,
+      telegramFailed: 0,
       skipped: "not-active",
       email: await emailPromise,
     };
   }
 
   try {
-    const candidates = await listAlertCandidates(
-      request,
-      config.maxPerRequest,
+    const candidates = await listAlertCandidates(request, config.maxPerRequest);
+
+    // Telegram has no approved-template requirement, so a Telegram donor is
+    // alerted even when the WhatsApp side is not configured. The reverse also
+    // holds: a Telegram outage never holds back the WhatsApp alerts.
+    const eligible = candidates.filter(
+      (candidate) => candidate.channel === "TELEGRAM" || whatsappReady,
     );
-    if (candidates.length === 0) {
+
+    if (eligible.length === 0) {
       return {
-        configured: true,
-        matched: 0,
+        configured: config.configured,
+        matched: candidates.length,
         sent: 0,
         failed: 0,
-        skipped: "no-donors",
+        telegramSent: 0,
+        telegramFailed: 0,
+        skipped: whatsappReady ? "no-donors" : "not-configured",
         email: await emailPromise,
       };
     }
 
     // Claim first, then send: a claimed donor is never alerted twice.
     const claimed = new Set(
-      await claimDonorAlerts(
-        request.id,
-        candidates.map((candidate) => candidate.phone),
-      ),
+      await claimDonorAlerts(request.id, eligible.map((candidate) => candidate.phone)),
     );
-    const targets = candidates.filter((candidate) => claimed.has(candidate.phone));
+    const targets = eligible.filter((candidate) => claimed.has(candidate.phone));
     const params = buildAlertParams(request, origin);
 
     let sent = 0;
     let failed = 0;
+    let telegramSent = 0;
+    let telegramFailed = 0;
 
     await mapLimit(targets, 5, async (candidate) => {
+      if (candidate.channel === "TELEGRAM") {
+        const ok = await sendTelegramAlert(candidate.waId, request, origin).catch(
+          () => false,
+        );
+        if (ok) telegramSent += 1;
+        else telegramFailed += 1;
+
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          ok,
+          ok ? undefined : "Telegram did not accept the alert",
+          null,
+          "TELEGRAM",
+        ).catch((caught) =>
+          console.error(
+            "[ragatlive] could not record donor alert",
+            (caught as Error).message,
+          ),
+        );
+        return;
+      }
+
       const to = candidate.waId ?? candidate.phone;
       let ok = false;
       let error: string | undefined;
@@ -206,24 +233,32 @@ export async function dispatchDonorAlerts(
 
       // The message id is what lets Meta's status callback find this alert
       // later, so "delivered" and "failed" can be recorded against the donor.
-      await markDonorAlert(request.id, candidate.phone, ok, error, messageId).catch(
-        (caught) =>
-          console.error(
-            "[ragatlive] could not record donor alert",
-            (caught as Error).message,
-          ),
+      await markDonorAlert(
+        request.id,
+        candidate.phone,
+        ok,
+        error,
+        messageId,
+        "WHATSAPP",
+      ).catch((caught) =>
+        console.error(
+          "[ragatlive] could not record donor alert",
+          (caught as Error).message,
+        ),
       );
     });
 
     console.info(
-      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} sent, ${failed} failed, ${candidates.length} matched`,
+      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} WhatsApp, ${telegramSent} Telegram, ${failed + telegramFailed} failed, ${candidates.length} matched`,
     );
 
     return {
-      configured: true,
+      configured: config.configured,
       matched: candidates.length,
       sent,
       failed,
+      telegramSent,
+      telegramFailed,
       email: await emailPromise,
     };
   } catch (error) {
@@ -232,10 +267,12 @@ export async function dispatchDonorAlerts(
       (error as Error).message,
     );
     return {
-      configured: true,
+      configured: config.configured,
       matched: 0,
       sent: 0,
       failed: 0,
+      telegramSent: 0,
+      telegramFailed: 0,
       email: await emailPromise,
     };
   }
@@ -252,9 +289,7 @@ export async function retryFailedDonorAlerts(): Promise<{
   failed: number;
 }> {
   const config = alertConfig();
-  if (!config.configured || !config.template) {
-    return { attempted: 0, sent: 0, failed: 0 };
-  }
+  const whatsappReady = Boolean(config.template) && config.configured;
 
   const origin =
     (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "") ||
@@ -264,6 +299,36 @@ export async function retryFailedDonorAlerts(): Promise<{
   let failed = 0;
 
   for (const item of retryable) {
+    // Each alert is retried on the transport that carried it; a Telegram row
+    // must never be sent through the WhatsApp template.
+    if (item.channel === "TELEGRAM") {
+      const ok = await sendTelegramAlert(
+        item.waId,
+        {
+          bloodGroup: item.bloodGroup,
+          unitsNeeded: item.unitsNeeded,
+          hospitalName: item.hospitalName,
+          city: item.city,
+          district: item.district,
+          shortCode: item.shortCode,
+        },
+        origin,
+      ).catch(() => false);
+      if (ok) sent += 1;
+      else failed += 1;
+      await markDonorAlert(
+        item.requestId,
+        item.phone,
+        ok,
+        ok ? undefined : "Telegram did not accept the alert",
+        null,
+        "TELEGRAM",
+      ).catch(() => undefined);
+      continue;
+    }
+
+    if (!whatsappReady) continue;
+
     const to = item.waId ?? item.phone;
     const params = buildAlertParams(
       {
@@ -294,9 +359,14 @@ export async function retryFailedDonorAlerts(): Promise<{
     }
     if (ok) sent += 1;
     else failed += 1;
-    await markDonorAlert(item.requestId, item.phone, ok, error, messageId).catch(
-      () => undefined,
-    );
+    await markDonorAlert(
+      item.requestId,
+      item.phone,
+      ok,
+      error,
+      messageId,
+      "WHATSAPP",
+    ).catch(() => undefined);
   }
 
   return { attempted: retryable.length, sent, failed };

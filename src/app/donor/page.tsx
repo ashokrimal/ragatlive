@@ -8,15 +8,15 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
-import { alertConfig } from "@/lib/alerts";
-import { emailAlertConfig } from "@/lib/email/client";
+import { alertConfig } from "@/server/alerts";
+import { emailAlertConfig } from "@/server/email/client";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { isEligibleToDonate } from "@/shared/blood-logic";
 import { listDonors } from "@/server/db";
-import { BLOOD_GROUPS } from "@/lib/types";
+import { BLOOD_GROUPS } from "@/shared/types";
 
 export const dynamic = "force-dynamic";
 

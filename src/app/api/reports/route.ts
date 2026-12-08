@@ -6,13 +6,13 @@ import {
   listAbuseReports,
   recordAbuseReport,
 } from "@/server/db";
-import { clientIp, LIMITS, rateLimit, rateLimited } from "@/lib/rate-limit";
+import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import {
   ABUSE_REASONS,
   reporterKey,
   shouldAutoTakedown,
-} from "@/lib/reports";
-import { normalizePhone } from "@/lib/utils";
+} from "@/server/reports";
+import { normalizePhone } from "@/shared/utils";
 
 /**
  * Abuse reports.

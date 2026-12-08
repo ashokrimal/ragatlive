@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { AdminAlertsTable } from "@/components/AdminAlertsTable";
-import { alertConfig } from "@/lib/alerts";
+import { alertConfig } from "@/server/alerts";
 import {
   normalizeAlertError,
   type AdminFailedAlertItem,
-} from "@/lib/admin-alerts-filter";
+} from "@/server/admin-alerts-filter";
 import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
 
 export const dynamic = "force-dynamic";

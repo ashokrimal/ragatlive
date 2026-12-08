@@ -5,9 +5,9 @@ import {
   MAX_PAGE_SIZE,
   parseRequestFilters,
   resolveRequestStatus,
-} from "../src/lib/request-filters";
-import { toPublicRequest } from "../src/lib/serialize";
-import type { BloodRequest } from "../src/lib/types";
+} from "@/shared/request-filters";
+import { toPublicRequest } from "@/shared/serialize";
+import type { BloodRequest } from "@/shared/types";
 
 function params(query: Record<string, string>): URLSearchParams {
   return new URLSearchParams(query);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_ALERT_MAX, alertConfig, buildAlertParams } from "../src/lib/alerts";
-import type { BloodRequest } from "../src/lib/types";
+import { DEFAULT_ALERT_MAX, alertConfig, buildAlertParams } from "@/server/alerts";
+import type { BloodRequest } from "@/shared/types";
 
 const request: BloodRequest = {
   id: "8f0b1f0e-0000-4000-8000-000000000001",

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { Pool } from "pg";
 import { PATCH } from "../src/app/api/requests/[code]/route";
-import { resetRateLimitClient } from "../src/lib/rate-limit";
-import { toPublicRequest } from "../src/lib/serialize";
+import { resetRateLimitClient } from "@/server/rate-limit";
+import { toPublicRequest } from "@/shared/serialize";
 
 const url = process.env.TEST_DATABASE_URL?.trim();
 
