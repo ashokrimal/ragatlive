@@ -32,6 +32,7 @@ import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
+import { LIMITS, rateLimit } from "@/server/rate-limit";
 
 export interface WhatsAppButton {
   id: string;
@@ -140,6 +141,14 @@ export async function handleIncomingMessage(
   // Contact relay: forward a message to the other party without exposing numbers.
   const relayMatch = /^relay\s+([A-Za-z0-9]{4,12})(?:\s+([\s\S]+))?$/i.exec(text);
   if (relayMatch) {
+    const rl = await rateLimit(`relay:${waId}`, LIMITS.relayPerSender);
+    if (!rl.allowed) {
+      return {
+        replies: [
+          `Too many relay messages. Please wait ${rl.retryAfterSeconds}s and try again.`,
+        ],
+      };
+    }
     const code = relayMatch[1];
     const message = (relayMatch[2] ?? "").trim();
     const relay = await getContactRelayByCode(code);
