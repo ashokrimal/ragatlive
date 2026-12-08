@@ -64,6 +64,14 @@ export function RequestStatusView({
   const [justFulfilled, setJustFulfilled] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [mapImgFailed, setMapImgFailed] = useState(false);
+  const [alerts, setAlerts] = useState<{
+    tracked: number;
+    sent: number;
+    delivered: number;
+    read: number;
+    failed: number;
+    pending: number;
+  } | null>(null);
 
   const [origin, setOrigin] = useState("");
   const shareUrl = `${origin}/r/${request.shortCode}`;
@@ -93,9 +101,20 @@ export function RequestStatusView({
           cache: "no-store",
         });
         if (!res.ok) return;
-        const data = (await res.json()) as { request: PublicRequest };
+        const data = (await res.json()) as {
+          request: PublicRequest;
+          alerts?: {
+            tracked: number;
+            sent: number;
+            delivered: number;
+            read: number;
+            failed: number;
+            pending: number;
+          } | null;
+        };
         if (cancelled) return;
         setRequest(data.request);
+        setAlerts(data.alerts ?? null);
         setNow(Date.now());
         setSecondsAgo(0);
       } catch {
@@ -113,8 +132,17 @@ export function RequestStatusView({
           try {
             const data = JSON.parse((event as MessageEvent).data) as {
               request: PublicRequest;
+              alerts?: {
+                tracked: number;
+                sent: number;
+                delivered: number;
+                read: number;
+                failed: number;
+                pending: number;
+              } | null;
             };
             setRequest(data.request);
+            setAlerts(data.alerts ?? null);
             setNow(Date.now());
             setSecondsAgo(0);
           } catch {
@@ -487,6 +515,17 @@ export function RequestStatusView({
                 </strong>{" "}
                 {request.respondedDonors === 1 ? "has" : "have"} offered to donate
                 and the family has been notified.
+              </span>
+            </div>
+          )}
+
+          {isActive && alerts && (alerts.tracked === 0 || alerts.failed === alerts.tracked) && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-950">
+              <TriangleAlert className="h-4 w-4 shrink-0 text-amber-700" />
+              <span>
+                {alerts.tracked === 0
+                  ? "No matching donors were alerted for this request yet."
+                  : "Donor alerts have not been delivered yet; the system is retrying."}
               </span>
             </div>
           )}

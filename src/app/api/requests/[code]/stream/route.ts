@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getRequestByCode } from "@/server/db";
+import { getRequestAlertDelivery, getRequestByCode } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
@@ -61,8 +61,9 @@ export async function GET(_request: Request, { params }: Context) {
           return;
         }
         const initialPublic = toPublicRequest(initial);
-        lastPayload = JSON.stringify(initialPublic);
-        send("update", { request: initialPublic });
+        const initialAlerts = await getRequestAlertDelivery(initial.id).catch(() => null);
+        lastPayload = JSON.stringify({ request: initialPublic, alerts: initialAlerts });
+        send("update", { request: initialPublic, alerts: initialAlerts });
 
         while (!closed && !_request.signal.aborted) {
           await sleep(2000, _request.signal);
@@ -74,10 +75,11 @@ export async function GET(_request: Request, { params }: Context) {
             break;
           }
           const currentPublic = toPublicRequest(current);
-          const payload = JSON.stringify(currentPublic);
+          const currentAlerts = await getRequestAlertDelivery(current.id).catch(() => null);
+          const payload = JSON.stringify({ request: currentPublic, alerts: currentAlerts });
           if (payload !== lastPayload) {
             lastPayload = payload;
-            send("update", { request: currentPublic });
+            send("update", { request: currentPublic, alerts: currentAlerts });
           } else if (!closed && !_request.signal.aborted) {
             try {
               controller.enqueue(encoder.encode(`: heartbeat\n\n`));

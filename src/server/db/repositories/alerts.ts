@@ -49,6 +49,7 @@ import {
   memFindRecentDuplicateRequest,
   memGetActiveRequestForWaId,
   memGetAlertDeliverySummary,
+  memGetRequestAlertDelivery,
   memGetDonorAlertByMessageId,
   memGetDonorByPhone,
   memGetEmailAlertDeliverySummary,
@@ -573,6 +574,47 @@ export async function getAlertDeliverySummary(): Promise<AlertDeliverySummary> {
             at: iso(row.last_failure_at),
           }
         : null,
+  };
+}
+
+/**
+ * Per-request delivery counts, so a requester can see whether donor alerts
+ * actually went out.
+ */
+export async function getRequestAlertDelivery(
+  requestId: string,
+): Promise<AlertDeliverySummary> {
+  if (!(await ready())) return memGetRequestAlertDelivery(requestId);
+  const { rows } = await getPool().query<{
+    tracked: string;
+    sent: string;
+    delivered: string;
+    read: string;
+    failed: string;
+    pending: string;
+    last_failure_error: string | null;
+    last_failure_at: Date | null;
+  }>(
+    `SELECT
+       count(*) FILTER (WHERE message_id IS NOT NULL)::text AS tracked,
+       count(*) FILTER (WHERE delivery_status = 'sent')::text AS sent,
+       count(*) FILTER (WHERE delivery_status = 'delivered')::text AS delivered,
+       count(*) FILTER (WHERE delivery_status = 'read')::text AS read,
+       count(*) FILTER (WHERE status = 'FAILED')::text AS failed,
+       count(*) FILTER (WHERE message_id IS NOT NULL AND delivery_status IS NULL)::text AS pending
+     FROM donor_alerts
+     WHERE request_id = $1::uuid`,
+    [requestId],
+  );
+  const row = rows[0];
+  return {
+    tracked: Number(row?.tracked ?? 0),
+    sent: Number(row?.sent ?? 0),
+    delivered: Number(row?.delivered ?? 0),
+    read: Number(row?.read ?? 0),
+    failed: Number(row?.failed ?? 0),
+    pending: Number(row?.pending ?? 0),
+    lastFailure: null,
   };
 }
 
