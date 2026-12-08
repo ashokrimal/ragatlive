@@ -36,6 +36,10 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
+      # `next typegen` writes the gitignored next-env.d.ts, which declares the
+      # static-asset modules that typecheck needs. A build would also create it,
+      # but typecheck runs first and must work on a fresh checkout.
+      - run: npm run typegen
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
