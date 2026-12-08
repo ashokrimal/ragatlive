@@ -122,13 +122,17 @@ export async function listAlertCandidates(
             CASE WHEN wa_id LIKE 'tg:%' THEN 'TELEGRAM' ELSE 'WHATSAPP' END AS channel,
             last_donated_at, created_at, location_consent, location_lat, location_lng
        FROM donors
-      WHERE district = $1
+      WHERE (
+              (cardinality(alert_districts) = 0 AND district = $1)
+           OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
+            )
         AND is_available
         AND whatsapp_opt_in
         AND blood_group = ANY($2::text[])
         AND phone <> $3
-        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')`,
-    [request.district, groups, request.contactPhone],
+        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))`,
+    [request.district, groups, request.contactPhone, request.bloodGroup],
   );
 
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
@@ -201,7 +205,10 @@ export async function listEmailAlertCandidates(
   }>(
     `SELECT phone, email, blood_group, district
        FROM donors
-      WHERE district = $1
+      WHERE (
+              (cardinality(alert_districts) = 0 AND district = $1)
+           OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
+            )
         AND is_available
         AND email_opt_in
         AND email IS NOT NULL
@@ -209,9 +216,10 @@ export async function listEmailAlertCandidates(
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND (cardinality(alert_blood_groups) = 0 OR $5 = ANY(alert_blood_groups))
       ORDER BY last_donated_at NULLS FIRST, created_at ASC
       LIMIT $4`,
-    [request.district, groups, request.contactPhone, limit],
+    [request.district, groups, request.contactPhone, limit, request.bloodGroup],
   );
   return rows.map((row) => ({
     phone: row.phone,

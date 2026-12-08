@@ -61,6 +61,9 @@ export interface Donor {
   district: string;
   isAvailable: boolean;
   lastDonatedAt: string | null;
+  // Donor notification preferences: empty/undefined means "all compatible".
+  alertDistricts?: string[];
+  alertBloodGroups?: string[];
   createdAt: string;
   // Opt-in, privacy-preserving coarse location. Stored rounded to ~1 km and
   // never rendered publicly; used only to rank donors by proximity to a hospital.

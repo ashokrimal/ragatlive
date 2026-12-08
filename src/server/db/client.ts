@@ -123,6 +123,8 @@ export interface DonorRow {
   email: string | null;
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
+  alert_districts: string[] | null;
+  alert_blood_groups: string[] | null;
   city: string;
   district: string;
   is_available: boolean;
@@ -186,6 +188,8 @@ export function mapDonor(row: DonorRow): Donor {
     email: row.email ?? null,
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,
+    alertDistricts: row.alert_districts ?? [],
+    alertBloodGroups: row.alert_blood_groups ?? [],
     city: row.city,
     district: row.district,
     isAvailable: row.is_available,

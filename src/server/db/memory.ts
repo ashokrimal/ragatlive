@@ -375,6 +375,8 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     district: input.district,
     isAvailable: true,
     lastDonatedAt: input.lastDonatedAt ?? null,
+    alertDistricts: [],
+    alertBloodGroups: [],
     createdAt: new Date().toISOString(),
     locationConsent: consent,
     locationLat: lat,
@@ -422,6 +424,12 @@ export function memUpdateDonorAlertPreferences(
   }
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
+  }
+  if (prefs.alertDistricts !== undefined) {
+    found.alertDistricts = prefs.alertDistricts;
+  }
+  if (prefs.alertBloodGroups !== undefined) {
+    found.alertBloodGroups = prefs.alertBloodGroups;
   }
   return { ...found };
 }
@@ -530,19 +538,29 @@ export function memListAlertCandidates(
 
   const filtered = getStore()
     .donors.filter((d) => {
-      if (d.district !== request.district) return false;
+      const districts = d.alertDistricts ?? [];
+      const districtOk =
+        districts.length > 0
+          ? districts.includes(request.district)
+          : d.district === request.district;
+      if (!districtOk) return false;
       if (!d.isAvailable) return false;
       if (d.whatsappOptIn === false) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
-      if (
+            if (
         d.lastDonatedAt &&
         new Date(d.lastDonatedAt).getTime() > cooldownCutoff
       ) {
         return false;
       }
+      const prefGroups = d.alertBloodGroups ?? [];
+      if (prefGroups.length > 0 && !prefGroups.includes(request.bloodGroup)) {
+        return false;
+      }
       return true;
     });
+
 
   const withDistance = filtered.map((d) => {
     let distance: number | null = null;
@@ -598,7 +616,12 @@ export function memListEmailAlertCandidates(
 
   return getStore()
     .donors.filter((d) => {
-      if (d.district !== request.district) return false;
+      const districts = d.alertDistricts ?? [];
+      const districtOk =
+        districts.length > 0
+          ? districts.includes(request.district)
+          : d.district === request.district;
+      if (!districtOk) return false;
       if (!d.isAvailable) return false;
       if (!d.emailOptIn || !d.email) return false;
       if (!groups.includes(d.bloodGroup)) return false;
@@ -607,6 +630,10 @@ export function memListEmailAlertCandidates(
         d.lastDonatedAt &&
         new Date(d.lastDonatedAt).getTime() > cooldownCutoff
       ) {
+        return false;
+      }
+      const prefGroups = d.alertBloodGroups ?? [];
+      if (prefGroups.length > 0 && !prefGroups.includes(request.bloodGroup)) {
         return false;
       }
       return true;
