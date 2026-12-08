@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { verifyPhoneOtp } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
+import { rateLimit, clientIp } from "@/server/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const ip = clientIp(request);
+  const perIp = await rateLimit(`otp-verify-ip:${ip}`, { limit: 20, windowMs: 60 * 60 * 1000 });
+  if (!perIp.allowed) {
+    return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
