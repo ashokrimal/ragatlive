@@ -5,7 +5,7 @@ Thank you for considering a contribution. RagatLive is a community-maintained, o
 ## Getting started
 
 1. Fork the repository and clone your fork.
-2. Install dependencies: `npm install`
+2. Install dependencies from the lockfile: `npm ci` (npm is the only supported package manager; `package-lock.json` is the source of truth)
 3. Copy `.env.example` to `.env.local` and fill in the values you need. Never commit `.env.local` or any secret.
 4. Start the development server: `npm run dev`
 5. (Optional) Start a local PostgreSQL instance: `docker compose up -d` and set `TEST_DATABASE_URL`.
@@ -16,6 +16,7 @@ Thank you for considering a contribution. RagatLive is a community-maintained, o
 2. Make your changes in the appropriate module (see the README's directory overview).
 3. Add or update tests for any change to business logic.
 4. Run the checks before submitting:
+   - `npm run typegen` (writes `next-env.d.ts`; only needed if it is missing)
    - `npm run typecheck`
    - `npm test`
    - `npm run build`
@@ -40,11 +41,13 @@ Thank you for considering a contribution. RagatLive is a community-maintained, o
 
 - Never commit API keys, tokens, passwords, or private data.
 - Never expose donor or requester contact information.
-- Report security issues privately (see `SECURITY.md`) rather than in public issues.
+- Report security issues privately (see [SECURITY.md](SECURITY.md)) rather than in public issues.
 
 ## Reporting issues
 
-Open a GitHub issue with a clear description, steps to reproduce, expected behavior, and screenshots where relevant. Never include real patient information, donor phone numbers, access tokens, or other private data.
+Open a GitHub issue with a clear description, steps to reproduce, expected behavior, and screenshots where relevant. The bug report and feature request templates ask for the details that make an issue actionable. Never include real patient information, donor phone numbers, access tokens, or other private data.
+
+Security problems do not belong in an issue: report them privately as described in [SECURITY.md](SECURITY.md).
 
 ## Code of Conduct
 

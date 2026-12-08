@@ -1,0 +1,12 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/ashokrimal/ragatlive/security/advisories/new
+    about: Report privately through GitHub advisories. Do not open a public issue for a vulnerability.
+  - name: Ask a question or discuss an idea
+    url: https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg
+    about: Contributor Slack, for questions and discussion before opening an issue.
+  - name: Read the contributing guide
+    url: https://github.com/ashokrimal/ragatlive/blob/main/CONTRIBUTING.md
+    about: Setup, checks to run, and the project's coding and privacy rules.

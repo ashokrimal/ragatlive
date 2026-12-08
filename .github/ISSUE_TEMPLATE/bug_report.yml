@@ -1,0 +1,80 @@
+name: Bug report
+description: Something in RagatLive is broken, wrong or confusing
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please do not include real patient
+        information, donor phone numbers, access tokens or other private data.
+        Security problems belong in the [security policy](../SECURITY.md), not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you see, and what did you expect instead?
+      placeholder: The live board kept showing a request after it was marked fulfilled.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Enough detail for someone else to hit the same problem.
+      placeholder: |
+        1. Open /request and post a request with a test number
+        2. Open /r/<code> and mark it fulfilled
+        3. Reload the board
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of the project is affected?
+      options:
+        - Live board or request pages
+        - Request form or donor form
+        - WhatsApp bot or webhook
+        - Donor alerts (WhatsApp or email)
+        - Database or persistence
+        - Blood compatibility or eligibility rules
+        - Nepali translation or parsing
+        - Accessibility or mobile layout
+        - Build, tests or CI
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did you see it?
+      options:
+        - The deployed site (rakta.ashokrimal.com.np)
+        - A local checkout (npm run dev)
+        - A fork or another deployment
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Optional, but helpful for layout and mobile problems.
+      placeholder: Android 14, Chrome 128, 3G connection
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, errors or screenshots
+      description: Paste terminal output or drag in a screenshot. Redact phone numbers, tokens and any personal data.
+      render: shell
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This report contains no real patient information, donor phone numbers or secrets.
+          required: true

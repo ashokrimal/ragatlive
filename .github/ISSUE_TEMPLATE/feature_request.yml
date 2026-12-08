@@ -1,0 +1,63 @@
+name: Feature request
+description: Suggest an improvement to RagatLive
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Large changes (new modules, new services, schema
+        changes) are worth discussing in an issue before any code is written.
+        The roadmap in the README lists areas the project already wants help with.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Who is affected, and when does it matter? Describe the situation rather than the solution.
+      placeholder: A donor on a slow connection cannot tell which requests are in their district.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should RagatLive do instead? Keep it as small as possible.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Live board or request pages
+        - Request form or donor form
+        - WhatsApp bot
+        - Donor alerts and notifications
+        - Database or persistence
+        - Blood compatibility or eligibility rules
+        - Nepali translation or parsing
+        - Accessibility or mobile performance
+        - Build, tests or CI
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, other approaches, or why this should not be solved at all.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints to keep in mind
+      description: Optional. For example free-tier only services, low-bandwidth mobile networks, no paid AI APIs, or no new dependency.
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and the README roadmap for this idea.
+          required: true
+        - label: I can help implement or test this.
+          required: false
