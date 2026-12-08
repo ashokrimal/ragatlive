@@ -177,9 +177,10 @@ export async function listRequests(
     `SELECT blood_requests.*, count(*) OVER () AS total_count
        FROM blood_requests
       WHERE ${conditions.join(" AND ")}
-      ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
+             ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
                hospital_verified DESC,
-               CASE urgency
+               phone_verified DESC,
+                CASE urgency
                  WHEN 'CRITICAL' THEN 0
                  WHEN 'URGENT' THEN 1
                  ELSE 2

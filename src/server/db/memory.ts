@@ -175,6 +175,9 @@ export function memListRequests(
       if (a.hospitalVerified !== b.hospitalVerified) {
         return a.hospitalVerified ? -1 : 1;
       }
+      if (a.phoneVerified !== b.phoneVerified) {
+        return a.phoneVerified ? -1 : 1;
+      }
       const uDiff = urgencyRank(a.urgency) - urgencyRank(b.urgency);
       if (uDiff !== 0) return uDiff;
       return b.createdAt.localeCompare(a.createdAt);

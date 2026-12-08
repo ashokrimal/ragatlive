@@ -399,6 +399,16 @@ export function RequestStatusView({
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-extrabold leading-snug text-ink sm:text-xl">
                 {request.hospitalName}
+                {request.hospitalVerified && (
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-safe/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-safe align-middle">
+                    Verified hospital
+                  </span>
+                )}
+                {request.phoneVerified && (
+                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600 align-middle">
+                    Verified phone
+                  </span>
+                )}
               </h2>
               <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-soft">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
