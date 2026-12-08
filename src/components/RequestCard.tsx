@@ -107,7 +107,7 @@ export function RequestCard({
                 </span>
               )}
               {request.phoneVerified && (
-                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-600 align-middle">
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-urgent align-middle">
                   Verified phone
                 </span>
               )}
