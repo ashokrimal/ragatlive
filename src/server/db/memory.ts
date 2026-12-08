@@ -268,6 +268,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     contactPhone: input.contactPhone,
     requesterWaId: input.requesterWaId ?? input.contactPhone,
     status: "ACTIVE",
+    outcome: null,
     hospitalVerified:
       input.hospitalVerified ??
       getStore().verifiedHospitals.some(
@@ -305,6 +306,12 @@ export function memSetRequestStatus(
   if (!found) return null;
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
+  found.outcome =
+    status === "FULFILLED"
+      ? "ARRANGED"
+      : status === "CANCELLED"
+        ? "NOT_ARRANGED"
+        : null;
   if (status !== "ACTIVE") memCloseContactRelaysForRequest(found.id);
   return normalizeRequest(found);
 }
@@ -1033,6 +1040,10 @@ export function memGetStats() {
   const fulfilledTotal = normalized.filter(
     (r) => r.status === "FULFILLED",
   ).length;
+  const arrangedTotal = normalized.filter((r) => r.outcome === "ARRANGED").length;
+  const notArrangedTotal = normalized.filter(
+    (r) => r.outcome === "NOT_ARRANGED",
+  ).length;
   const donors = store.donors.length;
   const availableDonors = store.donors.filter((d) => d.isAvailable).length;
   const districtsCovered = new Set(normalized.map((r) => r.district)).size;
@@ -1045,6 +1056,8 @@ export function memGetStats() {
     availableDonors,
     districtsCovered,
     fulfilledTotal,
+    arrangedTotal,
+    notArrangedTotal,
   };
 }
 

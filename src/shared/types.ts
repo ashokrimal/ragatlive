@@ -41,6 +41,7 @@ export interface BloodRequest {
   notes: string | null;
   hospitalVerified?: boolean;
   phoneVerified?: boolean;
+  outcome?: "ARRANGED" | "NOT_ARRANGED" | null;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
@@ -108,6 +109,7 @@ export interface PublicRequest {
   notes: string | null;
   hospitalVerified: boolean;
   phoneVerified: boolean;
+  outcome?: "ARRANGED" | "NOT_ARRANGED" | null;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;

@@ -119,6 +119,7 @@ test("the correct last four digits fulfil the request and hide the number", { sk
   assert.ok(stored);
   assert.equal(stored.status, "FULFILLED");
   assert.ok(stored.fulfilledAt, "fulfilled_at is stamped");
+  assert.equal(stored.outcome, "ARRANGED");
   assert.equal(toPublicRequest(stored).contactPhone, null);
 });
 
@@ -137,6 +138,7 @@ test("cancelling needs no digits and leaves the request closed", { skip }, async
   assert.ok(stored);
   assert.equal(stored.status, "CANCELLED");
   assert.equal(stored.fulfilledAt, null);
+  assert.equal(stored.outcome, "NOT_ARRANGED");
   assert.equal(toPublicRequest(stored).contactPhone, null);
 });
 

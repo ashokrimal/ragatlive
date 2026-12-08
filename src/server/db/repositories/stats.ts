@@ -110,6 +110,8 @@ export async function getStats() {
     critical_requests: string;
     closed_requests: string;
     fulfilled_total: string;
+    arranged_total: string;
+    not_arranged_total: string;
     donors: string;
     available_donors: string;
     districts_covered: string;
@@ -119,6 +121,8 @@ export async function getStats() {
        count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
        count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
        count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
+       count(*) FILTER (WHERE outcome = 'ARRANGED')::text AS arranged_total,
+       count(*) FILTER (WHERE outcome = 'NOT_ARRANGED')::text AS not_arranged_total,
        (SELECT count(*) FROM donors)::text AS donors,
        (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
        (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
@@ -133,6 +137,8 @@ export async function getStats() {
     availableDonors: Number(row?.available_donors ?? 0),
     districtsCovered: Number(row?.districts_covered ?? 0),
     fulfilledTotal: Number(row?.fulfilled_total ?? 0),
+    arrangedTotal: Number(row?.arranged_total ?? 0),
+    notArrangedTotal: Number(row?.not_arranged_total ?? 0),
   };
 }
 

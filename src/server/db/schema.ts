@@ -174,4 +174,5 @@ CREATE INDEX IF NOT EXISTS contact_relays_request_idx ON contact_relays (request
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS location_consent boolean NOT NULL DEFAULT false;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS location_lat double precision;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS location_lng double precision;
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome varchar(20);
 `;

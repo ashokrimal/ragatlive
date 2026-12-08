@@ -374,7 +374,12 @@ export async function setRequestStatus(
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
-            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END
+            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END,
+            outcome = CASE
+              WHEN $2::text = 'FULFILLED' THEN 'ARRANGED'
+              WHEN $2::text = 'CANCELLED' THEN 'NOT_ARRANGED'
+              ELSE NULL
+            END
       WHERE upper(short_code) = $1
       RETURNING *`,
     [code.trim().toUpperCase(), status],
