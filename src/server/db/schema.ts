@@ -23,16 +23,16 @@ CREATE INDEX IF NOT EXISTS blood_requests_status_created_idx ON blood_requests (
 CREATE INDEX IF NOT EXISTS blood_requests_contact_phone_idx ON blood_requests (contact_phone);
 CREATE INDEX IF NOT EXISTS blood_requests_requester_wa_id_idx ON blood_requests (requester_wa_id);
 CREATE INDEX IF NOT EXISTS blood_requests_district_idx ON blood_requests (district);
-CREATE INDEX IF NOT EXISTS blood_requests_hospital_verified_idx ON blood_requests (hospital_verified) WHERE status = 'ACTIVE';
 
 -- Admin-managed allowlist of hospitals whose requests carry a verification badge.
 CREATE TABLE IF NOT EXISTS verified_hospitals (
   id uuid PRIMARY KEY,
   name varchar(150) NOT NULL,
   district varchar(100) NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (lower(name), lower(district))
+  created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS verified_hospitals_name_district_key
+  ON verified_hospitals (lower(name), lower(district));
 CREATE INDEX IF NOT EXISTS verified_hospitals_district_idx ON verified_hospitals (district);
 
 -- Phone OTP verification: one row per issued code, consumed on successful verify.
@@ -155,6 +155,7 @@ END $$;
 
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS hospital_verified boolean NOT NULL DEFAULT false;
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS phone_verified boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS blood_requests_hospital_verified_idx ON blood_requests (hospital_verified) WHERE status = 'ACTIVE';
 -- Contact relay: masked donor/requester pairing created when a donor offers.
 -- Raw phone numbers are never handed out; coordination happens via RELAY <code>.
 CREATE TABLE IF NOT EXISTS contact_relays (
