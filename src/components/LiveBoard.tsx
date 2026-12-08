@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
-import type { BoardTab } from "@/lib/request-filters";
-import { BLOOD_GROUPS, type PublicRequest } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import type { BoardTab } from "@/shared/request-filters";
+import { BLOOD_GROUPS, type PublicRequest } from "@/shared/types";
+import { cn } from "@/shared/utils";
 import { fill } from "@/shared/i18n";
 import { FOCUS_BOARD_SEARCH_EVENT } from "./GlobalShortcuts";
 import { useLang } from "./LanguageProvider";

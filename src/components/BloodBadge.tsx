@@ -1,5 +1,5 @@
-import { cn } from "@/lib/utils";
-import type { BloodGroup } from "@/lib/types";
+import { cn } from "@/shared/utils";
+import type { BloodGroup } from "@/shared/types";
 
 export function BloodBadge({
   group,

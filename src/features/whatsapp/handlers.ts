@@ -24,9 +24,9 @@ import {
   setRequestStatus,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
-import { buildShareMessage } from "@/lib/share";
-import type { BloodGroup } from "@/lib/types";
-import { maskPhone, normalizePhone } from "@/lib/utils";
+import { buildShareMessage } from "@/shared/share";
+import type { BloodGroup } from "@/shared/types";
+import { maskPhone, normalizePhone } from "@/shared/utils";
 
 export interface WhatsAppButton {
   id: string;

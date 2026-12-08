@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/server/db";
-import { LIMITS, rateLimit } from "@/lib/rate-limit";
+import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import { sendWhatsAppButtons, sendWhatsAppText } from "@/features/whatsapp/client";
 import {

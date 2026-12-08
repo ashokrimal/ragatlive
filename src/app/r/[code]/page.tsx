@@ -4,7 +4,7 @@ import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { countDonorResponses, getRequestByCode } from "@/server/db";
-import { toPublicRequest } from "@/lib/serialize";
+import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
 

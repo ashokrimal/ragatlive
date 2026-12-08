@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { BloodBadge } from "./BloodBadge";
 import { StatusPill, UrgencyPill } from "./StatusPill";
-import type { PublicRequest } from "@/lib/types";
-import { cn, waShareLink } from "@/lib/utils";
+import type { PublicRequest } from "@/shared/types";
+import { cn, waShareLink } from "@/shared/utils";
 import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 

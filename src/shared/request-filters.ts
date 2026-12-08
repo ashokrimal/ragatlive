@@ -12,7 +12,7 @@ import {
   type BloodGroup,
   type RequestStatus,
   type Urgency,
-} from "./types";
+} from "@/shared/types";
 
 export const DEFAULT_PAGE_SIZE = 60;
 export const MAX_PAGE_SIZE = 200;

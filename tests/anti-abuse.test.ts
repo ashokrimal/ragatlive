@@ -6,8 +6,8 @@ import {
   duplicateRequestMessage,
   honeypotTripped,
   isDuplicateRequest,
-} from "../src/lib/anti-abuse";
-import type { BloodRequest } from "../src/lib/types";
+} from "@/shared/anti-abuse";
+import type { BloodRequest } from "@/shared/types";
 
 const PHONE = "+9779800000001";
 

@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveRequestStatus } from "../src/lib/request-filters";
+import { resolveRequestStatus } from "@/shared/request-filters";
 import {
   AUTO_TAKEDOWN_REPORTS,
   reporterKey,
   shouldAutoTakedown,
-} from "../src/lib/reports";
-import { toPublicRequest } from "../src/lib/serialize";
-import type { BloodRequest } from "../src/lib/types";
-import { normalizePhone } from "../src/lib/utils";
+} from "@/server/reports";
+import { toPublicRequest } from "@/shared/serialize";
+import type { BloodRequest } from "@/shared/types";
+import { normalizePhone } from "@/shared/utils";
 
 const PHONE = "+9779800000001";
 

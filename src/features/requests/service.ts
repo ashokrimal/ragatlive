@@ -1,14 +1,14 @@
-import { duplicateRequestMessage } from "@/lib/anti-abuse";
-import { dispatchDonorAlerts, type AlertDispatchResult } from "@/lib/alerts";
-import { LIMITS, rateLimit } from "@/lib/rate-limit";
+import { duplicateRequestMessage } from "@/shared/anti-abuse";
+import { dispatchDonorAlerts, type AlertDispatchResult } from "@/server/alerts";
+import { LIMITS, rateLimit } from "@/server/rate-limit";
 import {
   countActiveRequestsForPhone,
   createRequest,
   findRecentDuplicateRequest,
 } from "@/server/db";
-import type { BloodGroup, BloodRequest, RequestSource, Urgency } from "@/lib/types";
-import { URGENCIES } from "@/lib/types";
-import { isBloodGroup, normalizePhone } from "@/lib/utils";
+import type { BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
+import { URGENCIES } from "@/shared/types";
+import { isBloodGroup, normalizePhone } from "@/shared/utils";
 
 /**
  * Request creation, shared by the web API and the WhatsApp bot.

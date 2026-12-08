@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRequestByCode } from "@/server/db";
-import { toPublicRequest } from "@/lib/serialize";
+import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";

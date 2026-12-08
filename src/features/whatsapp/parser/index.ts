@@ -1,6 +1,6 @@
 import { ALL_HOSPITALS, DISTRICTS, PROVINCES } from "@/data/nepal-locations";
-import type { BloodGroup, Urgency } from "@/lib/types";
-import { normalizePhone } from "@/lib/utils";
+import type { BloodGroup, Urgency } from "@/shared/types";
+import { normalizePhone } from "@/shared/utils";
 
 export type MessageIntent =
   | "CREATE_REQUEST"

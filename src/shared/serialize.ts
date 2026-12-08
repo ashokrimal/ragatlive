@@ -1,4 +1,4 @@
-import type { BloodRequest, PublicRequest } from "./types";
+import type { BloodRequest, PublicRequest } from "@/shared/types";
 
 /** Strip private fields and hide the contact number once a request is no longer ACTIVE. */
 export function toPublicRequest(

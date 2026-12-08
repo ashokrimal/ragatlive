@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { optOutDonorEmail } from "@/server/db";
-import { verifyEmailOptOutToken } from "@/lib/email/unsubscribe-token";
-import { maskEmail } from "@/lib/utils";
+import { verifyEmailOptOutToken } from "@/server/email/unsubscribe-token";
+import { maskEmail } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 

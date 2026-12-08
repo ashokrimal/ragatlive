@@ -5,7 +5,7 @@ import {
   MAX_ACTIVE_REQUESTS,
   createBloodRequest,
 } from "../src/features/requests/service";
-import { resetRateLimitClient } from "../src/lib/rate-limit";
+import { resetRateLimitClient } from "@/server/rate-limit";
 import { createRequest } from "../src/server/db";
 
 /**

@@ -1,4 +1,4 @@
-import type { BloodGroup, BloodRequest } from "./types";
+import type { BloodGroup, BloodRequest } from "@/shared/types";
 
 /**
  * Request-verification guards shared by the web form and the WhatsApp bot.

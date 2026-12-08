@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import { Pool } from "pg";
 import { POST } from "../src/app/api/requests/route";
-import { resetRateLimitClient } from "../src/lib/rate-limit";
+import { resetRateLimitClient } from "@/server/rate-limit";
 
 const url = process.env.TEST_DATABASE_URL?.trim();
 

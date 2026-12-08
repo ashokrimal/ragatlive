@@ -50,7 +50,7 @@ If you cannot use GitHub advisories, contact the maintainer privately through
 Especially relevant to this project:
 
 - disclosure of contact information after a request is fulfilled, cancelled or
-  expired (`src/lib/serialize.ts`, `src/lib/reports.ts`);
+  expired (`src/shared/serialize.ts`, `src/server/reports.ts`);
 - WhatsApp webhook authentication: signature verification and replay handling
   (`src/app/api/webhooks/whatsapp/route.ts`, `WHATSAPP_APP_SECRET`);
 - authorization on moderator, cron and admin endpoints (`REPORTS_SECRET`,
@@ -59,7 +59,7 @@ Especially relevant to this project:
   `src/server/db/`;
 - cross-site scripting in user-supplied request text, and unsafe rendering of
   URLs;
-- rate-limit bypass in `src/lib/rate-limit.ts`;
+- rate-limit bypass in `src/server/rate-limit.ts`;
 - leaked secrets, tokens or personal data in the repository, build output or
   logs.
 

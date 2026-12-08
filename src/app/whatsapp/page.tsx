@@ -8,7 +8,7 @@ import {
   Radio,
   ShieldCheck,
 } from "lucide-react";
-import { alertConfig } from "@/lib/alerts";
+import { alertConfig } from "@/server/alerts";
 import { getAlertDeliverySummary } from "@/server/db";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";

@@ -1,4 +1,4 @@
-import { isSafeHttpUrl, maskEmail } from "../utils";
+import { isSafeHttpUrl, maskEmail } from "@/shared/utils";
 
 export const EMAIL_API_KEY_VAR = "RESEND_API_KEY";
 export const EMAIL_FROM_VAR = "EMAIL_FROM";

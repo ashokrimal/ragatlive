@@ -4,11 +4,11 @@ import {
   listRetryableDonorAlerts,
   markDonorAlert,
 } from "@/server/db";
-import type { BloodRequest } from "./types";
+import type { BloodRequest } from "@/shared/types";
 import {
   dispatchEmailAlerts,
   type EmailAlertDispatchResult,
-} from "./email/alerts";
+} from "@/server/email/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 
 /**
