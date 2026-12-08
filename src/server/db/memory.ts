@@ -75,9 +75,17 @@ interface MemoryAbuseReport {
   createdAt: string;
 }
 
+interface MemoryVerifiedHospital {
+  id: string;
+  name: string;
+  district: string;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
+  verifiedHospitals: MemoryVerifiedHospital[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
@@ -91,6 +99,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb ??= {
     requests: [],
     donors: [],
+    verifiedHospitals: [],
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
@@ -149,6 +158,9 @@ export function memListRequests(
       const aActive = a.status === "ACTIVE" ? 1 : 0;
       const bActive = b.status === "ACTIVE" ? 1 : 0;
       if (aActive !== bActive) return bActive - aActive;
+      if (a.hospitalVerified !== b.hospitalVerified) {
+        return a.hospitalVerified ? -1 : 1;
+      }
       const uDiff = urgencyRank(a.urgency) - urgencyRank(b.urgency);
       if (uDiff !== 0) return uDiff;
       return b.createdAt.localeCompare(a.createdAt);
@@ -224,6 +236,13 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     contactPhone: input.contactPhone,
     requesterWaId: input.requesterWaId ?? input.contactPhone,
     status: "ACTIVE",
+    hospitalVerified:
+      input.hospitalVerified ??
+      getStore().verifiedHospitals.some(
+        (h) =>
+          h.name.toLowerCase() === input.hospitalName.trim().toLowerCase() &&
+          h.district.toLowerCase() === input.district.trim().toLowerCase(),
+      ),
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
     createdAt: now.toISOString(),
@@ -933,4 +952,52 @@ export function memGetFulfilledTrend(days = 30): Array<{ date: string; count: nu
   }
 
   return Array.from(counts.entries()).map(([date, count]) => ({ date, count }));
+}
+
+export function memIsVerifiedHospital(name: string, district: string): boolean {
+  return getStore().verifiedHospitals.some(
+    (h) =>
+      h.name.toLowerCase() === name.trim().toLowerCase() &&
+      h.district.toLowerCase() === district.trim().toLowerCase(),
+  );
+}
+
+export function memListVerifiedHospitals(): Array<{
+  id: string;
+  name: string;
+  district: string;
+  createdAt: string;
+}> {
+  return [...getStore().verifiedHospitals].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
+export function memAddVerifiedHospital(
+  name: string,
+  district: string,
+): { id: string; name: string; district: string; createdAt: string } {
+  const store = getStore();
+  const existing = store.verifiedHospitals.find(
+    (h) =>
+      h.name.toLowerCase() === name.trim().toLowerCase() &&
+      h.district.toLowerCase() === district.trim().toLowerCase(),
+  );
+  if (existing) return { ...existing };
+  const created = {
+    id: makeId(),
+    name: name.trim(),
+    district: district.trim(),
+    createdAt: new Date().toISOString(),
+  };
+  store.verifiedHospitals.push(created);
+  return { ...created };
+}
+
+export function memRemoveVerifiedHospital(id: string): boolean {
+  const store = getStore();
+  const idx = store.verifiedHospitals.findIndex((h) => h.id === id);
+  if (idx === -1) return false;
+  store.verifiedHospitals.splice(idx, 1);
+  return true;
 }

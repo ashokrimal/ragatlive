@@ -108,6 +108,7 @@ export interface RequestRow {
   created_at: Date;
   fulfilled_at: Date | null;
   expires_at: Date;
+  hospital_verified?: boolean;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
 }
@@ -166,6 +167,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     createdAt: iso(row.created_at),
     fulfilledAt: row.fulfilled_at ? iso(row.fulfilled_at) : null,
     expiresAt: iso(row.expires_at),
+    hospitalVerified: Boolean(row.hospital_verified),
   };
 }
 

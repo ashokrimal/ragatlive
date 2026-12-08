@@ -178,6 +178,7 @@ export async function listRequests(
        FROM blood_requests
       WHERE ${conditions.join(" AND ")}
       ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
+               hospital_verified DESC,
                CASE urgency
                  WHEN 'CRITICAL' THEN 0
                  WHEN 'URGENT' THEN 1
@@ -291,6 +292,7 @@ export interface CreateRequestInput {
   requesterWaId?: string | null;
   source?: RequestSource;
   notes?: string | null;
+  hospitalVerified?: boolean;
 }
 
 export async function createRequest(
@@ -312,8 +314,9 @@ export async function createRequest(
         `INSERT INTO blood_requests (
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
-           status, source, notes, created_at, fulfilled_at, expires_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15)
+           status, source, notes, created_at, fulfilled_at, expires_at,
+           hospital_verified
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16)
          RETURNING *`,
         [
           makeId(),
@@ -331,6 +334,7 @@ export async function createRequest(
           input.notes?.trim() || null,
           now.toISOString(),
           new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
+          input.hospitalVerified ?? false,
         ],
       );
       return mapRequest(rows[0]);

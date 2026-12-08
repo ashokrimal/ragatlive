@@ -10,3 +10,5 @@ BEGIN
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
+
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS hospital_verified boolean NOT NULL DEFAULT false;
