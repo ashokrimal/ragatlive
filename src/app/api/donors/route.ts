@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/shared/blood-logic";
 import {
   getDonorByPhone,
+  isPhoneVerified,
   listDonors,
   registerDonor,
   updateDonorAlertPreferences,
@@ -134,6 +135,17 @@ export async function POST(request: Request) {
     return rateLimited(
       perIp,
       "Too many registrations from this connection. Please try again shortly.",
+    );
+  }
+
+  const phoneVerified = await isPhoneVerified(phone as string);
+  if (!phoneVerified) {
+    return NextResponse.json(
+      {
+        error: "Verify your phone number with the code sent to it before registering.",
+        field: "contactPhone",
+      },
+      { status: 403 },
     );
   }
 

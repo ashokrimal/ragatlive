@@ -13,7 +13,9 @@ import {
   Plus,
   ShieldCheck,
 } from "lucide-react";
-import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
+import { DISTRICTS } from "@/data/nepal-locations";
+import { DistrictPicker } from "@/components/DistrictPicker";
+import { CityPicker } from "@/components/CityPicker";
 import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/shared/types";
 import { cn } from "@/shared/utils";
 import { translateServerMessage } from "@/shared/i18n";
@@ -337,29 +339,16 @@ export function RequestForm() {
               <label className="label" htmlFor="district">
                 {t.requestForm.district}
               </label>
-              <select
-                id="district"
+              <DistrictPicker
                 value={form.district}
-                onChange={(event) => {
-                  const value = event.target.value;
+                onChange={(value) => {
                   update("district", value);
                   update("city", "");
                   const info = DISTRICTS.find((d) => d.name === value);
                   if (info) update("hospitalName", info.hospitals[0] ?? "");
                 }}
-                className="field"
-              >
-                <option value="">{t.requestForm.selectDistrict}</option>
-                {PROVINCES.map((province) => (
-                  <optgroup key={province} label={province}>
-                    {DISTRICTS.filter((d) => d.province === province).map((d) => (
-                      <option key={d.name} value={d.name}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                placeholder={t.requestForm.selectDistrict}
+              />
               {errors.district && <FieldError message={errors.district} />}
             </div>
 
@@ -367,19 +356,12 @@ export function RequestForm() {
               <label className="label" htmlFor="city">
                 {t.requestForm.city}
               </label>
-              <input
-                id="city"
-                list="city-options"
+              <CityPicker
+                district={form.district}
                 value={form.city}
-                onChange={(event) => update("city", event.target.value)}
+                onChange={(value) => update("city", value)}
                 placeholder={districtInfo?.cities[0] ?? t.requestForm.cityPlaceholder}
-                className="field"
               />
-              <datalist id="city-options">
-                {(districtInfo?.cities ?? []).map((city) => (
-                  <option key={city} value={city} />
-                ))}
-              </datalist>
             </div>
           </div>
 
