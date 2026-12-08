@@ -40,6 +40,7 @@ export interface BloodRequest {
   source: RequestSource;
   notes: string | null;
   hospitalVerified?: boolean;
+  phoneVerified?: boolean;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
@@ -101,6 +102,7 @@ export interface PublicRequest {
   source: RequestSource;
   notes: string | null;
   hospitalVerified: boolean;
+  phoneVerified: boolean;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;

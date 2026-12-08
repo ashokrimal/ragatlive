@@ -20,6 +20,7 @@ export function toPublicRequest(
     source: request.source,
     notes: request.notes,
     hospitalVerified: request.hospitalVerified ?? false,
+    phoneVerified: request.phoneVerified ?? false,
     createdAt: request.createdAt,
     fulfilledAt: request.fulfilledAt,
     expiresAt: request.expiresAt,

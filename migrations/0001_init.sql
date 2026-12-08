@@ -34,6 +34,18 @@ CREATE TABLE IF NOT EXISTS verified_hospitals (
 );
 CREATE INDEX IF NOT EXISTS verified_hospitals_district_idx ON verified_hospitals (district);
 
+-- Phone OTP verification: one row per issued code, consumed on successful verify.
+CREATE TABLE IF NOT EXISTS phone_verifications (
+  id uuid PRIMARY KEY,
+  phone varchar(20) NOT NULL,
+  code_hash varchar(128) NOT NULL,
+  expires_at timestamptz NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS phone_verifications_phone_idx ON phone_verifications (phone, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS donors (
   id uuid PRIMARY KEY,
   name varchar(100) NOT NULL,

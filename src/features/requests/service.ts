@@ -5,6 +5,7 @@ import {
   countActiveRequestsForPhone,
   createRequest,
   findRecentDuplicateRequest,
+  isPhoneVerified,
   isVerifiedHospital,
 } from "@/server/db";
 import type { BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -231,11 +232,13 @@ export async function createBloodRequest(
     value.hospitalName,
     value.district,
   );
+  const phoneVerified = await isPhoneVerified(value.contactPhone);
 
   const request = await createRequest({
     ...value,
     requesterWaId: options.requesterWaId ?? value.contactPhone,
     hospitalVerified,
+    phoneVerified,
   });
 
   // Notify matching donors when a template is approved. A failed alert never
