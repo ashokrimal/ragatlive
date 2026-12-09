@@ -8,7 +8,15 @@ import {
   useMemo,
   useState,
 } from "react";
-import { dictionaries, type Dict, type Lang } from "@/shared/i18n";
+import {
+  DEFAULT_LANG,
+  LANGUAGES,
+  dictionaries,
+  isLang,
+  languageByCode,
+  type Dict,
+  type Lang,
+} from "@/shared/i18n";
 
 const STORAGE_KEY = "ragatlive.lang";
 
@@ -16,12 +24,13 @@ interface LanguageValue {
   lang: Lang;
   t: Dict;
   setLang: (lang: Lang) => void;
+  /** Moves to the next language in `LANGUAGES`. Used by the `l` shortcut. */
   toggle: () => void;
 }
 
 const LanguageContext = createContext<LanguageValue>({
-  lang: "en",
-  t: dictionaries.en,
+  lang: DEFAULT_LANG,
+  t: dictionaries[DEFAULT_LANG],
   setLang: () => {},
   toggle: () => {},
 });
@@ -30,13 +39,14 @@ const LanguageContext = createContext<LanguageValue>({
  * Holds the reader's language in one place so the forms, the board and the
  * assistant all switch together.
  *
- * The server renders English (no cookie, no redirect — the page stays cacheable
- * and the first paint is never blocked). On the client, a stored choice wins;
- * otherwise a device that is set to Nepali starts in Nepali. Switching does not
- * fetch anything: both dictionaries are already in the bundle.
+ * The server renders `DEFAULT_LANG` (no cookie, no redirect — the page stays
+ * cacheable and the first paint is never blocked). On the client, a stored
+ * choice wins; otherwise a device whose browser language is registered starts
+ * in that language. Switching does not fetch anything: every dictionary is
+ * already in the bundle.
  */
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
 
   useEffect(() => {
     let stored: string | null = null;
@@ -45,17 +55,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* storage blocked in private mode — fall through to the device language */
     }
-    if (stored === "en" || stored === "ne") {
+    if (stored && isLang(stored)) {
       setLangState(stored);
       return;
     }
-    if (window.navigator.language?.toLowerCase().startsWith("ne")) {
-      setLangState("ne");
+    const primary = window.navigator.language?.split("-")[0]?.toLowerCase();
+    if (primary && isLang(primary)) {
+      setLangState(primary);
     }
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.documentElement.dir = languageByCode(lang)?.dir ?? "ltr";
   }, [lang]);
 
   const setLang = useCallback((next: Lang) => {
@@ -72,7 +84,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       lang,
       t: dictionaries[lang],
       setLang,
-      toggle: () => setLang(lang === "en" ? "ne" : "en"),
+      toggle: () => {
+        const index = LANGUAGES.findIndex((language) => language.code === lang);
+        setLang(LANGUAGES[(index + 1) % LANGUAGES.length].code);
+      },
     }),
     [lang, setLang],
   );

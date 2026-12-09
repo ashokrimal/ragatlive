@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  DEFAULT_LANG,
+  LANGUAGES,
+  dictionaries,
+  fill,
+  isLang,
+  relativeTime,
+  translateServerMessage,
+  type Dict,
+  type Lang,
+} from "../src/shared/i18n";
+
+function flattenKeys(value: unknown, prefix = ""): string[] {
+  if (value === null || typeof value !== "object") return [prefix];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+    flattenKeys(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
+function flattenStrings(value: unknown, prefix = ""): Array<[string, string]> {
+  if (typeof value === "string") return [[prefix, value]];
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+    flattenStrings(child, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
+function placeholders(text: string): string[] {
+  return [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+}
+
+const codes = LANGUAGES.map((language) => language.code);
+
+test("the language registry is valid", () => {
+  assert.equal(new Set(codes).size, codes.length, "language codes are unique");
+  assert.ok(codes.includes(DEFAULT_LANG), "default language is registered");
+  for (const language of LANGUAGES) {
+    assert.match(language.code, /^[a-z]{2,3}$/);
+    assert.ok(language.label.length > 0);
+    assert.ok(language.nativeLabel.length > 0);
+    assert.ok(language.dir === "ltr" || language.dir === "rtl");
+  }
+});
+
+test("isLang accepts only registered codes", () => {
+  for (const code of codes) assert.equal(isLang(code), true);
+  assert.equal(isLang("xx"), false);
+  assert.equal(isLang(""), false);
+});
+
+test("every registered language has a dictionary", () => {
+  for (const code of codes) {
+    assert.ok(dictionaries[code as Lang], `missing dictionary for ${code}`);
+  }
+});
+
+test("every language has the same keys as English", () => {
+  const expected = flattenKeys(dictionaries.en).sort();
+  for (const code of codes) {
+    const actual = flattenKeys(dictionaries[code as Lang]).sort();
+    assert.deepEqual(actual, expected, `${code} keys differ from en`);
+  }
+});
+
+test("no translated string is empty", () => {
+  for (const code of codes) {
+    for (const [key, value] of flattenStrings(dictionaries[code as Lang])) {
+      assert.ok(value.trim().length > 0, `${code}.${key} is empty`);
+    }
+  }
+});
+
+test("placeholders match English in every language", () => {
+  const english = new Map(flattenStrings(dictionaries.en));
+  for (const code of codes) {
+    for (const [key, value] of flattenStrings(dictionaries[code as Lang])) {
+      const source = english.get(key);
+      if (!source) continue;
+      assert.deepEqual(
+        placeholders(value),
+        placeholders(source),
+        `${code}.${key} placeholders differ`,
+      );
+    }
+  }
+});
+
+test("relativeTime uses the dictionary and leaves no placeholder", () => {
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const cases = [
+    "2026-01-01T11:59:30Z",
+    "2026-01-01T11:30:00Z",
+    "2026-01-01T09:00:00Z",
+    "2025-12-30T12:00:00Z",
+  ];
+  for (const code of codes) {
+    for (const iso of cases) {
+      const text = relativeTime(code as Lang, iso, now);
+      assert.ok(text.length > 0);
+      assert.doesNotMatch(text, /\{\w+\}/);
+    }
+  }
+});
+
+test("fill replaces known placeholders and keeps unknown ones", () => {
+  assert.equal(fill("{n} min ago", { n: 5 }), "5 min ago");
+  assert.equal(fill("{n} of {total}", { n: 1 }), "1 of {total}");
+});
+
+test("server messages are translated for Nepali and passed through otherwise", () => {
+  const message = "Choose a valid blood group.";
+  assert.equal(
+    translateServerMessage("ne", message),
+    "मान्य रक्त समूह छान्नुहोस्।",
+  );
+  assert.equal(translateServerMessage("en", message), message);
+  assert.equal(translateServerMessage("en", "Unknown error"), "Unknown error");
+});
+
+test("the dictionary type is exported for new language files", () => {
+  const sample: Dict = dictionaries.en;
+  assert.equal(typeof sample.common.languageLabel, "string");
+});

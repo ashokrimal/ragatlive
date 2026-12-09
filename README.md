@@ -272,6 +272,12 @@ flowchart TD
 | Offline Page | Inform users when live services require connectivity |
 | Contributor Recognition | Automatically display GitHub contributors and contributions |
 | Health Monitoring | Database and service configuration health checks |
+| Bot Channels Page | One page with instructions and install links for WhatsApp, Telegram and Discord |
+| Donor Directory | Opt-in public donor list, leaderboards and donor profiles |
+| Donation Certificate | Downloadable PDF certificate for a donor's recorded donations |
+| Device Account Claim | Manage a donor account from a browser with a phone code and a signed device cookie |
+| Legal Pages | Terms of Service and Privacy Policy |
+| Data Retention | Scheduled purge of old personal data and old messages |
 
 ---
 
@@ -437,7 +443,11 @@ ragatlive/
 │   │   ├── page.tsx
 │   │   ├── request/
 │   │   ├── donor/
+│   │   ├── donors/
+│   │   ├── bots/
 │   │   ├── whatsapp/
+│   │   ├── privacy-policy/
+│   │   ├── terms-of-service/
 │   │   ├── contributors/
 │   │   ├── r/
 │   │   └── api/
@@ -447,18 +457,11 @@ ragatlive/
 │   │       ├── health/
 │   │       ├── cron/
 │   │       └── webhooks/
-│   ├── components/
-│   │   └── PwaInstall.tsx
+│   ├── components/      # shared client and server components
 │   ├── data/            # districts, cities and hospitals
-│   └── lib/
-│       ├── db.ts
-│       ├── alerts.ts
-│       ├── rate-limit.ts
-│       ├── blood-logic.ts
-│       ├── contributors.ts
-│       ├── ai/
-│       │   └── parser.ts
-│       └── whatsapp/    # WhatsApp integration modules
+│   ├── features/        # WhatsApp, Telegram and Discord transports and parsers
+│   ├── server/          # database, repositories, alerts, auth, retention
+│   └── shared/          # i18n, blood logic and other shared rules
 ├── docs/               # technical reference
 ├── tests/              # unit and database-backed tests
 ├── .github/            # CI, Dependabot, issue and pull request templates
@@ -509,12 +512,22 @@ RagatLive's development is not restricted to a single developer or organization.
 | Blood compatibility | `src/shared/blood-logic.ts` | Compatibility rules and tests |
 | Notifications | `src/server/alerts/` | Matching and alert improvements |
 | WhatsApp | `src/features/whatsapp/` | Bot commands and messaging |
-| Language support | `src/features/whatsapp/parser/` | Nepali and Roman Nepali parsing |
+| Interface language | `src/shared/i18n/` | Add a language or fix a translation ([guide](docs/adding-a-language.md)) |
+| Chat parsing | `src/features/whatsapp/parser/` | Nepali and Roman Nepali message parsing |
 | Location data | `src/data/` | District, city and hospital information |
 | Database | `src/server/db/` | Data model and repository improvements |
 | Security | API routes and `src/server/` | Validation, privacy and abuse prevention |
-| Documentation | `README.md` and project docs | User guides and technical explanations |
+| Documentation | `README.md` and [`docs/`](docs/README.md) | User guides, translation guide and extension guide |
 | Testing | `tests/` | Unit and integration tests |
+
+### Contributor documentation
+
+- [docs/adding-a-language.md](docs/adding-a-language.md) — add a language to
+  the interface, with the registry, dictionary and test checklist.
+- [docs/extending-features.md](docs/extending-features.md) — add a page, API
+  route, bot channel, cron job, database table, env var or test.
+- [docs/README.md](docs/README.md) — the documentation index and the rule for
+  keeping docs current.
 
 ### How to contribute a feature
 
@@ -696,6 +709,9 @@ Ideas are welcome. Please open a GitHub issue before undertaking large architect
 | Contributing guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Security policy | [SECURITY.md](SECURITY.md) |
+| Documentation index | [docs/README.md](docs/README.md) |
+| Adding a language | [docs/adding-a-language.md](docs/adding-a-language.md) |
+| Extending features | [docs/extending-features.md](docs/extending-features.md) |
 | Technical reference | [docs/reference.md](docs/reference.md) |
 
 When reporting a bug, please include a clear description, steps to reproduce, expected behavior, and screenshots where relevant.
