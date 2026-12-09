@@ -83,6 +83,16 @@ export function SiteFooter() {
                 {t.nav.support}
               </Link>
             </li>
+            <li>
+              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/terms-of-service">
+                {t.home.footerTerms}
+              </Link>
+            </li>
+            <li>
+              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/privacy-policy">
+                {t.home.footerPrivacy}
+              </Link>
+            </li>
             <li className="pt-2 text-xs text-ink-soft">
               {t.home.footerPrivacyNote}
             </li>

@@ -9,7 +9,16 @@ const siteUrl =
   "http://localhost:3000";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ["/", "/request", "/donor", "/whatsapp", "/contributors"];
+  const paths = [
+    "/",
+    "/request",
+    "/donor",
+    "/donors",
+    "/whatsapp",
+    "/contributors",
+    "/terms-of-service",
+    "/privacy-policy",
+  ];
   return paths.map((path) => ({
     url: `${siteUrl}${path}`,
   }));
