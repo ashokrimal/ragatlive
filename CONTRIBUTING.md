@@ -26,16 +26,29 @@ Thank you for considering a contribution. RagatLive is a community-maintained, o
 ## Coding conventions
 
 - TypeScript throughout; keep `npm run typecheck` green.
-- Keep business logic in `src/lib/` (e.g. `blood-logic.ts`, `db.ts`, `alerts.ts`); keep UI in `src/app/` and `src/components/`.
+- Keep server logic in `src/server/` (database, repositories, alerts, auth), shared rules in `src/shared/` (blood logic, i18n), and bot transports in `src/features/`; keep UI in `src/app/` and `src/components/`.
 - Do not duplicate blood-compatibility or privacy rules; extend the central modules.
+- Every user-facing string goes in `src/shared/i18n/locales/`. Do not hard-code English in a component.
 - Preserve the existing privacy guarantees: contact information must not be exposed once a request is no longer `ACTIVE`.
 - Keep the app usable on low-bandwidth mobile networks; avoid heavy dependencies.
+
+## Translations and documentation
+
+- To add or fix an interface language, follow
+  [docs/adding-a-language.md](docs/adding-a-language.md). A new language needs
+  one dictionary file, one registry entry and one line in the dictionary map.
+- `tests/i18n.test.ts` checks key parity, empty strings and placeholders, so a
+  new language cannot ship incomplete.
+- To add a page, API route, bot channel, cron job, database table or env var,
+  follow [docs/extending-features.md](docs/extending-features.md).
+- Change the docs in the same pull request as the code, and update the
+  "Last reviewed" date in the page you touched.
 
 ## Tests
 
 - Unit tests live in `tests/` and run with `npm test`.
 - DB-backed tests (files ending in `.db.test.ts`) require `TEST_DATABASE_URL` pointing at a PostgreSQL instance.
-- Add tests for changes to blood compatibility, donor eligibility, request status, contact privacy, rate limiting, or WhatsApp parsing.
+- Add tests for changes to blood compatibility, donor eligibility, request status, contact privacy, rate limiting, WhatsApp parsing, bot links or interface languages.
 
 ## Privacy and safety
 

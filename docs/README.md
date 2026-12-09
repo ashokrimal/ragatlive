@@ -1,9 +1,37 @@
 # Documentation
 
+Start with the [README](../README.md) for what the project does and how to run
+it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
+[SECURITY.md](../SECURITY.md) for reporting a vulnerability.
+
 | Document | What it covers |
 | --- | --- |
+| [adding-a-language.md](adding-a-language.md) | Add a new interface language: registry, dictionary, picker, tests. |
+| [extending-features.md](extending-features.md) | Add a page, API route, bot channel, cron job, database table, env var or test. |
 | [reference.md](reference.md) | The original project blueprint: problem statement, architecture, data model, screens and workflows. Useful background, not a promise of what is implemented today. |
 
-Start with the [README](../README.md) for the current behaviour and how to run
-the project, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull
-request, and [SECURITY.md](../SECURITY.md) for reporting a vulnerability.
+## How to keep these docs current
+
+- Change the code and the matching doc in the same pull request.
+- If you add a new extension point, add a short section to
+  [extending-features.md](extending-features.md) with the files to touch and a
+  checklist.
+- If a file path or command changes, search these docs for the old path and
+  update every match.
+- Keep each page short. Link to the code instead of copying it.
+- Update the "Last reviewed" date at the bottom of the page you changed.
+
+## Where things live
+
+| Area | Path |
+| --- | --- |
+| Pages and API routes | `src/app/` |
+| Shared UI components | `src/components/` |
+| Interface text and languages | `src/shared/i18n/` |
+| Bot transports and parsers | `src/features/` |
+| Server logic, database, auth | `src/server/` |
+| Shared rules (blood, donors, contributors) | `src/shared/` |
+| Nepal location data | `src/data/` |
+| SQL migrations | `migrations/` |
+| Tests | `tests/` |
+| Scripts | `scripts/` |
