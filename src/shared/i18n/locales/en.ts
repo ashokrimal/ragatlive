@@ -73,6 +73,82 @@ export const en = {
     setup: "Need the WhatsApp setup details?",
     setupLink: "Open the WhatsApp page",
   },
+  whatsappPage: {
+    liveBadge: "Live on WhatsApp",
+    heroTitleLine1: "Send one message.",
+    heroTitleLine2: "It becomes a live request.",
+    heroLead:
+      "The bot reads the message people already know how to send, posts it to the live board, and keeps the page and the chat in sync. There is nothing to install and no account to create.",
+    openWhatsapp: "Open WhatsApp · {number}",
+    postOnWeb: "Post on the web instead",
+    flows: {
+      createTitle: "Create a request",
+      createExample:
+        "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint 98XXXXXXXX",
+      createCopy:
+        "Blood group, units, hospital, district, urgency and phone are extracted — even from messy Roman Nepali.",
+      doneTitle: "Close it with DONE",
+      doneExample: "DONE",
+      doneCopy:
+        "Matches the sender to their live request, flips the web page to FULFILLED and hides the number.",
+      donorTitle: "Register as a donor",
+      donorExample: "Register donor A+ Kathmandu",
+      donorCopy:
+        "Adds you to the donor registry with your group and district, and the 90-day cooldown applied.",
+    },
+    trustTitle: "What you can count on",
+    trust: [
+      "Every message in the chat is answered by the bot itself.",
+      "A request is live on the board the moment it is accepted.",
+      "Reply DONE and the contact number disappears immediately.",
+      "Your number is never shown on the board or to donors.",
+    ],
+    numberTitle: "Number",
+    numberNote:
+      "This is the only number RagatLive uses. Messages from any other number are not from this project.",
+    configTitle: "Configuration status",
+    config: {
+      webhook: "Webhook secret (WHATSAPP_APP_SECRET)",
+      verify: "Verify token (WHATSAPP_VERIFY_TOKEN)",
+      access: "Access token (WHATSAPP_ACCESS_TOKEN)",
+      phoneId: "Phone number ID (WHATSAPP_PHONE_NUMBER_ID)",
+      botNumber: "Bot number (WHATSAPP_BOT_NUMBER)",
+      alerts: "Donor alerts (template + credentials)",
+    },
+    ready: "ready",
+    missing: "missing",
+    alertsLine:
+      "Alerts template: {template} · language {language} · up to {max} donors per request.",
+    notSet: "not set",
+    deliveryLine:
+      "Delivery (aggregated, no secrets): {tracked} tracked · {sent} sent · {delivered} delivered · {read} read · {failed} failed · {pending} pending.",
+    healthLine: "Full aggregate (no secrets): /api/health.",
+    offlineBadge: "Not connected to a number yet",
+    offlineTitleLine1: "The WhatsApp bot",
+    offlineTitleLine2: "has no number yet.",
+    offlineLead:
+      "We would rather say this plainly than show a number that does not answer. The web flow works today: post a request, watch it live, and close it with the last four digits of your number.",
+    postRequest: "Post a request on the web",
+    seeBoard: "See the live board",
+    worksTitle: "What works today",
+    works: [
+      "Post a request in four fields and share one live link.",
+      "Mark it fulfilled and the contact number is hidden everywhere.",
+      "Register as a donor with your group and district, privately.",
+      "Requests expire on their own after 24 hours.",
+    ],
+    whyTitle: "Why this page says so",
+    whyBody:
+      "A blood request is urgent. A phone number that nobody answers wastes the one thing a family at the hospital gate cannot spare, so we only display a WhatsApp number once it is really live.",
+    whySetup:
+      "If you are helping run RagatLive and want the bot enabled, point Meta's Cloud API at {endpoint} and set {env}.",
+    discordTitle: "RagatLive on Discord",
+    discordBody:
+      "Add the bot to your own Discord server. Members can post a request, check its status, close it, register as a donor, and manage availability with slash commands. The bot asks for the minimum permissions and never reads normal chat.",
+    discordCommands:
+      "Commands: /need · /status · /done · /donor · /available · /pause · /donated · /public",
+    discordAction: "Add to your server",
+  },
   home: {
     eyebrow: "Nepal emergency blood network · 77 districts",
     heroTitle: "Blood found in minutes, not hours of calls.",
