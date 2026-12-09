@@ -29,7 +29,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-paper">
       <SiteHeader />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <HomeHeroAndStats stats={stats} spotlight={spotlight} />
         <FulfilledTrendChart data={trend} />
         <LiveBoard

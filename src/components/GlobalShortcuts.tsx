@@ -29,14 +29,17 @@ export function GlobalShortcuts() {
     if (pathname === "/") {
       const input = document.getElementById("board-search");
       if (input instanceof HTMLInputElement) {
-        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        input.scrollIntoView({
+          behavior: reduce ? "auto" : "smooth",
+          block: "center",
+        });
         input.focus({ preventScroll: true });
       }
       window.dispatchEvent(new CustomEvent(FOCUS_BOARD_SEARCH_EVENT));
       return;
     }
     router.push("/?focus=search#board");
-  }, [pathname, router]);
+  }, [pathname, reduce, router]);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -115,7 +118,10 @@ export function GlobalShortcuts() {
         if (pathname !== "/") {
           router.push("/");
         } else {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({
+            top: 0,
+            behavior: reduce ? "auto" : "smooth",
+          });
         }
         return;
       }
@@ -135,7 +141,7 @@ export function GlobalShortcuts() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [focusBoardSearch, open, pathname, router, toggle]);
+  }, [focusBoardSearch, open, pathname, reduce, router, toggle]);
 
   const rows = [
     { keycap: "n", label: t.shortcuts.itemNewRequest },

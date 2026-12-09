@@ -145,7 +145,10 @@ export function LiveBoard({
     const focusSearch = () => {
       const el = searchInputRef.current;
       if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "center",
+      });
       el.focus({ preventScroll: true });
     };
 
@@ -163,7 +166,7 @@ export function LiveBoard({
     return () => {
       window.removeEventListener(FOCUS_BOARD_SEARCH_EVENT, focusSearch);
     };
-  }, []);
+  }, [reduce]);
 
   async function loadMore() {
     try {

@@ -149,7 +149,7 @@ export function WhatsAppPageClient({
   ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
       {bot ? (
         <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
           <div>

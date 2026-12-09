@@ -20,13 +20,13 @@ that need work.
 | --- | --- | --- |
 | Language | English and Nepali. A picker in the footer changes the whole page. The choice is saved in the browser. | `src/shared/i18n/`, `src/components/LanguageToggle.tsx` |
 | Page language | `<html lang>` matches the chosen language. The provider also sets `<html dir>` for right-to-left languages. | `src/components/LanguageProvider.tsx`, `src/app/layout.tsx` |
-| Keyboard | Focus outline is always visible. Single-key shortcuts exist and are listed in the `?` dialog. | `src/app/globals.css`, `src/components/GlobalShortcuts.tsx` |
+| Keyboard | A skip link is the first focusable element and jumps to main content. Focus outline is always visible. Single-key shortcuts exist and are listed in the `?` dialog. | `src/components/SkipLink.tsx`, `src/app/globals.css`, `src/components/GlobalShortcuts.tsx` |
 | Forms | Inputs have labels. Search and filter fields use visually hidden labels. Errors are shown as text, not only as colour. | `src/components/`, `src/app/` |
 | Status messages | Toasts use `aria-live="polite"` so a screen reader announces them. | `src/components/Toast.tsx` |
 | Touch targets | Main buttons use `min-h-10` to `min-h-12` (40–48 px). | `src/components/`, `src/app/` |
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
-| Motion | No essential action depends on animation. | — |
+| Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
 
 ### Keyboard shortcuts
 
@@ -48,9 +48,6 @@ Shortcuts are off while the user types in a field.
 These are real limits. Do not describe the project as fully accessible until
 they are fixed and checked.
 
-- **No skip link.** A keyboard user tabs through the header on every page.
-- **No reduced-motion rule.** There is no `prefers-reduced-motion` block. Smooth
-  scrolling and transitions still run for users who ask for less motion.
 - **No automated accessibility test.** There is no axe or Playwright check in
   `npm test`.
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
@@ -86,8 +83,10 @@ Any change to a page, form or component must follow these rules.
    control, see the focus ring, and leave every dialog with `Esc`.
 10. **Test at 200% zoom and 320 px width.** No content may be cut off or
     overlap.
-11. **Do not add motion without a reduced-motion fallback.** If you add an
-    animation, add `@media (prefers-reduced-motion: reduce)` beside it.
+11. **Do not bypass reduced motion.** Global CSS removes animation and smooth
+    scrolling when the system asks for less motion, and `MotionProvider` tells
+    framer-motion to skip transform animations. Use the shared `Reveal` /
+    `motion` components; do not add raw CSS animations outside the global rule.
 12. **Write clear errors.** Say what is wrong and how to fix it. Do not blame
     the user.
 
@@ -100,14 +99,17 @@ Any change to a page, form or component must follow these rules.
 - [ ] Page works at 200% zoom and 320 px width.
 - [ ] New text exists in English and Nepali.
 - [ ] Async results are announced.
-- [ ] No new motion, or a reduced-motion fallback exists.
+- [ ] New motion respects `prefers-reduced-motion`.
+- [ ] The skip link is the first focusable element and reaches the page main.
 
 ## How to test
 
 ### Keyboard only
 
 1. Reload the page.
-2. Press `Tab` from the top. Check that every link, button, field and picker is
+2. Press `Tab` once. The skip link must appear. Press `Enter` and focus must move
+   into the page's main content.
+3. Press `Tab` from the top. Check that every link, button, field and picker is
    reachable and shows a focus ring.
 3. Open a dialog, then press `Esc`. Focus must return to the control that opened
    it.
