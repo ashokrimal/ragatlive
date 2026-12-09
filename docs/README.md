@@ -8,6 +8,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | --- | --- |
 | [adding-a-language.md](adding-a-language.md) | Add a new interface language: registry, dictionary, picker, tests. |
 | [extending-features.md](extending-features.md) | Add a page, API route, bot channel, cron job, database table, env var or test. |
+| [../ACCESSIBILITY.md](../ACCESSIBILITY.md) | Accessibility target, current support, known gaps and the rules for UI changes. |
 | [reference.md](reference.md) | The original project blueprint: problem statement, architecture, data model, screens and workflows. Useful background, not a promise of what is implemented today. |
 
 ## How to keep these docs current

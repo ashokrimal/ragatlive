@@ -1,0 +1,163 @@
+# Accessibility
+
+RagatLive is used in an emergency. A person may open it at a hospital gate, on a
+low-cost phone, on a slow 3G connection, while stressed and in a hurry. Some
+users read Nepali better than English. Some use a screen reader or a keyboard
+only. The interface must work for them.
+
+This page states what the project does today, what it does not do yet, and the
+rules for anyone who changes the interface.
+
+## Target standard
+
+The project aims at **WCAG 2.2 level AA**. This is a target, not a certificate.
+No independent audit has been done. The "Known gaps" section lists the parts
+that need work.
+
+## What the project does today
+
+| Area | Current behaviour | Where |
+| --- | --- | --- |
+| Language | English and Nepali. A picker in the footer changes the whole page. The choice is saved in the browser. | `src/shared/i18n/`, `src/components/LanguageToggle.tsx` |
+| Page language | `<html lang>` matches the chosen language. The provider also sets `<html dir>` for right-to-left languages. | `src/components/LanguageProvider.tsx`, `src/app/layout.tsx` |
+| Keyboard | Focus outline is always visible. Single-key shortcuts exist and are listed in the `?` dialog. | `src/app/globals.css`, `src/components/GlobalShortcuts.tsx` |
+| Forms | Inputs have labels. Search and filter fields use visually hidden labels. Errors are shown as text, not only as colour. | `src/components/`, `src/app/` |
+| Status messages | Toasts use `aria-live="polite"` so a screen reader announces them. | `src/components/Toast.tsx` |
+| Touch targets | Main buttons use `min-h-10` to `min-h-12` (40–48 px). | `src/components/`, `src/app/` |
+| Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
+| Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
+| Motion | No essential action depends on animation. | — |
+
+### Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `n` | New request |
+| `/` | Focus the board search |
+| `d` | Donor page |
+| `h` | Home |
+| `w` | Bot channels |
+| `l` | Next language |
+| `?` | Shortcut help |
+| `Esc` | Close the open dialog |
+
+Shortcuts are off while the user types in a field.
+
+## Known gaps
+
+These are real limits. Do not describe the project as fully accessible until
+they are fixed and checked.
+
+- **No skip link.** A keyboard user tabs through the header on every page.
+- **No reduced-motion rule.** There is no `prefers-reduced-motion` block. Smooth
+  scrolling and transitions still run for users who ask for less motion.
+- **No automated accessibility test.** There is no axe or Playwright check in
+  `npm test`.
+- **No screen-reader audit.** The team has not recorded a full pass with NVDA,
+  VoiceOver or TalkBack.
+- **Donation certificate names.** The PDF uses Helvetica. A Devanagari name
+  falls back to "Volunteer donor" in the PDF.
+- **Touch target coverage.** Some small links and icon buttons are below 44 px.
+- **Zoom and reflow.** 200% zoom and 320 px width are not checked on every page.
+- **Color contrast.** The palette is designed for contrast, but no page-by-page
+  contrast report exists.
+
+## Rules for contributors
+
+Any change to a page, form or component must follow these rules.
+
+1. **Use a real element.** Use `button` for actions, `a` for links, and `label`
+   for inputs. Do not put a click handler on a `div`.
+2. **Give every control a name.** Visible text is best. If the design hides the
+   text, use `sr-only` (see `src/components/LiveBoard.tsx`).
+3. **Keep focus visible.** Do not remove the outline. The global
+   `:focus-visible` rule in `src/app/globals.css` must stay.
+4. **Do not use colour alone.** Add text or an icon. Status must be readable in
+   greyscale.
+5. **Use the dictionaries.** Every user-facing string goes in
+   `src/shared/i18n/locales/`. See [docs/adding-a-language.md](docs/adding-a-language.md).
+6. **Respect direction.** Use logical spacing (`ms-*`, `me-*`, `ps-*`, `pe-*`)
+   so right-to-left languages work.
+7. **Announce async results.** Use a live region for a result the user cannot
+   see, such as a toast or an inline status.
+8. **Keep targets big.** Use at least `min-h-11` (44 px) for a primary action on
+   mobile.
+9. **Test with the keyboard.** Tab through the page. You must reach every
+   control, see the focus ring, and leave every dialog with `Esc`.
+10. **Test at 200% zoom and 320 px width.** No content may be cut off or
+    overlap.
+11. **Do not add motion without a reduced-motion fallback.** If you add an
+    animation, add `@media (prefers-reduced-motion: reduce)` beside it.
+12. **Write clear errors.** Say what is wrong and how to fix it. Do not blame
+    the user.
+
+### Pull request checklist
+
+- [ ] Every control has a label or accessible name.
+- [ ] Keyboard only: all actions work, focus is visible.
+- [ ] Text and background pass contrast; status is not colour-only.
+- [ ] Touch targets are at least 44 px for primary actions.
+- [ ] Page works at 200% zoom and 320 px width.
+- [ ] New text exists in English and Nepali.
+- [ ] Async results are announced.
+- [ ] No new motion, or a reduced-motion fallback exists.
+
+## How to test
+
+### Keyboard only
+
+1. Reload the page.
+2. Press `Tab` from the top. Check that every link, button, field and picker is
+   reachable and shows a focus ring.
+3. Open a dialog, then press `Esc`. Focus must return to the control that opened
+   it.
+4. Try the shortcuts in the table above. They must not fire while you type.
+
+### Screen reader
+
+Use NVDA on Windows, VoiceOver on macOS or iOS, or TalkBack on Android. Check:
+
+- the page title and main heading are read;
+- form labels and error text are read;
+- a toast is announced once;
+- the language picker changes the reading voice after the switch.
+
+### Slow connection and small screen
+
+1. In the browser dev tools, set the network to Slow 3G.
+2. Set the width to 320 px.
+3. Check that the request form, the board and the language picker still work.
+
+### Automated tools
+
+These help, but they do not replace a manual pass:
+
+- Lighthouse accessibility audit in Chrome dev tools.
+- axe DevTools browser extension.
+- `npx @axe-core/cli <url>` for a quick scan.
+
+## Reporting an accessibility problem
+
+Open an issue at
+<https://github.com/ashokrimal/ragatlive/issues> and add the label
+`accessibility` if it exists. Include:
+
+- the page and the step;
+- what you expected;
+- what happened;
+- your browser, device and assistive technology;
+- a screenshot or recording when it helps.
+
+Do not include a real patient or donor phone number in a public issue. Report a
+security problem through [SECURITY.md](SECURITY.md), not a public issue.
+
+## Related documents
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup and checks.
+- [docs/adding-a-language.md](docs/adding-a-language.md) — add or fix a language.
+- [docs/extending-features.md](docs/extending-features.md) — add a page or
+  feature.
+
+---
+
+Last reviewed: 2026-12-09
