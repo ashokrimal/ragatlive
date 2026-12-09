@@ -14,7 +14,10 @@ export function whatsappBot(
   if (digits.length < 10) return null;
   return {
     href: `https://wa.me/${digits}`,
-    display: `+${digits.slice(0, 3)} ${digits.slice(3, 5)}-${digits.slice(5, 9)}-${digits.slice(9)}`,
+    display:
+      digits.length === 13
+        ? `+${digits.slice(0, 3)} ${digits.slice(3, 5)}-${digits.slice(5, 9)}-${digits.slice(9)}`
+        : `+${digits}`,
   };
 }
 

@@ -25,7 +25,9 @@ const digits = (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
 const BOT_NUMBER = digits.length >= 10 ? digits : null;
 const BOT_LINK = BOT_NUMBER ? `https://wa.me/${BOT_NUMBER}` : null;
 const BOT_DISPLAY = BOT_NUMBER
-  ? `+${BOT_NUMBER.slice(0, 3)} ${BOT_NUMBER.slice(3, 5)}-${BOT_NUMBER.slice(5, 9)}-${BOT_NUMBER.slice(9)}`
+  ? BOT_NUMBER.length === 13
+    ? `+${BOT_NUMBER.slice(0, 3)} ${BOT_NUMBER.slice(3, 5)}-${BOT_NUMBER.slice(5, 9)}-${BOT_NUMBER.slice(9)}`
+    : `+${BOT_NUMBER}`
   : null;
 
 // Public invite, built from the application id the server already holds. The
