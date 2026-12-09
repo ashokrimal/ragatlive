@@ -24,6 +24,7 @@ that need work.
 | Forms | Inputs have labels. Search and filter fields use visually hidden labels. Errors are shown as text, not only as colour. | `src/components/`, `src/app/` |
 | Status messages | Toasts use `aria-live="polite"` so a screen reader announces them. | `src/components/Toast.tsx` |
 | Touch targets | Standalone links, buttons and selects are at least 44 px high. Icon-only buttons are 44×44 px. Main buttons use 48 px. Links inside a sentence stay compact (WCAG 2.5.8 exception). | `src/components/`, `src/app/` |
+| Reflow | The nine public pages need no horizontal scroll at 320 px width or at a 640 px layout width (200% zoom on a 1280 px screen). Long cards, text and commit lists wrap instead of being cut off. | `src/app/`, `src/components/` |
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
@@ -52,7 +53,7 @@ they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
-- **Zoom and reflow.** 200% zoom and 320 px width are not checked on every page.
+- **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium. A person has not yet done a manual 200% browser-zoom pass on a real device. The request-status and admin pages are not covered.
 - **Color contrast.** The palette is designed for contrast, but no page-by-page
   contrast report exists.
 

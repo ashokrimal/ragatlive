@@ -44,7 +44,7 @@ export function HomeHeroAndStats({
           <LanguageToggle />
         </div>
 
-        <div className="mt-8 grid items-stretch gap-10 lg:mt-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+        <div className="mt-8 grid items-stretch gap-10 [&>*]:min-w-0 lg:mt-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
           <Stagger className="flex flex-col justify-center" delay={0.04} gap={0.07}>
             <StaggerItem>
               <h1 className="font-display text-[clamp(2.35rem,4.5vw,3.75rem)] font-extrabold leading-[1.04] tracking-[-0.03em] text-ink">

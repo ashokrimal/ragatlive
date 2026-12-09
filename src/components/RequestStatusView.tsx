@@ -423,7 +423,7 @@ export function RequestStatusView({
         </motion.section>
       </AnimatePresence>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_300px]">
+      <div className="mt-4 grid gap-4 [&>*]:min-w-0 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">
         {/* Main detail */}
         <section className="card p-5 sm:p-6">

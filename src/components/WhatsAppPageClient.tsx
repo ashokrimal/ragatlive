@@ -151,7 +151,7 @@ export function WhatsAppPageClient({
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
       {bot ? (
-        <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
+        <div className="grid gap-10 [&>*]:min-w-0 lg:grid-cols-[1fr_360px] lg:gap-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
               <MessageCircle className="h-3 w-3" /> {b.liveBadge}
@@ -240,7 +240,7 @@ export function WhatsAppPageClient({
           </aside>
         </div>
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[1fr_360px] lg:gap-14">
+        <div className="grid gap-10 [&>*]:min-w-0 lg:grid-cols-[1fr_360px] lg:gap-14">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-urgent">
               <Droplet className="h-3 w-3" /> {b.offlineBadge}
