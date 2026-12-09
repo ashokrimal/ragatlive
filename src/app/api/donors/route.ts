@@ -165,6 +165,7 @@ export async function POST(request: Request) {
   const donatedRecently = body.donatedRecently === true;
   const lastDonatedAt = donatedRecently ? new Date().toISOString() : null;
 
+  const publicListed = body.publicListed === true;
   const locationConsent = body.locationConsent === true;
   const rawLat = typeof body.locationLat === "number" ? body.locationLat : null;
   const rawLng = typeof body.locationLng === "number" ? body.locationLng : null;
@@ -179,6 +180,7 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     lastDonatedAt,
+    publicListed,
     locationConsent,
     locationLat: locationConsent && rawLat !== null ? Math.round(rawLat * 100) / 100 : null,
     locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
@@ -196,6 +198,7 @@ export async function POST(request: Request) {
         whatsappOptIn: donor.whatsappOptIn,
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
+        publicListed: Boolean(donor.publicListed),
         eligibleNow: isEligibleToDonate(donor.lastDonatedAt),
       },
     },
@@ -267,6 +270,9 @@ export async function PATCH(request: Request) {
     ...(Array.isArray(body.alertBloodGroups)
       ? { alertBloodGroups: body.alertBloodGroups as string[] }
       : {}),
+    ...(typeof body.publicListed === "boolean"
+      ? { publicListed: body.publicListed }
+      : {}),
   });
 
   if (!donor) {
@@ -285,6 +291,8 @@ export async function PATCH(request: Request) {
       isAvailable: donor.isAvailable,
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
+      publicListed: Boolean(donor.publicListed),
+      donationCount: donor.donationCount ?? 0,
       emailMasked: maskEmail(donor.email),
     },
   });

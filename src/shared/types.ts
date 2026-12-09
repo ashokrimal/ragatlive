@@ -61,6 +61,14 @@ export interface Donor {
   district: string;
   isAvailable: boolean;
   lastDonatedAt: string | null;
+  /** True only when the donor chose to appear in the public directory. */
+  publicListed?: boolean;
+  /** Self-reported donations recorded through the bot or the donor page. */
+  donationCount?: number;
+  /** Last time the donor confirmed they are still willing to donate. */
+  lastConfirmedAt?: string;
+  /** Last time the bot or form told this donor about the public directory. */
+  visibilityPromptedAt?: string;
   // Donor notification preferences: empty/undefined means "all compatible".
   alertDistricts?: string[];
   alertBloodGroups?: string[];
@@ -70,6 +78,18 @@ export interface Donor {
   locationConsent?: boolean;
   locationLat?: number | null;
   locationLng?: number | null;
+}
+
+export interface PublicDonor {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  city: string;
+  district: string;
+  province: string | null;
+  donationCount: number;
+  lastDonatedAt: string | null;
+  isAvailable: boolean;
 }
 
 export interface WhatsAppSession {

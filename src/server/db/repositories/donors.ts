@@ -1,4 +1,5 @@
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import { DONOR_FRESHNESS } from "@/server/donor-freshness";
 import type {
   BloodGroup,
   BloodRequest,
@@ -48,6 +49,7 @@ import {
   memGetActiveRequestForWaId,
   memGetAlertDeliverySummary,
   memGetDonorAlertByMessageId,
+  memGetDonorById,
   memGetDonorByPhone,
   memGetEmailAlertDeliverySummary,
   memGetFulfilledTrend,
@@ -73,6 +75,8 @@ import {
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
+  memDeactivateStaleDonors,
+  memSetDonorVisibility,
   memSaveSession,
   memSetDonorAvailability,
   memSetRequestStatus,
@@ -101,6 +105,7 @@ export interface RegisterDonorInput {
   locationConsent?: boolean;
   locationLat?: number | null;
   locationLng?: number | null;
+  publicListed?: boolean;
 }
 
 export async function registerDonor(
@@ -121,27 +126,30 @@ export async function registerDonor(
   const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
   const hasLocation = input.locationConsent !== undefined;
+  const hasPublicListed = input.publicListed !== undefined;
 
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
        city, district, is_available, last_donated_at, created_at,
-       location_consent, location_lat, location_lng
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15)
+       location_consent, location_lat, location_lng, public_listed
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
-       email = CASE WHEN $16 THEN EXCLUDED.email ELSE donors.email END,
-       email_opt_in = CASE WHEN $17 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
-       whatsapp_opt_in = CASE WHEN $18 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
+       email = CASE WHEN $17 THEN EXCLUDED.email ELSE donors.email END,
+       email_opt_in = CASE WHEN $18 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
+       whatsapp_opt_in = CASE WHEN $19 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
        is_available = true,
-       last_donated_at = CASE WHEN $19 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
-       location_consent = CASE WHEN $20 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
-       location_lat = CASE WHEN $20 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
-       location_lng = CASE WHEN $20 THEN EXCLUDED.location_lng ELSE donors.location_lng END
+       last_confirmed_at = now(),
+       last_donated_at = CASE WHEN $20 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
+       location_consent = CASE WHEN $21 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
+       location_lat = CASE WHEN $21 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
+       location_lng = CASE WHEN $21 THEN EXCLUDED.location_lng ELSE donors.location_lng END,
+       public_listed = CASE WHEN $22 THEN EXCLUDED.public_listed ELSE donors.public_listed END
      RETURNING *`,
     [
       makeId(),
@@ -159,11 +167,13 @@ export async function registerDonor(
       consent,
       lat,
       lng,
+      Boolean(input.publicListed),
       hasEmail,
       hasEmailOptIn,
       hasWhatsappOptIn,
       hasLastDonated,
       hasLocation,
+      hasPublicListed,
     ],
   );
   return mapDonor(rows[0]);
@@ -185,12 +195,53 @@ export async function setDonorAvailability(
   if (!(await ready())) return memSetDonorAvailability(phone, isAvailable);
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
-        SET is_available = $2
+        SET is_available = $2,
+            last_confirmed_at = CASE WHEN $2 THEN now() ELSE last_confirmed_at END
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone, isAvailable],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function getDonorById(id: string): Promise<Donor | null> {
+  if (!(await ready())) return memGetDonorById(id);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE id = $1::uuid LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorVisibility(
+  phone: string,
+  publicListed: boolean,
+): Promise<Donor | null> {
+  if (!(await ready())) return memSetDonorVisibility(phone, publicListed);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET public_listed = $2,
+            visibility_prompted_at = now()
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, publicListed],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+/** Switch off donors who have not confirmed availability for a year. */
+export async function deactivateStaleDonors(
+  now: Date = new Date(),
+): Promise<number> {
+  if (!(await ready())) return memDeactivateStaleDonors(now);
+  const { rowCount } = await getPool().query(
+    `UPDATE donors
+        SET is_available = false
+      WHERE is_available
+        AND last_confirmed_at < $1::timestamptz - ($2::int * interval '1 day')`,
+    [now.toISOString(), DONOR_FRESHNESS.deactivateAfterDays],
+  );
+  return rowCount ?? 0;
 }
 
 export interface UpdateDonorAlertPreferencesInput {
@@ -200,6 +251,7 @@ export interface UpdateDonorAlertPreferencesInput {
   whatsappOptIn?: boolean;
   alertDistricts?: string[];
   alertBloodGroups?: string[];
+  publicListed?: boolean;
 }
 
 export async function updateDonorAlertPreferences(
@@ -213,6 +265,7 @@ export async function updateDonorAlertPreferences(
   const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
   const hasAlertDistricts = prefs.alertDistricts !== undefined;
   const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
+  const hasPublicListed = prefs.publicListed !== undefined;
   const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
 
   const { rows } = await getPool().query<DonorRow>(
@@ -222,7 +275,9 @@ export async function updateDonorAlertPreferences(
             email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
             whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
             alert_districts = CASE WHEN $10 THEN $11::text[] ELSE alert_districts END,
-            alert_blood_groups = CASE WHEN $12 THEN $13::text[] ELSE alert_blood_groups END
+            alert_blood_groups = CASE WHEN $12 THEN $13::text[] ELSE alert_blood_groups END,
+            public_listed = CASE WHEN $14 THEN $15::boolean ELSE public_listed END,
+            last_confirmed_at = now()
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [
@@ -239,6 +294,8 @@ export async function updateDonorAlertPreferences(
       prefs.alertDistricts ?? [],
       hasAlertBloodGroups,
       prefs.alertBloodGroups ?? [],
+      hasPublicListed,
+      Boolean(prefs.publicListed),
     ],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
@@ -272,6 +329,8 @@ export async function markDonorDonated(
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
         SET last_donated_at = now(),
+            last_confirmed_at = now(),
+            donation_count = donation_count + 1,
             is_available = true
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,

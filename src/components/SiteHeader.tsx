@@ -10,6 +10,7 @@ export function SiteHeader() {
   const links = [
     { href: "/", label: t.nav.liveBoard },
     { href: "/donor", label: t.nav.becomeDonor },
+    { href: "/donors", label: t.nav.donors },
     { href: "/whatsapp", label: t.nav.whatsapp },
     { href: "/contributors", label: t.nav.contributors },
     { href: "/support", label: t.nav.support },

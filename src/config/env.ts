@@ -57,6 +57,12 @@ export function databaseUrl(): string {
 
 const TELEGRAM_KEYS = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"] as const;
 
+const DISCORD_KEYS = [
+  "DISCORD_BOT_TOKEN",
+  "DISCORD_PUBLIC_KEY",
+  "DISCORD_APPLICATION_ID",
+] as const;
+
 const WHATSAPP_KEYS = [
   "WHATSAPP_ACCESS_TOKEN",
   "WHATSAPP_PHONE_NUMBER_ID",
@@ -92,6 +98,13 @@ export function envProblems(): string[] {
   if (telegramSet.length > 0 && telegramSet.length < TELEGRAM_KEYS.length) {
     const missing = TELEGRAM_KEYS.filter((key) => !optionalEnv(key));
     problems.push(`Telegram is half-configured; missing ${missing.join(", ")}`);
+  }
+
+  // A bot token without a public key would accept unverified interactions.
+  const discordSet = DISCORD_KEYS.filter((key) => optionalEnv(key));
+  if (discordSet.length > 0 && discordSet.length < DISCORD_KEYS.length) {
+    const missing = DISCORD_KEYS.filter((key) => !optionalEnv(key));
+    problems.push(`Discord is half-configured; missing ${missing.join(", ")}`);
   }
 
   // CRON_SECRET and ALERT_SIGNING_SECRET are optional at boot: missing them

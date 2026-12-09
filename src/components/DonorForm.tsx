@@ -50,6 +50,7 @@ export function DonorForm() {
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
   const [donatedRecently, setDonatedRecently] = useState(false);
+  const [publicListed, setPublicListed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -166,6 +167,7 @@ export function DonorForm() {
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
           donatedRecently,
+          publicListed,
         }),
       });
       const data = (await res.json()) as {
@@ -606,6 +608,22 @@ export function DonorForm() {
         />
         <span className="text-[12px] leading-relaxed text-ink-soft">
           {t.donorForm.donatedRecently}
+        </span>
+      </label>
+
+      <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-3.5 py-3">
+        <input
+          type="checkbox"
+          checked={publicListed}
+          onChange={(event) => setPublicListed(event.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-blood"
+        />
+        <span className="text-[12px] leading-relaxed text-ink-soft">
+          {t.donorForm.publicListed}
+          <span className="mt-1 block text-[11px] text-ink-soft">
+            Your phone number and email stay private. You can turn this off any
+            time with <strong className="text-ink">PUBLIC OFF</strong> to the bot.
+          </span>
         </span>
       </label>
 
