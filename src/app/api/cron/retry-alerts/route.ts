@@ -1,15 +1,13 @@
 import { NextResponse } from "next/server";
 import { retryFailedDonorAlerts } from "@/server/alerts";
+import { checkCronAuth } from "@/server/auth/cron";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-    }
+  const auth = checkCronAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   try {

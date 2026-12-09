@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { expireStale } from "@/server/db";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
+import { checkCronAuth } from "@/server/auth/cron";
 
 /**
  * 24-hour expiry sweep, scheduled by `vercel.json` (daily on Vercel's Hobby
@@ -14,12 +15,9 @@ import { sendWhatsAppText } from "@/features/whatsapp/client";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-    }
+  const auth = checkCronAuth(request);
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
 
   try {
