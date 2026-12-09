@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { alertConfig } from "@/server/alerts";
 import { emailAlertConfig } from "@/server/email/client";
+import { DeviceClaim } from "@/components/DeviceClaim";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -158,6 +159,10 @@ export default async function DonorPage() {
 
             <ManageAlerts />
           </aside>
+        </div>
+
+        <div className="mt-8">
+          <DeviceClaim />
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center">

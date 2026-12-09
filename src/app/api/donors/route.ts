@@ -3,6 +3,7 @@ import { isEligibleToDonate } from "@/shared/blood-logic";
 import { donorInputSchema } from "@/features/donors/schema";
 import { z } from "zod";
 import {
+  getDonorById,
   getDonorByPhone,
   isPhoneVerified,
   listDonors,
@@ -21,6 +22,7 @@ import {
   normalizeEmail,
   normalizePhone,
 } from "@/shared/utils";
+import { donorFromRequest } from "@/server/donor-device";
 
 export const dynamic = "force-dynamic";
 
@@ -214,7 +216,17 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const phone = normalizePhone(String(body.contactPhone ?? body.phone ?? ""));
+  // A claimed device may manage the profile without sending the number again.
+  // If it does send one, it must be the same number the cookie was signed for.
+  const claim = donorFromRequest(request);
+  const supplied = normalizePhone(String(body.contactPhone ?? body.phone ?? ""));
+  if (claim && supplied && supplied !== claim.phone) {
+    return NextResponse.json(
+      { error: "That number does not belong to this device claim." },
+      { status: 403 },
+    );
+  }
+  const phone = claim?.phone ?? supplied;
   if (!phone) {
     return NextResponse.json(
       { error: "Enter the number you registered with.", field: "contactPhone" },
@@ -222,7 +234,9 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const existing = await getDonorByPhone(phone);
+  const existing = claim
+    ? await getDonorById(claim.donorId)
+    : await getDonorByPhone(phone);
   if (!existing) {
     return NextResponse.json(
       { error: "No donor found with that number. Register below first." },
