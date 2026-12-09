@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   },
   // `pg` is a native CommonJS driver; keep it out of the server bundle.
   serverExternalPackages: ["pg"],
+  // The certificate route reads these files at runtime; include them in the
+  // traced serverless bundle so a deployed function can embed the font.
+  outputFileTracingIncludes: {
+    "/api/donors/[id]/certificate": ["./public/fonts/*.ttf"],
+  },
 };
 
 export default nextConfig;

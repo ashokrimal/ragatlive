@@ -27,6 +27,7 @@ that need work.
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
+| Names in the certificate | A Devanagari donor name or place prints with an embedded Noto Sans Devanagari font (SIL OFL). Latin names stay on Helvetica. | `src/server/certificate.ts`, `public/fonts/` |
 | Automated check | `npm test` runs axe-core on nine public pages with the WCAG 2.2 A/AA rules. Colour contrast is not covered. | `tests/a11y.test.ts` |
 
 ### Keyboard shortcuts
@@ -51,8 +52,6 @@ they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
-- **Donation certificate names.** The PDF uses Helvetica. A Devanagari name
-  falls back to "Volunteer donor" in the PDF.
 - **Touch target coverage.** Some small links and icon buttons are below 44 px.
 - **Zoom and reflow.** 200% zoom and 320 px width are not checked on every page.
 - **Color contrast.** The palette is designed for contrast, but no page-by-page
