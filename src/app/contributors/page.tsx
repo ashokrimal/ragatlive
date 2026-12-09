@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookOpen,
   CircleDot,
   GitCommitVertical,
   GitPullRequest,
@@ -47,6 +48,24 @@ function formatDate(iso: string | null): string | null {
   if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 }
+
+const GUIDES = [
+  {
+    title: "Add a language",
+    copy: "Add a new interface language or fix a translation. One dictionary file and one registry entry.",
+    href: `${REPO_URL}/blob/main/docs/adding-a-language.md`,
+  },
+  {
+    title: "Extend a feature",
+    copy: "Add a page, API route, bot channel, cron job, database table, env var or test.",
+    href: `${REPO_URL}/blob/main/docs/extending-features.md`,
+  },
+  {
+    title: "Contribution rules",
+    copy: "Setup, checks, privacy rules and the pull request steps every change must follow.",
+    href: `${REPO_URL}/blob/main/CONTRIBUTING.md`,
+  },
+];
 
 const STEPS = [
   {
@@ -349,6 +368,32 @@ export default async function ContributorsPage() {
                 </li>
               ))}
             </ol>
+
+            <div className="mt-7 rounded-xl border border-line bg-paper/70 p-5">
+              <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                <BookOpen className="h-3.5 w-3.5" /> Contributor guides
+              </p>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+                {GUIDES.map((guide) => (
+                  <li key={guide.title}>
+                    <a
+                      href={guide.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block h-full rounded-lg border border-line bg-white p-4 transition-colors hover:border-ink/30"
+                    >
+                      <span className="flex items-center justify-between gap-2 text-[13px] font-bold text-ink group-hover:text-blood">
+                        {guide.title}
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                      </span>
+                      <span className="mt-1.5 block text-[12px] leading-relaxed text-ink-soft">
+                        {guide.copy}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink px-5 py-4 text-white">
               <p className="text-[13px] text-white/85">
