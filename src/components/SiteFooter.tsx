@@ -87,6 +87,11 @@ export function SiteFooter() {
                 {t.home.footerWhatsapp}
               </Link>
             </li>
+            <li>
+              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/whatsapp#discord">
+                {t.home.footerDiscord}
+              </Link>
+            </li>
           </ul>
         </div>
 
