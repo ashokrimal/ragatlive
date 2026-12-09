@@ -94,10 +94,10 @@ export function envProblems(): string[] {
     problems.push(`Telegram is half-configured; missing ${missing.join(", ")}`);
   }
 
-  // CRON_SECRET and ALERT_SIGNING_SECRET are optional: the cron routes already
-  // skip auth when CRON_SECRET is unset, and unsubscribe tokens fall back to a
-  // per-process random secret. Requiring them here took production down when
-  // they were missing. Setting both is still recommended.
+  // CRON_SECRET and ALERT_SIGNING_SECRET are optional at boot: missing them
+  // must not take the site down. Cron routes fail closed with 503 until the
+  // secret is set, and unsubscribe tokens fall back to a per-process random
+  // secret. Set both in production.
 
   return problems;
 }
