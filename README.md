@@ -709,6 +709,8 @@ Ideas are welcome. Please open a GitHub issue before undertaking large architect
 | Contributing guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Security policy | [SECURITY.md](SECURITY.md) |
+| Accessibility | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
+| Accessibility | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Documentation index | [docs/README.md](docs/README.md) |
 | Adding a language | [docs/adding-a-language.md](docs/adding-a-language.md) |
 | Extending features | [docs/extending-features.md](docs/extending-features.md) |
