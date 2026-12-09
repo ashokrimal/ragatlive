@@ -14,6 +14,7 @@ const en = {
   nav: {
     liveBoard: "Live board",
     becomeDonor: "Become a donor",
+    donors: "Donors",
     whatsapp: "WhatsApp",
     contributors: "Contributors",
     support: "Support",
@@ -255,6 +256,8 @@ const en = {
     cityPlaceholder: "e.g. Patan, Biratnagar",
     donatedRecently:
       "I donated blood within the last 90 days (keep me on cooldown for now)",
+    publicListed:
+      "Show me in the public donor directory (name, blood group, district and city only)",
     alertChannelLabel: "How should we alert you?",
     alertChannelHint:
       "Email alerts are sent only for Critical & Urgent requests in your district as a low-noise alternative to WhatsApp.",
@@ -444,6 +447,7 @@ const ne: Dict = {
   nav: {
     liveBoard: "लाइभ बोर्ड",
     becomeDonor: "रक्तदाता बन्नुहोस्",
+    donors: "रक्तदाता",
     whatsapp: "ह्वाट्सएप",
     contributors: "योगदानकर्ता",
     support: "सहयोग",
@@ -684,6 +688,8 @@ const ne: Dict = {
     cityPlaceholder: "जस्तै: पाटन, विराटनगर",
     donatedRecently:
       "मैले पछिल्लो ९० दिनभित्र रक्तदान गरेको छु (अहिलेको लागि आराम अवधिमा राख्नुहोस्)",
+    publicListed:
+      "सार्वजनिक रक्तदाता सूचीमा देखाउनुहोस् (नाम, रक्त समूह, जिल्ला र सहर मात्र)",
     alertChannelLabel: "सूचना कसरी प्राप्त गर्न चाहनुहुन्छ?",
     alertChannelHint:
       "ह्वाट्सएपको विकल्पका रूपमा जिल्लाका अति जरुरी (Critical र Urgent) अनुरोधका लागि मात्र इमेल पठाइन्छ।",

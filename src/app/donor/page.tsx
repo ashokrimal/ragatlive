@@ -55,6 +55,25 @@ export default async function DonorPage() {
           <DonorForm />
 
           <aside className="space-y-4">
+            <div className="card border-blood/20 bg-blood-soft/40 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
+                New: donor directory
+              </p>
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                You can now appear in the public donor directory and the
+                country, province, district and city leaderboards. Your phone
+                number and email always stay private.
+              </p>
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                Tick the directory option when you register, or send{" "}
+                <strong className="text-ink">PUBLIC ON</strong> to the bot if you
+                already registered.
+              </p>
+              <a href="/donors" className="mt-3 inline-flex text-[12px] font-bold text-blood underline underline-offset-4">
+                See the donor directory
+              </a>
+            </div>
+
             <div className="card p-5">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
                 How matching works

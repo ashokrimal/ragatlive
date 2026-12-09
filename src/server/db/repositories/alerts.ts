@@ -131,6 +131,7 @@ export async function listAlertCandidates(
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND last_confirmed_at > now() - interval '180 days'
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))`,
     [request.district, groups, request.contactPhone, request.bloodGroup],
   );
@@ -216,6 +217,7 @@ export async function listEmailAlertCandidates(
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND last_confirmed_at > now() - interval '180 days'
         AND (cardinality(alert_blood_groups) = 0 OR $5 = ANY(alert_blood_groups))
       ORDER BY last_donated_at NULLS FIRST, created_at ASC
       LIMIT $4`,

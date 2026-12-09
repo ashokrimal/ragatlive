@@ -24,6 +24,7 @@ import {
   registerDonor,
   saveSession,
   setDonorAvailability,
+  setDonorVisibility,
   updateDonorAlertPreferences,
   setRequestStatus,
 } from "@/server/db";
@@ -55,6 +56,7 @@ const HELP = [
   "• _Register donor A+ Kathmandu_",
   "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
   "• _DONATED_ — start your 90-day cooldown",
+  "• _PUBLIC ON_ / _PUBLIC OFF_ — appear in the donor directory",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
 ].join("\n");
@@ -67,6 +69,7 @@ const HELP_NE = [
   "• _Register donor A+ Kathmandu_",
   "• _PAUSE_ / _AVAILABLE_ — मिलान बन्द/खोल्न",
   "• _DONATED_ — ९० दिन कुलडाउन सुरु",
+  "• _PUBLIC ON_ / _PUBLIC OFF_ — सार्वजनिक सूचीमा देखिन/नदेखिन",
   "• _DONE_ — आफ्नो अनुरोध बन्द गर्न",
   "• _STATUS_ — लाइभ अनुरोध हेर्न",
 ].join("\n");
@@ -117,6 +120,35 @@ export async function handleIncomingMessage(
         available
           ? `✅ You're available for matching again (${donor.bloodGroup}, ${donor.district}).`
           : `⏸ Matching paused. Reply *AVAILABLE* when you're ready to donate.`,
+        ...(donor.publicListed
+          ? []
+          : [
+              `Your profile is private. Reply *PUBLIC ON* to appear in the donor directory: ${origin}/donors`,
+            ]),
+      ],
+    };
+  }
+
+  // Public directory opt-in. The phone number never enters the listing.
+  const publicMatch = text.match(
+    /^public(?:\s+list(?:ing)?)?\s*[:=]?\s*(on|off|yes|no|show|hide)$/i,
+  );
+  if (publicMatch) {
+    const on = /^(on|yes|show)$/i.test(publicMatch[1]);
+    const donor = await setDonorVisibility(waId, on);
+    if (!donor) {
+      return {
+        replies: [
+          "No donor found for this number.",
+          "Register first: _Register donor A+ Butwal_",
+        ],
+      };
+    }
+    return {
+      replies: [
+        on
+          ? `✅ You are now in the public donor directory: ${origin}/donors. Your phone number and email stay private.`
+          : "✅ You are hidden from the donor directory. Your alerts are unchanged.",
       ],
     };
   }

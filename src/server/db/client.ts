@@ -133,6 +133,10 @@ export interface DonorRow {
   location_consent?: boolean;
   location_lat?: number | null;
   location_lng?: number | null;
+  public_listed?: boolean;
+  donation_count?: number;
+  last_confirmed_at?: Date | null;
+  visibility_prompted_at?: Date | null;
 }
 
 export interface SessionRow {
@@ -198,6 +202,11 @@ export function mapDonor(row: DonorRow): Donor {
     locationConsent: Boolean(row.location_consent),
     locationLat: row.location_lat ?? null,
     locationLng: row.location_lng ?? null,
+    publicListed: Boolean(row.public_listed),
+    donationCount: row.donation_count ?? 0,
+    lastConfirmedAt: row.last_confirmed_at
+      ? iso(row.last_confirmed_at)
+      : undefined,
   };
 }
 

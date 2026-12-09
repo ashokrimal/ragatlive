@@ -24,6 +24,7 @@ import {
 import { makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
+import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -355,6 +356,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
     }
+    if (input.publicListed !== undefined) {
+      existing.publicListed = Boolean(input.publicListed);
+    }
+    existing.lastConfirmedAt = new Date().toISOString();
     return { ...existing };
   }
 
@@ -378,6 +383,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     lastDonatedAt: input.lastDonatedAt ?? null,
     alertDistricts: [],
     alertBloodGroups: [],
+    publicListed: Boolean(input.publicListed),
+    donationCount: 0,
+    lastConfirmedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
     locationConsent: consent,
     locationLat: lat,
@@ -403,6 +411,7 @@ export function memSetDonorAvailability(
   );
   if (!found) return null;
   found.isAvailable = isAvailable;
+  if (isAvailable) found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
 }
 
@@ -454,7 +463,41 @@ export function memMarkDonorDonated(phone: string): Donor | null {
   if (!found) return null;
   found.lastDonatedAt = new Date().toISOString();
   found.isAvailable = true;
+  found.donationCount = (found.donationCount ?? 0) + 1;
+  found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
+}
+
+export function memSetDonorVisibility(
+  phone: string,
+  publicListed: boolean,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  found.publicListed = publicListed;
+  found.visibilityPromptedAt = new Date().toISOString();
+  return { ...found };
+}
+
+export function memGetDonorById(id: string): Donor | null {
+  const found = getStore().donors.find((d) => d.id === id);
+  return found ? { ...found } : null;
+}
+
+export function memDeactivateStaleDonors(now: Date = new Date()): number {
+  const cutoff = now.getTime() - DONOR_FRESHNESS.deactivateAfterDays * 86_400_000;
+  let count = 0;
+  for (const donor of getStore().donors) {
+    if (!donor.isAvailable) continue;
+    const confirmed = Date.parse(donor.lastConfirmedAt ?? donor.createdAt);
+    if (Number.isFinite(confirmed) && confirmed < cutoff) {
+      donor.isAvailable = false;
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export function memGetSession(waId: string): WhatsAppSession | null {
@@ -539,6 +582,7 @@ export function memListAlertCandidates(
 
   const filtered = getStore()
     .donors.filter((d) => {
+      if (isStaleDonor(d.lastConfirmedAt ?? d.createdAt, Date.now())) return false;
       const districts = d.alertDistricts ?? [];
       const districtOk =
         districts.length > 0

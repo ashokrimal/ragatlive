@@ -538,9 +538,23 @@ export function RequestStatusView({
               <TriangleAlert className="h-4 w-4 shrink-0 text-amber-700" />
               <span>
                 {!hasAlertRows
-                  ? "No matching donors were alerted for this request yet."
+                  ? "No matching donors were alerted for this request yet. Share the link so more people see it."
                   : "Donor alerts have not been delivered yet; the system is retrying."}
               </span>
+            </div>
+          )}
+
+          {isActive && alerts && hasAlertRows && !showAlertBanner && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-paper px-3.5 py-3 text-[12px] text-ink-soft">
+              <span className="inline-flex items-center gap-1.5 font-bold text-ink">
+                <MessageCircle className="h-4 w-4 text-safe" />
+                {alertsDelivered} donor{alertsDelivered === 1 ? "" : "s"} alerted
+              </span>
+              {alerts.pending > 0 && <span>{alerts.pending} pending</span>}
+              {alerts.failed > 0 && (
+                <span className="text-blood">{alerts.failed} failed</span>
+              )}
+              <span>Updates live as donors reply.</span>
             </div>
           )}
 
