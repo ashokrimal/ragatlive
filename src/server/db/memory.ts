@@ -23,6 +23,7 @@ import {
 } from "@/shared/anti-abuse";
 import { makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
+import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -1341,4 +1342,80 @@ export function memListContactRelaysForRequest(requestId: string): ContactRelay[
       status: r.status,
       createdAt: r.createdAt,
     }));
+}
+
+/** In-memory twin of the retention sweep, used by tests and local dev. */
+export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
+  const store = getStore();
+  const cutoff = (days: number) => now.getTime() - days * 86_400_000;
+  const before = (value: string | null | undefined, days: number) => {
+    if (!value) return false;
+    const time = Date.parse(value);
+    return Number.isFinite(time) && time < cutoff(days);
+  };
+
+  let scrubbedRequests = 0;
+  for (const request of store.requests) {
+    if (
+      request.status !== "ACTIVE" &&
+      before(request.createdAt, RETENTION_DAYS.completedRequestPii) &&
+      request.contactPhone !== "purged"
+    ) {
+      request.contactPhone = "purged";
+      request.patientName = null;
+      request.notes = null;
+      request.requesterWaId = null;
+      scrubbedRequests += 1;
+    }
+  }
+
+  let scrubbedReports = 0;
+  for (const report of store.abuseReports) {
+    const needsScrub = report.reporterPhone !== null || report.details !== null;
+    if (needsScrub && before(report.createdAt, RETENTION_DAYS.abuseReportPii)) {
+      report.reporterPhone = null;
+      report.details = null;
+      scrubbedReports += 1;
+    }
+  }
+
+  const phoneVerifications = store.phoneVerifications.length;
+  store.phoneVerifications = store.phoneVerifications.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.phoneVerification),
+  );
+
+  let deletedWebhookDeliveries = 0;
+  for (const [id, receivedAt] of store.webhookDeliveries) {
+    if (receivedAt < cutoff(RETENTION_DAYS.webhookDelivery)) {
+      store.webhookDeliveries.delete(id);
+      deletedWebhookDeliveries += 1;
+    }
+  }
+
+  const messages = store.messages.length;
+  store.messages = store.messages.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.messageLog),
+  );
+
+  const relays = store.contactRelays.length;
+  store.contactRelays = store.contactRelays.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.contactRelay),
+  );
+
+  const donors = store.donors.length;
+  store.donors = store.donors.filter(
+    (donor) =>
+      donor.isAvailable ||
+      !before(donor.createdAt, RETENTION_DAYS.inactiveDonor),
+  );
+
+  return {
+    scrubbedRequests,
+    scrubbedReports,
+    deletedPhoneVerifications: phoneVerifications - store.phoneVerifications.length,
+    deletedWebhookDeliveries,
+    deletedMessageLogs: messages - store.messages.length,
+    deletedContactRelays: relays - store.contactRelays.length,
+    deletedDonors: donors - store.donors.length,
+  };
 }

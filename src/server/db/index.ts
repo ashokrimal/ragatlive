@@ -14,3 +14,4 @@ export * from "./repositories/verified-hospitals";
 export * from "./repositories/phone-verifications";
 export * from "./repositories/contact-relays";
 export * from "./repositories/stats";
+export * from "./repositories/retention";
