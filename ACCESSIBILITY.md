@@ -27,6 +27,7 @@ that need work.
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
+| Automated check | `npm test` runs axe-core on nine public pages with the WCAG 2.2 A/AA rules. Colour contrast is not covered. | `tests/a11y.test.ts` |
 
 ### Keyboard shortcuts
 
@@ -48,8 +49,6 @@ Shortcuts are off while the user types in a field.
 These are real limits. Do not describe the project as fully accessible until
 they are fixed and checked.
 
-- **No automated accessibility test.** There is no axe or Playwright check in
-  `npm test`.
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
 - **Donation certificate names.** The PDF uses Helvetica. A Devanagari name
@@ -132,7 +131,20 @@ Use NVDA on Windows, VoiceOver on macOS or iOS, or TalkBack on Android. Check:
 
 ### Automated tools
 
-These help, but they do not replace a manual pass:
+`npm test` runs axe-core on `/`, `/request`, `/donor`, `/donors`, `/bots`,
+`/whatsapp`, `/contributors`, `/privacy-policy` and `/terms-of-service`. It
+starts a local Next dev server and reads the server-rendered HTML, so no
+browser download is needed. A violation fails the test with the rule name and
+the element.
+
+To run the same check against a running site:
+
+```bash
+A11Y_BASE_URL=https://ragatlive.vercel.app npm test
+```
+
+Colour contrast is disabled in this check because jsdom has no layout or
+canvas. Check it by hand or with:
 
 - Lighthouse accessibility audit in Chrome dev tools.
 - axe DevTools browser extension.
