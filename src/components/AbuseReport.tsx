@@ -106,7 +106,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
             id="report-reason"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="field mt-1 h-10 text-[12px]"
+            className="field mt-1 h-11 text-[12px]"
           >
             {REASONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -144,7 +144,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
             inputMode="tel"
             autoComplete="tel"
             placeholder="98XXXXXXXX"
-            className="field mt-1 h-10 text-[12px]"
+            className="field mt-1 h-11 text-[12px]"
           />
 
           {error && (

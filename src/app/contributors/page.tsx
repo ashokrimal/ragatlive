@@ -232,7 +232,7 @@ export default async function ContributorsPage() {
                             href={person.htmlUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="truncate text-[15px] font-bold text-ink hover:text-blood"
+                            className="inline-flex min-h-11 items-center truncate text-[15px] font-bold text-ink hover:text-blood"
                           >
                             @{person.login}
                           </a>

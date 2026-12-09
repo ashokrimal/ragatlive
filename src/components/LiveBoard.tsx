@@ -315,7 +315,7 @@ export function LiveBoard({
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={t.board.searchPlaceholder}
-            className="field py-2 pl-9 pr-11 text-[13px]"
+            className="field min-h-11 py-2 pl-9 pr-11 text-[13px]"
           />
           <kbd
             aria-hidden="true"

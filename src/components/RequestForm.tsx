@@ -441,7 +441,7 @@ export function RequestForm() {
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="6-digit code"
-                      className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                      className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
                     />
                     <button
                       type="button"

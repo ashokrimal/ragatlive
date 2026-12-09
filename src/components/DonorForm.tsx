@@ -424,13 +424,13 @@ export function DonorForm() {
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder="6-digit code"
-                  className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                  className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
                 />
                 <button
                   type="button"
                   onClick={verifyOtp}
                   disabled={verifyingOtp}
-                  className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+                  className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
                 >
                   {verifyingOtp ? "Verifying…" : "Verify"}
                 </button>
@@ -789,7 +789,7 @@ export function ManageAlerts() {
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
         placeholder="98XXXXXXXX"
-        className="field mt-2.5 h-10 text-[13px]"
+        className="field mt-2.5 h-11 text-[13px]"
       />
       <div className="mt-2 flex gap-2">
         <button
@@ -828,7 +828,7 @@ export function ManageAlerts() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t.donorForm.manageEmailPlaceholder}
-            className="field h-9 text-[12px]"
+            className="field h-11 text-[12px]"
           />
           <div className="flex gap-2">
             <button

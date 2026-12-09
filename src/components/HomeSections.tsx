@@ -167,7 +167,7 @@ export function HomeHeroAndStats({
                   </p>
                   <Link
                     href="/request"
-                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
                   >
                     {t.home.heroCaptionCta}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
