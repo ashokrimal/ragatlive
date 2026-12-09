@@ -118,6 +118,7 @@ export function FulfilledTrendChart({
         </div>
 
         <div
+          role="img"
           className="mt-5 h-48 w-full sm:h-56"
           aria-label={t.home.trendTitle}
         >

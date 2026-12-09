@@ -23,6 +23,7 @@ Pages use the Next.js App Router.
 5. Add a link in `src/components/SiteHeader.tsx` or `SiteFooter.tsx` if users
    must find it.
 6. Add `export const metadata` with a title and description.
+7. Add the route to `PAGES` in `tests/a11y.test.ts` so axe checks it.
 
 Checklist:
 
@@ -124,6 +125,8 @@ Checklist:
 - Name a test `*.db.test.ts` only when it needs `TEST_DATABASE_URL`.
 - Test the rule, not the markup: blood compatibility, privacy, link building,
   parsing, retention.
+- `tests/a11y.test.ts` starts its own dev server and runs axe on the public
+  pages. Add a new public page to its `PAGES` list.
 - Keep tests fast and deterministic. Do not call real external services.
 
 ## Update the docs
