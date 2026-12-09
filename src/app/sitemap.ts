@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/request",
     "/donor",
     "/donors",
+    "/bots",
     "/whatsapp",
     "/contributors",
     "/terms-of-service",

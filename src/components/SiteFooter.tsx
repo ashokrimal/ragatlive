@@ -59,12 +59,12 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/whatsapp">
-                {t.home.footerWhatsappBot}
+              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/bots">
+                {t.home.footerBots}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/whatsapp#discord">
+              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/bots">
                 {t.home.footerDiscord}
               </Link>
             </li>

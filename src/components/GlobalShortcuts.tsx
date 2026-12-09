@@ -123,7 +123,7 @@ export function GlobalShortcuts() {
       if (lower === "w") {
         event.preventDefault();
         setOpen(false);
-        if (pathname !== "/whatsapp") router.push("/whatsapp");
+        if (pathname !== "/bots") router.push("/bots");
         return;
       }
 

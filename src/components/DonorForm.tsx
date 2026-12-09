@@ -316,7 +316,7 @@ export function DonorForm() {
             <Link href="/" className="btn btn-blood flex-1 text-[13px]">
               {t.donorForm.seeRequests}
             </Link>
-            <Link href="/whatsapp" className="btn btn-outline flex-1 text-[13px]">
+            <Link href="/bots" className="btn btn-outline flex-1 text-[13px]">
               {t.donorForm.whatsappBot}
             </Link>
           </div>
