@@ -129,7 +129,7 @@ export default async function ContributorsPage() {
                   <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">
                     {item.label}
                   </dt>
-                  <dd className="tabular mt-1 truncate text-xl font-extrabold text-white">
+                  <dd className="tabular mt-1 break-words text-xl font-extrabold text-white">
                     {item.value}
                   </dd>
                 </div>
@@ -232,7 +232,7 @@ export default async function ContributorsPage() {
                             href={person.htmlUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-11 items-center truncate text-[15px] font-bold text-ink hover:text-blood"
+                            className="inline-flex min-h-11 items-center break-words text-[15px] font-bold text-ink hover:text-blood"
                           >
                             @{person.login}
                           </a>
@@ -301,7 +301,7 @@ export default async function ContributorsPage() {
                               className="flex gap-1.5 text-[12px] leading-snug text-ink-soft"
                             >
                               <GitCommitVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                              <span className="truncate">{work}</span>
+                              <span className="min-w-0 break-words">{work}</span>
                             </li>
                           ))}
                         </ul>

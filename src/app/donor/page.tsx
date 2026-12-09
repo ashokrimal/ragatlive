@@ -52,7 +52,7 @@ export default async function DonorPage() {
           districtsCount={districts}
         />
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="mt-8 grid gap-5 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
           <DonorForm />
 
           <aside className="space-y-4">

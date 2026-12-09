@@ -210,7 +210,7 @@ export function RequestForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5 lg:grid-cols-[1fr_320px]">
+    <form onSubmit={submit} className="grid gap-5 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
       {/* Kept off-screen rather than display:none so bots that skip hidden
           inputs still fill it in. Never focusable, never announced. */}
       <div

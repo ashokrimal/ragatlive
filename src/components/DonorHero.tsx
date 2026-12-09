@@ -19,7 +19,7 @@ export function DonorHero({
     { icon: MapPin, value: districtsCount, label: t.donorPage.statDistricts },
   ];
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+    <div className="grid gap-4 [&>*]:min-w-0 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
       <div>
         <p className="inline-flex items-center gap-2 rounded-full bg-safe-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
           <HeartPulse className="h-3 w-3" /> {t.donorPage.pill}
