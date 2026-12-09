@@ -253,7 +253,7 @@ export function HomeMechanism() {
 
             <div className="mt-4">
               <Link
-                href="/whatsapp"
+                href="/bots"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-blood underline-offset-4 hover:underline"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden />

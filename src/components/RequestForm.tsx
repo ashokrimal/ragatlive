@@ -582,7 +582,7 @@ export function RequestForm() {
             {t.requestForm.whatsappBody}
           </p>
           <Link
-            href="/whatsapp"
+            href="/bots"
             className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-safe underline"
           >
             {t.requestForm.whatsappLink}
