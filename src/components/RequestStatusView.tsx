@@ -283,7 +283,7 @@ export function RequestStatusView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-ink-soft transition hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" /> Live board
         </Link>
@@ -670,7 +670,7 @@ export function RequestStatusView({
 
             <span
               aria-hidden
-              className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-md border border-line bg-white/95 font-mono text-[10px] font-bold text-ink-soft shadow-sm"
+              className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-md border border-line bg-white/95 font-mono text-[10px] font-bold text-ink-soft shadow-sm"
             >
               N↑
             </span>
@@ -852,7 +852,7 @@ export function RequestStatusView({
                   ? "Thank you for keeping the network honest — closing a request is as important as posting one."
                   : "Post a fresh request if blood is still needed."}
               </p>
-              <Link href="/request" className="btn btn-outline mt-3 min-h-10 w-full text-[12px]">
+              <Link href="/request" className="btn btn-outline mt-3 min-h-11 w-full text-[12px]">
                 Post a new request
               </Link>
             </div>

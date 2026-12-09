@@ -277,7 +277,7 @@ export function RequestForm() {
                   onClick={() =>
                     update("unitsNeeded", Math.max(1, form.unitsNeeded - 1))
                   }
-                  className="grid h-full w-11 place-items-center text-ink-soft hover:text-ink"
+                  className="grid h-11 w-11 place-items-center text-ink-soft hover:text-ink"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
@@ -290,7 +290,7 @@ export function RequestForm() {
                   onClick={() =>
                     update("unitsNeeded", Math.min(10, form.unitsNeeded + 1))
                   }
-                  className="grid h-full w-11 place-items-center text-ink-soft hover:text-ink"
+                  className="grid h-11 w-11 place-items-center text-ink-soft hover:text-ink"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -307,7 +307,7 @@ export function RequestForm() {
                     onClick={() => update("urgency", urgency)}
                     title={urgencyInfo[urgency].hint}
                     className={cn(
-                      "flex-1 rounded-lg text-[12px] font-bold transition",
+                      "flex-1 min-h-11 rounded-lg text-[12px] font-bold transition",
                       form.urgency === urgency
                         ? urgency === "CRITICAL"
                           ? "bg-blood text-white"
@@ -441,7 +441,7 @@ export function RequestForm() {
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="6-digit code"
-                      className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                      className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
                     />
                     <button
                       type="button"
@@ -455,7 +455,7 @@ export function RequestForm() {
                       type="button"
                       onClick={sendOtp}
                       disabled={sendingOtp}
-                      className="text-[11px] font-semibold text-ink-soft underline"
+                      className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                     >
                       Resend
                     </button>
@@ -465,7 +465,7 @@ export function RequestForm() {
                     type="button"
                     onClick={sendOtp}
                     disabled={sendingOtp}
-                    className="text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
                   >
                     {sendingOtp ? "Sending…" : "Verify this phone (optional)"}
                   </button>
@@ -583,7 +583,7 @@ export function RequestForm() {
           </p>
           <Link
             href="/bots"
-            className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-safe underline"
+                                className="mt-2 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold text-safe underline"
           >
             {t.requestForm.whatsappLink}
           </Link>

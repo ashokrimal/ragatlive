@@ -23,7 +23,7 @@ that need work.
 | Keyboard | A skip link is the first focusable element and jumps to main content. Focus outline is always visible. Single-key shortcuts exist and are listed in the `?` dialog. | `src/components/SkipLink.tsx`, `src/app/globals.css`, `src/components/GlobalShortcuts.tsx` |
 | Forms | Inputs have labels. Search and filter fields use visually hidden labels. Errors are shown as text, not only as colour. | `src/components/`, `src/app/` |
 | Status messages | Toasts use `aria-live="polite"` so a screen reader announces them. | `src/components/Toast.tsx` |
-| Touch targets | Main buttons use `min-h-10` to `min-h-12` (40–48 px). | `src/components/`, `src/app/` |
+| Touch targets | Standalone links, buttons and selects are at least 44 px high. Icon-only buttons are 44×44 px. Main buttons use 48 px. Links inside a sentence stay compact (WCAG 2.5.8 exception). | `src/components/`, `src/app/` |
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
@@ -52,7 +52,6 @@ they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
-- **Touch target coverage.** Some small links and icon buttons are below 44 px.
 - **Zoom and reflow.** 200% zoom and 320 px width are not checked on every page.
 - **Color contrast.** The palette is designed for contrast, but no page-by-page
   contrast report exists.
@@ -75,8 +74,9 @@ Any change to a page, form or component must follow these rules.
    so right-to-left languages work.
 7. **Announce async results.** Use a live region for a result the user cannot
    see, such as a toast or an inline status.
-8. **Keep targets big.** Use at least `min-h-11` (44 px) for a primary action on
-   mobile.
+8. **Keep targets big.** Use at least `min-h-11` (44 px) for every standalone
+   link, button or select, and `h-11 w-11` for an icon-only button. A link that
+   sits inside a sentence may stay compact, because WCAG 2.5.8 exempts it.
 9. **Test with the keyboard.** Tab through the page. You must reach every
    control, see the focus ring, and leave every dialog with `Esc`.
 10. **Test at 200% zoom and 320 px width.** No content may be cut off or
@@ -93,7 +93,7 @@ Any change to a page, form or component must follow these rules.
 - [ ] Every control has a label or accessible name.
 - [ ] Keyboard only: all actions work, focus is visible.
 - [ ] Text and background pass contrast; status is not colour-only.
-- [ ] Touch targets are at least 44 px for primary actions.
+- [ ] Standalone links, buttons and icon buttons are at least 44 px (44×44 for icon-only).
 - [ ] Page works at 200% zoom and 320 px width.
 - [ ] New text exists in English and Nepali.
 - [ ] Async results are announced.

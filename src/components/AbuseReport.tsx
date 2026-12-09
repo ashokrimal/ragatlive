@@ -85,7 +85,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="btn btn-outline mt-3 min-h-10 w-full text-[12px]"
+            className="btn btn-outline mt-3 min-h-11 w-full text-[12px]"
           >
             <Flag className="h-3.5 w-3.5 text-blood" /> Report this request
           </button>
@@ -106,7 +106,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
             id="report-reason"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            className="field mt-1 h-10 text-[12px]"
+            className="field mt-1 h-11 text-[12px]"
           >
             {REASONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -144,7 +144,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
             inputMode="tel"
             autoComplete="tel"
             placeholder="98XXXXXXXX"
-            className="field mt-1 h-10 text-[12px]"
+            className="field mt-1 h-11 text-[12px]"
           />
 
           {error && (
@@ -162,7 +162,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
             <button
               type="submit"
               disabled={state === "sending"}
-              className="btn btn-blood min-h-10 flex-1 text-[12px] disabled:opacity-50"
+              className="btn btn-blood min-h-11 flex-1 text-[12px] disabled:opacity-50"
             >
               {state === "sending" ? "Sending…" : "Send report"}
             </button>
@@ -172,7 +172,7 @@ export function AbuseReport({ shortCode }: { shortCode: string }) {
                 setOpen(false);
                 setError(null);
               }}
-              className="btn btn-outline min-h-10 px-3 text-[12px]"
+              className="btn btn-outline min-h-11 px-3 text-[12px]"
             >
               Cancel
             </button>

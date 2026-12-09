@@ -153,7 +153,7 @@ export function HomeHeroAndStats({
                     </div>
                     <Link
                       href={`/r/${spotlight.shortCode}`}
-                      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
                     >
                       {t.home.spotlightView}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -167,7 +167,7 @@ export function HomeHeroAndStats({
                   </p>
                   <Link
                     href="/request"
-                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-paper"
                   >
                     {t.home.heroCaptionCta}
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -254,7 +254,7 @@ export function HomeMechanism() {
             <div className="mt-4">
               <Link
                 href="/bots"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-blood underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-blood underline-offset-4 hover:underline"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden />
                 {t.home.mechanismWhatsappLink}

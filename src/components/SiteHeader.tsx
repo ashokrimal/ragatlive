@@ -28,7 +28,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap shrink-0 text-sm font-medium text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+              className="inline-flex min-h-11 items-center whitespace-nowrap shrink-0 text-sm font-medium text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
             >
               {link.label}
             </Link>
@@ -38,7 +38,7 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center">
           <Link
             href="/request"
-            className="btn btn-blood min-h-10 px-4 text-[13px] whitespace-nowrap shrink-0"
+            className="btn btn-blood min-h-11 px-4 text-[13px] whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
             {t.nav.needBlood}

@@ -424,13 +424,13 @@ export function DonorForm() {
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder="6-digit code"
-                  className="h-9 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                  className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
                 />
                 <button
                   type="button"
                   onClick={verifyOtp}
                   disabled={verifyingOtp}
-                  className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+                  className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
                 >
                   {verifyingOtp ? "Verifying…" : "Verify"}
                 </button>
@@ -438,7 +438,7 @@ export function DonorForm() {
                   type="button"
                   onClick={sendOtp}
                   disabled={sendingOtp}
-                  className="text-[11px] font-semibold text-ink-soft underline"
+                  className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                 >
                   Resend
                 </button>
@@ -448,7 +448,7 @@ export function DonorForm() {
                 type="button"
                 onClick={sendOtp}
                 disabled={sendingOtp || !phone.trim()}
-                className="text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
               >
                 {sendingOtp ? "Sending…" : "Verify this phone (required)"}
               </button>
@@ -789,14 +789,14 @@ export function ManageAlerts() {
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
         placeholder="98XXXXXXXX"
-        className="field mt-2.5 h-10 text-[13px]"
+        className="field mt-2.5 h-11 text-[13px]"
       />
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={() => update(false)}
           disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
+          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t.donorForm.pause}
@@ -805,7 +805,7 @@ export function ManageAlerts() {
           type="button"
           onClick={() => update(true)}
           disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
+          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t.donorForm.resume}
@@ -815,7 +815,7 @@ export function ManageAlerts() {
       <button
         type="button"
         onClick={() => setShowEmailPrefs((prev) => !prev)}
-        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
       >
         <Mail className="h-3 w-3" />
         {t.donorForm.manageEmailToggle}
@@ -828,7 +828,7 @@ export function ManageAlerts() {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder={t.donorForm.manageEmailPlaceholder}
-            className="field h-9 text-[12px]"
+            className="field h-11 text-[12px]"
           />
           <div className="flex gap-2">
             <button
@@ -860,7 +860,7 @@ export function ManageAlerts() {
       <button
         type="button"
         onClick={() => setShowDistrictPrefs((prev) => !prev)}
-        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
       >
         <MapPin className="h-3 w-3" />
         Cross-district preferences
@@ -873,7 +873,7 @@ export function ManageAlerts() {
           </p>
           <div className="max-h-32 overflow-auto rounded border border-line p-2">
             {DISTRICTS.map((d) => (
-              <label key={d.name} className="flex items-center gap-2 text-[11px]">
+              <label key={d.name} className="flex min-h-11 items-center gap-2 text-[11px]">
                 <input
                   type="checkbox"
                   checked={prefDistricts.includes(d.name)}

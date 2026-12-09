@@ -189,7 +189,7 @@ export default async function ContributorsPage() {
                 href={`${REPO_URL}/graphs/contributors`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-outline mt-4 min-h-10"
+                className="btn btn-outline mt-4 min-h-11"
               >
                 <GithubMark className="h-4 w-4" />
                 View contributors on GitHub
@@ -232,7 +232,7 @@ export default async function ContributorsPage() {
                             href={person.htmlUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="truncate text-[15px] font-bold text-ink hover:text-blood"
+                            className="inline-flex min-h-11 items-center truncate text-[15px] font-bold text-ink hover:text-blood"
                           >
                             @{person.login}
                           </a>
@@ -360,7 +360,7 @@ export default async function ContributorsPage() {
                     href={step.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
+                    className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
                   >
                     {step.label}
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -405,7 +405,7 @@ export default async function ContributorsPage() {
                   href={GOOD_FIRST_ISSUES_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn min-h-10 bg-white px-4 text-[13px] text-ink hover:bg-paper"
+                  className="btn min-h-11 bg-white px-4 text-[13px] text-ink hover:bg-paper"
                 >
                   <Sparkles className="h-4 w-4 text-blood" />
                   Good first issues
@@ -414,7 +414,7 @@ export default async function ContributorsPage() {
                   href={NEW_ISSUE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn min-h-10 border border-white/25 bg-white/5 px-4 text-[13px] text-white hover:bg-white/10"
+                  className="btn min-h-11 border border-white/25 bg-white/5 px-4 text-[13px] text-white hover:bg-white/10"
                 >
                   Suggest an idea
                 </a>

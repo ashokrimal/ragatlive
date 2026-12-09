@@ -20,7 +20,7 @@ export default function RequestPage() {
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-soft transition hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-ink-soft transition hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" /> Back to the live board
         </Link>

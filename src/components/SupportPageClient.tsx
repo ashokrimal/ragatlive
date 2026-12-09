@@ -236,7 +236,7 @@ export function SupportPageClient() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn min-h-10 border border-line bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
+                  className="btn min-h-11 border border-line bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
                 >
                   <Share2 className="h-4 w-4 text-blood" />
                   {link.label}
@@ -337,7 +337,7 @@ export function SupportPageClient() {
                 href={DONATION_LINKS[0].href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn min-h-10 bg-white px-4 text-[13px] text-ink hover:bg-paper"
+                className="btn min-h-11 bg-white px-4 text-[13px] text-ink hover:bg-paper"
               >
                 <Heart className="h-4 w-4 text-blood" fill="currentColor" />
                 {s.becomeSupporter}
