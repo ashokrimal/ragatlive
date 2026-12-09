@@ -13,7 +13,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
 
   return (
     <label
-      className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink ${className}`}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink ${className}`}
     >
       <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="sr-only">{t.common.languageLabel}</span>
@@ -24,7 +24,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
         }}
         aria-label={t.common.languageLabel}
         title={t.common.languageLabel}
-        className="cursor-pointer appearance-none bg-transparent pr-1 text-xs font-semibold text-ink-soft focus:outline-none"
+        className="min-h-11 cursor-pointer appearance-none bg-transparent pr-1 text-xs font-semibold text-ink-soft focus:outline-none"
       >
         {LANGUAGES.map((language) => (
           <option key={language.code} value={language.code}>

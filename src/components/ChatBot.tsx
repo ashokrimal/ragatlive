@@ -153,7 +153,7 @@ export function ChatBot() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={chat.close}
-              className="rounded-md p-1 text-white/90 hover:bg-white/10 hover:text-white"
+              className="grid h-11 w-11 place-items-center rounded-md text-white/90 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
@@ -180,7 +180,7 @@ export function ChatBot() {
                       <Link
                         key={l.href}
                         href={l.href}
-                        className="rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
+                        className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
                       >
                         {l.label}
                       </Link>
@@ -198,7 +198,7 @@ export function ChatBot() {
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
                 >
                   {q}
                 </button>
@@ -216,12 +216,12 @@ export function ChatBot() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={chat.askPlaceholder}
                 aria-label={chat.askPlaceholder}
-                className="h-9 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none placeholder:text-ink-soft focus:border-blood"
+                className="h-11 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none placeholder:text-ink-soft focus:border-blood"
               />
               <button
                 type="submit"
                 aria-label={chat.send}
-                className="grid h-9 w-9 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark"
+                className="grid h-11 w-11 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark"
               >
                 <Send className="h-4 w-4" />
               </button>

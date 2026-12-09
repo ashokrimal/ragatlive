@@ -32,7 +32,7 @@ export function HomeFaq() {
           <div className="mt-6">
             <Link
               href="/donor"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-blood underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-blood underline-offset-4 hover:underline"
             >
               {t.faq.ctaDonor}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />

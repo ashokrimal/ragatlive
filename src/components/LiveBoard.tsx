@@ -248,7 +248,7 @@ export function LiveBoard({
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="btn btn-outline min-h-10 px-3.5 text-[13px]"
+            className="btn btn-outline min-h-11 px-3.5 text-[13px]"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
@@ -256,7 +256,7 @@ export function LiveBoard({
             />
             {t.board.refresh}
           </button>
-          <Link href="/request" className="btn btn-blood min-h-10 px-4 text-[13px]">
+          <Link href="/request" className="btn btn-blood min-h-11 px-4 text-[13px]">
             <Plus className="h-4 w-4" aria-hidden />
             {t.board.postRequest}
           </Link>
@@ -279,7 +279,7 @@ export function LiveBoard({
               onClick={() => setTab(value)}
               aria-pressed={active}
               className={cn(
-                "relative flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold tabular transition-colors",
+                "relative flex-1 min-h-11 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold tabular transition-colors",
                 active ? "text-white" : "text-ink-soft hover:bg-paper hover:text-ink",
               )}
             >
@@ -339,7 +339,7 @@ export function LiveBoard({
               id="filter-district"
               value={district}
               onChange={(event) => setDistrict(event.target.value)}
-              className="field py-2 text-[13px]"
+              className="field min-h-11 py-2 text-[13px]"
             >
               <option value="all">{t.board.allDistricts}</option>
               {PROVINCES.map((province) => (
@@ -360,7 +360,7 @@ export function LiveBoard({
               id="filter-group"
               value={bloodGroup}
               onChange={(event) => setBloodGroup(event.target.value)}
-              className="field py-2 text-[13px]"
+              className="field min-h-11 py-2 text-[13px]"
             >
               <option value="all">{t.board.allGroups}</option>
               {BLOOD_GROUPS.map((group) => (
@@ -377,7 +377,7 @@ export function LiveBoard({
               id="filter-urgency"
               value={urgency}
               onChange={(event) => setUrgency(event.target.value)}
-              className="field col-span-2 py-2 text-[13px] sm:col-span-1"
+              className="field col-span-2 min-h-11 py-2 text-[13px] sm:col-span-1"
             >
               <option value="all">{t.board.anyUrgency}</option>
               <option value="CRITICAL">{t.requestForm.urgencyCritical}</option>

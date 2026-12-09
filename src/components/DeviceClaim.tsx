@@ -287,7 +287,7 @@ export function DeviceClaim() {
             {donor.publicListed && (
               <Link
                 href={`/donors/${donor.id}`}
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-blood underline underline-offset-4"
+                className="inline-flex min-h-11 items-center gap-1.5 text-[12px] font-bold text-blood underline underline-offset-4"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Open my public profile
               </Link>

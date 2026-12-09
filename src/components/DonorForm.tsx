@@ -438,7 +438,7 @@ export function DonorForm() {
                   type="button"
                   onClick={sendOtp}
                   disabled={sendingOtp}
-                  className="text-[11px] font-semibold text-ink-soft underline"
+                  className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                 >
                   Resend
                 </button>
@@ -448,7 +448,7 @@ export function DonorForm() {
                 type="button"
                 onClick={sendOtp}
                 disabled={sendingOtp || !phone.trim()}
-                className="text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
               >
                 {sendingOtp ? "Sending…" : "Verify this phone (required)"}
               </button>
@@ -796,7 +796,7 @@ export function ManageAlerts() {
           type="button"
           onClick={() => update(false)}
           disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
+          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t.donorForm.pause}
@@ -805,7 +805,7 @@ export function ManageAlerts() {
           type="button"
           onClick={() => update(true)}
           disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-9 flex-1 px-2 text-[12px] disabled:opacity-50"
+          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t.donorForm.resume}
@@ -815,7 +815,7 @@ export function ManageAlerts() {
       <button
         type="button"
         onClick={() => setShowEmailPrefs((prev) => !prev)}
-        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
       >
         <Mail className="h-3 w-3" />
         {t.donorForm.manageEmailToggle}
@@ -860,7 +860,7 @@ export function ManageAlerts() {
       <button
         type="button"
         onClick={() => setShowDistrictPrefs((prev) => !prev)}
-        className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
       >
         <MapPin className="h-3 w-3" />
         Cross-district preferences
@@ -873,7 +873,7 @@ export function ManageAlerts() {
           </p>
           <div className="max-h-32 overflow-auto rounded border border-line p-2">
             {DISTRICTS.map((d) => (
-              <label key={d.name} className="flex items-center gap-2 text-[11px]">
+              <label key={d.name} className="flex min-h-11 items-center gap-2 text-[11px]">
                 <input
                   type="checkbox"
                   checked={prefDistricts.includes(d.name)}

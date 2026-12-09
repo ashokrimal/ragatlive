@@ -205,7 +205,7 @@ export function GlobalShortcuts() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={t.shortcuts.close}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors hover:bg-paper hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>

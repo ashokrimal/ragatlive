@@ -28,7 +28,7 @@ export function SiteFooter() {
               onClick={() =>
                 window.dispatchEvent(new CustomEvent(OPEN_SHORTCUTS_EVENT))
               }
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
             >
               <Keyboard className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span>{t.shortcuts.buttonLabel}</span>
@@ -45,27 +45,27 @@ export function SiteFooter() {
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-soft">
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/">
                 {t.nav.liveBoard}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/request">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/request">
                 {t.board.postARequest}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/donor">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/donor">
                 {t.nav.becomeDonor}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/bots">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/bots">
                 {t.home.footerBots}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/bots">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/bots">
                 {t.home.footerDiscord}
               </Link>
             </li>
@@ -80,22 +80,22 @@ export function SiteFooter() {
             <li>MIT licensed · Self-hostable</li>
             <li>{LANGUAGES.map((language) => language.nativeLabel).join(" · ")}</li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/contributors">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/contributors">
                 {t.nav.contributors}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/support">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/support">
                 {t.nav.support}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/terms-of-service">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/terms-of-service">
                 {t.home.footerTerms}
               </Link>
             </li>
             <li>
-              <Link className="underline-offset-4 hover:text-blood hover:underline" href="/privacy-policy">
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/privacy-policy">
                 {t.home.footerPrivacy}
               </Link>
             </li>

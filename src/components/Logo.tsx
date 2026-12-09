@@ -13,7 +13,7 @@ export function Logo({
     <Link
       href="/"
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 whitespace-nowrap",
+        "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap",
         className,
       )}
       aria-label="RagatLive home"

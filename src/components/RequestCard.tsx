@@ -169,7 +169,7 @@ export function RequestCard({
           <>
             <a
               href={`tel:${request.contactPhone ?? ""}`}
-              className="btn btn-blood min-h-10 flex-1 px-3 text-[13px]"
+              className="btn btn-blood min-h-11 flex-1 px-3 text-[13px]"
             >
               <Phone className="h-3.5 w-3.5" aria-hidden />
               {t.card.callFamily}
@@ -178,7 +178,7 @@ export function RequestCard({
               href={waShareLink(shareText)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-outline min-h-10 px-3 text-[13px]"
+              className="btn btn-outline min-h-11 px-3 text-[13px]"
               title={t.card.shareTitle}
             >
               <Share2 className="h-3.5 w-3.5" aria-hidden />
@@ -187,7 +187,7 @@ export function RequestCard({
             <button
               type="button"
               onClick={copyLink}
-              className="btn btn-ghost min-h-10 px-2.5"
+              className="btn btn-ghost min-h-11 px-2.5"
               title={copied ? t.card.copied : t.card.copyLink}
               aria-label={t.card.copyLink}
             >
@@ -202,7 +202,7 @@ export function RequestCard({
           <>
             <Link
               href={path}
-              className="btn btn-outline min-h-10 flex-1 px-3 text-[13px]"
+              className="btn btn-outline min-h-11 flex-1 px-3 text-[13px]"
             >
               {t.card.viewStatus}
             </Link>

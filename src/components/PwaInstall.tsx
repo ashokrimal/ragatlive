@@ -82,7 +82,7 @@ export function PwaInstall() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss install prompt"
-        className="grid h-7 w-7 place-items-center rounded-full text-ink-soft hover:bg-paper hover:text-ink"
+        className="grid h-11 w-11 place-items-center rounded-full text-ink-soft hover:bg-paper hover:text-ink"
       >
         <X className="h-3.5 w-3.5" />
       </button>

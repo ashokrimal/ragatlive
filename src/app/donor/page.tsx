@@ -70,7 +70,7 @@ export default async function DonorPage() {
                 <strong className="text-ink">PUBLIC ON</strong> to the bot if you
                 already registered.
               </p>
-              <a href="/donors" className="mt-3 inline-flex text-[12px] font-bold text-blood underline underline-offset-4">
+              <a href="/donors" className="mt-3 inline-flex min-h-11 items-center text-[12px] font-bold text-blood underline underline-offset-4">
                 See the donor directory
               </a>
             </div>
@@ -175,7 +175,7 @@ export default async function DonorPage() {
               matching at any time.
             </p>
           </div>
-          <Link href="/" className="btn btn-outline min-h-10 text-[12px]">
+          <Link href="/" className="btn btn-outline min-h-11 text-[12px]">
             See live requests <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
