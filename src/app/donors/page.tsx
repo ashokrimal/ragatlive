@@ -109,7 +109,7 @@ export default async function DonorsPage() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
         <section className="card overflow-hidden">
           <div className="bg-gradient-to-br from-blood-soft via-white to-canvas p-6 sm:p-9">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-blood">

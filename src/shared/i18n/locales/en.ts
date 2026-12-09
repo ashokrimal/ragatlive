@@ -1,6 +1,7 @@
 export const en = {
   common: {
     languageLabel: "Choose language",
+    skipToContent: "Skip to main content",
     required: "Required",
     optional: "(optional)",
     unit: "unit",

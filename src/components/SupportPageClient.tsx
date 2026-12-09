@@ -72,7 +72,7 @@ export function SupportPageClient() {
     <div className="min-h-screen bg-paper">
       <SiteHeader />
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {/* Hero */}
         <section className="hero-grid relative overflow-hidden bg-ink text-white">
           <div className="mx-auto max-w-6xl px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16">

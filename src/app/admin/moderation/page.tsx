@@ -65,7 +65,7 @@ export default async function AdminModerationPage({ searchParams }: PageProps) {
   items.sort((a, b) => b.reportCount - a.reportCount);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-extrabold text-ink">Moderation queue</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Requests flagged by donors. Take down abusive or fake requests, or

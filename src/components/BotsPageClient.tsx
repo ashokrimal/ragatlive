@@ -140,7 +140,7 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
   const b = t.bots;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
       <section>
         <p className="inline-flex items-center gap-2 rounded-full bg-blood-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
           <MessageCircle className="h-3 w-3" /> {b.eyebrow}

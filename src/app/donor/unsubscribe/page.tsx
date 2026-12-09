@@ -20,7 +20,7 @@ export default async function DonorUnsubscribePage({
   return (
     <div className="min-h-screen">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <UnsubscribeClient token={typeof token === "string" ? token : ""} />
       </main>
       <SiteFooter />

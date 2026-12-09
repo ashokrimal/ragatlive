@@ -33,7 +33,7 @@ export default async function AdminAlertsPage({ searchParams }: PageProps) {
   }));
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-extrabold text-ink">Failed donor alerts</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Template: {config.template ?? "not configured"} · Language:{" "}

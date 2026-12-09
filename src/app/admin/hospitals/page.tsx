@@ -17,7 +17,7 @@ export default async function AdminHospitalsPage({ searchParams }: PageProps) {
   const hospitals = await listVerifiedHospitals();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-extrabold text-ink">Verified hospitals</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Hospitals on this list get a verification badge on their blood requests

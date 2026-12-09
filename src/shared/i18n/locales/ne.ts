@@ -3,6 +3,7 @@ import type { Dict } from "./en";
 export const ne: Dict = {
   common: {
     languageLabel: "भाषा छान्नुहोस्",
+    skipToContent: "मुख्य सामग्रीमा जानुहोस्",
     required: "अनिवार्य",
     optional: "(ऐच्छिक)",
     unit: "युनिट",

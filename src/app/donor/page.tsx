@@ -45,7 +45,7 @@ export default async function DonorPage() {
     <div className="min-h-screen">
       <SiteHeader />
 
-      <main className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
         <DonorHero
           donorsCount={donors.length}
           availableCount={available.length}
