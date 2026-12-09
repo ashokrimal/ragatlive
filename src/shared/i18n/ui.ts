@@ -73,6 +73,8 @@ const en = {
     footerWhatsappBot: "WhatsApp instructions",
     footerPrivacyNote:
       "Contact numbers are hidden automatically once a request closes.",
+    footerTerms: "Terms of Service",
+    footerPrivacy: "Privacy Policy",
     footerBottomLeft: "RagatLive · Nepal emergency blood network",
     footerBottomRight: "Built for low-bandwidth 3G/4G · no account needed",
     trendTitle: "Fulfilled requests · last 30 days",
@@ -505,6 +507,8 @@ const ne: Dict = {
     footerOpenSourceHeading: "खुला स्रोत",
     footerWhatsappBot: "ह्वाट्सएप निर्देशन",
     footerPrivacyNote: "अनुरोध बन्द भएपछि सम्पर्क नम्बर स्वतः लुकाइन्छ।",
+    footerTerms: "सेवाका सर्तहरू",
+    footerPrivacy: "गोपनीयता नीति",
     footerBottomLeft: "RagatLive · नेपाल आपतकालीन रक्त सञ्जाल",
     footerBottomRight: "कमजोर 3G/4G नेटवर्कका लागि · खाता नचाहिने",
     trendTitle: "पूरा भएका अनुरोधहरू · पछिल्लो ३० दिन",
