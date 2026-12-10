@@ -81,6 +81,27 @@ async function post(
 }
 
 /**
+ * Ask for the donor's own phone number. Telegram shows this as a one-tap
+ * button and only sends a contact the account owns, which is the proof.
+ */
+export async function sendTelegramContactRequest(
+  chatId: number | string,
+  text: string,
+): Promise<boolean> {
+  if (!botToken()) return false;
+  const result = await post("sendMessage", {
+    chat_id: chatId,
+    text,
+    reply_markup: {
+      keyboard: [[{ text: "Share my phone number", request_contact: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true,
+    },
+  });
+  return result.ok;
+}
+
+/**
  * Send a text reply to a Telegram chat. Buttons (if any) ride on the last
  * chunk as an inline keyboard, so a long reply still ends with the actions.
  */
