@@ -28,6 +28,51 @@ export async function GET() {
   const botNumberConfigured =
     (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "").length >= 10;
 
+  const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const telegramWebhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+
+  // Ask Telegram for the current webhook state. This is best-effort: a network
+  // failure here must not make a healthy deployment look degraded.
+  let telegramWebhook: {
+    url?: string;
+    pendingUpdateCount?: number;
+    lastErrorMessage?: string;
+    lastErrorDate?: string;
+    error?: string;
+  } | null = null;
+  if (telegramBotToken) {
+    try {
+      const response = await fetch(
+        `https://api.telegram.org/bot${telegramBotToken}/getWebhookInfo`,
+        { signal: AbortSignal.timeout(3000) },
+      );
+      const json = (await response.json()) as {
+        ok?: boolean;
+        result?: {
+          url?: string;
+          pending_update_count?: number;
+          last_error_message?: string;
+          last_error_date?: number;
+        };
+        description?: string;
+      };
+      if (response.ok && json.ok && json.result) {
+        telegramWebhook = {
+          url: json.result.url,
+          pendingUpdateCount: json.result.pending_update_count,
+          lastErrorMessage: json.result.last_error_message,
+          lastErrorDate: json.result.last_error_date
+            ? new Date(json.result.last_error_date * 1000).toISOString()
+            : undefined,
+        };
+      } else {
+        telegramWebhook = { error: json.description ?? "Telegram request failed." };
+      }
+    } catch (error) {
+      telegramWebhook = { error: (error as Error).message };
+    }
+  }
+
   // Counts only: delivered / read / failed / pending per tracked alert. A
   // failure here must not turn a healthy database into a 503.
   const [delivery, emailDelivery] = database.ok
@@ -78,6 +123,11 @@ export async function GET() {
           ...(emailDelivery ? { delivery: emailDelivery } : {}),
         },
         cronSecretConfigured: Boolean(process.env.CRON_SECRET?.trim()),
+        telegram: {
+          botTokenConfigured: Boolean(telegramBotToken),
+          webhookSecretConfigured: Boolean(telegramWebhookSecret),
+          ...(telegramWebhook ?? {}),
+        },
       },
       version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
       uptimeSeconds: Math.round(process.uptime()),
