@@ -415,7 +415,14 @@ export const en = {
     channelBoth: "Both",
     channelBothHint: "WhatsApp + high-urgency email",
     emailLabel: "Email address for urgent alerts",
+    emailOptionalLabel: "Email address (optional)",
     emailPlaceholder: "you@example.com",
+    emailVerifyHint:
+      "Optional. A verified email shows a badge and lets you join the donor directory. It is never shown publicly.",
+    emailOffNote:
+      "Email codes are not set up on this deployment. Verify your phone instead.",
+    emailTestNote:
+      "Email codes are in test mode. They only reach the address that owns the Resend account.",
     emailOptInConsent:
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
     submitting: "Saving…",
