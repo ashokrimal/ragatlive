@@ -32,6 +32,7 @@ import {
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
 import { sendTelegramMessage } from "@/features/telegram/client";
+import { sendDiscordMessage } from "@/features/discord/alerts";
 import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
@@ -407,6 +408,11 @@ export async function handleIncomingMessage(
         );
         if (/^\+?\d{10,}$/.test(target.requesterWaId)) {
           await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+        } else if (target.requesterWaId.startsWith("dc:")) {
+          await sendDiscordMessage(
+            target.requesterWaId.slice(3),
+            msg,
+          ).catch(() => undefined);
         } else {
           const chatId = telegramChatId(target.requesterWaId);
           if (chatId !== null) {
