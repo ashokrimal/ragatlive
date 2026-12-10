@@ -55,7 +55,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const responded = await countDonorResponses(request.id).catch(() => 0);
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}

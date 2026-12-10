@@ -19,7 +19,7 @@ export default async function BloodBanksPage() {
   const banks = [...SEED_BLOOD_BANKS, ...community];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <main
         id="main-content"

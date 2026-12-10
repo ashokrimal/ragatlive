@@ -20,7 +20,7 @@ export function LegalPage({
   sections: LegalSection[];
 }) {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">

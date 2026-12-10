@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  */
 export default function OfflinePage() {
   return (
-    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center bg-paper px-4 py-16">
+    <main id="main-content" tabIndex={-1} className="grid min-h-screen place-items-center bg-paper px-4 py-16 hinge-aware">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-white p-7 text-center shadow-sm">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-blood-soft text-blood">
           <WifiOff className="h-6 w-6" />
