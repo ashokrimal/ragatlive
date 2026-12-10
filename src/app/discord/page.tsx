@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+
+import { BotGuidePage } from "@/components/BotGuidePage";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { discordBotInvite } from "@/server/bot-links";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Discord bot",
+  description:
+    "Learn how to use the RagatLive Discord bot: invite it to a server and use slash commands to post a blood request, register as a donor and manage alerts.",
+};
+
+export default function DiscordPage() {
+  const invite = discordBotInvite();
+
+  return (
+    <div className="min-h-screen">
+      <SiteHeader />
+      <BotGuidePage
+        channel="discord"
+        icon="discord"
+        accent="bg-[#5865F2]"
+        badge="Discord bot"
+        title="Use RagatLive on Discord."
+        lead="Invite the bot to your server and use slash commands. The bot works in a normal server; you do not need a special channel."
+        action={invite ? { href: invite, label: "Invite the bot" } : null}
+        missing="This deployment has not set DISCORD_APPLICATION_ID yet, so there is no invite link. You can still use the website."
+        steps={[
+          "Open the invite link and choose a server where you can manage the bot.",
+          "Approve the permissions. The bot needs to read and send messages and register slash commands.",
+          "In any channel, type /help to see the commands. Discord shows them as you type.",
+        ]}
+        commands={[
+          { command: "/help", what: "Show what the bot can do." },
+          {
+            command: "/need message:",
+            what: "Post a request. Put the blood group, units, hospital, city, urgency and contact number in the message.",
+          },
+          { command: "/status", what: "Show your live request." },
+          { command: "/done", what: "Close your active request." },
+          {
+            command: "/donor",
+            what: "Register as a donor. Required: phone, blood_group and district. Optional: city, name and public.",
+          },
+          { command: "/available phone:", what: "Resume donor alerts." },
+          { command: "/pause phone:", what: "Pause donor alerts." },
+          { command: "/donated phone:", what: "Record a donation and start the 90-day gap." },
+          {
+            command: "/public phone: state:",
+            what: "Show or hide your public donor profile. Use state on or off.",
+          },
+        ]}
+        examples={[
+          "/need message: O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
+          "/donor phone: 98XXXXXXXX blood_group: O+ district: Kathmandu",
+          "/public phone: 98XXXXXXXX state: on",
+          "/done",
+        ]}
+        notes={[
+          "Discord does not give the bot your phone number, so type it when you post or register.",
+          "Only add the bot to a server you manage or trust.",
+          "Do not post someone else's phone number.",
+          "Contact details are hidden when a request is closed.",
+          "For a medical emergency, call the hospital or a blood bank first.",
+        ]}
+      />
+      <SiteFooter />
+    </div>
+  );
+}

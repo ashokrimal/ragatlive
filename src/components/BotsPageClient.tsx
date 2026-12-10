@@ -214,6 +214,19 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
         />
       </div>
 
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px]">
+        <span className="text-ink-soft">How to use:</span>
+        <Link href="/telegram" className="font-semibold text-blood underline underline-offset-4">
+          Telegram guide
+        </Link>
+        <Link href="/discord" className="font-semibold text-blood underline underline-offset-4">
+          Discord guide
+        </Link>
+        <Link href="/whatsapp" className="font-semibold text-blood underline underline-offset-4">
+          WhatsApp guide
+        </Link>
+      </div>
+
       <section className="card mt-6 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
           <ShieldCheck className="h-4 w-4 text-safe" /> {b.worksTitle}

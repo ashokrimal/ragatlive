@@ -110,7 +110,9 @@ The same bot answers on WhatsApp, Telegram and Discord. A request posted in one
 channel appears on the same board.
 
 - [See the bot channels and open the bots](https://ragatlive.vercel.app/bots)
-- [WhatsApp bot details](https://ragatlive.vercel.app/whatsapp)
+- [WhatsApp bot guide](https://ragatlive.vercel.app/whatsapp)
+- [Telegram bot guide](https://ragatlive.vercel.app/telegram)
+- [Discord bot guide](https://ragatlive.vercel.app/discord)
 
 ## Safety and privacy
 
