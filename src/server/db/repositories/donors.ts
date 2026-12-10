@@ -69,6 +69,7 @@ import {
   memLogMessage,
   memMarkDonorAlert,
   memMarkDonorDonated,
+  memMarkDonorPhoneVerified,
   memMarkDonorEmailAlert,
   memOptOutDonorEmail,
   memRecordAbuseReport,
@@ -106,6 +107,7 @@ export interface RegisterDonorInput {
   locationLat?: number | null;
   locationLng?: number | null;
   publicListed?: boolean;
+  phoneVerified?: boolean;
 }
 
 export async function registerDonor(
@@ -127,13 +129,14 @@ export async function registerDonor(
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
   const hasLocation = input.locationConsent !== undefined;
   const hasPublicListed = input.publicListed !== undefined;
+  const phoneVerified = input.phoneVerified === true;
 
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
        city, district, is_available, last_donated_at, created_at,
-       location_consent, location_lat, location_lng, public_listed
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16)
+       location_consent, location_lat, location_lng, public_listed, phone_verified_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
@@ -149,7 +152,7 @@ export async function registerDonor(
        location_consent = CASE WHEN $21 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
        location_lat = CASE WHEN $21 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
        location_lng = CASE WHEN $21 THEN EXCLUDED.location_lng ELSE donors.location_lng END,
-       public_listed = CASE WHEN $22 THEN EXCLUDED.public_listed ELSE donors.public_listed END
+       phone_verified_at = CASE WHEN $23 THEN now() ELSE donors.phone_verified_at END
      RETURNING *`,
     [
       makeId(),
@@ -174,9 +177,26 @@ export async function registerDonor(
       hasLastDonated,
       hasLocation,
       hasPublicListed,
+      phoneVerified,
     ],
   );
   return mapDonor(rows[0]);
+}
+
+/**
+ * Keep the donor's verified state in step with the phone OTP. Called when a
+ * donor claims a device or registers after a code, so the badge and the public
+ * directory rule do not need a second lookup.
+ */
+export async function markDonorPhoneVerified(phone: string): Promise<void> {
+  if (!(await ready())) return memMarkDonorPhoneVerified(phone);
+  await getPool().query(
+    `UPDATE donors
+        SET phone_verified_at = now()
+      WHERE (phone = $1 OR wa_id = $1)
+        AND phone_verified_at IS NULL`,
+    [phone],
+  );
 }
 
 export async function getDonorByPhone(phone: string): Promise<Donor | null> {

@@ -63,6 +63,9 @@ export interface Donor {
   lastDonatedAt: string | null;
   /** True only when the donor chose to appear in the public directory. */
   publicListed?: boolean;
+  /** True when a phone OTP or an email link proved this contact. */
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
   /** Self-reported donations recorded through the bot or the donor page. */
   donationCount?: number;
   /** Last time the donor confirmed they are still willing to donate. */
@@ -90,6 +93,8 @@ export interface PublicDonor {
   donationCount: number;
   lastDonatedAt: string | null;
   isAvailable: boolean;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface WhatsAppSession {

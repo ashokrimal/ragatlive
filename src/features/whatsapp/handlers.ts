@@ -577,6 +577,8 @@ export async function handleIncomingMessage(
       city: draft.city ?? draft.district,
       district: draft.district,
       waId,
+      // WhatsApp sign-up already proves this number.
+      phoneVerified: true,
       lastDonatedAt: donatedRecently ? new Date().toISOString() : undefined,
     });
     await clearSession(waId);

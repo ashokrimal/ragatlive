@@ -22,6 +22,8 @@ export interface LeaderboardEntry {
   city: string;
   province: string | null;
   donationCount: number;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
 }
 
 export interface DonorDirectory {
@@ -52,6 +54,8 @@ function entryOf(donor: Donor): LeaderboardEntry {
     city: donor.city,
     province: provinceOf(donor.district),
     donationCount: donor.donationCount ?? 0,
+    phoneVerified: Boolean(donor.phoneVerified),
+    emailVerified: Boolean(donor.emailVerified),
   };
 }
 
@@ -90,7 +94,13 @@ function grouped(
 }
 
 export function buildDonorDirectory(donors: Donor[]): DonorDirectory {
-  const listed = donors.filter((donor) => donor.publicListed === true);
+  // A listing needs a verified phone or email, so an unverified donor who
+  // turned the flag on by another route is still left out.
+  const listed = donors.filter(
+    (donor) =>
+      donor.publicListed === true &&
+      (donor.phoneVerified === true || donor.emailVerified === true),
+  );
 
   const publicDonors: PublicDonor[] = [...listed]
     .sort((a, b) => (b.donationCount ?? 0) - (a.donationCount ?? 0))
@@ -104,6 +114,8 @@ export function buildDonorDirectory(donors: Donor[]): DonorDirectory {
       donationCount: donor.donationCount ?? 0,
       lastDonatedAt: donor.lastDonatedAt,
       isAvailable: donor.isAvailable,
+      phoneVerified: Boolean(donor.phoneVerified),
+      emailVerified: Boolean(donor.emailVerified),
     }));
 
   return {

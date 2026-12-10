@@ -137,6 +137,8 @@ export interface DonorRow {
   donation_count?: number;
   last_confirmed_at?: Date | null;
   visibility_prompted_at?: Date | null;
+  phone_verified_at?: Date | null;
+  email_verified_at?: Date | null;
 }
 
 export interface SessionRow {
@@ -207,6 +209,8 @@ export function mapDonor(row: DonorRow): Donor {
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,
+    phoneVerified: Boolean(row.phone_verified_at),
+    emailVerified: Boolean(row.email_verified_at),
   };
 }
 

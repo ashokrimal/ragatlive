@@ -127,10 +127,6 @@ export function DonorForm() {
   }
 
   async function submit(event: React.FormEvent) {
-    if (!phoneVerified) {
-      setFormError("Verify your phone number with the code sent to it before registering.");
-      return;
-    }
     event.preventDefault();
     setFormError(null);
     const next: Record<string, string> = {};
@@ -398,6 +394,7 @@ export function DonorForm() {
                 setPhone(next);
                 if (next.trim() !== verifiedPhone) {
                   setPhoneVerified(false);
+                  setPublicListed(false);
                   setOtpSent(false);
                   setOtpCode("");
                   setOtpError(null);
@@ -611,11 +608,18 @@ export function DonorForm() {
         </span>
       </label>
 
-      <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3">
+      <label
+        className={`mt-2 flex items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3 ${
+          phoneVerified ? "cursor-pointer" : "cursor-not-allowed opacity-70"
+        }`}
+      >
         <input
           type="checkbox"
           checked={publicListed}
-          onChange={(event) => setPublicListed(event.target.checked)}
+          disabled={!phoneVerified}
+          onChange={(event) => {
+            if (phoneVerified) setPublicListed(event.target.checked);
+          }}
           className="mt-0.5 h-4 w-4 accent-blood"
         />
         <span className="text-[12px] leading-relaxed text-ink-soft">
@@ -624,6 +628,11 @@ export function DonorForm() {
             Your phone number and email stay private. You can turn this off any
             time with <strong className="text-ink">PUBLIC OFF</strong> to the bot.
           </span>
+          {!phoneVerified && (
+            <span className="mt-1 block text-[11px] font-semibold text-ink">
+              {t.donorForm.verifyToList}
+            </span>
+          )}
         </span>
       </label>
 

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   getDonorById,
   getDonorByPhone,
+  markDonorPhoneVerified,
   verifyPhoneOtp,
 } from "@/server/db";
 import {
@@ -26,6 +27,8 @@ function profile(donor: Donor) {
     district: donor.district,
     isAvailable: donor.isAvailable,
     publicListed: Boolean(donor.publicListed),
+    phoneVerified: Boolean(donor.phoneVerified),
+    emailVerified: Boolean(donor.emailVerified),
     donationCount: donor.donationCount ?? 0,
     lastDonatedAt: donor.lastDonatedAt,
   };
@@ -96,6 +99,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 401 });
   }
 
+  await markDonorPhoneVerified(phone);
   const donor = await getDonorByPhone(phone);
   if (!donor) {
     return NextResponse.json(

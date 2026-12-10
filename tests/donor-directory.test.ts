@@ -26,6 +26,16 @@ test("only opted-in donors are listed, ranked by donations", async () => {
     city: "Butwal",
     district: "Rupandehi",
     publicListed: true,
+    phoneVerified: true,
+  });
+  // Turning the flag on by another route must not bypass the verification rule.
+  const unverifiedDonor = await registerDonor({
+    name: "Unverified Donor",
+    bloodGroup: "AB+",
+    phone: "+9779800000804",
+    city: "Dharan",
+    district: "Sunsari",
+    publicListed: true,
   });
   const topDonor = await registerDonor({
     name: "Top Donor",
@@ -34,6 +44,7 @@ test("only opted-in donors are listed, ranked by donations", async () => {
     city: "Pokhara",
     district: "Kaski",
     publicListed: true,
+    phoneVerified: true,
   });
 
   const store = (
@@ -48,6 +59,10 @@ test("only opted-in donors are listed, ranked by donations", async () => {
 
   assert.equal(directory.totals.listed, 2);
   assert.equal(directory.donors.some((donor) => donor.id === privateDonor.id), false);
+  assert.equal(
+    directory.donors.some((donor) => donor.id === unverifiedDonor.id),
+    false,
+  );
   assert.equal(directory.donors.some((donor) => donor.id === publicDonor.id), true);
   assert.equal(directory.leaderboards.country[0].id, topDonor.id);
   assert.equal(directory.totals.donations, 3);
