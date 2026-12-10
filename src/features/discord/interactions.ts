@@ -5,6 +5,7 @@ import {
   registerDonor,
   setDonorAvailabilityById,
   setDonorVisibilityById,
+  updateDonorAlertPreferences,
 } from "@/server/db";
 import {
   isBloodGroup,
@@ -165,6 +166,38 @@ export async function handleDiscordInteraction(
       : "You are hidden from the donor directory. Alerts are unchanged.";
   }
 
+  if (name === "platform") {
+    const phone = normalizePhone(args.phone ?? "");
+    const linked = await getDonorByDiscordId(userId);
+    let donor = linked ?? (phone ? await getDonorByPhone(phone) : null);
+    if (!donor) {
+      return phone
+        ? "No donor found with that number. Register first with `/donor`."
+        : "Add the phone number you registered with, or register first with `/donor`.";
+    }
+
+    const raw = (args.platform ?? "").toLowerCase();
+    const alertPlatform =
+      raw === "whatsapp"
+        ? "WHATSAPP"
+        : raw === "telegram"
+          ? "TELEGRAM"
+          : raw === "discord"
+            ? "DISCORD"
+            : raw === "all" || raw === "any" || raw === "none"
+              ? null
+              : undefined;
+    if (alertPlatform === undefined) {
+      return "Choose a platform: whatsapp, telegram, discord, or all.";
+    }
+
+    const updated = await updateDonorAlertPreferences(donor.phone, { alertPlatform });
+    if (!updated) return "Could not update alert platform. Try again.";
+    return alertPlatform === null
+      ? "Alert platform cleared — you will receive alerts on all enabled channels."
+      : `You will now receive donor alerts on ${alertPlatform.toLowerCase()}.`;
+  }
+
   return "I do not know that command yet. Try `/help`.";
 }
 
@@ -225,6 +258,25 @@ export const DISCORD_COMMANDS = [
         choices: [
           { name: "on", value: "on" },
           { name: "off", value: "off" },
+        ],
+      },
+    ],
+  },
+  {
+    name: "platform",
+    description: "Set the channel for donor alerts",
+    options: [
+      { name: "phone", description: "Registered number (optional if linked)", type: 3, required: false },
+      {
+        name: "platform",
+        description: "whatsapp, telegram, discord, or all",
+        type: 3,
+        required: true,
+        choices: [
+          { name: "whatsapp", value: "whatsapp" },
+          { name: "telegram", value: "telegram" },
+          { name: "discord", value: "discord" },
+          { name: "all", value: "all" },
         ],
       },
     ],
