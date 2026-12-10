@@ -79,6 +79,7 @@ import {
   memSaveSession,
   memSetDonorAvailability,
   memSetRequestStatus,
+  memUpdateRequestManage,
   memUpdateDonorAlertPreferences,
 } from "../memory";
 
@@ -383,6 +384,44 @@ export async function createRequest(
   }
 
   throw new Error("Could not allocate a unique short code; please retry.");
+}
+
+export async function updateRequestManage(
+  code: string,
+  patch: { unitsNeeded?: number; unitsArranged?: number; extendHours?: number },
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memUpdateRequestManage(code, patch);
+  const sets: string[] = [];
+  const params: unknown[] = [code.trim().toUpperCase()];
+  if (typeof patch.unitsNeeded === "number") {
+    params.push(Math.min(10, Math.max(1, Math.round(patch.unitsNeeded))));
+    sets.push(`units_needed = $${params.length}`);
+  }
+  if (typeof patch.unitsArranged === "number") {
+    params.push(Math.max(0, Math.round(patch.unitsArranged)));
+    sets.push(
+      `units_arranged = LEAST(units_needed, $${params.length}::int)`,
+    );
+  }
+  if (patch.extendHours && patch.extendHours > 0) {
+    sets.push(`expires_at = GREATEST(expires_at, now()) + interval '${patch.extendHours} hours'`);
+  }
+  if (sets.length === 0) {
+    const { rows } = await getPool().query<RequestRow>(
+      `SELECT * FROM blood_requests WHERE upper(short_code) = $1`,
+      [code.trim().toUpperCase()],
+    );
+    return rows[0] ? mapRequest(rows[0]) : null;
+  }
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET ${sets.join(", ")}
+      WHERE upper(short_code) = $1
+        AND status = 'ACTIVE'
+      RETURNING *`,
+    params,
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 export async function setRequestStatus(

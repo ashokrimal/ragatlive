@@ -298,4 +298,6 @@ CREATE TABLE IF NOT EXISTS donor_offers (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS donor_offers_request_idx ON donor_offers (request_id, created_at DESC);
+-- Partial progress and requester management for active requests.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS units_arranged integer NOT NULL DEFAULT 0;
 `;

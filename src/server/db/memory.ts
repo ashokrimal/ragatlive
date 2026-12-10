@@ -305,6 +305,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     shortCode,
     bloodGroup: input.bloodGroup,
     unitsNeeded,
+    unitsArranged: 0,
     urgency: input.urgency ?? "URGENT",
     patientName: input.patientName?.trim() || null,
     hospitalName: input.hospitalName.trim(),
@@ -357,6 +358,33 @@ export function memSetRequestStatus(
     found.notes = null;
     found.contactPhone = "purged";
     found.requesterWaId = null;
+  }
+  return normalizeRequest(found);
+}
+
+export function memUpdateRequestManage(
+  code: string,
+  patch: { unitsNeeded?: number; unitsArranged?: number; extendHours?: number },
+): BloodRequest | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  if (!found || found.status !== "ACTIVE") return null;
+  if (typeof patch.unitsNeeded === "number") {
+    found.unitsNeeded = Math.min(10, Math.max(1, Math.round(patch.unitsNeeded)));
+  }
+  if (typeof patch.unitsArranged === "number") {
+    found.unitsArranged = Math.min(
+      found.unitsNeeded,
+      Math.max(0, Math.round(patch.unitsArranged)),
+    );
+  }
+  if (patch.extendHours && patch.extendHours > 0) {
+    const current = new Date(found.expiresAt).getTime();
+    found.expiresAt = new Date(
+      Math.max(current, Date.now()) + patch.extendHours * 3600_000,
+    ).toISOString();
   }
   return normalizeRequest(found);
 }

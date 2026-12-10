@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, updateRequestManage } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -54,13 +54,21 @@ export async function PATCH(request: Request, { params }: Context) {
     );
   }
 
-  const action = body.action;
-  if (action !== "FULFILLED" && action !== "CANCELLED") {
+  const action = String(body.action ?? "");
+  const manageActions = new Set([
+    "FULFILLED",
+    "CANCELLED",
+    "UPDATE_UNITS",
+    "EXTEND",
+    "SET_ARRANGED",
+  ]);
+  if (!manageActions.has(action)) {
     return NextResponse.json(
-      { error: "action must be FULFILLED or CANCELLED." },
+      { error: "Unsupported action." },
       { status: 400 },
     );
   }
+  const isClose = action === "FULFILLED" || action === "CANCELLED";
 
   // Closing a request is gated on a secret token issued at creation time.
   // Legacy rows that predate the token (close_token_hash is null) fall back
@@ -98,7 +106,12 @@ export async function PATCH(request: Request, { params }: Context) {
         { status: 403 },
       );
     }
-  } else if (action === "FULFILLED") {
+  } else if (!isClose) {
+    return NextResponse.json(
+      { error: "This request predates manage links." },
+      { status: 403 },
+    );
+  } else if (isClose && action === "FULFILLED") {
     const attempt = await rateLimit(
       `verify:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,
@@ -123,15 +136,49 @@ export async function PATCH(request: Request, { params }: Context) {
     }
   }
 
-  const updated = await setRequestStatus(existing.shortCode, action);
-  await closeContactRelaysForRequest(existing.id).catch(() => undefined);
+  let updated: Awaited<ReturnType<typeof setRequestStatus>> = null;
+  if (isClose) {
+    updated = await setRequestStatus(
+      existing.shortCode,
+      action as "FULFILLED" | "CANCELLED",
+    );
+    await closeContactRelaysForRequest(existing.id).catch(() => undefined);
+  } else if (action === "UPDATE_UNITS") {
+    const units = Number(body.unitsNeeded);
+    if (!Number.isFinite(units) || units < 1) {
+      return NextResponse.json(
+        { error: "unitsNeeded must be a positive number." },
+        { status: 400 },
+      );
+    }
+    updated = await updateRequestManage(existing.shortCode, {
+      unitsNeeded: units,
+    });
+  } else if (action === "EXTEND") {
+    const hours = Number(body.hours ?? 24);
+    updated = await updateRequestManage(existing.shortCode, {
+      extendHours: Number.isFinite(hours) && hours > 0 ? hours : 24,
+    });
+  } else if (action === "SET_ARRANGED") {
+    const arranged = Number(body.unitsArranged);
+    if (!Number.isFinite(arranged) || arranged < 0) {
+      return NextResponse.json(
+        { error: "unitsArranged must be a non-negative number." },
+        { status: 400 },
+      );
+    }
+    updated = await updateRequestManage(existing.shortCode, {
+      unitsArranged: arranged,
+    });
+  }
+
   if (!updated) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
 
   const origin = requestOrigin(request);
   return NextResponse.json({
-    request: toPublicRequest(updated),
+    request: toPublicRequest(updated, (await countDonorResponses(updated.id).catch(() => 0)) + (await countDonorOffers(updated.id).catch(() => 0))),
     shareMessage: buildShareMessage(updated, origin),
   });
 }
