@@ -579,6 +579,7 @@ export const en = {
       "RagatLive is open source and MIT-licensed. Check the Contributors page to see who built it and how to contribute.",
     fallback:
       "I can help with posting a blood request, registering as a donor, privacy, or closing a request. Pick a link below to get started:",
+    opening: "Opening {page}…",
   },
   toast: {
     fulfilledTitle: "Request marked as fulfilled",
@@ -597,6 +598,16 @@ export const en = {
       "Indicative district map to help donors orient themselves. Call the family to confirm the exact gate or ward.",
     mapAlt:
       "Static placeholder district map showing the general area of {hospital} in {city}, {district}",
+  },
+  accessibility: {
+    title: "Accessibility settings",
+    reduceMotion: "Reduce motion",
+    highContrast: "High contrast",
+    largeText: "Larger text",
+    open: "Accessibility settings",
+    close: "Close accessibility settings",
+    on: "On",
+    off: "Off",
   },
 };
 

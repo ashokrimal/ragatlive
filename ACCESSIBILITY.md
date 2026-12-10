@@ -29,6 +29,7 @@ that need work.
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
+| User settings | A footer button opens accessibility settings for reduced motion, high contrast, and larger text. The choice is saved in the browser and applied on every page. | `src/components/AccessibilityProvider.tsx`, `src/components/AccessibilitySettings.tsx`, `src/app/globals.css` |
 | Names in the certificate | A Devanagari donor name or place prints with an embedded Noto Sans Devanagari font (SIL OFL). Latin names stay on Helvetica. | `src/server/certificate.ts`, `public/fonts/` |
 | Automated check | `npm test` runs axe-core on nine public pages with the WCAG 2.2 A/AA rules. Colour contrast is not covered. | `tests/a11y.test.ts` |
 

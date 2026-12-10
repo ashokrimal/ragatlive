@@ -5,6 +5,7 @@ import { Keyboard } from "lucide-react";
 import { OPEN_SHORTCUTS_EVENT } from "./GlobalShortcuts";
 import { LANGUAGES } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
+import { AccessibilitySettings } from "./AccessibilitySettings";
 import { LanguageToggle } from "./LanguageToggle";
 import { Logo } from "./Logo";
 
@@ -23,6 +24,7 @@ export function SiteFooter() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <LanguageToggle />
+            <AccessibilitySettings />
             <button
               type="button"
               onClick={() =>
