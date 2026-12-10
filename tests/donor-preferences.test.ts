@@ -6,6 +6,7 @@ import {
   createRequest,
   getDonorByPhone,
   listAlertCandidates,
+  markDonorDonated,
   registerDonor,
   updateDonorAlertPreferences,
 } from "../src/server/db";
@@ -158,6 +159,44 @@ test("a null alert platform alerts every linked platform", async () => {
   assert.deepEqual(
     candidates.map((candidate) => candidate.channel).sort(),
     ["DISCORD", "TELEGRAM"],
+  );
+});
+
+test("a donation keeps the donor available but pauses alerts for 90 days", async () => {
+  clearMemoryStore();
+
+  const donor = await registerDonor({
+    name: "Recent Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000708",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    waId: "+9779800000708",
+  });
+
+  assert.equal((await listAlertCandidates(requestInLalitpur, 25)).length, 1);
+
+  const donated = await markDonorDonated(donor.phone);
+  assert.equal(donated?.isAvailable, true);
+  assert.equal((await getDonorByPhone(donor.phone))?.isAvailable, true);
+  assert.deepEqual(await listAlertCandidates(requestInLalitpur, 25), []);
+
+  const store = (
+    globalThis as unknown as {
+      __ragatLiveMemoryDb: {
+        donors: Array<{ phone: string; lastDonatedAt: string | null }>;
+      };
+    }
+  ).__ragatLiveMemoryDb;
+  const stored = store.donors.find((row) => row.phone === donor.phone);
+  assert.ok(stored);
+  stored.lastDonatedAt = new Date(
+    Date.now() - 91 * 86_400_000,
+  ).toISOString();
+
+  assert.deepEqual(
+    (await listAlertCandidates(requestInLalitpur, 25)).map((c) => c.phone),
+    [donor.phone],
   );
 });
 

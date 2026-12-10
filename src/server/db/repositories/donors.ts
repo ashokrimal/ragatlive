@@ -512,8 +512,7 @@ export async function markDonorDonated(
     `UPDATE donors
         SET last_donated_at = now(),
             last_confirmed_at = now(),
-            donation_count = donation_count + 1,
-            is_available = false
+            donation_count = donation_count + 1
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone],
@@ -544,8 +543,7 @@ export async function markDonorDonatedById(id: string): Promise<Donor | null> {
     `UPDATE donors
         SET last_donated_at = now(),
             last_confirmed_at = now(),
-            donation_count = donation_count + 1,
-            is_available = false
+            donation_count = donation_count + 1
       WHERE id = $1::uuid
       RETURNING *`,
     [id],
