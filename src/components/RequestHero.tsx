@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock3, PhoneCall, ShieldCheck } from "lucide-react";
+
 import { useLang } from "@/components/LanguageProvider";
 
 export function RequestHero() {
@@ -18,17 +18,9 @@ export function RequestHero() {
           {t.requestPage.lead}
         </p>
       </div>
-      <div className="flex flex-wrap gap-4 text-[12px] text-ink-soft">
-        <span className="inline-flex items-center gap-1.5">
-          <Clock3 className="h-3.5 w-3.5 text-blood" /> {t.requestPage.chipSpeed}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck className="h-3.5 w-3.5 text-safe" /> {t.requestPage.chipHidden}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <PhoneCall className="h-3.5 w-3.5 text-ink" /> {t.requestPage.chipNoSignup}
-        </span>
-      </div>
+      <p className="text-[12px] text-ink-soft">
+        {t.requestPage.chipSpeed} · {t.requestPage.chipHidden} · {t.requestPage.chipNoSignup}
+      </p>
     </div>
   );
 }

@@ -20,6 +20,11 @@ export function SiteHeader() {
     { href: "/support", label: t.nav.support },
   ];
 
+  // Keep the mobile menu short: the rest stay reachable from the footer.
+  const mobileLinks = links.filter((link) =>
+    ["/", "/donor", "/bots", "/support"].includes(link.href),
+  );
+
   // Close the mobile menu on Escape and lock body scroll while open.
   useEffect(() => {
     if (!open) return;
@@ -90,7 +95,7 @@ export function SiteHeader() {
           aria-label="Primary navigation"
         >
           <nav className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-6">
-            {links.map((link) => (
+            {mobileLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
