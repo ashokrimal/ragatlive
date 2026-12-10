@@ -570,6 +570,10 @@ export async function handleIncomingMessage(
     }
 
     const donatedRecently = /donated recently|just donated|recently donated/i.test(text);
+    // WhatsApp proves the phone number because the WhatsApp id is the number.
+    // Telegram only proves the Telegram account, so a typed number stays
+    // unverified until the free verification flow confirms it.
+    const phoneVerified = !waId.startsWith("tg:");
     const donor = await registerDonor({
       name: "Volunteer donor",
       bloodGroup: draft.bloodGroup as BloodGroup,
@@ -577,8 +581,7 @@ export async function handleIncomingMessage(
       city: draft.city ?? draft.district,
       district: draft.district,
       waId,
-      // WhatsApp sign-up already proves this number.
-      phoneVerified: true,
+      phoneVerified,
       lastDonatedAt: donatedRecently ? new Date().toISOString() : undefined,
     });
     await clearSession(waId);
