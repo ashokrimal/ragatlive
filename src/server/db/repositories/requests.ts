@@ -147,12 +147,16 @@ function statusPredicate(status: RequestFilters["status"]): string {
     case "active":
     case "ACTIVE":
       return "(status = 'ACTIVE' AND expires_at > now())";
-    case "closed":
-      return "(status <> 'ACTIVE' OR expires_at <= now())";
+    case "fulfilled":
+    case "FULFILLED":
+      return "status = 'FULFILLED'";
+    case "expired":
     case "EXPIRED":
       return "(status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))";
+    case "closed":
+      return "(status <> 'ACTIVE' OR expires_at <= now())";
     default:
-      // FULFILLED or CANCELLED: a whitelisted literal, never caller text.
+      // CANCELLED: a whitelisted literal, never caller text.
       return `status = '${status}'`;
   }
 }
@@ -201,13 +205,6 @@ export async function listRequests(
        FROM blood_requests
       WHERE ${conditions.join(" AND ")}
       ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
-               hospital_verified DESC,
-               phone_verified DESC,
-               CASE urgency
-                 WHEN 'CRITICAL' THEN 0
-                 WHEN 'URGENT' THEN 1
-                 ELSE 2
-               END,
                created_at DESC
       LIMIT ${limitParam} OFFSET ${offsetParam}`,
     values,

@@ -109,6 +109,7 @@ export async function getStats() {
     active_requests: string;
     critical_requests: string;
     closed_requests: string;
+    expired_requests: string;
     fulfilled_total: string;
     donors: string;
     available_donors: string;
@@ -118,6 +119,7 @@ export async function getStats() {
        count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active_requests,
        count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
        count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
+       count(*) FILTER (WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))::text AS expired_requests,
        count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
        (SELECT count(*) FROM donors)::text AS donors,
        (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
@@ -129,6 +131,7 @@ export async function getStats() {
     activeRequests: Number(row?.active_requests ?? 0),
     criticalRequests: Number(row?.critical_requests ?? 0),
     closedRequests: Number(row?.closed_requests ?? 0),
+    expiredRequests: Number(row?.expired_requests ?? 0),
     donors: Number(row?.donors ?? 0),
     availableDonors: Number(row?.available_donors ?? 0),
     districtsCovered: Number(row?.districts_covered ?? 0),
