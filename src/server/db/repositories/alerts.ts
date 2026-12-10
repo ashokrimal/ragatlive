@@ -393,10 +393,25 @@ export async function markDonorAlert(
             message_id = COALESCE($5, message_id),
             channel = COALESCE($6, channel),
             -- A successful (re)send supersedes any stale failed delivery status
-            -- reported by Meta for the previous attempt.
-            delivery_status = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_status END,
-            delivery_error = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_error END,
-            delivery_updated_at = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_updated_at END
+            -- reported by Meta for the previous attempt. Telegram and Discord have
+            -- no later delivery callback, so their send result is the final one.
+            delivery_status = CASE
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'SENT' THEN 'sent'
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'FAILED' THEN 'failed'
+              WHEN $3::varchar = 'SENT' THEN NULL
+              ELSE delivery_status
+            END,
+            delivery_error = CASE
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'SENT' THEN NULL
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'FAILED' THEN $4::text
+              WHEN $3::varchar = 'SENT' THEN NULL
+              ELSE delivery_error
+            END,
+            delivery_updated_at = CASE
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') THEN now()
+              WHEN $3::varchar = 'SENT' THEN NULL
+              ELSE delivery_updated_at
+            END
       WHERE request_id = $1 AND phone = $2 AND ($6::varchar IS NULL OR channel = $6::varchar)`,
     [
       requestId,

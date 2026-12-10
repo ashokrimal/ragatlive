@@ -958,9 +958,19 @@ export function memMarkDonorAlert(
   if (messageId) row.messageId = messageId.slice(0, 120);
   if (channel) row.channel = channel;
   if (ok) {
-    row.deliveryStatus = null;
-    row.deliveryError = null;
-    row.deliveryUpdatedAt = null;
+    if (channel === "TELEGRAM" || channel === "DISCORD") {
+      row.deliveryStatus = "sent";
+      row.deliveryError = null;
+      row.deliveryUpdatedAt = new Date().toISOString();
+    } else {
+      row.deliveryStatus = null;
+      row.deliveryError = null;
+      row.deliveryUpdatedAt = null;
+    }
+  } else if (channel === "TELEGRAM" || channel === "DISCORD") {
+    row.deliveryStatus = "failed";
+    row.deliveryError = error?.slice(0, 160) ?? null;
+    row.deliveryUpdatedAt = new Date().toISOString();
   }
 }
 
