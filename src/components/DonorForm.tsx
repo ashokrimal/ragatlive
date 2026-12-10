@@ -269,7 +269,7 @@ export function DonorForm() {
               disabled={toggling}
               className={cn(
                 "relative h-7 w-12 shrink-0 rounded-full transition",
-                available ? "bg-safe" : "bg-[#b7a6aa]",
+                available ? "bg-safe" : "bg-line-strong",
                 toggling && "opacity-60",
               )}
             >

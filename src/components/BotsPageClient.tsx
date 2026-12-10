@@ -123,7 +123,7 @@ function ChannelCard({
             href={action.href}
             target="_blank"
             rel="noopener noreferrer"
-            className={`btn min-h-11 w-full justify-center px-4 text-[13px] text-white ${accent} hover:opacity-90`}
+            className={`btn min-h-11 w-full justify-center px-4 text-[13px] text-white ${accent}`}
           >
             {action.label} <ArrowRight className="h-4 w-4" />
           </a>
@@ -161,7 +161,7 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
           tagline={links.whatsapp ? links.whatsapp.display : b.whatsapp.tagline}
           icon={<MessageCircle className="h-5 w-5" />}
           status={Boolean(links.whatsapp)}
-          accent="bg-[#25D366]"
+          accent="bg-[#075E54]"
           steps={b.whatsapp.steps}
           examples={[
             "O+ 2 units Lumbini Hospital Butwal urgent 98XXXXXXXX",
@@ -180,7 +180,7 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
           tagline={links.telegram ? links.telegram.handle : b.telegram.tagline}
           icon={<Send className="h-5 w-5" />}
           status={Boolean(links.telegram)}
-          accent="bg-[#229ED9]"
+          accent="bg-[#1B6E96]"
           steps={b.telegram.steps}
           examples={[
             "O+ ragat chahiyo Bir Hospital Kathmandu 98XXXXXXXX",
