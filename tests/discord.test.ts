@@ -7,7 +7,8 @@ import {
   timestampIsFresh,
   verifyDiscordSignature,
 } from "../src/features/discord/verify";
-import { discordSenderId } from "../src/features/discord/interactions";
+import { discordSenderId, handleDiscordInteraction } from "../src/features/discord/interactions";
+import { getDonorByDiscordId, registerDonor } from "../src/server/db";
 import { POST as discordWebhook } from "../src/app/api/webhooks/discord/route";
 
 function rawPublicKey(key: KeyObject): string {
@@ -117,4 +118,107 @@ test("a signed /help interaction returns the help text from the route", async ()
     if (previous === undefined) delete process.env.DISCORD_PUBLIC_KEY;
     else process.env.DISCORD_PUBLIC_KEY = previous;
   }
+});
+
+function clearMemoryStore() {
+  (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
+    undefined;
+}
+
+function interaction(name: string, userId: string, options: Array<{ name: string; value: string | boolean }> = []) {
+  return {
+    id: `test-${name}-${Date.now()}`,
+    type: 2,
+    data: { name, options },
+    member: { user: { id: userId, username: "linked-donor" } },
+  };
+}
+
+test("linked Discord donors can pause and resume without a phone number", async () => {
+  clearMemoryStore();
+  await registerDonor({
+    name: "Linked Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000901",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    discordUserId: "discord-linked-1",
+    phoneVerified: true,
+  });
+
+  const paused = await handleDiscordInteraction(
+    interaction("pause", "discord-linked-1") as any,
+    "https://ragatlive.test",
+  );
+  assert.match(paused, /Matching paused/);
+
+  const linked = await getDonorByDiscordId("discord-linked-1");
+  assert.equal(linked?.isAvailable, false);
+
+  const resumed = await handleDiscordInteraction(
+    interaction("available", "discord-linked-1") as any,
+    "https://ragatlive.test",
+  );
+  assert.match(resumed, /available for matching again/);
+  const resumedDonor = await getDonorByDiscordId("discord-linked-1");
+  assert.equal(resumedDonor?.isAvailable, true);
+});
+
+test("linked Discord donors can record a donation without a phone number", async () => {
+  clearMemoryStore();
+  await registerDonor({
+    name: "Linked Donor",
+    bloodGroup: "A+",
+    phone: "+9779800000902",
+    city: "Pokhara",
+    district: "Kaski",
+    discordUserId: "discord-linked-2",
+  });
+
+  const result = await handleDiscordInteraction(
+    interaction("donated", "discord-linked-2") as any,
+    "https://ragatlive.test",
+  );
+  assert.match(result, /90-day cooldown/);
+
+  const donor = await getDonorByDiscordId("discord-linked-2");
+  assert.equal(donor?.donationCount, 1);
+  assert.ok(donor?.lastDonatedAt);
+});
+
+test("linked Discord donors can toggle directory visibility without a phone number", async () => {
+  clearMemoryStore();
+  await registerDonor({
+    name: "Linked Donor",
+    bloodGroup: "B+",
+    phone: "+9779800000903",
+    city: "Butwal",
+    district: "Rupandehi",
+    discordUserId: "discord-linked-3",
+    phoneVerified: true,
+  });
+
+  const hidden = await handleDiscordInteraction(
+    interaction("public", "discord-linked-3", [{ name: "state", value: "off" }]) as any,
+    "https://ragatlive.test",
+  );
+  assert.match(hidden, /hidden from the donor directory/);
+
+  const shown = await handleDiscordInteraction(
+    interaction("public", "discord-linked-3", [{ name: "state", value: "on" }]) as any,
+    "https://ragatlive.test",
+  );
+  assert.match(shown, /public donor directory/);
+
+  const donor = await getDonorByDiscordId("discord-linked-3");
+  assert.equal(donor?.publicListed, true);
+});
+
+test("unlinked Discord donor commands ask for registration", async () => {
+  clearMemoryStore();
+  const result = await handleDiscordInteraction(
+    interaction("available", "discord-unlinked") as any,
+    "https://ragatlive.test",
+  );
+  assert.match(result, /register first with `\/donor`/);
 });
