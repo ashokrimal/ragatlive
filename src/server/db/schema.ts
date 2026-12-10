@@ -289,4 +289,13 @@ ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS close_token_hash varchar(128
 -- Widen request codes for random 8-character values.
 ALTER TABLE blood_requests ALTER COLUMN short_code TYPE varchar(16);
 ALTER TABLE abuse_reports ALTER COLUMN short_code TYPE varchar(16);
+-- Web donors who offered to donate on an active request page.
+CREATE TABLE IF NOT EXISTS donor_offers (
+  id uuid PRIMARY KEY,
+  request_id uuid NOT NULL REFERENCES blood_requests (id) ON DELETE CASCADE,
+  donor_name varchar(100) NOT NULL,
+  eta_minutes integer NOT NULL DEFAULT 60,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS donor_offers_request_idx ON donor_offers (request_id, created_at DESC);
 `;

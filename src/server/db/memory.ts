@@ -73,6 +73,14 @@ interface MemoryDonorEmailAlert {
   createdAt: string;
 }
 
+interface MemoryDonorOffer {
+  id: string;
+  requestId: string;
+  donorName: string;
+  etaMinutes: number;
+  createdAt: string;
+}
+
 interface MemoryAbuseReport {
   id: string;
   requestId: string;
@@ -148,6 +156,7 @@ interface MemoryStore {
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
+  donorOffers: MemoryDonorOffer[];
   abuseReports: MemoryAbuseReport[];
   webhookDeliveries: Map<string, number>;
 }
@@ -166,10 +175,12 @@ function getStore(): MemoryStore {
     messages: [],
     donorAlerts: [],
     donorEmailAlerts: [],
+    donorOffers: [],
     abuseReports: [],
     webhookDeliveries: new Map(),
   };
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
+  g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
   return g.__ragatLiveMemoryDb;
 }
@@ -1094,6 +1105,39 @@ export function memCountDonorResponses(requestId: string): number {
   return getStore().donorAlerts.filter(
     (a) => a.requestId === requestId && a.donorResponse === "OFFERED",
   ).length;
+}
+
+export function memCreateDonorOffer(input: {
+  requestId: string;
+  donorName: string;
+  etaMinutes: number;
+}): { id: string; createdAt: string } {
+  const offer = {
+    id: makeId(),
+    requestId: input.requestId,
+    donorName: input.donorName.trim(),
+    etaMinutes: input.etaMinutes,
+    createdAt: new Date().toISOString(),
+  };
+  getStore().donorOffers.push(offer);
+  return { id: offer.id, createdAt: offer.createdAt };
+}
+
+export function memCountDonorOffers(requestId: string): number {
+  return getStore().donorOffers.filter((o) => o.requestId === requestId).length;
+}
+
+export function memListDonorOffers(
+  requestId: string,
+): Array<{ donorName: string; etaMinutes: number; createdAt: string }> {
+  return getStore()
+    .donorOffers.filter((o) => o.requestId === requestId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .map((o) => ({
+      donorName: o.donorName,
+      etaMinutes: o.etaMinutes,
+      createdAt: o.createdAt,
+    }));
 }
 
 export function memGetRequestById(id: string): BloodRequest | null {

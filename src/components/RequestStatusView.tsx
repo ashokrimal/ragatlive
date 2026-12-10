@@ -63,6 +63,11 @@ export function RequestStatusView({
   const [showNewBadge, setShowNewBadge] = useState(justCreated);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [closeToken, setCloseToken] = useState("");
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerName, setOfferName] = useState("");
+  const [offerEta, setOfferEta] = useState(60);
+  const [offerStatus, setOfferStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
+  const [offerError, setOfferError] = useState<string | null>(null);
   const [markError, setMarkError] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
   const [justFulfilled, setJustFulfilled] = useState(false);
@@ -85,6 +90,42 @@ export function RequestStatusView({
 
   const [origin, setOrigin] = useState("");
   const shareUrl = `${origin}/r/${request.shortCode}${closeToken ? `?token=${encodeURIComponent(closeToken)}` : ""}`;
+
+  async function submitOffer(event: React.FormEvent) {
+    event.preventDefault();
+    setOfferStatus("submitting");
+    setOfferError(null);
+    try {
+      const res = await fetch(`/api/requests/${request.shortCode}/offers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ donorName: offerName, etaMinutes: offerEta }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setOfferError(data.error ?? "Could not send your offer.");
+        setOfferStatus("error");
+        return;
+      }
+      setOfferStatus("done");
+      setOfferOpen(false);
+      // Refresh the request so the donor count updates immediately.
+      try {
+        const refresh = await fetch(`/api/requests/${request.shortCode}`, {
+          cache: "no-store",
+        });
+        if (refresh.ok) {
+          const payload = (await refresh.json()) as { request: typeof request };
+          if (payload.request) setRequest(payload.request);
+        }
+      } catch {
+        /* keep current state */
+      }
+    } catch {
+      setOfferError("Could not send your offer.");
+      setOfferStatus("error");
+    }
+  }
 
   const isActive = request.status === "ACTIVE";
   const alertsDelivered = alerts
@@ -646,6 +687,67 @@ export function RequestStatusView({
               </div>
             )}
           </div>
+          {isActive && (
+            <div className="mt-4 rounded-xl border border-line bg-white p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                I can donate
+              </p>
+              {offerStatus === "done" ? (
+                <p className="mt-2 text-[13px] font-semibold text-safe">
+                  Thank you. The family has been notified.
+                </p>
+              ) : !offerOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setOfferOpen(true)}
+                  className="btn btn-blood mt-2 min-h-11 px-4 text-[13px]"
+                >
+                  I can donate
+                </button>
+              ) : (
+                <form onSubmit={submitOffer} className="mt-2 space-y-2">
+                  <input
+                    type="text"
+                    value={offerName}
+                    onChange={(e) => setOfferName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
+                    required
+                  />
+                  <label className="flex items-center gap-2 text-[12px] text-ink-soft">
+                    ETA (minutes)
+                    <input
+                      type="number"
+                      min={5}
+                      max={1440}
+                      value={offerEta}
+                      onChange={(e) => setOfferEta(Number(e.target.value))}
+                      className="w-24 rounded-lg border border-line px-2 py-1 text-[13px]"
+                    />
+                  </label>
+                  {offerError && (
+                    <p className="text-[11px] font-medium text-blood">{offerError}</p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={offerStatus === "submitting"}
+                      className="btn btn-blood min-h-11 px-4 text-[13px]"
+                    >
+                      {offerStatus === "submitting" ? "Sending..." : "Send offer"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOfferOpen(false)}
+                      className="btn btn-outline min-h-11 px-4 text-[13px]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Hospital district orientation map */}
