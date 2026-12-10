@@ -1,4 +1,5 @@
 import {
+  getDonorByDiscordId,
   getDonorByPhone,
   markDonorDonated,
   registerDonor,
@@ -119,6 +120,7 @@ export async function handleDiscordInteraction(
       phone,
       city,
       district,
+      discordUserId: userId,
       publicListed: args.public === "true",
     });
 
@@ -134,8 +136,12 @@ export async function handleDiscordInteraction(
   }
 
   if (name === "available" || name === "pause" || name === "donated" || name === "public") {
-    const phone = normalizePhone(args.phone ?? "");
-    if (!phone) return "Add the phone number you registered with.";
+    let phone = normalizePhone(args.phone ?? "");
+    if (!phone) {
+      const linked = await getDonorByDiscordId(userId);
+      if (linked) phone = linked.phone;
+    }
+    if (!phone) return "Add the phone number you registered with, or register first with `/donor`.";
     const donor = await getDonorByPhone(phone);
     if (!donor) return "No donor found with that number. Register first with `/donor`.";
 
@@ -194,23 +200,23 @@ export const DISCORD_COMMANDS = [
   {
     name: "available",
     description: "Resume donor matching",
-    options: [{ name: "phone", description: "Registered number", type: 3, required: true }],
+    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "pause",
     description: "Pause donor matching",
-    options: [{ name: "phone", description: "Registered number", type: 3, required: true }],
+    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "donated",
     description: "Record a donation and start the cooldown",
-    options: [{ name: "phone", description: "Registered number", type: 3, required: true }],
+    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "public",
     description: "Show or hide your public donor profile",
     options: [
-      { name: "phone", description: "Registered number", type: 3, required: true },
+      { name: "phone", description: "Registered number (optional if linked)", type: 3, required: false },
       {
         name: "state",
         description: "on or off",
