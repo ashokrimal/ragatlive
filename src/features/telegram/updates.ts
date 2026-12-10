@@ -4,6 +4,7 @@ import {
   completeTelegramVerification,
   markPhoneVerifiedFromChannel,
   pendingTelegramVerificationForChat,
+  setDonorTelegramId,
 } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
 import {
@@ -184,6 +185,7 @@ async function handleTelegramContact(
   }
 
   await markPhoneVerifiedFromChannel(phone);
+  await setDonorTelegramId(phone, String(senderId));
   await sendTelegramMessage(
     chatId,
     "✅ Phone verified. Go back to the RagatLive donor form. Your verified badge and the donor directory are now available.",

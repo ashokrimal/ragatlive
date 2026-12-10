@@ -476,6 +476,19 @@ export function memSetDonorAvailability(
   return { ...found };
 }
 
+export function memSetDonorTelegramId(
+  phone: string,
+  telegramUserId: string,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  found.telegramUserId = telegramUserId;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
 export function memUpdateDonorAlertPreferences(
   phone: string,
   prefs: UpdateDonorAlertPreferencesInput,
