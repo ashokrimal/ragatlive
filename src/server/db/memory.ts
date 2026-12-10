@@ -361,6 +361,12 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.city = input.city;
     existing.district = input.district;
     existing.waId = input.waId ?? existing.waId;
+    if (input.discordUserId !== undefined) {
+      existing.discordUserId = input.discordUserId ?? existing.discordUserId;
+    }
+    if (input.telegramUserId !== undefined) {
+      existing.telegramUserId = input.telegramUserId ?? existing.telegramUserId;
+    }
     if (input.locationConsent !== undefined) {
       existing.locationConsent = Boolean(input.locationConsent);
       if (input.locationConsent) {
@@ -409,6 +415,8 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     bloodGroup: input.bloodGroup,
     phone: input.phone,
     waId: input.waId ?? input.phone,
+    discordUserId: input.discordUserId ?? null,
+    telegramUserId: input.telegramUserId ?? null,
     email: emailValue,
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
@@ -438,6 +446,16 @@ export function memGetDonorByPhone(phone: string): Donor | null {
   const found = getStore().donors.find(
     (d) => d.phone === phone || d.waId === phone,
   );
+  return found ? { ...found } : null;
+}
+
+export function memGetDonorByDiscordId(userId: string): Donor | null {
+  const found = getStore().donors.find((d) => d.discordUserId === userId);
+  return found ? { ...found } : null;
+}
+
+export function memGetDonorByTelegramId(userId: string): Donor | null {
+  const found = getStore().donors.find((d) => d.telegramUserId === userId);
   return found ? { ...found } : null;
 }
 

@@ -120,6 +120,8 @@ export interface DonorRow {
   blood_group: BloodGroup;
   phone: string;
   wa_id: string | null;
+  discord_user_id: string | null;
+  telegram_user_id: string | null;
   email: string | null;
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
@@ -191,6 +193,8 @@ export function mapDonor(row: DonorRow): Donor {
     bloodGroup: row.blood_group,
     phone: row.phone,
     waId: row.wa_id,
+    discordUserId: row.discord_user_id ?? null,
+    telegramUserId: row.telegram_user_id ?? null,
     email: row.email ?? null,
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,

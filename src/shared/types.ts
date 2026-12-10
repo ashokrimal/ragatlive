@@ -54,6 +54,9 @@ export interface Donor {
   bloodGroup: BloodGroup;
   phone: string;
   waId: string | null;
+  /** Bot account ids linked to this donor, so commands need not repeat the phone. */
+  discordUserId?: string | null;
+  telegramUserId?: string | null;
   email: string | null;
   emailOptIn: boolean;
   whatsappOptIn: boolean;

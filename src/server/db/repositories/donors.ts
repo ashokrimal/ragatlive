@@ -51,6 +51,8 @@ import {
   memGetDonorAlertByMessageId,
   memGetDonorById,
   memGetDonorByPhone,
+  memGetDonorByDiscordId,
+  memGetDonorByTelegramId,
   memGetEmailAlertDeliverySummary,
   memGetFulfilledTrend,
   memGetLatestActiveAlertForDonor,
@@ -99,6 +101,8 @@ export interface RegisterDonorInput {
   city: string;
   district: string;
   waId?: string | null;
+  discordUserId?: string | null;
+  telegramUserId?: string | null;
   email?: string | null;
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
@@ -143,14 +147,16 @@ export async function registerDonor(
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
        city, district, is_available, last_donated_at, created_at,
        location_consent, location_lat, location_lng, public_listed, phone_verified_at,
-       email_verified_at
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END)
+       email_verified_at, discord_user_id, telegram_user_id
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END, $25, $26)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       discord_user_id = COALESCE(EXCLUDED.discord_user_id, donors.discord_user_id),
+       telegram_user_id = COALESCE(EXCLUDED.telegram_user_id, donors.telegram_user_id),
        email = CASE WHEN $17 THEN EXCLUDED.email ELSE donors.email END,
        email_opt_in = CASE WHEN $18 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
        whatsapp_opt_in = CASE WHEN $19 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
@@ -189,6 +195,8 @@ export async function registerDonor(
       hasPublicListed,
       phoneVerified,
       emailVerified,
+      input.discordUserId ?? null,
+      input.telegramUserId ?? null,
     ],
   );
   return mapDonor(rows[0]);
@@ -215,6 +223,24 @@ export async function getDonorByPhone(phone: string): Promise<Donor | null> {
   const { rows } = await getPool().query<DonorRow>(
     `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
     [phone],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function getDonorByDiscordId(userId: string): Promise<Donor | null> {
+  if (!(await ready())) return memGetDonorByDiscordId(userId);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE discord_user_id = $1 LIMIT 1`,
+    [userId],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function getDonorByTelegramId(userId: string): Promise<Donor | null> {
+  if (!(await ready())) return memGetDonorByTelegramId(userId);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE telegram_user_id = $1 LIMIT 1`,
+    [userId],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
 }

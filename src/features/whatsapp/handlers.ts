@@ -582,6 +582,7 @@ export async function handleIncomingMessage(
       district: draft.district,
       waId,
       phoneVerified,
+      telegramUserId: waId.startsWith("tg:") ? waId.slice(3) : undefined,
       lastDonatedAt: donatedRecently ? new Date().toISOString() : undefined,
     });
     await clearSession(waId);
