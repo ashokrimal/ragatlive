@@ -12,7 +12,7 @@ import { Logo } from "./Logo";
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="mt-20 border-t border-line bg-white">
+    <footer className="mt-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 [&>*]:min-w-0 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr]">
         <div>
           <Logo />

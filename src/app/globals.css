@@ -312,3 +312,69 @@
 .animate-rise {
   animation: rise 420ms ease both;
 }
+/* ------------------------------------------------------------------ */
+/* Safe areas (notches, home indicators) + foldable / dual-screen      */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --fold-top: env(fold-top, 0px);
+    --fold-left: env(fold-left, 0px);
+    --fold-width: env(fold-width, 0px);
+    --fold-height: env(fold-height, 0px);
+  }
+
+  html {
+    /* Keep the viewport usable on foldables and dual-screen devices. */
+    -webkit-viewport-fit: cover;
+  }
+
+  body {
+    /* Horizontal + bottom safe areas only; the sticky header handles the top. */
+    padding-right: var(--safe-right);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+  }
+}
+
+/* Utility: keep content out of the hinge on dual-screen foldables. */
+@layer utilities {
+  .safe-pt {
+    padding-top: max(0px, env(safe-area-inset-top));
+  }
+  .safe-pb {
+    padding-bottom: max(0px, env(safe-area-inset-bottom));
+  }
+  .safe-pl {
+    padding-left: max(0px, env(safe-area-inset-left));
+  }
+  .safe-pr {
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+
+  .hinge-aware {
+    /* Default: no extra spacing. */
+  }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .hinge-aware {
+    margin-inline-end: calc(env(fold-left, 0px) + env(fold-width, 0px));
+  }
+}
+
+@media (vertical-viewport-segments: 2) {
+  .hinge-aware {
+    margin-block-end: calc(env(fold-top, 0px) + env(fold-height, 0px));
+  }
+}
+
+/* Tablets / large foldables in landscape: allow two-column shells to breathe. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .tablet-landscape-shell {
+    max-width: 72rem;
+  }
+}

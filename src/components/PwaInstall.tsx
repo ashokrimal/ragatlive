@@ -69,7 +69,7 @@ export function PwaInstall() {
   };
 
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-lg backdrop-blur">
+    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[calc(1rem+env(safe-area-inset-left))] z-50 flex items-center gap-1 rounded-full border border-line bg-white/95 p-1 shadow-lg backdrop-blur">
       <button
         type="button"
         onClick={install}
