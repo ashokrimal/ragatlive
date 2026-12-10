@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { countDonorResponses, getRequestByCode } from "@/server/db";
+import { countDonorOffers, countDonorResponses, getRequestByCode } from "@/server/db";
 import { whatsappBot } from "@/server/bot-links";
 import { toPublicRequest } from "@/shared/serialize";
 
@@ -53,7 +53,10 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const { new: isNew } = await searchParams;
   const request = await getRequestByCode(code);
   if (!request) notFound();
-  const responded = await countDonorResponses(request.id).catch(() => 0);
+  const responded = (
+    (await countDonorResponses(request.id).catch(() => 0)) +
+    (await countDonorOffers(request.id).catch(() => 0))
+  );
   const whatsapp = whatsappBot();
 
   return (

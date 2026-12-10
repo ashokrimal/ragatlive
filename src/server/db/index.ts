@@ -19,3 +19,4 @@ export * from "./repositories/blood-banks";
 export * from "./repositories/contact-relays";
 export * from "./repositories/stats";
 export * from "./repositories/retention";
+export * from "./repositories/donor-offers";

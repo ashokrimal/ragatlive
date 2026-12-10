@@ -67,7 +67,7 @@ before(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  await admin.query("TRUNCATE blood_requests, abuse_reports, donor_alerts");
+  await admin.query("TRUNCATE donor_offers, blood_requests, abuse_reports, donor_alerts");
   // Rate-limit windows live in memory and must not leak between tests.
   resetRateLimitClient();
 });

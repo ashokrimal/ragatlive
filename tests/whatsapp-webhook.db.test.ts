@@ -159,7 +159,7 @@ before(async () => {
 beforeEach(async () => {
   if (skip) return;
   await admin.query(
-    `TRUNCATE blood_requests, donors, whatsapp_sessions, message_logs,
+    `TRUNCATE donor_offers, blood_requests, donors, whatsapp_sessions, message_logs,
               donor_alerts, abuse_reports, webhook_deliveries`,
   );
   resetRateLimitClient();
