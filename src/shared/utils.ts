@@ -70,7 +70,7 @@ export function isBloodGroup(value: unknown): value is BloodGroup {
 export function absoluteUrl(path = "") {
   const base =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-    "http://localhost:3000";
+    "https://ragatlive.vercel.app";
   return `${base}${path}`;
 }
 

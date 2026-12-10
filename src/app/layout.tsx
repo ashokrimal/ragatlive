@@ -50,7 +50,7 @@ const siteUrl =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : undefined) ??
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
-  "http://localhost:3000";
+  "https://ragatlive.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
