@@ -134,7 +134,7 @@ export const en = {
     offlineTitleLine1: "The WhatsApp bot",
     offlineTitleLine2: "has no number yet.",
     offlineLead:
-      "We would rather say this plainly than show a number that does not answer. The web flow works today: post a request, watch it live, and close it with the last four digits of your number.",
+      "We would rather say this plainly than show a number that does not answer. The web flow works today: post a request, watch it live, and close it with the secret link you get when posting.",
     postRequest: "Post a request on the web",
     seeBoard: "See the live board",
     worksTitle: "What works today",
@@ -229,7 +229,7 @@ export const en = {
     items: [
       {
         q: "How do I post or close a request without creating an account?",
-        a: "Fill four short fields on the Request page or send a message on WhatsApp. Every request gets a live link immediately. When blood is arranged, open that link and enter the last 4 digits of the contact phone number — or reply DONE on WhatsApp — to close it.",
+        a: "Fill four short fields on the Request page or send a message on WhatsApp. Every request gets a live link immediately. When blood is arranged, open that link and use the secret close token in it — or reply DONE on WhatsApp — to close it.",
       },
       {
         q: "Is my family's or donor's phone number kept private?",
@@ -365,7 +365,7 @@ export const en = {
       "Your phone number is shown only while this request is active. Once fulfilled or after 24 hours, it disappears.",
     submitting: "Posting…",
     submit: "Post blood request",
-    noAccount: "No account needed · closes with last 4 digits",
+    noAccount: "No account needed · closes with your secret link",
     whatsappTitle: "Prefer WhatsApp?",
     whatsappBody:
       "Send a single message with the blood group, hospital and number to the RagatLive bot.",
@@ -562,7 +562,7 @@ export const en = {
     donorAnswer:
       "Register in under a minute with your blood group, district, and phone number. Your number stays private and a 90-day cooldown protects your health.",
     closeAnswer:
-      "Open your request's live link and click 'Mark as fulfilled' using the last 4 digits of your phone number, or reply DONE in WhatsApp.",
+      "Open your request's live link and click 'Mark as fulfilled' using the secret close token in that link, or reply DONE in WhatsApp.",
     phoneAnswer:
       "Family phone numbers are only visible while a request is active. As soon as it is fulfilled or expires after 24 hours, the number is hidden.",
     groupsAnswer:
@@ -572,7 +572,7 @@ export const en = {
     reportAnswer:
       "Every active request has a Report button at the bottom of its status page to flag fake or duplicate posts.",
     howAnswer:
-      "Post a request → share the live link in your groups → close it with your last 4 phone digits the moment blood is arranged.",
+      "Post a request → share the live link in your groups → close it with the secret close token the moment blood is arranged.",
     districtAnswer:
       "RagatLive covers all 77 districts across Nepal, matching donors within the same district.",
     contributorsAnswer:
