@@ -15,9 +15,11 @@ import type { BoardStats } from "./LiveBoard";
 export function HomeHeroAndStats({
   stats,
   spotlight,
+  whatsappHref,
 }: {
   stats: BoardStats;
   spotlight: PublicRequest | null;
+  whatsappHref?: string | null;
 }) {
   const { lang, t } = useLang();
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -80,6 +82,17 @@ export function HomeHeroAndStats({
                   <Users className="h-4 w-4" aria-hidden />
                   {t.home.ctaBecomeDonor}
                 </Link>
+                {whatsappHref && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline min-h-12 px-5 text-[15px]"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden />
+                    Open WhatsApp
+                  </a>
+                )}
               </div>
             </StaggerItem>
 
@@ -199,7 +212,11 @@ export function HomeHeroAndStats({
   );
 }
 
-export function HomeMechanism() {
+export function HomeMechanism({
+  whatsappHref,
+}: {
+  whatsappHref?: string | null;
+} = {}) {
   const { t } = useLang();
   const [gateImgFailed, setGateImgFailed] = useState(false);
 
@@ -260,6 +277,17 @@ export function HomeMechanism() {
                 {t.home.mechanismWhatsappLink}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm font-semibold text-ink hover:border-blood/40"
+                >
+                  <MessageCircle className="h-4 w-4 text-safe" aria-hidden />
+                  Open WhatsApp
+                </a>
+              )}
             </div>
           </Reveal>
 

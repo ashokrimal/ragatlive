@@ -4,6 +4,7 @@ import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { countDonorResponses, getRequestByCode } from "@/server/db";
+import { whatsappBot } from "@/server/bot-links";
 import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const request = await getRequestByCode(code);
   if (!request) notFound();
   const responded = await countDonorResponses(request.id).catch(() => 0);
+  const whatsapp = whatsappBot();
 
   return (
     <div className="min-h-screen bg-paper hinge-aware">
@@ -60,6 +62,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}
+        whatsappHref={whatsapp?.href}
       />
       <SiteFooter />
     </div>
