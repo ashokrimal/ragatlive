@@ -1,10 +1,10 @@
 import {
   getDonorByDiscordId,
   getDonorByPhone,
-  markDonorDonated,
+  markDonorDonatedById,
   registerDonor,
-  setDonorAvailability,
-  setDonorVisibility,
+  setDonorAvailabilityById,
+  setDonorVisibilityById,
 } from "@/server/db";
 import {
   isBloodGroup,
@@ -136,30 +136,30 @@ export async function handleDiscordInteraction(
   }
 
   if (name === "available" || name === "pause" || name === "donated" || name === "public") {
-    let phone = normalizePhone(args.phone ?? "");
-    if (!phone) {
-      const linked = await getDonorByDiscordId(userId);
-      if (linked) phone = linked.phone;
+    const phone = normalizePhone(args.phone ?? "");
+    const linked = await getDonorByDiscordId(userId);
+    let donor = linked ?? (phone ? await getDonorByPhone(phone) : null);
+    if (!donor) {
+      return phone
+        ? "No donor found with that number. Register first with `/donor`."
+        : "Add the phone number you registered with, or register first with `/donor`.";
     }
-    if (!phone) return "Add the phone number you registered with, or register first with `/donor`.";
-    const donor = await getDonorByPhone(phone);
-    if (!donor) return "No donor found with that number. Register first with `/donor`.";
 
     if (name === "available") {
-      await setDonorAvailability(phone, true);
+      await setDonorAvailabilityById(donor.id, true);
       return "You are available for matching again. Thank you.";
     }
     if (name === "pause") {
-      await setDonorAvailability(phone, false);
+      await setDonorAvailabilityById(donor.id, false);
       return "Matching paused. Use `/available` when you are ready to donate.";
     }
     if (name === "donated") {
-      const updated = await markDonorDonated(phone);
+      const updated = await markDonorDonatedById(donor.id);
       return `Recorded. Your 90-day cooldown starts now. Certificates: ${origin}/donors/${updated?.id ?? donor.id}`;
     }
 
     const on = args.state === "on" || args.state === "true";
-    const updated = await setDonorVisibility(phone, on);
+    const updated = await setDonorVisibilityById(donor.id, on);
     return on
       ? `You are now in the public donor directory: ${origin}/donors/${updated?.id ?? donor.id}. Your phone stays private.`
       : "You are hidden from the donor directory. Alerts are unchanged.";

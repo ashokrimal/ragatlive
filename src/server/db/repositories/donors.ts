@@ -71,6 +71,7 @@ import {
   memLogMessage,
   memMarkDonorAlert,
   memMarkDonorDonated,
+  memMarkDonorDonatedById,
   memMarkDonorPhoneVerified,
   memMarkDonorEmailAlert,
   memOptOutDonorEmail,
@@ -80,8 +81,10 @@ import {
   memRegisterDonor,
   memDeactivateStaleDonors,
   memSetDonorVisibility,
+  memSetDonorVisibilityById,
   memSaveSession,
   memSetDonorAvailability,
+  memSetDonorAvailabilityById,
   memSetRequestStatus,
   memUpdateDonorAlertPreferences,
 } from "../memory";
@@ -396,3 +399,50 @@ export async function markDonorDonated(
   return rows[0] ? mapDonor(rows[0]) : null;
 }
 
+
+export async function setDonorAvailabilityById(
+  id: string,
+  isAvailable: boolean,
+): Promise<Donor | null> {
+  if (!(await ready())) return memSetDonorAvailabilityById(id, isAvailable);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = $2,
+            last_confirmed_at = CASE WHEN $2 THEN now() ELSE last_confirmed_at END
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [id, isAvailable],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function markDonorDonatedById(id: string): Promise<Donor | null> {
+  if (!(await ready())) return memMarkDonorDonatedById(id);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET last_donated_at = now(),
+            last_confirmed_at = now(),
+            donation_count = donation_count + 1,
+            is_available = true
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [id],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorVisibilityById(
+  id: string,
+  publicListed: boolean,
+): Promise<Donor | null> {
+  if (!(await ready())) return memSetDonorVisibilityById(id, publicListed);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET public_listed = $2,
+            visibility_prompted_at = now()
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [id, publicListed],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}

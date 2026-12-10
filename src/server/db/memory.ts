@@ -545,6 +545,38 @@ export function memSetDonorVisibility(
   return { ...found };
 }
 
+export function memSetDonorAvailabilityById(
+  id: string,
+  isAvailable: boolean,
+): Donor | null {
+  const found = getStore().donors.find((d) => d.id === id);
+  if (!found) return null;
+  found.isAvailable = isAvailable;
+  if (isAvailable) found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
+export function memMarkDonorDonatedById(id: string): Donor | null {
+  const found = getStore().donors.find((d) => d.id === id);
+  if (!found) return null;
+  found.lastDonatedAt = new Date().toISOString();
+  found.isAvailable = true;
+  found.donationCount = (found.donationCount ?? 0) + 1;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
+export function memSetDonorVisibilityById(
+  id: string,
+  publicListed: boolean,
+): Donor | null {
+  const found = getStore().donors.find((d) => d.id === id);
+  if (!found) return null;
+  found.publicListed = publicListed;
+  found.visibilityPromptedAt = new Date().toISOString();
+  return { ...found };
+}
+
 export function memGetDonorById(id: string): Donor | null {
   const found = getStore().donors.find((d) => d.id === id);
   return found ? { ...found } : null;
