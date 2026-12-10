@@ -402,6 +402,13 @@ export const en = {
       "Verify your phone number or email to show a verified badge and join the public directory. Verification is optional.",
     verifiedDonor: "Verified donor",
     emailOtpSend: "Verify this email (optional)",
+    telegramVerify: "Verify free with Telegram",
+    telegramStarting: "Opening Telegram…",
+    telegramOpen: "Open Telegram and share your number",
+    telegramWaiting: "Waiting for Telegram… Keep this page open.",
+    telegramFreeNote:
+      "No SMS or email needed. The bot checks the number you share.",
+    telegramExpired: "The Telegram link expired. Start again.",
     emailOtpVerified: "Email verified",
     emailOtpVerify: "Verify",
     errEmailCode: "Enter the 6-digit code sent to your email.",

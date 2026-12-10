@@ -1283,6 +1283,20 @@ export function memVerifyPhoneOtp(
   return { ok: true };
 }
 
+export function memMarkPhoneVerified(phone: string): void {
+  const p = normalizePhone(phone) || phone.trim();
+  const now = new Date().toISOString();
+  getStore().phoneVerifications.push({
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    phone: p,
+    codeHash: "telegram",
+    expiresAt: now,
+    attempts: 0,
+    verifiedAt: now,
+    createdAt: now,
+  });
+}
+
 export function memIsPhoneVerified(phone: string): boolean {
   const p = normalizePhone(phone) || phone.trim();
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;

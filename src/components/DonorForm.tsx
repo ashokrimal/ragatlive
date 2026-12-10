@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -68,6 +68,11 @@ export function DonorForm({
   const [otpError, setOtpError] = useState<string | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [tgToken, setTgToken] = useState<string | null>(null);
+  const [tgUrl, setTgUrl] = useState<string | null>(null);
+  const [tgWaiting, setTgWaiting] = useState(false);
+  const [tgStarting, setTgStarting] = useState(false);
+  const [tgError, setTgError] = useState<string | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
@@ -135,6 +140,81 @@ export function DonorForm({
       setOtpError(t.donorForm.errNetwork);
     } finally {
       setVerifyingOtp(false);
+    }
+  }
+
+  // The bot confirms the number in Telegram; the form only reads the result.
+  useEffect(() => {
+    if (!tgToken) return;
+    let stopped = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(
+          `/api/verify/telegram/status?token=${encodeURIComponent(tgToken)}`,
+          { cache: "no-store" },
+        );
+        const data = (await res.json()) as {
+          verified?: boolean;
+          expired?: boolean;
+        };
+        if (stopped) return;
+        if (data.verified) {
+          setPhoneVerified(true);
+          setVerifiedPhone(phone.trim());
+          setTgWaiting(false);
+          setTgToken(null);
+          setTgUrl(null);
+          setOtpSent(false);
+          setOtpCode("");
+        } else if (data.expired) {
+          setTgWaiting(false);
+          setTgToken(null);
+          setTgError(t.donorForm.telegramExpired);
+        }
+      } catch {
+        // A dropped poll is retried on the next tick.
+      }
+    }, 3000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [tgToken, phone, t.donorForm.telegramExpired]);
+
+  async function startTelegramVerify() {
+    setTgError(null);
+    const normalized = phone.replace(/\s/g, "");
+    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+      setTgError(t.donorForm.errPhone);
+      return;
+    }
+    setTgStarting(true);
+    try {
+      const res = await fetch("/api/verify/telegram/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        token?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.url || !data.token) {
+        setTgError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      setTgUrl(data.url);
+      setTgToken(data.token);
+      setTgWaiting(true);
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch {
+      setTgError(t.donorForm.errNetwork);
+    } finally {
+      setTgStarting(false);
     }
   }
 
@@ -470,6 +550,10 @@ export function DonorForm({
                   setOtpCode("");
                   setOtpError(null);
                 }
+                setTgToken(null);
+                setTgUrl(null);
+                setTgWaiting(false);
+                setTgError(null);
               }}
               placeholder="98XXXXXXXX"
               className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
@@ -523,6 +607,44 @@ export function DonorForm({
             )}
             {otpError && (
               <p className="text-[11px] font-medium text-blood">{otpError}</p>
+            )}
+
+            {!phoneVerified && (
+              <div className="border-t border-line pt-2">
+                <button
+                  type="button"
+                  onClick={startTelegramVerify}
+                  disabled={tgStarting || !phone.trim()}
+                  className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                >
+                  {tgStarting
+                    ? t.donorForm.telegramStarting
+                    : t.donorForm.telegramVerify}
+                </button>
+                {tgWaiting && tgUrl && (
+                  <div className="mt-1 rounded-lg bg-paper px-2.5 py-2">
+                    <a
+                      href={tgUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-bold text-blood underline"
+                    >
+                      {t.donorForm.telegramOpen}
+                    </a>
+                    <p className="mt-0.5 text-[11px] text-ink-soft">
+                      {t.donorForm.telegramWaiting}
+                    </p>
+                  </div>
+                )}
+                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                  {t.donorForm.telegramFreeNote}
+                </p>
+                {tgError && (
+                  <p className="mt-1 text-[11px] font-medium text-blood">
+                    {tgError}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         </div>

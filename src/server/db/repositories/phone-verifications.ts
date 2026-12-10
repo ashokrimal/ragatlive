@@ -6,6 +6,7 @@ import {
   memVerifyPhoneOtp,
   memIsPhoneVerified,
   memListPhoneVerifications,
+  memMarkPhoneVerified,
 } from "../memory";
 
 export interface PhoneVerification {
@@ -87,6 +88,28 @@ export async function verifyPhoneOtp(
     [row.id],
   );
   return { ok: true };
+}
+
+/**
+ * Record a phone that Telegram proved with a shared contact. The row is the
+ * same shape as an SMS-verified one, so every existing gate accepts it.
+ */
+export async function markPhoneVerifiedByTelegram(phone: string): Promise<void> {
+  const p = normalizePhone(phone) || phone.trim();
+  if (!(await ready())) {
+    memMarkPhoneVerified(p);
+    return;
+  }
+  await getPool().query(
+    `INSERT INTO phone_verifications (id, phone, code_hash, expires_at, verified_at)
+     VALUES (gen_random_uuid(), $1, $2, now(), now())`,
+    [
+      p,
+      createHash("sha256")
+        .update(`telegram:${p}:${Date.now()}`)
+        .digest("hex"),
+    ],
+  );
 }
 
 export async function isPhoneVerified(phone: string): Promise<boolean> {

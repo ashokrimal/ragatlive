@@ -1,6 +1,14 @@
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
+  attachTelegramVerification,
+  completeTelegramVerification,
+  markPhoneVerifiedByTelegram,
+  pendingTelegramVerificationForChat,
+} from "@/server/db";
+import { normalizePhone } from "@/shared/utils";
+import {
   answerTelegramCallback,
+  sendTelegramContactRequest,
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
@@ -24,11 +32,18 @@ export interface TelegramChat {
   id: number;
 }
 
+export interface TelegramContact {
+  phone_number?: string;
+  user_id?: number;
+  first_name?: string;
+}
+
 export interface TelegramMessage {
   message_id?: number;
   from?: TelegramUser;
   chat?: TelegramChat;
   text?: string;
+  contact?: TelegramContact;
 }
 
 export interface TelegramCallbackQuery {
@@ -97,6 +112,85 @@ async function reply(
 }
 
 /**
+ * A donor opened a `t.me/<bot>?start=verify_<token>` link. Bind the token to
+ * this chat, then ask for their own contact. Nothing is verified until the
+ * contact arrives and the number matches the form.
+ */
+async function beginTelegramVerification(
+  chatId: number,
+  token: string,
+): Promise<void> {
+  const linked = await attachTelegramVerification(token, chatId);
+  if (!linked) {
+    await sendTelegramMessage(
+      chatId,
+      "This verification link is invalid or has expired. Go back to the donor form and start again.",
+    );
+    return;
+  }
+  await sendTelegramContactRequest(
+    chatId,
+    "Tap the button below to share the phone number you entered on RagatLive. I compare it, then mark the number verified. No code is needed.",
+  );
+}
+
+async function handleTelegramContact(
+  chatId: number,
+  senderId: number,
+  contact: TelegramContact,
+): Promise<void> {
+  // A forwarded contact card carries the other person's id. Only the account's
+  // own contact proves the number, so anything else is refused.
+  if (contact.user_id !== undefined && String(contact.user_id) !== String(senderId)) {
+    await sendTelegramMessage(
+      chatId,
+      "Share your own number with the button in this chat. A forwarded contact cannot verify you.",
+    );
+    return;
+  }
+
+  const phone = normalizePhone(contact.phone_number ?? "");
+  if (!phone) {
+    await sendTelegramMessage(
+      chatId,
+      "That number is not a Nepali mobile number. Use the button and share your own +977 number.",
+    );
+    return;
+  }
+
+  const pending = await pendingTelegramVerificationForChat(chatId);
+  if (!pending) {
+    await sendTelegramMessage(
+      chatId,
+      "No verification is waiting for this chat. Open the RagatLive donor form and start again.",
+    );
+    return;
+  }
+
+  if (phone !== pending.phone) {
+    await sendTelegramMessage(
+      chatId,
+      `This number is not the number in the form (${pending.phone.slice(0, 3)}…${pending.phone.slice(-3)}). Edit the number in the form, then start again.`,
+    );
+    return;
+  }
+
+  if (!(await completeTelegramVerification(pending.id))) {
+    await sendTelegramMessage(
+      chatId,
+      "This link has expired. Go back to the donor form and start again.",
+    );
+    return;
+  }
+
+  await markPhoneVerifiedByTelegram(phone);
+  await sendTelegramMessage(
+    chatId,
+    "✅ Phone verified. Go back to the RagatLive donor form. Your verified badge and the donor directory are now available.",
+  );
+}
+
+/**
  * Handle one update. Returns false for updates the bot does not answer
  * (stickers, photos, joins), so the route can acknowledge them quietly.
  */
@@ -123,7 +217,20 @@ export async function handleTelegramUpdate(
   const senderId = message?.from?.id;
   if (chatId === undefined || senderId === undefined) return false;
 
+  if (message?.contact) {
+    await handleTelegramContact(chatId, senderId, message.contact);
+    return true;
+  }
+
   const text = message?.text?.trim();
+
+  // Check this before the shared bot brain: the token is not a chat command.
+  const verifyStart = text?.match(/^\/start(?:@\w+)?\s+verify_([A-Za-z0-9_-]{16,})$/);
+  if (verifyStart) {
+    await beginTelegramVerification(chatId, verifyStart[1]);
+    return true;
+  }
+
   if (!text) {
     await sendTelegramMessage(
       chatId,

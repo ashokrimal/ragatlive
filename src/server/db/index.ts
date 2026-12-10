@@ -12,6 +12,7 @@ export * from "./repositories/alerts";
 export * from "./repositories/reports";
 export * from "./repositories/verified-hospitals";
 export * from "./repositories/phone-verifications";
+export * from "./repositories/telegram-verifications";
 export * from "./repositories/email-verifications";
 export * from "./repositories/blood-banks";
 export * from "./repositories/contact-relays";
