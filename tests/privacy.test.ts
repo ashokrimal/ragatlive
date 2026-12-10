@@ -88,6 +88,7 @@ test("the public shape never carries private fields", () => {
     "shortCode",
     "source",
     "status",
+    "unitsArranged",
     "unitsNeeded",
     "urgency",
   ]);
