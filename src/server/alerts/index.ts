@@ -402,6 +402,7 @@ export async function retryFailedDonorAlerts(): Promise<{
         ok ? undefined : "Telegram did not accept the alert",
         null,
         "TELEGRAM",
+        true,
       ).catch(() => undefined);
       continue;
     }
@@ -428,6 +429,7 @@ export async function retryFailedDonorAlerts(): Promise<{
         ok ? undefined : "Discord did not accept the alert",
         null,
         "DISCORD",
+        true,
       ).catch(() => undefined);
       continue;
     }
@@ -481,6 +483,7 @@ export async function retryFailedDonorAlerts(): Promise<{
       error,
       messageId,
       "WHATSAPP",
+      true,
     ).catch(() => undefined);
   }
 

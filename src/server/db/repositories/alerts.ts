@@ -381,9 +381,10 @@ export async function markDonorAlert(
   error?: string,
   messageId?: string | null,
   channel?: DonorAlertChannel,
+  retry?: boolean,
 ): Promise<void> {
   if (!(await ready())) {
-    memMarkDonorAlert(requestId, phone, ok, error, messageId, channel);
+    memMarkDonorAlert(requestId, phone, ok, error, messageId, channel, retry);
     return;
   }
   await getPool().query(
@@ -411,7 +412,10 @@ export async function markDonorAlert(
               WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') THEN now()
               WHEN $3::varchar = 'SENT' THEN NULL
               ELSE delivery_updated_at
-            END
+            END,
+            retry_count = retry_count + CASE WHEN $7::boolean THEN 1 ELSE 0 END,
+            last_retry_at = CASE WHEN $7::boolean THEN now() ELSE last_retry_at END,
+            last_retry_error = CASE WHEN $7::boolean THEN $4::text ELSE last_retry_error END
       WHERE request_id = $1 AND phone = $2 AND ($6::varchar IS NULL OR channel = $6::varchar)`,
     [
       requestId,
@@ -420,6 +424,7 @@ export async function markDonorAlert(
       error?.slice(0, 500) ?? null,
       messageId?.slice(0, 120) ?? null,
       channel ?? null,
+      retry ?? false,
     ],
   );
 }
@@ -736,6 +741,8 @@ export interface FailedDonorAlert {
   error: string | null;
   deliveryStatus: string | null;
   deliveryError: string | null;
+  retryCount: number;
+  lastRetryError: string | null;
   createdAt: string;
 }
 
@@ -752,6 +759,8 @@ export async function listFailedDonorAlerts(
     error: string | null;
     delivery_status: string | null;
     delivery_error: string | null;
+    retry_count: number;
+    last_retry_error: string | null;
     created_at: Date;
   }>(
     `SELECT da.request_id,
@@ -761,6 +770,8 @@ export async function listFailedDonorAlerts(
             da.error,
             da.delivery_status,
             da.delivery_error,
+            da.retry_count,
+            da.last_retry_error,
             da.created_at
        FROM donor_alerts da
        LEFT JOIN blood_requests br ON br.id = da.request_id
@@ -777,6 +788,8 @@ export async function listFailedDonorAlerts(
     error: row.error,
     deliveryStatus: row.delivery_status,
     deliveryError: row.delivery_error,
+    retryCount: row.retry_count,
+    lastRetryError: row.last_retry_error,
     createdAt: iso(row.created_at),
   }));
 }
@@ -829,9 +842,10 @@ export async function listRetryableDonorAlerts(
       WHERE br.status = 'ACTIVE'
         AND br.expires_at > now()
         AND (da.status = 'FAILED' OR da.delivery_status = 'failed')
+        AND da.retry_count < $2
       ORDER BY da.created_at ASC
       LIMIT $1`,
-    [limit],
+    [limit, Number(process.env.DONOR_ALERT_RETRY_LIMIT ?? 3)],
   );
   return rows.map((row) => ({
     requestId: row.request_id,
