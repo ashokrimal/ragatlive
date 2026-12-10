@@ -1,12 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Menu, Plus, X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { Logo } from "./Logo";
 
 export function SiteHeader() {
   const { t } = useLang();
+  const [open, setOpen] = useState(false);
+
   const links = [
     { href: "/", label: t.nav.liveBoard },
     { href: "/donor", label: t.nav.becomeDonor },
@@ -16,9 +19,25 @@ export function SiteHeader() {
     { href: "/contributors", label: t.nav.contributors },
     { href: "/support", label: t.nav.support },
   ];
+
+  // Close the mobile menu on Escape and lock body scroll while open.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6">
+    <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-line bg-white/95 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Logo />
 
         <nav
@@ -36,7 +55,22 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen((value) => !value)}
+            className="grid h-11 w-11 place-items-center rounded-lg border border-line-strong text-ink-soft transition-colors hover:bg-paper hover:text-ink md:hidden"
+          >
+            {open ? (
+              <X className="h-5 w-5" aria-hidden />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden />
+            )}
+          </button>
+
           <Link
             href="/request"
             className="btn btn-blood min-h-11 px-4 text-[13px] whitespace-nowrap shrink-0"
@@ -46,6 +80,29 @@ export function SiteHeader() {
           </Link>
         </div>
       </div>
+
+      {open && (
+        <div
+          id="mobile-nav"
+          className="border-t border-line bg-white md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Primary navigation"
+        >
+          <nav className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-6">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-soft transition-colors hover:bg-paper hover:text-ink"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }
