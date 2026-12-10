@@ -175,6 +175,7 @@ export const LIMITS = {
   createRequestPerPhoneDaily: { limit: 6, windowMs: 24 * 60 * 60_000 },
   createRequestPerIp: { limit: 20, windowMs: 10 * 60_000 },
   fulfilAttemptPerCode: { limit: 10, windowMs: 10 * 60_000 },
+  requestLookupPerIp: { limit: 60, windowMs: 10 * 60_000 },
   registerDonorPerPhone: { limit: 5, windowMs: 10 * 60_000 },
   registerDonorPerIp: { limit: 20, windowMs: 10 * 60_000 },
   reportPerReporter: { limit: 5, windowMs: 60 * 60_000 },

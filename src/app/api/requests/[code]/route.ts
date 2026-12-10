@@ -10,16 +10,24 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ code: string }> };
 
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
   const { code } = await params;
-  const request = await getRequestByCode(code);
-  if (!request) {
+  const attempt = await rateLimit(
+    `lookup:${clientIp(request)}`,
+    LIMITS.requestLookupPerIp,
+  );
+  if (!attempt.allowed) {
+    return rateLimited(attempt, "Too many lookups. Please wait a few minutes.");
+  }
+  const found = await getRequestByCode(code);
+  if (!found) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
-  const responded = await countDonorResponses(request.id).catch(() => 0);
-  const alerts = await getRequestAlertDelivery(request.id).catch(() => null);
+  const foundRequest = found;
+  const responded = await countDonorResponses(foundRequest.id).catch(() => 0);
+  const alerts = await getRequestAlertDelivery(foundRequest.id).catch(() => null);
   return NextResponse.json(
-    { request: toPublicRequest(request, responded), alerts },
+    { request: toPublicRequest(foundRequest, responded), alerts },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

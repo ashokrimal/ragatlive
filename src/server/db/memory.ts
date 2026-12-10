@@ -342,7 +342,13 @@ export function memSetRequestStatus(
   if (!found) return null;
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
-  if (status !== "ACTIVE") memCloseContactRelaysForRequest(found.id);
+  if (status !== "ACTIVE") {
+    memCloseContactRelaysForRequest(found.id);
+    found.patientName = null;
+    found.notes = null;
+    found.contactPhone = "purged";
+    found.requesterWaId = null;
+  }
   return normalizeRequest(found);
 }
 
@@ -712,13 +718,17 @@ export function memExpireStale(): ExpiredRequestInfo[] {
   const expired: ExpiredRequestInfo[] = [];
   for (const r of getStore().requests) {
     if (r.status === "ACTIVE" && new Date(r.expiresAt).getTime() <= now) {
-      r.status = "EXPIRED";
-      memCloseContactRelaysForRequest(r.id);
       expired.push({
         shortCode: r.shortCode,
         requesterWaId: r.requesterWaId,
         contactPhone: r.contactPhone,
       });
+      r.status = "EXPIRED";
+      memCloseContactRelaysForRequest(r.id);
+      r.patientName = null;
+      r.notes = null;
+      r.contactPhone = "purged";
+      r.requesterWaId = null;
     }
   }
   return expired;
