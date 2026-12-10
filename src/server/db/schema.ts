@@ -271,6 +271,7 @@ CREATE INDEX IF NOT EXISTS donors_telegram_user_id_idx ON donors (telegram_user_
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_platform varchar(20);
 
 ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_request_id_phone_key;
+ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_request_phone_channel_key;
 ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_request_phone_channel_key
   UNIQUE (request_id, phone, channel);
 
