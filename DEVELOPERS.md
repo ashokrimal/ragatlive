@@ -53,8 +53,22 @@ real use.
 | Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
 | Cron and admin | `CRON_SECRET`, `REPORTS_SECRET` |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` |
+| SMS OTP | `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` |
 | Contributors page | `GITHUB_TOKEN` (optional, avoids API rate limits) |
 | Site URL | `NEXT_PUBLIC_SITE_URL` |
+
+### Free verification channels
+
+- **Resend (email codes).** Create a free Resend account, verify your own email
+  address, then set `RESEND_API_KEY` and
+  `EMAIL_FROM="RagatLive <onboarding@resend.dev>"`. The free plan allows 100
+  emails a day and 3,000 a month. Without a domain, Resend test mode delivers
+  only to the account owner's address. Add a domain later to reach donors.
+- **Twilio (phone codes).** A trial account comes with free credit. Trial mode
+  only sends to numbers you verify in the Twilio console. For public traffic you
+  must upgrade the account.
+- No provider sends unlimited free SMS to Nepal. The email code path is the free
+  route; the phone code path needs credit or a local Nepali gateway.
 
 `WHATSAPP_APP_SECRET` is the app secret from Meta (App settings → Basic), not the
 webhook verify token. Until it is set, `POST /api/webhooks/whatsapp` answers
@@ -308,8 +322,8 @@ in `vercel.json`. Set every secret in the deployment settings, never in a file.
 Known production gaps, each with an issue:
 
 - Database required and backups: #127, #128
-- SMS provider for OTP: #125
-- Email domain and delivery events: #126
+- SMS provider for OTP: #125 (Twilio support landed; a paid plan is still needed for public traffic)
+- Email domain and delivery events: #126 (Resend code sending landed; free `onboarding@resend.dev` only reaches the account owner)
 - Monitoring and alerting: #130
 - Admin sign-in: #129
 - Bot production readiness: #21, #89, #133
