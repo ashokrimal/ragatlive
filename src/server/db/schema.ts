@@ -278,4 +278,8 @@ ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_request_phone_channel_key
 ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_channel_check;
 ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_channel_check
   CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD'));
+-- Track retry attempts and the last retry error for donor alerts.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_at timestamptz;
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_error text;
 `;

@@ -57,6 +57,9 @@ interface MemoryDonorAlert {
   deliveryUpdatedAt: string | null;
   donorResponse: "OFFERED" | "DECLINED" | null;
   respondedAt: string | null;
+  retryCount: number;
+  lastRetryAt: string | null;
+  lastRetryError: string | null;
 }
 
 interface MemoryDonorEmailAlert {
@@ -932,6 +935,9 @@ export function memClaimDonorAlerts(
         deliveryUpdatedAt: null,
         donorResponse: null,
         respondedAt: null,
+        retryCount: 0,
+        lastRetryAt: null,
+        lastRetryError: null,
       });
       claimed.push({ phone: target.phone, channel: target.channel });
     }
@@ -946,6 +952,7 @@ export function memMarkDonorAlert(
   error?: string,
   messageId?: string | null,
   channel?: DonorAlertChannel,
+  retry?: boolean,
 ): void {
   const row = getStore().donorAlerts.find(
     (a) =>
@@ -958,6 +965,11 @@ export function memMarkDonorAlert(
   row.error = error?.slice(0, 500) ?? null;
   if (messageId) row.messageId = messageId.slice(0, 120);
   if (channel) row.channel = channel;
+  if (retry) {
+    row.retryCount += 1;
+    row.lastRetryAt = new Date().toISOString();
+    row.lastRetryError = error?.slice(0, 500) ?? null;
+  }
   if (ok) {
     if (channel === "TELEGRAM" || channel === "DISCORD") {
       row.deliveryStatus = "sent";
@@ -1168,6 +1180,8 @@ export function memListFailedDonorAlerts(limit = 50): FailedDonorAlert[] {
         error: a.error,
         deliveryStatus: a.deliveryStatus,
         deliveryError: a.deliveryError,
+        retryCount: a.retryCount,
+        lastRetryError: a.lastRetryError,
         createdAt: a.createdAt,
       };
     });
@@ -1190,8 +1204,13 @@ export function memListRetryableDonorAlerts(limit = 50) {
     channel: DonorAlertChannel;
   }> = [];
 
+  const retryLimit = Number(process.env.DONOR_ALERT_RETRY_LIMIT ?? 3);
   const sorted = store.donorAlerts
-    .filter((a) => a.status === "FAILED" || a.deliveryStatus === "failed")
+    .filter(
+      (a) =>
+        (a.status === "FAILED" || a.deliveryStatus === "failed") &&
+        a.retryCount < retryLimit,
+    )
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   for (const a of sorted) {
