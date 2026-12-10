@@ -6,6 +6,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 
 | Document | What it covers |
 | --- | --- |
+| [../DEVELOPERS.md](../DEVELOPERS.md) | Setup, environment variables, architecture, API reference and development rules. |
 | [team.md](team.md) | Every team role, the work rules, how to join and how sponsorship works. |
 | [whatsapp-setup.md](whatsapp-setup.md) | Set up the Meta app, token, app secret, webhook and alert templates. |
 | [recruitment.md](recruitment.md) | Short posts to find volunteers, partners and sponsors. |

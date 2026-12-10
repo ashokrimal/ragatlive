@@ -1,0 +1,330 @@
+# Developer guide
+
+This page is for people who run, change, test or deploy RagatLive. If you only
+want to use the site, read [README.md](README.md) instead.
+
+Start with:
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — workflow, conventions and checks.
+- [docs/team.md](docs/team.md) — roles and how to join.
+- [docs/](docs/README.md) — language, feature and reference guides.
+- [ACCESSIBILITY.md](ACCESSIBILITY.md) — target, support and known gaps.
+- [Issues](https://github.com/ashokrimal/ragatlive/issues) — bugs, ideas and
+  every known limitation.
+
+> The project is in development. Read the known limitations in
+> [README.md](README.md#project-status) before you deploy it for real use.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 22 (see `.nvmrc`) and npm
+- A PostgreSQL database (optional locally, required in production — see #127)
+- *(Optional)* An Upstash Redis database for shared rate limiting
+- *(Optional)* Meta WhatsApp, Telegram and Discord credentials for the bots
+
+### Run locally
+
+```bash
+git clone https://github.com/ashokrimal/ragatlive.git
+cd ragatlive
+npm ci
+cp .env.example .env.local
+# Open .env.local and fill in the values you need
+npm run dev
+```
+
+Open <http://localhost:3000>. Without a database the app uses an in-memory store,
+so data disappears when the process restarts. That is fine for a demo, not for
+real use.
+
+## Environment variables
+
+`.env.example` lists every variable the project reads. In general:
+
+| Area | What to configure |
+| --- | --- |
+| Database | `DATABASE_URL_POOLED` (preferred) or `DATABASE_URL` |
+| Rate limiting | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` |
+| WhatsApp | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_BOT_NUMBER` |
+| WhatsApp alerts | `WHATSAPP_ALERT_TEMPLATE` and `WHATSAPP_ALERT_TEMPLATE_LANG` |
+| Telegram | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` |
+| Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
+| Cron and admin | `CRON_SECRET`, `REPORTS_SECRET` |
+| Email | `RESEND_API_KEY`, `EMAIL_FROM` |
+| Contributors page | `GITHUB_TOKEN` (optional, avoids API rate limits) |
+| Site URL | `NEXT_PUBLIC_SITE_URL` |
+
+`WHATSAPP_APP_SECRET` is the app secret from Meta (App settings → Basic), not the
+webhook verify token. Until it is set, `POST /api/webhooks/whatsapp` answers
+`503` instead of trusting an unverified caller. A delivery whose
+`X-Hub-Signature-256` does not match is rejected with `401`.
+
+For the full Meta, token and webhook walkthrough, see
+[docs/whatsapp-setup.md](docs/whatsapp-setup.md).
+
+### Telegram bot
+
+The same bot brain answers on Telegram through `@RagatLiveBot`. Two variables
+are needed, and the endpoint fails closed without the second one:
+
+- `TELEGRAM_BOT_TOKEN` — the token from BotFather. Keep it secret.
+- `TELEGRAM_WEBHOOK_SECRET` — a long random string
+  (`openssl rand -hex 32`) that Telegram echoes on every delivery.
+
+Point the bot at the deployment:
+
+```bash
+TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... \
+  NEXT_PUBLIC_SITE_URL=https://your-deployment.example npm run telegram:webhook
+```
+
+Telegram delivers only over HTTPS. Commands work with or without a slash:
+`/start`, `/help`, `need …`, `status`, `done`, `pause`, `available`, `donated`,
+plus the free-text Nepali, Roman Nepali and English messages.
+
+### Discord bot
+
+`npm run discord:commands` registers the slash commands. The deployment must
+also have the Discord variables above. See issue #89 for the current status.
+
+## Useful commands
+
+```bash
+npm run dev        # start the development server
+npm run build      # create a production build
+npm run start      # run the production build
+npm run typegen    # generate Next.js route types (next-env.d.ts)
+npm run typecheck  # type-check the project
+npm test           # run the unit and jsdom tests
+npm run telegram:webhook   # register the Telegram webhook
+npm run discord:commands   # register Discord slash commands
+```
+
+## Architecture
+
+```mermaid
+flowchart TB
+    U[Users and Donors]
+
+    subgraph Interfaces
+        W[Next.js web application]
+        WA[WhatsApp Cloud API]
+        TG[Telegram]
+        DC[Discord]
+    end
+
+    subgraph Backend
+        API[Next.js API routes]
+        BL[Business logic]
+        PARSER[Message parser]
+        ALERT[Donor alert service]
+    end
+
+    subgraph Storage
+        DB[(PostgreSQL)]
+        REDIS[(Upstash Redis)]
+    end
+
+    EXT[GitHub API]
+    META[Meta WhatsApp API]
+
+    U --> W
+    U --> WA
+    U --> TG
+    U --> DC
+    W --> API
+    WA --> PARSER
+    TG --> PARSER
+    DC --> PARSER
+    PARSER --> API
+    API --> BL
+    BL --> DB
+    BL --> REDIS
+    BL --> ALERT
+    ALERT --> META
+    W --> EXT
+```
+
+### Directory overview
+
+```text
+ragatlive/
+├── public/                 # icons, manifest, service worker, images
+├── src/
+│   ├── app/                # pages and API routes
+│   ├── components/         # shared client and server components
+│   ├── data/               # districts, cities and hospitals
+│   ├── features/           # WhatsApp, Telegram and Discord transports and parsers
+│   ├── server/             # database, repositories, alerts, auth, retention
+│   └── shared/             # i18n, blood logic and shared rules
+├── docs/                   # technical reference
+├── tests/                  # unit and database-backed tests
+├── migrations/             # versioned SQL
+├── .github/                # CI, Dependabot, issue and pull request templates
+├── docker-compose.yml      # local PostgreSQL for the DB-backed tests
+├── vercel.json             # cron schedule
+└── package.json
+```
+
+This is a conceptual overview, not an exhaustive listing.
+
+### Core modules
+
+| File / directory | Responsibility |
+| --- | --- |
+| `src/server/db/` | Database client, one repository per table, request expiry |
+| `migrations/` | Versioned SQL, kept in sync with the runtime schema |
+| `src/shared/blood-logic.ts` | Blood compatibility and donation cooldown rules |
+| `src/server/alerts/` | Donor matching and notification dispatch |
+| `src/server/rate-limit.ts` | Public API rate limiting |
+| `src/features/whatsapp/parser/` | Rule-based multilingual message parsing |
+| `src/features/whatsapp/` | WhatsApp state and Cloud API integration |
+| `src/features/telegram/` | Telegram webhook, replies and inline buttons |
+| `src/features/discord/` | Discord interactions |
+| `src/shared/contributors.ts` | GitHub contributor data and feature attribution |
+| `src/data/` | Nepal district, city and hospital data |
+| `src/app/api/` | Backend API endpoints |
+| `src/components/` | Reusable interface components |
+
+## Where to contribute
+
+| Area | Where to work | Examples |
+| --- | --- | --- |
+| Frontend | `src/app/`, `src/components/` | Pages, forms, responsive layouts |
+| Request system | `src/app/api/requests/` | Request workflows and validation |
+| Donor system | `src/app/api/donors/` | Registration and availability |
+| Blood rules | `src/shared/blood-logic.ts` | Compatibility and tests |
+| Alerts | `src/server/alerts/` | Matching and delivery |
+| WhatsApp | `src/features/whatsapp/` | Bot commands and parsing |
+| Telegram | `src/features/telegram/` | Commands and replies |
+| Discord | `src/features/discord/` | Slash commands |
+| Languages | `src/shared/i18n/` | New language or fix ([guide](docs/adding-a-language.md)) |
+| Location data | `src/data/` | District, city and hospital names |
+| Database | `src/server/db/` | Data model and queries |
+| Security | API routes and `src/server/` | Validation, privacy, abuse |
+| Documentation | `README.md`, `DEVELOPERS.md`, `docs/` | Guides and reference |
+| Testing | `tests/` | Unit and integration tests |
+
+Not a coder? See [docs/team.md](docs/team.md) for bot, design, writing,
+translation, social media, advisory and sponsor roles.
+
+## How to contribute a feature
+
+1. **Open or find an issue.** Comment that you are working on it, so two people
+   do not change the same area.
+2. **Read the existing code and tests** before you change anything.
+3. **Put logic in the right module.** A new matching rule belongs in the shared
+   logic or the alert service, not in a page.
+4. **Add or update tests** for blood rules, donor eligibility, request status,
+   contact privacy, rate limits, parsing or bot links.
+5. **Update the docs** in the same pull request.
+6. **Open a pull request** with what changed, why, which files, how you tested,
+   and screenshots for a UI change.
+
+The full workflow, branch rule and review rule are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+### Contribution principles
+
+1. Keep changes focused and easy to review.
+2. Avoid new dependencies unless they are needed.
+3. Never commit keys, tokens, passwords or private data.
+4. Do not expose donor or patient contact information.
+5. Keep the low-bandwidth and mobile experience usable.
+6. Include tests for important business logic.
+
+## Development rules
+
+**Blood compatibility.** `src/shared/blood-logic.ts` is the only place for
+compatibility and cooldown rules. Do not copy the rules into a page or a route.
+Changes need tests.
+
+**Message parsing.** `src/features/whatsapp/parser/` uses deterministic rules,
+not paid AI calls. New patterns return the same `ParsedMessage` structure.
+
+**Database.** `src/server/db/` is the persistence layer. `client.ts` owns the
+pool and schema bootstrap. Each repository owns the queries for one table.
+Import from `@/server/db`, and add a repository instead of copying a query. The
+DDL lives in `src/server/db/schema.ts`, with a byte-identical copy in
+`migrations/0001_init.sql` that a test checks.
+
+**Privacy and request status.** Contact information must stay hidden after a
+request is fulfilled, cancelled or expired. Any read, display or export of
+personal data must keep this rule.
+
+**Donor alerts.** `src/server/alerts/` matches donors and prevents duplicate
+alerts. New features must respect availability, compatibility, cooldowns and
+approved WhatsApp templates.
+
+**Webhook integrity.** Inbound WhatsApp deliveries must carry a valid
+`X-Hub-Signature-256` built with `WHATSAPP_APP_SECRET`; the site compares it in
+constant time. A retried delivery is acknowledged once and ignored the second
+time. Telegram updates must carry the secret header; the endpoint fails closed
+without `TELEGRAM_WEBHOOK_SECRET`.
+
+## API reference
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/requests` | List filtered, paginated requests |
+| `POST` | `/api/requests` | Create a request |
+| `GET` | `/api/requests/[code]` | Read one request |
+| `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
+| `GET` | `/api/donors` | Donor aggregates |
+| `POST` | `/api/donors` | Register a donor |
+| `PATCH` | `/api/donors` | Update availability |
+| `POST` | `/api/reports` | Report a request |
+| `GET` | `/api/reports` | Moderator report list |
+| `GET` | `/api/health` | Application and configuration health |
+| `GET`/`POST` | `/api/cron/expire` | Expire old requests |
+| `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
+| `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
+| `GET`/`POST` | `/api/cron/donor-refresh` | Refresh donor state |
+| `GET`/`POST` | `/api/webhooks/whatsapp` | WhatsApp verification and messages |
+| `POST` | `/api/webhooks/telegram` | Telegram updates |
+| `POST` | `/api/webhooks/discord` | Discord interactions |
+
+Request listing supports `status`, `district`, `bloodGroup`, `urgency`, `limit`
+and `offset`. Public responses hide contact information when a request is no
+longer active.
+
+## Testing
+
+- `npm test` runs unit tests and the axe accessibility check in jsdom.
+- Files ending in `.db.test.ts` need `TEST_DATABASE_URL` and PostgreSQL
+  (`docker compose up -d`).
+- `A11Y_BASE_URL=https://ragatlive.vercel.app npm test` runs the axe check
+  against a running site.
+- `color-contrast` is disabled in jsdom. Contrast and reflow are checked in a
+  real browser; see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+## Deployment
+
+The site runs on Vercel with a PostgreSQL database. Scheduled jobs are defined
+in `vercel.json`. Set every secret in the deployment settings, never in a file.
+
+Known production gaps, each with an issue:
+
+- Database required and backups: #127, #128
+- SMS provider for OTP: #125
+- Email domain and delivery events: #126
+- Monitoring and alerting: #130
+- Admin sign-in: #129
+- Bot production readiness: #21, #89, #133
+
+## Documentation
+
+- [docs/README.md](docs/README.md) — documentation index.
+- [docs/adding-a-language.md](docs/adding-a-language.md) — add a language.
+- [docs/extending-features.md](docs/extending-features.md) — add a page, route,
+  bot channel, cron job, table, env var or test.
+- [docs/whatsapp-setup.md](docs/whatsapp-setup.md) — Meta setup, step by step.
+- [docs/team.md](docs/team.md) — roles and work rules.
+- [docs/reference.md](docs/reference.md) — the original blueprint and data model.
+- [ACCESSIBILITY.md](ACCESSIBILITY.md) — accessibility target and gaps.
+
+---
+
+Last reviewed: 2026-12-10

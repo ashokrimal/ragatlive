@@ -2,6 +2,10 @@
 
 Thank you for considering a contribution. RagatLive is a community-maintained, open-source project and every contribution — code, documentation, translation, testing, or feedback — is valued.
 
+Running the project, or need the environment variables, architecture and API
+reference? Start with [DEVELOPERS.md](DEVELOPERS.md). This page covers the
+workflow and the coding rules.
+
 ## Getting started
 
 1. Fork the repository and clone your fork.
