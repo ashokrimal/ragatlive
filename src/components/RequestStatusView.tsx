@@ -58,7 +58,7 @@ export function RequestStatusView({
   const [copied, setCopied] = useState(false);
   const [showNewBadge, setShowNewBadge] = useState(justCreated);
   const [verifyOpen, setVerifyOpen] = useState(false);
-  const [digits, setDigits] = useState("");
+  const [closeToken, setCloseToken] = useState("");
   const [markError, setMarkError] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
   const [justFulfilled, setJustFulfilled] = useState(false);
@@ -80,7 +80,7 @@ export function RequestStatusView({
   } | null>(null);
 
   const [origin, setOrigin] = useState("");
-  const shareUrl = `${origin}/r/${request.shortCode}`;
+  const shareUrl = `${origin}/r/${request.shortCode}${closeToken ? `?token=${encodeURIComponent(closeToken)}` : ""}`;
 
   const isActive = request.status === "ACTIVE";
   const alertsDelivered = alerts
@@ -102,6 +102,8 @@ export function RequestStatusView({
 
   useEffect(() => {
     setOrigin(window.location.origin);
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (token) setCloseToken(token);
   }, []);
 
   useEffect(() => {
@@ -226,7 +228,7 @@ export function RequestStatusView({
       const res = await fetch(`/api/requests/${request.shortCode}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "FULFILLED", verifyLast4: digits }),
+        body: JSON.stringify({ action: "FULFILLED", closeToken }),
       });
       const data = (await res.json()) as {
         request?: PublicRequest;
@@ -239,7 +241,6 @@ export function RequestStatusView({
       setRequest(data.request);
       setVerifyOpen(false);
       setJustFulfilled(true);
-      setDigits("");
       showToast({
         title: t.toast.fulfilledTitle,
         description: t.toast.fulfilledBody,
@@ -790,7 +791,7 @@ export function RequestStatusView({
                   >
                     <CheckCircle2 className="h-4 w-4" /> Mark as fulfilled
                   </motion.button>
-                ) : (
+                ) : closeToken ? (
                 <motion.form
                   key="verify"
                   onSubmit={markFulfilled}
@@ -800,25 +801,9 @@ export function RequestStatusView({
                   transition={{ duration: 0.25, ease: EASE }}
                   className="mt-3"
                 >
-                  <label
-                    htmlFor="last4"
-                    className="text-[11px] font-semibold text-ink-soft"
-                  >
-                    Confirm the last 4 digits of the contact number
-                  </label>
-                  <input
-                    id="last4"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    maxLength={4}
-                    value={digits}
-                    onChange={(event) => {
-                      setDigits(event.target.value.replace(/\D/g, ""));
-                      setMarkError(null);
-                    }}
-                    placeholder="••••"
-                    className="field mt-1.5 h-11 text-center text-lg font-bold tracking-[0.4em]"
-                  />
+                  <p className="text-[11px] leading-relaxed text-ink-soft">
+                    This uses the secret close token saved in your link.
+                  </p>
                   <AnimatePresence>
                     {markError && (
                       <motion.p
@@ -836,7 +821,7 @@ export function RequestStatusView({
                   <div className="mt-2 flex gap-2">
                     <button
                       type="submit"
-                      disabled={marking || digits.length !== 4}
+                      disabled={marking}
                       className="btn btn-safe min-h-11 flex-1 text-[13px] disabled:opacity-50"
                     >
                       {marking ? (
@@ -850,7 +835,6 @@ export function RequestStatusView({
                       type="button"
                       onClick={() => {
                         setVerifyOpen(false);
-                        setDigits("");
                         setMarkError(null);
                       }}
                       className="btn btn-outline min-h-11 px-3 text-[13px]"
@@ -859,6 +843,11 @@ export function RequestStatusView({
                     </button>
                   </div>
                 </motion.form>
+                ) : (
+                  <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
+                    Open the secret link you saved when posting to close this
+                    request.
+                  </p>
                 )}
               </AnimatePresence>
               <p className="mt-2 text-[10px] leading-relaxed text-ink-soft">

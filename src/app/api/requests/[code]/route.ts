@@ -3,6 +3,7 @@ import { closeContactRelaysForRequest, countDonorResponses, getActiveRequestForW
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
+import crypto from "node:crypto";
 import { lastFour, requestOrigin } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
@@ -51,8 +52,43 @@ export async function PATCH(request: Request, { params }: Context) {
     );
   }
 
-  if (action === "FULFILLED") {
-    // Stop someone brute-forcing the last four digits of the contact number.
+  // Closing a request is gated on a secret token issued at creation time.
+  // Legacy rows that predate the token (close_token_hash is null) fall back
+  // to the old last-4-digits check so they can still be closed.
+  const hasToken = Boolean(existing.closeTokenHash);
+  if (hasToken) {
+    const attempt = await rateLimit(
+      `close:${existing.shortCode}:${clientIp(request)}`,
+      LIMITS.fulfilAttemptPerCode,
+    );
+    if (!attempt.allowed) {
+      return rateLimited(
+        attempt,
+        "Too many attempts for this request. Please wait a few minutes.",
+      );
+    }
+
+    const provided = String(body.closeToken ?? "").trim();
+    const providedHash = provided
+      ? crypto.createHash("sha256").update(provided).digest("hex")
+      : "";
+    const stored = existing.closeTokenHash ?? "";
+    const match =
+      providedHash.length === stored.length &&
+      crypto.timingSafeEqual(
+        Buffer.from(providedHash, "hex"),
+        Buffer.from(stored, "hex"),
+      );
+    if (!provided || !match) {
+      return NextResponse.json(
+        {
+          error: "This link is missing the secret close token for the request.",
+          field: "closeToken",
+        },
+        { status: 403 },
+      );
+    }
+  } else if (action === "FULFILLED") {
     const attempt = await rateLimit(
       `verify:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,

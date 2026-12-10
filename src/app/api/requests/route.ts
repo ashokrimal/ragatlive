@@ -102,8 +102,9 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       request: toPublicRequest(created),
-      shareUrl: `${origin}/r/${created.shortCode}`,
+      shareUrl: `${origin}/r/${created.shortCode}?token=${created.closeToken}`,
       shareMessage: buildShareMessage(created, origin),
+      closeToken: created.closeToken,
       availableGroups: BLOOD_GROUPS,
       donorAlerts: {
         configured: alerts.configured,

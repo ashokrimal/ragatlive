@@ -18,6 +18,7 @@ import {
   resolveRequestStatus,
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
+import crypto from "node:crypto";
 import { makeId, makeShortCode } from "@/shared/utils";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
@@ -321,6 +322,14 @@ export async function createRequest(
   const now = new Date();
   const unitsNeeded = Math.min(10, Math.max(1, Math.round(input.unitsNeeded ?? 1)));
 
+  // Issue a secret close token. Only its hash is stored; the raw token is
+  // returned to the caller so it can be placed in the share link.
+  const closeToken = crypto.randomBytes(32).toString("hex");
+  const closeTokenHash = crypto
+    .createHash("sha256")
+    .update(closeToken)
+    .digest("hex");
+
   for (let attempt = 0; attempt < 5; attempt++) {
     const shortCode = makeShortCode(codes);
     try {
@@ -329,8 +338,8 @@ export async function createRequest(
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
            status, source, notes, created_at, fulfilled_at, expires_at,
-           hospital_verified, phone_verified
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17)
+           hospital_verified, phone_verified, close_token_hash
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18)
          RETURNING *`,
         [
           makeId(),
@@ -350,9 +359,12 @@ export async function createRequest(
            new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
            input.hospitalVerified ?? false,
            input.phoneVerified ?? false,
+           closeTokenHash,
          ],
       );
-      return mapRequest(rows[0]);
+      const created = mapRequest(rows[0]);
+      created.closeToken = closeToken;
+      return created;
     } catch (error) {
       // 23505 = unique_violation on the short code: draw another one.
       if ((error as { code?: string }).code === "23505") {

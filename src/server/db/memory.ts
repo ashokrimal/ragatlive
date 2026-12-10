@@ -1,4 +1,4 @@
-import { createHash, randomInt } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { normalizePhone } from "@/shared/utils";
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import {
@@ -285,6 +285,8 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
   const codes = new Set(store.requests.map((r) => r.shortCode));
   const shortCode = makeShortCode(codes);
   const now = new Date();
+  const closeToken = randomBytes(32).toString("hex");
+  const closeTokenHash = createHash("sha256").update(closeToken).digest("hex");
   const unitsNeeded = Math.min(
     10,
     Math.max(1, Math.round(input.unitsNeeded ?? 1)),
@@ -302,6 +304,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     contactPhone: input.contactPhone,
     requesterWaId: input.requesterWaId ?? input.contactPhone,
     status: "ACTIVE",
+    closeTokenHash,
     hospitalVerified:
       input.hospitalVerified ??
       getStore().verifiedHospitals.some(
@@ -325,7 +328,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     ).toISOString(),
   };
   store.requests.push(created);
-  return { ...created };
+  return { ...created, closeToken };
 }
 
 export function memSetRequestStatus(

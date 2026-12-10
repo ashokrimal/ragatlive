@@ -36,6 +36,10 @@ export interface BloodRequest {
   district: string;
   contactPhone: string;
   requesterWaId: string | null;
+  /** Hash of the secret close token; never sent to the browser. */
+  closeTokenHash?: string | null;
+  /** Raw close token, returned only at creation time. */
+  closeToken?: string;
   status: RequestStatus;
   source: RequestSource;
   notes: string | null;

@@ -110,6 +110,7 @@ export interface RequestRow {
   expires_at: Date;
   hospital_verified?: boolean;
   phone_verified?: boolean;
+  close_token_hash?: string | null;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
 }
@@ -184,6 +185,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     expiresAt: iso(row.expires_at),
     hospitalVerified: Boolean(row.hospital_verified),
     phoneVerified: Boolean(row.phone_verified),
+    closeTokenHash: row.close_token_hash ?? null,
   };
 }
 
