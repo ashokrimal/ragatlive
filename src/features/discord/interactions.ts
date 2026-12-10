@@ -6,6 +6,7 @@ import {
   setDonorAvailabilityById,
   setDonorVisibilityById,
   updateDonorAlertPreferences,
+  updateDonorAlertPreferencesById,
 } from "@/server/db";
 import {
   isBloodGroup,
@@ -191,7 +192,7 @@ export async function handleDiscordInteraction(
       return "Choose a platform: whatsapp, telegram, discord, or all.";
     }
 
-    const updated = await updateDonorAlertPreferences(donor.phone, { alertPlatform });
+    const updated = await updateDonorAlertPreferencesById(donor.id, { alertPlatform });
     if (!updated) return "Could not update alert platform. Try again.";
     return alertPlatform === null
       ? "Alert platform cleared — you will receive alerts on all enabled channels."
