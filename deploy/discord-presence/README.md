@@ -28,7 +28,7 @@ never drop.
 
 ## Option A: free VM with systemd (no Docker)
 
-Tested OS: Ubuntu 24.04. Run these commands as a user with `sudo`.
+Target OS: Ubuntu 24.04. These steps were not run in this workspace; check each command on your VM. Run them as a user with `sudo`.
 
 1. Create the VM in the Oracle or Google console. The smallest shape is enough.
 2. Install Node.js 24 and Git:
