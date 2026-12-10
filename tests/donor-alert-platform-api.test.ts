@@ -107,7 +107,7 @@ test("PATCH rejects an unknown alert platform", async () => {
       },
       body: JSON.stringify({
         contactPhone: phone,
-        alertPlatform: "SMS",
+        alertPlatform: "FOO",
       }),
     }),
   );

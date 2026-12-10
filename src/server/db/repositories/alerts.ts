@@ -120,16 +120,21 @@ export async function listAlertCandidates(
     location_consent: boolean;
     location_lat: number | null;
     location_lng: number | null;
+    whatsapp_opt_in: boolean;
+    sms_opt_in: boolean;
+    push_opt_in: boolean;
   }>(
     `SELECT phone, wa_id, discord_user_id, telegram_user_id, alert_platform,
             blood_group, district,
-            last_donated_at, created_at, location_consent, location_lat, location_lng
+            last_donated_at, created_at, location_consent, location_lat, location_lng,
+            whatsapp_opt_in, sms_opt_in, push_opt_in
        FROM donors
       WHERE (
               (cardinality(alert_districts) = 0 AND district = $1)
            OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
             )
         AND is_available
+        AND (whatsapp_opt_in OR sms_opt_in OR push_opt_in)
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
@@ -194,7 +199,7 @@ export async function listAlertCandidates(
       !pref || pref === platform;
 
     const platforms: DonorAlertChannel[] = [];
-    if (include("WHATSAPP") && row.wa_id && !row.wa_id.startsWith("tg:")) {
+    if (include("WHATSAPP") && row.whatsapp_opt_in && row.wa_id && !row.wa_id.startsWith("tg:")) {
       platforms.push("WHATSAPP");
     }
     if (
@@ -205,6 +210,12 @@ export async function listAlertCandidates(
     }
     if (include("DISCORD") && row.discord_user_id) {
       platforms.push("DISCORD");
+    }
+    if (include("SMS") && row.sms_opt_in) {
+      platforms.push("SMS");
+    }
+    if (include("PUSH") && row.push_opt_in) {
+      platforms.push("PUSH");
     }
 
     for (const channel of platforms) {

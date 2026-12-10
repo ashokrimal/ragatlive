@@ -439,6 +439,12 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.whatsappOptIn !== undefined) {
       existing.whatsappOptIn = input.whatsappOptIn;
     }
+    if (input.smsOptIn !== undefined) {
+      existing.smsOptIn = input.smsOptIn;
+    }
+    if (input.pushOptIn !== undefined) {
+      existing.pushOptIn = input.pushOptIn;
+    }
     existing.isAvailable = true;
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
@@ -474,6 +480,8 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     email: emailValue,
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
+    smsOptIn: input.smsOptIn ?? false,
+    pushOptIn: input.pushOptIn ?? false,
     city: input.city,
     district: input.district,
     isAvailable: true,
@@ -559,6 +567,12 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
   }
+  if (prefs.smsOptIn !== undefined) {
+    found.smsOptIn = prefs.smsOptIn;
+  }
+  if (prefs.pushOptIn !== undefined) {
+    found.pushOptIn = prefs.pushOptIn;
+  }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
   }
@@ -588,6 +602,12 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
+  }
+  if (prefs.smsOptIn !== undefined) {
+    found.smsOptIn = prefs.smsOptIn;
+  }
+  if (prefs.pushOptIn !== undefined) {
+    found.pushOptIn = prefs.pushOptIn;
   }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
@@ -619,7 +639,7 @@ export function memMarkDonorDonated(phone: string): Donor | null {
   );
   if (!found) return null;
   found.lastDonatedAt = new Date().toISOString();
-  found.isAvailable = true;
+  found.isAvailable = false;
   found.donationCount = (found.donationCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
@@ -660,7 +680,7 @@ export function memMarkDonorDonatedById(id: string): Donor | null {
   const found = getStore().donors.find((d) => d.id === id);
   if (!found) return null;
   found.lastDonatedAt = new Date().toISOString();
-  found.isAvailable = true;
+  found.isAvailable = false;
   found.donationCount = (found.donationCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
@@ -790,7 +810,7 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
-      if (d.whatsappOptIn === false) return false;
+      if (!d.whatsappOptIn && !d.smsOptIn && !d.pushOptIn) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
             if (
@@ -858,6 +878,12 @@ export function memListAlertCandidates(
     }
     if (include("DISCORD") && d.discordUserId) {
       platforms.push("DISCORD");
+    }
+    if (include("SMS") && d.smsOptIn) {
+      platforms.push("SMS");
+    }
+    if (include("PUSH") && d.pushOptIn) {
+      platforms.push("PUSH");
     }
     for (const channel of platforms) {
       candidates.push({

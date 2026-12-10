@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS donors (
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email varchar(254);
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email_opt_in boolean NOT NULL DEFAULT false;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT true;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS sms_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS push_opt_in boolean NOT NULL DEFAULT false;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_districts text[] NOT NULL DEFAULT '{}';
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_blood_groups text[] NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
@@ -150,7 +152,7 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS channel varchar(10) NOT NULL D
 DO $$
 BEGIN
   ALTER TABLE donor_alerts
-    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM'));
+    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM','DISCORD','SMS','PUSH'));
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
@@ -277,7 +279,7 @@ ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_request_phone_channel_key
 
 ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_channel_check;
 ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_channel_check
-  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD'));
+  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD', 'SMS', 'PUSH'));
 -- Track retry attempts and the last retry error for donor alerts.
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_at timestamptz;

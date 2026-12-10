@@ -111,6 +111,8 @@ export interface RegisterDonorInput {
   email?: string | null;
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
+  smsOptIn?: boolean;
+  pushOptIn?: boolean;
   lastDonatedAt?: string | null;
   locationConsent?: boolean;
   locationLat?: number | null;
@@ -130,9 +132,13 @@ export async function registerDonor(
   const hasEmail = input.email !== undefined;
   const hasEmailOptIn = input.emailOptIn !== undefined;
   const hasWhatsappOptIn = input.whatsappOptIn !== undefined;
+  const hasSmsOptIn = input.smsOptIn !== undefined;
+  const hasPushOptIn = input.pushOptIn !== undefined;
   const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
   const emailOptIn = Boolean(input.emailOptIn && normalizedEmail);
   const whatsappOptIn = input.whatsappOptIn ?? true;
+  const smsOptIn = input.smsOptIn ?? false;
+  const pushOptIn = input.pushOptIn ?? false;
   const now = new Date().toISOString();
 
   const consent = Boolean(input.locationConsent);
@@ -210,9 +216,18 @@ export async function registerDonor(
       `UPDATE donors SET alert_platform = $1 WHERE id = $2::uuid`,
       [input.alertPlatform, rows[0].id],
     );
-    const refreshed = await getDonorById(rows[0].id);
-    if (refreshed) return refreshed;
   }
+  if (input.smsOptIn !== undefined || input.pushOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors
+          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
+              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
+        WHERE id = $3::uuid`,
+      [input.smsOptIn ?? null, input.pushOptIn ?? null, rows[0].id],
+    );
+  }
+  const refreshed = await getDonorById(rows[0].id);
+  if (refreshed) return refreshed;
   return mapDonor(rows[0]);
 }
 
@@ -336,6 +351,8 @@ export interface UpdateDonorAlertPreferencesInput {
   email?: string | null;
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
+  smsOptIn?: boolean;
+  pushOptIn?: boolean;
   alertPlatform?: Donor["alertPlatform"];
   alertDistricts?: string[];
   alertBloodGroups?: string[];
@@ -390,6 +407,17 @@ export async function updateDonorAlertPreferences(
       Boolean(prefs.publicListed),
     ],
   );
+  if (prefs.smsOptIn !== undefined || prefs.pushOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors
+          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
+              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
+        WHERE phone = $3 OR wa_id = $3`,
+      [prefs.smsOptIn ?? null, prefs.pushOptIn ?? null, phone],
+    );
+  }
+  const refreshed = await getDonorByPhone(phone);
+  if (refreshed) return refreshed;
   return rows[0] ? mapDonor(rows[0]) : null;
 }
 
@@ -441,6 +469,17 @@ export async function updateDonorAlertPreferencesById(
       Boolean(prefs.publicListed),
     ],
   );
+  if (prefs.smsOptIn !== undefined || prefs.pushOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors
+          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
+              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
+        WHERE id = $3::uuid`,
+      [prefs.smsOptIn ?? null, prefs.pushOptIn ?? null, id],
+    );
+  }
+  const refreshed = await getDonorById(id);
+  if (refreshed) return refreshed;
   return rows[0] ? mapDonor(rows[0]) : null;
 }
 
@@ -474,7 +513,7 @@ export async function markDonorDonated(
         SET last_donated_at = now(),
             last_confirmed_at = now(),
             donation_count = donation_count + 1,
-            is_available = true
+            is_available = false
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone],
@@ -506,7 +545,7 @@ export async function markDonorDonatedById(id: string): Promise<Donor | null> {
         SET last_donated_at = now(),
             last_confirmed_at = now(),
             donation_count = donation_count + 1,
-            is_available = true
+            is_available = false
       WHERE id = $1::uuid
       RETURNING *`,
     [id],

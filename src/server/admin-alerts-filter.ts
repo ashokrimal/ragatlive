@@ -2,7 +2,7 @@ export interface AdminFailedAlertItem {
   requestId: string;
   shortCode: string | null;
   requestStatus: string | null;
-  channel?: "WHATSAPP" | "TELEGRAM" | "DISCORD";
+  channel?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | "PUSH";
   errorMessage: string | null;
   deliveryStatus: string | null;
   createdAt: string;

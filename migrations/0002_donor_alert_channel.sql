@@ -6,7 +6,7 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS channel varchar(10) NOT NULL D
 DO $$
 BEGIN
   ALTER TABLE donor_alerts
-    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM'));
+    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM','DISCORD','SMS','PUSH'));
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;

@@ -228,6 +228,39 @@ export async function dispatchDonorAlerts(
         return;
       }
 
+      if (candidate.channel === "SMS") {
+        const sms = await sendSms(
+          candidate.phone,
+          `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
+        ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
+        const ok = sms.ok;
+        if (ok) smsFallbackSent += 1;
+        else failed += 1;
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          ok,
+          ok ? undefined : sms.error,
+          null,
+          "SMS",
+        ).catch(() => undefined);
+        return;
+      }
+
+      if (candidate.channel === "PUSH") {
+        // Push delivery is not wired to a provider yet; record as not sent.
+        failed += 1;
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          false,
+          "Push delivery not configured",
+          null,
+          "PUSH",
+        ).catch(() => undefined);
+        return;
+      }
+
       if (candidate.channel === "DISCORD") {
         const ok = await sendDiscordAlert(
           candidate.discordUserId,
@@ -404,6 +437,24 @@ export async function retryFailedDonorAlerts(): Promise<{
         "TELEGRAM",
         true,
       ).catch(() => undefined);
+      continue;
+    }
+
+    if (item.channel === "SMS") {
+      const sms = await sendSms(
+        item.phone,
+        `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,
+      ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
+      const ok = sms.ok;
+      if (ok) sent += 1;
+      else failed += 1;
+      await markDonorAlert(item.requestId, item.phone, ok, ok ? undefined : sms.error, null, "SMS", true).catch(() => undefined);
+      continue;
+    }
+
+    if (item.channel === "PUSH") {
+      failed += 1;
+      await markDonorAlert(item.requestId, item.phone, false, "Push delivery not configured", null, "PUSH", true).catch(() => undefined);
       continue;
     }
 
