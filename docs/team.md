@@ -1,0 +1,110 @@
+# The RagatLive team
+
+RagatLive is run by a team, not by one person. Each person owns a field and
+helps in the way they know best. You do not need to code to join.
+
+This page says which roles exist, what each role does, and how to start.
+
+## How work is done
+
+One issue, one branch, one pull request.
+
+1. **Find or open an issue.** Say what you want to change and why. Use the
+   [volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml)
+   for a role, or a bug or feature form for code work.
+2. **Claim it.** Comment "I am working on this" on the issue. A maintainer
+   assigns it to you. This tells other people that the work is taken.
+3. **Work on a branch** named after the issue, for example
+   `feat/telegram-alerts` or `docs/whatsapp-setup`.
+4. **Open a pull request early** as a draft if the change is large. Other
+   people can then see the direction before the work is finished.
+5. **Ask for a review.** One other person reviews a normal change. Two people
+   review a change to privacy, security, blood rules or donor alerts.
+6. **Merge when the checks pass.** CI must be green. Do not merge your own
+   change without a review, except for a one-line docs fix.
+
+If two people want the same issue, the first comment wins. Pick another issue
+or ask a maintainer to split the work.
+
+## Roles
+
+| Role | What the person does | Good for |
+| --- | --- | --- |
+| Bot maintainer — WhatsApp | Keep the Meta app, phone number, webhook, templates and secrets healthy. Test real messages. Watch delivery errors. | Someone who can follow the [WhatsApp setup guide](whatsapp-setup.md) and check logs |
+| Bot maintainer — Telegram | Keep `@RagatLiveBot` and its webhook secret working. Test commands and free-text requests. | Someone who knows BotFather or can learn it in an hour |
+| Bot maintainer — Discord | Keep the Discord app, slash commands and webhook working. | Someone who runs a Discord server |
+| Frontend developer | Pages, forms, layout and the live board in `src/app/` and `src/components/`. | React and Tailwind |
+| Backend developer | Request, donor, alert and webhook logic in `src/server/` and `src/features/`. | TypeScript, APIs, PostgreSQL |
+| Database maintainer | Schema, migrations, backups and data retention. | PostgreSQL |
+| Security reviewer | Review webhooks, rate limits, private data and secrets. | Security or backend experience |
+| Accessibility reviewer | Keep the 44 px targets, contrast, keyboard use and reflow rules. See [ACCESSIBILITY.md](../ACCESSIBILITY.md). | Testing with a screen reader or keyboard |
+| Designer | Screens, flow, icons and the certificate design. | Figma or similar |
+| Technical writer | Keep `README.md`, `docs/` and the setup guides correct. | Clear writing |
+| Translator | Nepali, Roman Nepali and new languages. See [adding-a-language.md](adding-a-language.md). | Fluent Nepali or another language |
+| Social media manager | Post updates, answer messages, keep the community active. | Facebook, Instagram, X, TikTok, LinkedIn |
+| Content creator | Short videos, posts, posters and stories about blood donation. | Video or design |
+| Community moderator | Welcome new people, answer questions, keep the Slack calm. | Patient, friendly people |
+| Partnership lead | Talk to hospitals, blood banks, Red Cross, colleges and clubs. | Local contacts in Nepal |
+| Nonprofit advisor | Help with the legal form, a constitution, a bank account and how a community group runs. | Experience with a nonprofit or NGO |
+| Fundraising and sponsorship lead | Find sponsors for campaigns, donor gifts, hosting and printing. | Sales, grants or CSR contacts |
+| Reviewer | Review pull requests in your field and keep the queue short. | Anyone with some experience |
+
+Roles are not exclusive. You can hold one role and help in another field later.
+
+## Bot maintainers
+
+The bots are the main access path for people who do not use the website. A bot
+maintainer owns three things:
+
+1. **The account.** The Meta app, the Telegram bot or the Discord app, and the
+   phone number.
+2. **The secrets.** `WHATSAPP_*`, `TELEGRAM_*` and `DISCORD_*` in the
+   deployment settings. Never in a file and never in an issue.
+3. **The health.** Read `/api/health`, read the server logs, and test a real
+   request and a real donor alert after a change.
+
+Do this check once a week:
+
+- [ ] `/api/health` shows the channel as configured.
+- [ ] A test message creates a request.
+- [ ] A compatible donor gets an alert.
+- [ ] A request can be marked fulfilled.
+- [ ] No secret appears in the repository, an issue or a screenshot.
+
+## Sponsorship
+
+The project has no sponsor today. Sponsorship can cover:
+
+- hosting and database costs,
+- printing and campaign materials,
+- donor thank-you items (for example a certificate, a badge or a T-shirt),
+- travel for a blood donation camp.
+
+RagatLive never sells blood and never pays a person for blood. Sponsorship pays
+for costs, not for blood.
+
+To discuss sponsorship, open an issue with the title "Sponsorship offer" or
+write to the project creator. Do not post bank details, card numbers or private
+company papers in an issue.
+
+## How contributions are recognised
+
+- Every commit appears on the `/contributors` page automatically, read from
+  GitHub. You do not need to add your name anywhere.
+- A role holder is listed in this file when the team agrees.
+- A significant contribution is named in the release notes or a social post.
+
+## Join
+
+Open the [volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml)
+and choose a role. Say how much time you have and what you already know. A
+maintainer will answer and help you start.
+
+You can also join the [contributor Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg)
+and say hello.
+
+All team members follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
+
+---
+
+Last reviewed: 2026-12-10

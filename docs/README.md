@@ -6,6 +6,9 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 
 | Document | What it covers |
 | --- | --- |
+| [team.md](team.md) | Every team role, the work rules, how to join and how sponsorship works. |
+| [whatsapp-setup.md](whatsapp-setup.md) | Set up the Meta app, token, app secret, webhook and alert templates. |
+| [recruitment.md](recruitment.md) | Short posts to find volunteers, partners and sponsors. |
 | [adding-a-language.md](adding-a-language.md) | Add a new interface language: registry, dictionary, picker, tests. |
 | [extending-features.md](extending-features.md) | Add a page, API route, bot channel, cron job, database table, env var or test. |
 | [../ACCESSIBILITY.md](../ACCESSIBILITY.md) | Accessibility target, current support, known gaps and the rules for UI changes. |
