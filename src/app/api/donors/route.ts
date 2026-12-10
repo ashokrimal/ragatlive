@@ -25,6 +25,7 @@ import {
   normalizePhone,
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
+import { isSmsConfigured } from "@/server/sms";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +119,15 @@ export async function POST(request: Request) {
   const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
   const smsOptIn = body.smsOptIn === true;
+  if (smsOptIn && !isSmsConfigured()) {
+    return NextResponse.json(
+      {
+        error: "SMS alerts are not available right now.",
+        field: "smsOptIn",
+      },
+      { status: 400 },
+    );
+  }
 
   const errors: Record<string, string> = {};
   if (!isBloodGroup(bloodGroup)) errors.bloodGroup = "Choose your blood group.";
@@ -278,6 +288,15 @@ export async function PATCH(request: Request) {
   }
 
   const channelInfo = resolveChannelFlags(body);
+  if (body.smsOptIn === true && !isSmsConfigured()) {
+    return NextResponse.json(
+      {
+        error: "SMS alerts are not available right now.",
+        field: "smsOptIn",
+      },
+      { status: 400 },
+    );
+  }
 
   let normalizedAlertPlatform: Donor["alertPlatform"] | undefined;
   if (body.alertPlatform !== undefined) {

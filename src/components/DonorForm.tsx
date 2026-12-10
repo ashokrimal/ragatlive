@@ -43,8 +43,10 @@ const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function DonorForm({
   emailDelivery = "off",
+  smsConfigured = false,
 }: {
   emailDelivery?: "off" | "test" | "live";
+  smsConfigured?: boolean;
 } = {}) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -325,7 +327,7 @@ export function DonorForm({
           email: trimmedEmail,
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
-          smsOptIn,
+          smsOptIn: smsConfigured && smsOptIn,
           donatedRecently,
           publicListed,
         }),
@@ -788,15 +790,17 @@ export function DonorForm({
         </div>
 
         <div className="mt-3 space-y-2.5 border-t border-line pt-3">
-            <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
-              <input
-                type="checkbox"
-                checked={smsOptIn}
-                onChange={(event) => setSmsOptIn(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-blood"
-              />
-              <span>{t.donorForm.smsOptInLabel}</span>
-            </label>
+            {smsConfigured && (
+              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={smsOptIn}
+                  onChange={(event) => setSmsOptIn(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-blood"
+                />
+                <span>{t.donorForm.smsOptInLabel}</span>
+              </label>
+            )}
             <div>
               <label className="label" htmlFor="donor-email">
                 {wantsEmail

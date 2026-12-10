@@ -69,7 +69,10 @@ test("verify/phone issues an OTP for a clean number", async () => {
   const savedEnv = { ...process.env };
   const savedFetch = globalThis.fetch;
   process.env.ABSTRACT_PHONE_INTELLIGENCE_API_KEY = "test_key";
-  delete process.env.SMS_PROVIDER;
+  process.env.SMS_PROVIDER = "twilio";
+  process.env.TWILIO_ACCOUNT_SID = "AC_test";
+  process.env.TWILIO_AUTH_TOKEN = "token_test";
+  process.env.TWILIO_FROM_NUMBER = "+15550001111";
   resetRateLimitClient();
   // clear memory store
   (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb = undefined;

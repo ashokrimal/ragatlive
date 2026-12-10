@@ -93,6 +93,40 @@ test("PATCH treats ALL and null as no preference", async () => {
   assert.equal(emptyBody.donor.alertPlatform, null);
 });
 
+test("POST rejects SMS opt-in when SMS is not configured", async () => {
+  clearMemoryStore();
+  const savedEnv = { ...process.env };
+  delete process.env.SMS_PROVIDER;
+  delete process.env.TWILIO_ACCOUNT_SID;
+  delete process.env.TWILIO_AUTH_TOKEN;
+  delete process.env.TWILIO_FROM_NUMBER;
+
+  try {
+    const res = await POST(
+      new Request("http://localhost:3000/api/donors", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "198.51.100.108",
+        },
+        body: JSON.stringify({
+          name: "SMS Donor",
+          contactPhone: "9841000104",
+          bloodGroup: "O+",
+          district: "Kathmandu",
+          smsOptIn: true,
+        }),
+      }),
+    );
+
+    assert.equal(res.status, 400);
+    const body = (await res.json()) as { field?: string };
+    assert.equal(body.field, "smsOptIn");
+  } finally {
+    process.env = savedEnv;
+  }
+});
+
 test("PATCH rejects an unknown alert platform", async () => {
   clearMemoryStore();
   const phone = "9841000103";

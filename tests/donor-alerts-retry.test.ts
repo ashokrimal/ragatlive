@@ -19,16 +19,18 @@ function clearMemoryStore() {
     undefined;
 }
 
-function mockFetch(status: number) {
+function mockFetch(status: number | ((url: string) => number)) {
   const calls: Array<{ url: string }> = [];
   const original = globalThis.fetch;
   globalThis.fetch = (async (url: unknown) => {
-    calls.push({ url: String(url) });
+    const target = String(url);
+    calls.push({ url: target });
+    const code = typeof status === "function" ? status(target) : status;
     return new Response(
-      status >= 200 && status < 300
+      code >= 200 && code < 300
         ? JSON.stringify({ messages: [{ id: "wamid.test" }] })
         : "bad",
-      { status },
+      { status: code },
     );
   }) as typeof fetch;
   return {
@@ -71,9 +73,14 @@ test("dispatch falls back to SMS when WhatsApp fails after retries", async () =>
     WHATSAPP_ACCESS_TOKEN: "test-token",
     WHATSAPP_PHONE_NUMBER_ID: "123",
     TELEGRAM_BOT_TOKEN: undefined,
-    SMS_PROVIDER: undefined,
+    SMS_PROVIDER: "twilio",
+    TWILIO_ACCOUNT_SID: "AC_test",
+    TWILIO_AUTH_TOKEN: "token_test",
+    TWILIO_FROM_NUMBER: "+15550001111",
   });
-  const mocked = mockFetch(400);
+  const mocked = mockFetch((url) =>
+    url.includes("twilio.com") ? 201 : 400,
+  );
 
   try {
     await registerDonor({
@@ -142,8 +149,14 @@ test("retry delivers a previously failed alert via SMS fallback", async () => {
     WHATSAPP_PHONE_NUMBER_ID: "123",
     TELEGRAM_BOT_TOKEN: undefined,
     SMS_PROVIDER: "twilio",
+    TWILIO_ACCOUNT_SID: "AC_test",
+    TWILIO_AUTH_TOKEN: "token_test",
+    TWILIO_FROM_NUMBER: "+15550001111",
   });
-  const mocked = mockFetch(400);
+  let twilioStatus = 400;
+  const mocked = mockFetch((url) =>
+    url.includes("twilio.com") ? twilioStatus : 400,
+  );
 
   try {
     await registerDonor({
@@ -158,7 +171,7 @@ test("retry delivers a previously failed alert via SMS fallback", async () => {
     await dispatchDonorAlerts(request, "https://ragat.live");
 
     // Make SMS succeed on retry.
-    delete process.env.SMS_PROVIDER;
+    twilioStatus = 201;
     const retryResult = await retryFailedDonorAlerts();
 
     assert.equal(retryResult.attempted, 1);

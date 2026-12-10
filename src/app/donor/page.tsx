@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { alertConfig } from "@/server/alerts";
 import { emailAlertConfig, emailDeliveryMode } from "@/server/email/client";
+import { isSmsConfigured } from "@/server/sms";
 import { DeviceClaim } from "@/components/DeviceClaim";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
@@ -53,7 +54,10 @@ export default async function DonorPage() {
         />
 
         <div className="mt-8 grid gap-5 [&>*]:min-w-0 lg:grid-cols-[1fr_320px]">
-          <DonorForm emailDelivery={emailDeliveryMode()} />
+          <DonorForm
+            emailDelivery={emailDeliveryMode()}
+            smsConfigured={isSmsConfigured()}
+          />
 
           <aside className="space-y-4">
             <div className="card border-blood/20 bg-blood-soft/40 p-5">
