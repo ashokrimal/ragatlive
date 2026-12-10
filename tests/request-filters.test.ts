@@ -25,7 +25,8 @@ test("an empty query loads every status, one page at a time", () => {
 
 test("board tabs and exact statuses are both accepted", () => {
   assert.equal(parseRequestFilters(params({ status: "active" })).status, "active");
-  assert.equal(parseRequestFilters(params({ status: "closed" })).status, "closed");
+  assert.equal(parseRequestFilters(params({ status: "fulfilled" })).status, "fulfilled");
+  assert.equal(parseRequestFilters(params({ status: "expired" })).status, "expired");
   // `ACTIVE` is the same view as the board's `active` tab, and reads as such.
   assert.equal(parseRequestFilters(params({ status: "ACTIVE" })).status, "active");
   assert.equal(

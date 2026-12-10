@@ -197,6 +197,12 @@ function matchesStatus(
     case "active":
     case "ACTIVE":
       return status === "ACTIVE";
+    case "fulfilled":
+    case "FULFILLED":
+      return status === "FULFILLED";
+    case "expired":
+    case "EXPIRED":
+      return status === "EXPIRED";
     case "closed":
       return status !== "ACTIVE";
     default:
@@ -221,14 +227,6 @@ export function memListRequests(
       const aActive = a.status === "ACTIVE" ? 1 : 0;
       const bActive = b.status === "ACTIVE" ? 1 : 0;
       if (aActive !== bActive) return bActive - aActive;
-      if (a.hospitalVerified !== b.hospitalVerified) {
-        return a.hospitalVerified ? -1 : 1;
-      }
-      if (a.phoneVerified !== b.phoneVerified) {
-        return a.phoneVerified ? -1 : 1;
-      }
-      const uDiff = urgencyRank(a.urgency) - urgencyRank(b.urgency);
-      if (uDiff !== 0) return uDiff;
       return b.createdAt.localeCompare(a.createdAt);
     });
 
@@ -1375,6 +1373,7 @@ export function memGetStats() {
     (r) => r.status === "ACTIVE" && r.urgency === "CRITICAL",
   ).length;
   const closedRequests = normalized.filter((r) => r.status !== "ACTIVE").length;
+  const expiredRequests = normalized.filter((r) => r.status === "EXPIRED").length;
   const fulfilledTotal = normalized.filter(
     (r) => r.status === "FULFILLED",
   ).length;
@@ -1386,6 +1385,7 @@ export function memGetStats() {
     activeRequests,
     criticalRequests,
     closedRequests,
+    expiredRequests,
     donors,
     availableDonors,
     districtsCovered,

@@ -25,6 +25,7 @@ export interface BoardStats {
   activeRequests: number;
   criticalRequests: number;
   closedRequests: number;
+  expiredRequests: number;
   donors: number;
   availableDonors: number;
   fulfilledTotal: number;
@@ -205,6 +206,8 @@ export function LiveBoard({
     urgency !== "all" ||
     normalizedQuery.length > 0;
   const activeCount = stats.activeRequests;
+  const fulfilledCount = stats.fulfilledTotal;
+  const expiredCount = stats.expiredRequests;
   const closedCount = stats.closedRequests;
 
   function resetFilters() {
@@ -269,8 +272,9 @@ export function LiveBoard({
         {(
           [
             ["active", fill(t.board.tabActive, { n: activeCount })],
-            ["closed", fill(t.board.tabClosed, { n: closedCount })],
-            ["all", fill(t.board.tabAll, { n: activeCount + closedCount })],
+            ["fulfilled", fill(t.board.tabFulfilled, { n: fulfilledCount })],
+            ["expired", fill(t.board.tabExpired, { n: expiredCount })],
+            ["all", fill(t.board.tabAll, { n: activeCount + fulfilledCount + expiredCount })],
           ] as const
         ).map(([value, label]) => {
           const active = tab === value;
