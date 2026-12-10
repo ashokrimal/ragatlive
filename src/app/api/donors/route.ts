@@ -118,7 +118,6 @@ export async function POST(request: Request) {
   const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
   const smsOptIn = body.smsOptIn === true;
-  const pushOptIn = body.pushOptIn === true;
 
   const errors: Record<string, string> = {};
   if (!isBloodGroup(bloodGroup)) errors.bloodGroup = "Choose your blood group.";
@@ -189,7 +188,6 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     smsOptIn,
-    pushOptIn,
     lastDonatedAt,
     publicListed,
     phoneVerified,
@@ -210,7 +208,6 @@ export async function POST(request: Request) {
         emailOptIn: donor.emailOptIn,
         whatsappOptIn: donor.whatsappOptIn,
         smsOptIn: donor.smsOptIn ?? false,
-        pushOptIn: donor.pushOptIn ?? false,
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         publicListed: Boolean(donor.publicListed),
@@ -294,13 +291,12 @@ export async function PATCH(request: Request) {
         upper === "WHATSAPP" ||
         upper === "TELEGRAM" ||
         upper === "DISCORD" ||
-        upper === "SMS" ||
-        upper === "PUSH"
+        upper === "SMS"
       ) {
         normalizedAlertPlatform = upper as Donor["alertPlatform"];
       } else {
         return NextResponse.json(
-          { error: "Choose WhatsApp, Telegram, Discord, or all.", field: "alertPlatform" },
+          { error: "Choose a valid alert platform, or all.", field: "alertPlatform" },
           { status: 400 },
         );
       }
@@ -333,9 +329,6 @@ export async function PATCH(request: Request) {
     ...(typeof body.smsOptIn === "boolean"
       ? { smsOptIn: body.smsOptIn }
       : {}),
-    ...(typeof body.pushOptIn === "boolean"
-      ? { pushOptIn: body.pushOptIn }
-      : {}),
     ...(Array.isArray(body.alertDistricts)
       ? { alertDistricts: body.alertDistricts as string[] }
       : {}),
@@ -367,7 +360,6 @@ export async function PATCH(request: Request) {
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
       smsOptIn: donor.smsOptIn ?? false,
-      pushOptIn: donor.pushOptIn ?? false,
       alertPlatform: donor.alertPlatform ?? null,
       publicListed: Boolean(donor.publicListed),
       phoneVerified: Boolean(donor.phoneVerified),

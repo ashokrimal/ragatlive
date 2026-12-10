@@ -112,7 +112,6 @@ export interface RegisterDonorInput {
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
   smsOptIn?: boolean;
-  pushOptIn?: boolean;
   lastDonatedAt?: string | null;
   locationConsent?: boolean;
   locationLat?: number | null;
@@ -133,12 +132,10 @@ export async function registerDonor(
   const hasEmailOptIn = input.emailOptIn !== undefined;
   const hasWhatsappOptIn = input.whatsappOptIn !== undefined;
   const hasSmsOptIn = input.smsOptIn !== undefined;
-  const hasPushOptIn = input.pushOptIn !== undefined;
   const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
   const emailOptIn = Boolean(input.emailOptIn && normalizedEmail);
   const whatsappOptIn = input.whatsappOptIn ?? true;
   const smsOptIn = input.smsOptIn ?? false;
-  const pushOptIn = input.pushOptIn ?? false;
   const now = new Date().toISOString();
 
   const consent = Boolean(input.locationConsent);
@@ -217,13 +214,10 @@ export async function registerDonor(
       [input.alertPlatform, rows[0].id],
     );
   }
-  if (input.smsOptIn !== undefined || input.pushOptIn !== undefined) {
+  if (input.smsOptIn !== undefined) {
     await getPool().query(
-      `UPDATE donors
-          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
-              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
-        WHERE id = $3::uuid`,
-      [input.smsOptIn ?? null, input.pushOptIn ?? null, rows[0].id],
+      `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
+      [input.smsOptIn, rows[0].id],
     );
   }
   const refreshed = await getDonorById(rows[0].id);
@@ -352,7 +346,6 @@ export interface UpdateDonorAlertPreferencesInput {
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
   smsOptIn?: boolean;
-  pushOptIn?: boolean;
   alertPlatform?: Donor["alertPlatform"];
   alertDistricts?: string[];
   alertBloodGroups?: string[];
@@ -407,13 +400,10 @@ export async function updateDonorAlertPreferences(
       Boolean(prefs.publicListed),
     ],
   );
-  if (prefs.smsOptIn !== undefined || prefs.pushOptIn !== undefined) {
+  if (prefs.smsOptIn !== undefined) {
     await getPool().query(
-      `UPDATE donors
-          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
-              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
-        WHERE phone = $3 OR wa_id = $3`,
-      [prefs.smsOptIn ?? null, prefs.pushOptIn ?? null, phone],
+      `UPDATE donors SET sms_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.smsOptIn, phone],
     );
   }
   const refreshed = await getDonorByPhone(phone);
@@ -469,13 +459,10 @@ export async function updateDonorAlertPreferencesById(
       Boolean(prefs.publicListed),
     ],
   );
-  if (prefs.smsOptIn !== undefined || prefs.pushOptIn !== undefined) {
+  if (prefs.smsOptIn !== undefined) {
     await getPool().query(
-      `UPDATE donors
-          SET sms_opt_in = CASE WHEN $1::boolean IS NOT NULL THEN $1::boolean ELSE sms_opt_in END,
-              push_opt_in = CASE WHEN $2::boolean IS NOT NULL THEN $2::boolean ELSE push_opt_in END
-        WHERE id = $3::uuid`,
-      [prefs.smsOptIn ?? null, prefs.pushOptIn ?? null, id],
+      `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
+      [prefs.smsOptIn, id],
     );
   }
   const refreshed = await getDonorById(id);

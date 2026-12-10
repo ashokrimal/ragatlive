@@ -200,6 +200,29 @@ test("a donation keeps the donor available but pauses alerts for 90 days", async
   );
 });
 
+test("SMS opt-in adds an SMS alert candidate", async () => {
+  clearMemoryStore();
+
+  await registerDonor({
+    name: "SMS Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000709",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    whatsappOptIn: false,
+    smsOptIn: true,
+  });
+
+  const candidates = await listAlertCandidates(requestInLalitpur, 25);
+  assert.deepEqual(
+    candidates.map((candidate) => ({
+      phone: candidate.phone,
+      channel: candidate.channel,
+    })),
+    [{ phone: "+9779800000709", channel: "SMS" }],
+  );
+});
+
 test("a preferred alert platform limits candidate channels", async () => {
   clearMemoryStore();
 

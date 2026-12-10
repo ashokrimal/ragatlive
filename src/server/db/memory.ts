@@ -442,9 +442,6 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.smsOptIn !== undefined) {
       existing.smsOptIn = input.smsOptIn;
     }
-    if (input.pushOptIn !== undefined) {
-      existing.pushOptIn = input.pushOptIn;
-    }
     existing.isAvailable = true;
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
@@ -481,7 +478,6 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
     smsOptIn: input.smsOptIn ?? false,
-    pushOptIn: input.pushOptIn ?? false,
     city: input.city,
     district: input.district,
     isAvailable: true,
@@ -570,9 +566,6 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
   }
-  if (prefs.pushOptIn !== undefined) {
-    found.pushOptIn = prefs.pushOptIn;
-  }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
   }
@@ -605,9 +598,6 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
-  }
-  if (prefs.pushOptIn !== undefined) {
-    found.pushOptIn = prefs.pushOptIn;
   }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
@@ -808,7 +798,7 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
-      if (!d.whatsappOptIn && !d.smsOptIn && !d.pushOptIn) return false;
+      if (!d.whatsappOptIn && !d.smsOptIn) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
             if (
@@ -868,7 +858,7 @@ export function memListAlertCandidates(
     const include = (platform: DonorAlertChannel) =>
       !pref || pref === platform;
     const platforms: DonorAlertChannel[] = [];
-    if (include("WHATSAPP") && d.waId && !d.waId.startsWith("tg:")) {
+    if (include("WHATSAPP") && d.whatsappOptIn && d.waId && !d.waId.startsWith("tg:")) {
       platforms.push("WHATSAPP");
     }
     if (include("TELEGRAM") && (d.waId?.startsWith("tg:") || d.telegramUserId)) {
@@ -879,9 +869,6 @@ export function memListAlertCandidates(
     }
     if (include("SMS") && d.smsOptIn) {
       platforms.push("SMS");
-    }
-    if (include("PUSH") && d.pushOptIn) {
-      platforms.push("PUSH");
     }
     for (const channel of platforms) {
       candidates.push({

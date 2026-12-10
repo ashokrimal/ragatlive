@@ -440,6 +440,8 @@ export const ne: Dict = {
       "इमेल कोड परीक्षण मोडमा छ। यो Resend खाताको मालिकको ठेगानामा मात्र पुग्छ।",
     emailOptInConsent:
       "मेरो जिल्लाका अति जरुरी (Critical र Urgent) रक्त अनुरोधका लागि इमेल सूचना प्राप्त गर्न सहमत छु (एक क्लिकमै रोक्न मिल्ने)।",
+    smsOptInLabel:
+      "मेरो जिल्लाका मिल्ने अनुरोधका लागि मेरो फोनमा SMS सूचना पनि पठाउनुहोस्।",
     submitting: "दर्ता हुँदैछ…",
     submit: "रक्तदाता दर्ता गर्नुहोस्",
     noAccountShort: "लगइन नचाहिने · जुनसुकै बेला रोक्न मिल्ने",
@@ -453,6 +455,7 @@ export const ne: Dict = {
     savedLine: "{city}, {district} का {group} रक्तदाता",
     savedChannelsLabel: "सूचना माध्यम",
     savedWhatsappOnly: "ह्वाट्सएप सूचना सक्रिय छ",
+    savedSmsOnly: "SMS सूचना सक्रिय छ",
     savedEmailOnly: "अति जरुरी अनुरोधका लागि इमेल सूचना ({email})",
     savedBothChannels:
       "ह्वाट्सएप + अति जरुरी इमेल सूचना ({email})",

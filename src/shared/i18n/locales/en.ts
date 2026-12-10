@@ -439,6 +439,8 @@ export const en = {
       "Email codes are in test mode. They only reach the address that owns the Resend account.",
     emailOptInConsent:
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
+    smsOptInLabel:
+      "Also send SMS alerts to my phone for matching requests in my district.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",
@@ -452,6 +454,7 @@ export const en = {
     savedLine: "{group} donor in {city}, {district}",
     savedChannelsLabel: "Alert delivery",
     savedWhatsappOnly: "WhatsApp alerts enabled",
+    savedSmsOnly: "SMS alerts enabled",
     savedEmailOnly: "Email alerts for Critical & Urgent requests ({email})",
     savedBothChannels:
       "WhatsApp + Critical/Urgent email alerts ({email})",

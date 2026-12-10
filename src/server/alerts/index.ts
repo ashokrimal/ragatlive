@@ -247,20 +247,6 @@ export async function dispatchDonorAlerts(
         return;
       }
 
-      if (candidate.channel === "PUSH") {
-        // Push delivery is not wired to a provider yet; record as not sent.
-        failed += 1;
-        await markDonorAlert(
-          request.id,
-          candidate.phone,
-          false,
-          "Push delivery not configured",
-          null,
-          "PUSH",
-        ).catch(() => undefined);
-        return;
-      }
-
       if (candidate.channel === "DISCORD") {
         const ok = await sendDiscordAlert(
           candidate.discordUserId,
@@ -449,12 +435,6 @@ export async function retryFailedDonorAlerts(): Promise<{
       if (ok) sent += 1;
       else failed += 1;
       await markDonorAlert(item.requestId, item.phone, ok, ok ? undefined : sms.error, null, "SMS", true).catch(() => undefined);
-      continue;
-    }
-
-    if (item.channel === "PUSH") {
-      failed += 1;
-      await markDonorAlert(item.requestId, item.phone, false, "Push delivery not configured", null, "PUSH", true).catch(() => undefined);
       continue;
     }
 

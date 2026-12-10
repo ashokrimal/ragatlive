@@ -66,10 +66,9 @@ export interface Donor {
   emailOptIn: boolean;
   whatsappOptIn: boolean;
   /** Preferred alert platform. Null/undefined means alert every linked platform. */
-  alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | "PUSH" | null;
-  /** Opt-in flags for SMS and push donor alerts. */
+  alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | null;
+  /** Opt-in flag for SMS donor alerts. */
   smsOptIn?: boolean;
-  pushOptIn?: boolean;
   city: string;
   district: string;
   isAvailable: boolean;
@@ -160,5 +159,4 @@ export type DonorAlertChannel =
   | "WHATSAPP"
   | "TELEGRAM"
   | "DISCORD"
-  | "SMS"
-  | "PUSH";
+  | "SMS";
