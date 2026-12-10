@@ -14,6 +14,8 @@ import {
   getDonorAlertByMessageId,
   getContactRelayByCode,
   getDonorByPhone,
+  getDonorByTelegramId,
+  getDonorByDiscordId,
   getLatestActiveAlertForDonor,
   getRequestByCode,
   getRequestById,
@@ -76,6 +78,12 @@ const HELP_NE = [
 
 function link(origin: string, code: string) {
   return `${origin}/r/${code}`;
+}
+
+async function getDonorForWaId(waId: string) {
+  if (waId.startsWith("tg:")) return getDonorByTelegramId(waId.slice(3));
+  if (waId.startsWith("dc:")) return getDonorByDiscordId(waId.slice(3));
+  return getDonorByPhone(waId);
 }
 
 export async function handleIncomingMessage(
@@ -197,6 +205,42 @@ export async function handleIncomingMessage(
         prefs.length === 0
           ? "✅ Blood-group preferences cleared — all compatible groups."
           : `✅ You'll now receive alerts for groups: ${prefs.join(", ")}.`,
+      ],
+    };
+  }
+
+  const platformMatch = text.match(
+    /^(?:(?:alert|alerts)(?:\s+(?:platform|channel))?|platform|channel)\s*[:=]?\s*(whatsapp|telegram|discord|all|any|none)$/i,
+  );
+  if (platformMatch) {
+    const donor = await getDonorForWaId(waId);
+    if (!donor) {
+      return {
+        replies: [
+          "No donor found for this account.",
+          "Register first: _Register donor A+ Butwal_",
+        ],
+      };
+    }
+    const raw = platformMatch[1].toLowerCase();
+    const alertPlatform =
+      raw === "whatsapp"
+        ? "WHATSAPP"
+        : raw === "telegram"
+          ? "TELEGRAM"
+          : raw === "discord"
+            ? "DISCORD"
+            : null;
+    const updated = await updateDonorAlertPreferences(donor.phone, { alertPlatform });
+    if (!updated) {
+      return { replies: ["Could not update alert platform. Try again."] };
+    }
+    await logMessage(waId, "OUT", "alert-platform");
+    return {
+      replies: [
+        alertPlatform === null
+          ? "✅ Alert platform cleared — you'll receive alerts on all enabled channels."
+          : `✅ You'll now receive donor alerts on ${alertPlatform.toLowerCase()}.`,
       ],
     };
   }
