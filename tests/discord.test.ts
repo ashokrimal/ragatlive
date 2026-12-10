@@ -8,6 +8,7 @@ import {
   verifyDiscordSignature,
 } from "../src/features/discord/verify";
 import { discordSenderId } from "../src/features/discord/interactions";
+import { POST as discordWebhook } from "../src/app/api/webhooks/discord/route";
 
 function rawPublicKey(key: KeyObject): string {
   const der = key.export({ format: "der", type: "spki" });
@@ -49,4 +50,71 @@ test("old timestamps are rejected and current ones accepted", () => {
 
 test("Discord ids are namespaced away from phone numbers", () => {
   assert.equal(discordSenderId("123456789"), "dc:123456789");
+});
+
+/** Send one signed interaction the way Discord would. */
+async function signedInteraction(
+  interaction: Record<string, unknown>,
+  privateKey: KeyObject,
+  signatureOverride?: string,
+): Promise<Response> {
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const body = JSON.stringify(interaction);
+  const signature =
+    signatureOverride ??
+    sign(null, Buffer.from(`${timestamp}${body}`), privateKey).toString("hex");
+
+  return discordWebhook(
+    new Request("https://ragatlive.test/api/webhooks/discord", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-signature-ed25519": signature,
+        "x-signature-timestamp": timestamp,
+      },
+      body,
+    }),
+  );
+}
+
+test("a signed /help interaction returns the help text from the route", async () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const previous = process.env.DISCORD_PUBLIC_KEY;
+  process.env.DISCORD_PUBLIC_KEY = rawPublicKey(publicKey);
+
+  try {
+    const response = await signedInteraction(
+      {
+        id: `test-help-${Date.now()}`,
+        type: 2,
+        data: { name: "help" },
+        member: { user: { id: "987654321", username: "test-donor" } },
+      },
+      privateKey,
+    );
+
+    assert.equal(response.status, 200);
+    const data = (await response.json()) as {
+      type?: number;
+      data?: { content?: string };
+    };
+    assert.equal(data.type, 4);
+    assert.match(data.data?.content ?? "", /RagatLive/);
+    assert.match(data.data?.content ?? "", /\/need/);
+
+    const rejected = await signedInteraction(
+      {
+        id: `test-help-bad-${Date.now()}`,
+        type: 2,
+        data: { name: "help" },
+        member: { user: { id: "987654322", username: "test-donor" } },
+      },
+      privateKey,
+      "00".repeat(64),
+    );
+    assert.equal(rejected.status, 401);
+  } finally {
+    if (previous === undefined) delete process.env.DISCORD_PUBLIC_KEY;
+    else process.env.DISCORD_PUBLIC_KEY = previous;
+  }
 });
