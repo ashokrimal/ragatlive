@@ -385,7 +385,7 @@ export function DonorForm() {
           <label className="label" htmlFor="donor-phone">
             {t.donorForm.phone}
           </label>
-          <div className="flex overflow-hidden rounded-xl border border-line bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
+          <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
             <span className="flex items-center border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
               +977
             </span>
@@ -424,7 +424,7 @@ export function DonorForm() {
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder="6-digit code"
-                  className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                  className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
                 />
                 <button
                   type="button"
@@ -475,7 +475,7 @@ export function DonorForm() {
                   "flex h-12 items-center justify-center rounded-xl border text-[14px] font-extrabold transition",
                   selected
                     ? "border-blood bg-blood text-white"
-                    : "border-line bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
+                    : "border-line-strong bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
                 )}
               >
                 {group}
@@ -546,7 +546,7 @@ export function DonorForm() {
                   "rounded-xl border px-3 py-2.5 text-left transition",
                   active
                     ? "border-blood bg-white shadow-xs"
-                    : "border-line bg-white/70 hover:border-ink/30 hover:bg-white",
+                    : "border-line-strong bg-white/70 hover:border-ink/30 hover:bg-white",
                 )}
               >
                 <span className="flex items-center justify-between text-[13px] font-bold text-ink">
@@ -599,7 +599,7 @@ export function DonorForm() {
         )}
       </div>
 
-      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-3.5 py-3">
+      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3">
         <input
           type="checkbox"
           checked={donatedRecently}
@@ -611,7 +611,7 @@ export function DonorForm() {
         </span>
       </label>
 
-      <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-paper px-3.5 py-3">
+      <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3">
         <input
           type="checkbox"
           checked={publicListed}

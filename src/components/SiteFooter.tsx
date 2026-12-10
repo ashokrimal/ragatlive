@@ -28,7 +28,7 @@ export function SiteFooter() {
               onClick={() =>
                 window.dispatchEvent(new CustomEvent(OPEN_SHORTCUTS_EVENT))
               }
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
             >
               <Keyboard className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <span>{t.shortcuts.buttonLabel}</span>

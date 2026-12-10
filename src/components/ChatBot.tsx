@@ -180,7 +180,7 @@ export function ChatBot() {
                       <Link
                         key={l.href}
                         href={l.href}
-                        className="inline-flex min-h-11 items-center rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
+                        className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
                       >
                         {l.label}
                       </Link>
@@ -198,7 +198,7 @@ export function ChatBot() {
                   key={q}
                   type="button"
                   onClick={() => send(q)}
-                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
+                  className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
                 >
                   {q}
                 </button>

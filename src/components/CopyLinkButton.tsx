@@ -20,7 +20,7 @@ export function CopyLinkButton({ url }: { url: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="btn min-h-11 border border-line bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
+      className="btn min-h-11 border border-line-strong bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
       aria-label="Copy link"
     >
       {copied ? (

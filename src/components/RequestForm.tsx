@@ -256,7 +256,7 @@ export function RequestForm() {
                       "flex h-14 items-center justify-center rounded-xl border text-[15px] font-extrabold transition",
                       selected
                         ? "border-blood bg-blood text-white shadow-[0_10px_20px_-14px_rgba(201,24,50,0.85)]"
-                        : "border-line bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
+                        : "border-line-strong bg-white text-ink hover:border-blood/40 hover:bg-blood-soft",
                     )}
                   >
                     {group}
@@ -270,7 +270,7 @@ export function RequestForm() {
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <span className="label">{t.requestForm.unitsLabel}</span>
-              <div className="flex h-11 items-center rounded-xl border border-line bg-white">
+              <div className="flex h-11 items-center rounded-xl border border-line-strong bg-white">
                 <button
                   type="button"
                   aria-label={t.requestForm.unitsDecrease}
@@ -299,7 +299,7 @@ export function RequestForm() {
 
             <div>
               <span className="label">{t.requestForm.urgencyLabel}</span>
-              <div className="flex h-11 overflow-hidden rounded-xl border border-line bg-white p-1">
+              <div className="flex h-11 overflow-hidden rounded-xl border border-line-strong bg-white p-1">
                 {URGENCIES.map((urgency) => (
                   <button
                     key={urgency}
@@ -403,7 +403,7 @@ export function RequestForm() {
               <label className="label" htmlFor="phone">
                 {t.requestForm.phone}
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-line bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
+              <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
                 <span className="flex items-center gap-1 border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
                   +977
                 </span>
@@ -441,7 +441,7 @@ export function RequestForm() {
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="6-digit code"
-                      className="h-11 w-28 rounded-lg border border-line bg-white px-2 text-[13px] outline-none focus:border-blood"
+                      className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
                     />
                     <button
                       type="button"

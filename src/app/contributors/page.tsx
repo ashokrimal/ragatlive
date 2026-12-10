@@ -380,7 +380,7 @@ export default async function ContributorsPage() {
                       href={guide.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group block h-full rounded-lg border border-line bg-white p-4 transition-colors hover:border-ink/30"
+                      className="group block h-full rounded-lg border border-line-strong bg-white p-4 transition-colors hover:border-ink/30"
                     >
                       <span className="flex items-center justify-between gap-2 text-[13px] font-bold text-ink group-hover:text-blood">
                         {guide.title}
