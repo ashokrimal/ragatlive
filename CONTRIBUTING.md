@@ -10,18 +10,37 @@ Thank you for considering a contribution. RagatLive is a community-maintained, o
 4. Start the development server: `npm run dev`
 5. (Optional) Start a local PostgreSQL instance: `docker compose up -d` and set `TEST_DATABASE_URL`.
 
+## Joining the team
+
+You do not need to code to help. The project needs bot maintainers, designers,
+writers, translators, social media and community helpers, nonprofit advisors and
+sponsors.
+
+1. Read [docs/team.md](docs/team.md) and pick a role.
+2. Open the [volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml).
+3. A maintainer answers and helps you find a first task.
+
+The WhatsApp bot has its own step-by-step guide:
+[docs/whatsapp-setup.md](docs/whatsapp-setup.md).
+
 ## Development workflow
 
-1. Create a branch from `main`: `git checkout -b feat/your-change`
-2. Make your changes in the appropriate module (see the README's directory overview).
-3. Add or update tests for any change to business logic.
-4. Run the checks before submitting:
+1. Find or open an issue, then comment that you are working on it. One issue,
+   one pull request. This stops two people from changing the same area at once.
+2. Create a branch from `main`: `git checkout -b feat/your-change`
+3. Make your changes in the appropriate module (see the README's directory overview).
+4. Add or update tests for any change to business logic.
+5. Open the pull request as a draft early when the change is large, so others
+   can see the direction.
+6. Ask one other person to review. Privacy, security, blood rules and donor
+   alert changes need two reviews.
+7. Run the checks before submitting:
    - `npm run typegen` (writes `next-env.d.ts`; only needed if it is missing)
    - `npm run typecheck`
    - `npm test`
    - `npm run build`
-5. Commit with a clear, descriptive message.
-6. Open a pull request against `main`.
+8. Commit with a clear, descriptive message.
+9. Open a pull request against `main` and answer the review comments.
 
 ## Coding conventions
 

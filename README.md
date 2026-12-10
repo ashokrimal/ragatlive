@@ -520,8 +520,19 @@ RagatLive's development is not restricted to a single developer or organization.
 | Documentation | `README.md` and [`docs/`](docs/README.md) | User guides, translation guide and extension guide |
 | Testing | `tests/` | Unit and integration tests |
 
+Not a coder? The project also needs bot maintainers, designers, writers,
+translators, social media and community helpers, nonprofit advisors and
+sponsors. See [docs/team.md](docs/team.md) for every role and open the
+[volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml)
+to join.
+
 ### Contributor documentation
 
+- [docs/team.md](docs/team.md) — every team role, the work rules and how to join.
+- [docs/whatsapp-setup.md](docs/whatsapp-setup.md) — Meta app, token, app secret,
+  webhook and template setup for the WhatsApp bot.
+- [docs/recruitment.md](docs/recruitment.md) — short posts to find volunteers and
+  partners.
 - [docs/adding-a-language.md](docs/adding-a-language.md) — add a language to
   the interface, with the registry, dictionary and test checklist.
 - [docs/extending-features.md](docs/extending-features.md) — add a page, API
@@ -655,7 +666,10 @@ The project includes a dedicated `/contributors` page. It retrieves GitHub contr
 
 RagatLive is maintained through the contributions of its open-source community. Maintainers help with reviewing and merging contributions, managing issues and feature requests, maintaining project quality, reviewing security-sensitive changes, coordinating releases, and keeping documentation up to date.
 
-For the current list, see the [GitHub Contributors](https://github.com/ashokrimal/ragatlive/graphs/contributors) page.
+Roles are listed in [docs/team.md](docs/team.md). For the current list of
+people who have contributed code, see the
+[GitHub Contributors](https://github.com/ashokrimal/ragatlive/graphs/contributors)
+page.
 
 ### Contributors
 
@@ -707,9 +721,12 @@ Ideas are welcome. Please open a GitHub issue before undertaking large architect
 | Project creator | [Ashok Rimal](https://github.com/ashokrimal) |
 | Contributor chat | [RagatLive on Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) |
 | Contributing guide | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Team roles and how to join | [docs/team.md](docs/team.md) |
+| Volunteer form | [Open a volunteer issue](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml) |
+| WhatsApp bot setup | [docs/whatsapp-setup.md](docs/whatsapp-setup.md) |
+| Recruitment posts | [docs/recruitment.md](docs/recruitment.md) |
 | Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Security policy | [SECURITY.md](SECURITY.md) |
-| Accessibility | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Accessibility | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Documentation index | [docs/README.md](docs/README.md) |
 | Adding a language | [docs/adding-a-language.md](docs/adding-a-language.md) |

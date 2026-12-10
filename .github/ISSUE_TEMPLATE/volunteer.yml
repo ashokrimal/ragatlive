@@ -1,0 +1,83 @@
+name: Volunteer or team role
+description: Ask to join the team as a bot maintainer, designer, writer, social media manager, advisor or any other role.
+title: "[Volunteer] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for offering your time. Read [docs/team.md](https://github.com/ashokrimal/ragatlive/blob/main/docs/team.md) first.
+        It lists every role and the work rules.
+
+        Do not put a phone number, an email address, a password or a token in this form.
+        Say hello in the [contributor Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) for a private talk.
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: Which role do you want?
+      description: Pick the closest match. You can change roles later.
+      options:
+        - WhatsApp bot maintainer
+        - Telegram bot maintainer
+        - Discord bot maintainer
+        - Frontend developer
+        - Backend developer
+        - Database maintainer
+        - Security reviewer
+        - Accessibility reviewer
+        - Designer
+        - Technical writer
+        - Translator (Nepali or another language)
+        - Social media manager
+        - Content creator (video, poster, story)
+        - Community moderator
+        - Partnership lead (hospital, blood bank, college, club)
+        - Nonprofit advisor
+        - Fundraising and sponsorship lead
+        - Reviewer
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: experience
+    attributes:
+      label: What have you done before?
+      description: A short answer is enough. Coursework, a personal project or a hobby counts.
+      placeholder: "Example: I run a Discord server and I set up two bots. I can read logs."
+    validations:
+      required: true
+
+  - type: input
+    id: time
+    attributes:
+      label: How much time can you give each week?
+      placeholder: "Example: 2 hours on weekends"
+    validations:
+      required: true
+
+  - type: textarea
+    id: first-task
+    attributes:
+      label: What would you like to do first?
+      description: For example "fix the Telegram webhook", "post two videos a month" or "review the Nepali text".
+    validations:
+      required: true
+
+  - type: input
+    id: links
+    attributes:
+      label: Links (optional)
+      description: GitHub profile, portfolio, social page or previous work. Do not add private data.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Agreement
+      options:
+        - label: I have read the Code of Conduct and agree to follow it.
+          required: true
+        - label: I understand that this is an unpaid volunteer role.
+          required: true
