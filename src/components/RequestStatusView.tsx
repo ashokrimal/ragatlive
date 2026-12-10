@@ -71,6 +71,12 @@ export function RequestStatusView({
     read: number;
     failed: number;
     pending: number;
+    byChannel?: Partial<
+      Record<
+        "WHATSAPP" | "TELEGRAM" | "DISCORD",
+        { tracked: number; sent: number; failed: number; pending: number }
+      >
+    >;
   } | null>(null);
 
   const [origin, setOrigin] = useState("");
@@ -553,6 +559,27 @@ export function RequestStatusView({
               {alerts.pending > 0 && <span>{alerts.pending} pending</span>}
               {alerts.failed > 0 && (
                 <span className="text-blood">{alerts.failed} failed</span>
+              )}
+              {alerts.byChannel && (
+                <span className="flex flex-wrap gap-2">
+                  {(["WHATSAPP", "TELEGRAM", "DISCORD"] as const).map((channel) => {
+                    const counts = alerts.byChannel?.[channel];
+                    if (
+                      !counts ||
+                      counts.tracked === 0 &&
+                      counts.sent === 0 &&
+                      counts.failed === 0 &&
+                      counts.pending === 0
+                    ) {
+                      return null;
+                    }
+                    return (
+                      <span key={channel}>
+                        {channel}: {counts.sent} sent, {counts.failed} failed, {counts.pending} pending
+                      </span>
+                    );
+                  })}
+                </span>
               )}
               <span>Updates live as donors reply.</span>
             </div>
