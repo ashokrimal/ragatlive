@@ -44,6 +44,29 @@ async function call(method, body) {
 const me = await call("getMe");
 console.log(`Bot: @${me.username} (${me.first_name})`);
 
+await call("setMyCommands", {
+  commands: [
+    { command: "start", description: "Welcome and command list" },
+    { command: "help", description: "Show what the bot can do" },
+    { command: "status", description: "Check your live request" },
+    { command: "done", description: "Close your active request" },
+    { command: "pause", description: "Pause donor matching" },
+    { command: "available", description: "Resume donor matching" },
+    { command: "donated", description: "Record a donation" },
+    { command: "public", description: "Show or hide your donor profile" },
+    { command: "platform", description: "Set your alert platform" },
+  ],
+});
+
+await call("setMyDescription", {
+  description:
+    "RagatLive coordinates emergency blood requests in Nepal. Post a request, register as a donor, or reply to alerts.",
+});
+
+await call("setMyShortDescription", {
+  short_description: "Emergency blood coordination for Nepal.",
+});
+
 const url = `${origin}/api/webhooks/telegram`;
 await call("setWebhook", {
   url,
