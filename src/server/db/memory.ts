@@ -118,12 +118,27 @@ interface MemoryEmailVerification {
   createdAt: string;
 }
 
+interface MemoryBloodBank {
+  id: string;
+  name: string;
+  district: string;
+  city: string;
+  address: string;
+  phone: string;
+  phoneAlt: string | null;
+  hours: string | null;
+  status: "PENDING" | "APPROVED";
+  submittedAt: string;
+  reviewedAt: string | null;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
   verifiedHospitals: MemoryVerifiedHospital[];
   phoneVerifications: MemoryPhoneVerification[];
   emailVerifications: MemoryEmailVerification[];
+  bloodBanks: MemoryBloodBank[];
   contactRelays: MemoryContactRelay[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
@@ -141,6 +156,7 @@ function getStore(): MemoryStore {
      verifiedHospitals: [],
      phoneVerifications: [],
      emailVerifications: [],
+     bloodBanks: [],
     contactRelays: [],
     sessions: new Map(),
     messages: [],
@@ -1276,6 +1292,46 @@ export function memIsPhoneVerified(phone: string): boolean {
       r.verifiedAt !== null &&
       new Date(r.verifiedAt).getTime() > cutoff,
   );
+}
+
+export function memListBloodBanks(): MemoryBloodBank[] {
+  return [...getStore().bloodBanks];
+}
+
+export function memAddBloodBank(input: {
+  name: string;
+  district: string;
+  city: string;
+  address: string;
+  phone: string;
+  phoneAlt?: string | null;
+  hours?: string | null;
+}): MemoryBloodBank {
+  const bank: MemoryBloodBank = {
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    name: input.name.trim(),
+    district: input.district.trim(),
+    city: input.city.trim(),
+    address: input.address.trim(),
+    phone: input.phone.trim(),
+    phoneAlt: input.phoneAlt?.trim() || null,
+    hours: input.hours?.trim() || null,
+    status: "PENDING",
+    submittedAt: new Date().toISOString(),
+    reviewedAt: null,
+  };
+  getStore().bloodBanks.push(bank);
+  return { ...bank };
+}
+
+export function memApproveBloodBank(id: string): boolean {
+  const bank = getStore().bloodBanks.find(
+    (b) => b.id === id && b.status === "PENDING",
+  );
+  if (!bank) return false;
+  bank.status = "APPROVED";
+  bank.reviewedAt = new Date().toISOString();
+  return true;
 }
 
 export function memIssueEmailOtp(email: string): {

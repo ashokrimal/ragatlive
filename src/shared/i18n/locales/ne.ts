@@ -24,6 +24,7 @@ export const ne: Dict = {
     liveBoard: "लाइभ बोर्ड",
     becomeDonor: "रक्तदाता बन्नुहोस्",
     donors: "रक्तदाता",
+    bloodBanks: "ब्लड बैंक",
     whatsapp: "ह्वाट्सएप",
     bots: "बोटहरू",
     contributors: "योगदानकर्ता",
