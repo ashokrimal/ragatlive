@@ -121,7 +121,9 @@ function statusPayload(
 /** A donor alert that Meta accepted, carrying the id callbacks refer to. */
 async function seedAlert(messageId: string) {
   const requestId = randomUUID();
-  const claimed = await db.claimDonorAlerts(requestId, [PHONE]);
+  const claimed = await db.claimDonorAlerts(requestId, [
+    { phone: PHONE, channel: "WHATSAPP" },
+  ]);
   assert.equal(claimed.length, 1);
   await db.markDonorAlert(requestId, PHONE, true, undefined, messageId);
 }

@@ -60,6 +60,8 @@ export interface Donor {
   email: string | null;
   emailOptIn: boolean;
   whatsappOptIn: boolean;
+  /** Preferred alert platform. Null/undefined means alert every linked platform. */
+  alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | null;
   city: string;
   district: string;
   isAvailable: boolean;
@@ -145,4 +147,4 @@ export interface PublicRequest {
 }
 
 /** Which transport carried a donor alert. */
-export type DonorAlertChannel = "WHATSAPP" | "TELEGRAM";
+export type DonorAlertChannel = "WHATSAPP" | "TELEGRAM" | "DISCORD";

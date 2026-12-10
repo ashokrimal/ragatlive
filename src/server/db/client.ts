@@ -122,6 +122,7 @@ export interface DonorRow {
   wa_id: string | null;
   discord_user_id: string | null;
   telegram_user_id: string | null;
+  alert_platform: string | null;
   email: string | null;
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
@@ -198,6 +199,7 @@ export function mapDonor(row: DonorRow): Donor {
     email: row.email ?? null,
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,
+    alertPlatform: (row.alert_platform as Donor["alertPlatform"]) ?? null,
     alertDistricts: row.alert_districts ?? [],
     alertBloodGroups: row.alert_blood_groups ?? [],
     city: row.city,

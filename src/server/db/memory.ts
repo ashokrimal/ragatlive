@@ -367,6 +367,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.telegramUserId !== undefined) {
       existing.telegramUserId = input.telegramUserId ?? existing.telegramUserId;
     }
+    if (input.alertPlatform !== undefined) {
+      existing.alertPlatform = input.alertPlatform;
+    }
     if (input.locationConsent !== undefined) {
       existing.locationConsent = Boolean(input.locationConsent);
       if (input.locationConsent) {
@@ -417,6 +420,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     waId: input.waId ?? input.phone,
     discordUserId: input.discordUserId ?? null,
     telegramUserId: input.telegramUserId ?? null,
+    alertPlatform: input.alertPlatform ?? null,
     email: emailValue,
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
@@ -736,15 +740,45 @@ export function memListAlertCandidates(
     return a.donor.createdAt.localeCompare(b.donor.createdAt);
   });
 
-  return withDistance
-    .slice(0, limit)
-    .map(({ donor: d }) => ({
-      phone: d.phone,
-      waId: d.waId,
-      bloodGroup: d.bloodGroup,
-      channel: (d.waId?.startsWith("tg:") ? "TELEGRAM" : "WHATSAPP") as DonorAlertChannel,
-      district: d.district,
-    }));
+  // Limit donors, not transports, so a multi-platform donor is reached on
+  // every linked platform.
+  const selectedDonors = withDistance.slice(0, limit);
+
+  const candidates: AlertCandidate[] = [];
+  for (const { donor: d } of selectedDonors) {
+    const pref = d.alertPlatform;
+    const include = (platform: DonorAlertChannel) =>
+      !pref || pref === platform;
+    const platforms: DonorAlertChannel[] = [];
+    if (include("WHATSAPP") && d.waId && !d.waId.startsWith("tg:")) {
+      platforms.push("WHATSAPP");
+    }
+    if (include("TELEGRAM") && (d.waId?.startsWith("tg:") || d.telegramUserId)) {
+      platforms.push("TELEGRAM");
+    }
+    if (include("DISCORD") && d.discordUserId) {
+      platforms.push("DISCORD");
+    }
+    for (const channel of platforms) {
+      candidates.push({
+        phone: d.phone,
+        waId:
+          channel === "TELEGRAM"
+            ? d.waId?.startsWith("tg:")
+              ? d.waId
+              : d.telegramUserId
+              ? `tg:${d.telegramUserId}`
+              : null
+            : d.waId,
+        discordUserId: d.discordUserId ?? null,
+        bloodGroup: d.bloodGroup,
+        district: d.district,
+        channel,
+      });
+    }
+  }
+
+  return candidates;
 }
 
 export function memListEmailAlertCandidates(
@@ -854,23 +888,26 @@ export function memGetEmailAlertDeliverySummary(): EmailAlertDeliverySummary {
 
 export function memClaimDonorAlerts(
   requestId: string,
-  phones: string[],
-): string[] {
+  targets: Array<{ phone: string; channel: DonorAlertChannel }>,
+): Array<{ phone: string; channel: DonorAlertChannel }> {
   const store = getStore();
-  const claimed: string[] = [];
+  const claimed: Array<{ phone: string; channel: DonorAlertChannel }> = [];
   const now = new Date().toISOString();
-  for (const phone of phones) {
+  for (const target of targets) {
     const exists = store.donorAlerts.some(
-      (a) => a.requestId === requestId && a.phone === phone,
+      (a) =>
+        a.requestId === requestId &&
+        a.phone === target.phone &&
+        a.channel === target.channel,
     );
     if (!exists) {
       store.donorAlerts.push({
         id: makeId(),
         requestId,
-        phone,
+        phone: target.phone,
         status: "SENT",
         error: null,
-        channel: "WHATSAPP",
+        channel: target.channel,
         createdAt: now,
         messageId: null,
         deliveryStatus: null,
@@ -879,7 +916,7 @@ export function memClaimDonorAlerts(
         donorResponse: null,
         respondedAt: null,
       });
-      claimed.push(phone);
+      claimed.push({ phone: target.phone, channel: target.channel });
     }
   }
   return claimed;
@@ -894,7 +931,10 @@ export function memMarkDonorAlert(
   channel?: DonorAlertChannel,
 ): void {
   const row = getStore().donorAlerts.find(
-    (a) => a.requestId === requestId && a.phone === phone,
+    (a) =>
+      a.requestId === requestId &&
+      a.phone === phone &&
+      (channel === undefined || a.channel === channel),
   );
   if (!row) return;
   row.status = ok ? "SENT" : "FAILED";
@@ -1095,6 +1135,7 @@ export function memListRetryableDonorAlerts(limit = 50) {
     shortCode: string;
     phone: string;
     waId: string | null;
+    discordUserId: string | null;
     bloodGroup: string;
     unitsNeeded: number;
     hospitalName: string;
@@ -1120,6 +1161,7 @@ export function memListRetryableDonorAlerts(limit = 50) {
       shortCode: req.shortCode,
       phone: a.phone,
       waId: donor?.waId ?? null,
+      discordUserId: donor?.discordUserId ?? null,
       bloodGroup: req.bloodGroup,
       unitsNeeded: req.unitsNeeded,
       hospitalName: req.hospitalName,

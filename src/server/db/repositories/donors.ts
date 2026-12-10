@@ -112,6 +112,7 @@ export interface RegisterDonorInput {
   lastDonatedAt?: string | null;
   locationConsent?: boolean;
   locationLat?: number | null;
+  alertPlatform?: Donor["alertPlatform"];
   locationLng?: number | null;
   publicListed?: boolean;
   phoneVerified?: boolean;
@@ -202,6 +203,14 @@ export async function registerDonor(
       input.telegramUserId ?? null,
     ],
   );
+  if (input.alertPlatform !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET alert_platform = $1 WHERE id = $2::uuid`,
+      [input.alertPlatform, rows[0].id],
+    );
+    const refreshed = await getDonorById(rows[0].id);
+    if (refreshed) return refreshed;
+  }
   return mapDonor(rows[0]);
 }
 

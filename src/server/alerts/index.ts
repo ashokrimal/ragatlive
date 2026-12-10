@@ -11,6 +11,7 @@ import {
 } from "@/server/email/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 import { sendTelegramAlert } from "@/features/telegram/alerts";
+import { sendDiscordAlert } from "@/features/discord/alerts";
 import { sendSms } from "@/server/sms";
 
 /**
@@ -93,6 +94,9 @@ export interface AlertDispatchResult {
   /** Telegram sends; a bot needs no approved template. */
   telegramSent: number;
   telegramFailed: number;
+  /** Discord sends; a bot needs no approved template. */
+  discordSent: number;
+  discordFailed: number;
   /** SMS fallback sends when WhatsApp/Telegram primary delivery fails. */
   smsFallbackSent: number;
   /** Why nothing was sent, when that is the case. */
@@ -140,6 +144,8 @@ export async function dispatchDonorAlerts(
       failed: 0,
       telegramSent: 0,
       telegramFailed: 0,
+      discordSent: 0,
+      discordFailed: 0,
       smsFallbackSent: 0,
       skipped: "not-active",
       email: await emailPromise,
@@ -153,7 +159,10 @@ export async function dispatchDonorAlerts(
     // alerted even when the WhatsApp side is not configured. The reverse also
     // holds: a Telegram outage never holds back the WhatsApp alerts.
     const eligible = candidates.filter(
-      (candidate) => candidate.channel === "TELEGRAM" || whatsappReady,
+      (candidate) =>
+        candidate.channel === "TELEGRAM" ||
+        candidate.channel === "DISCORD" ||
+        whatsappReady,
     );
 
     if (eligible.length === 0) {
@@ -164,6 +173,8 @@ export async function dispatchDonorAlerts(
         failed: 0,
         telegramSent: 0,
         telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
         smsFallbackSent: 0,
         skipped: whatsappReady ? "no-donors" : "not-configured",
         email: await emailPromise,
@@ -172,15 +183,25 @@ export async function dispatchDonorAlerts(
 
     // Claim first, then send: a claimed donor is never alerted twice.
     const claimed = new Set(
-      await claimDonorAlerts(request.id, eligible.map((candidate) => candidate.phone)),
+      (await claimDonorAlerts(
+        request.id,
+        eligible.map((candidate) => ({
+          phone: candidate.phone,
+          channel: candidate.channel,
+        })),
+      )).map((item) => `${item.phone}:${item.channel}`),
     );
-    const targets = eligible.filter((candidate) => claimed.has(candidate.phone));
+    const targets = eligible.filter((candidate) =>
+      claimed.has(`${candidate.phone}:${candidate.channel}`),
+    );
     const params = buildAlertParams(request, origin);
 
     let sent = 0;
     let failed = 0;
     let telegramSent = 0;
     let telegramFailed = 0;
+    let discordSent = 0;
+    let discordFailed = 0;
     let smsFallbackSent = 0;
 
     await mapLimit(targets, 5, async (candidate) => {
@@ -198,6 +219,31 @@ export async function dispatchDonorAlerts(
           ok ? undefined : "Telegram did not accept the alert",
           null,
           "TELEGRAM",
+        ).catch((caught) =>
+          console.error(
+            "[ragatlive] could not record donor alert",
+            (caught as Error).message,
+          ),
+        );
+        return;
+      }
+
+      if (candidate.channel === "DISCORD") {
+        const ok = await sendDiscordAlert(
+          candidate.discordUserId,
+          request,
+          origin,
+        ).catch(() => false);
+        if (ok) discordSent += 1;
+        else discordFailed += 1;
+
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          ok,
+          ok ? undefined : "Discord did not accept the alert",
+          null,
+          "DISCORD",
         ).catch((caught) =>
           console.error(
             "[ragatlive] could not record donor alert",
@@ -276,7 +322,7 @@ export async function dispatchDonorAlerts(
     });
 
     console.info(
-      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} WhatsApp, ${telegramSent} Telegram, ${failed + telegramFailed} failed, ${candidates.length} matched`,
+      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} WhatsApp, ${telegramSent} Telegram, ${discordSent} Discord, ${failed + telegramFailed + discordFailed} failed, ${candidates.length} matched`,
     );
 
     return {
@@ -286,6 +332,8 @@ export async function dispatchDonorAlerts(
       failed,
       telegramSent,
       telegramFailed,
+      discordSent,
+      discordFailed,
       smsFallbackSent,
       email: await emailPromise,
     };
@@ -301,6 +349,8 @@ export async function dispatchDonorAlerts(
       failed: 0,
       telegramSent: 0,
       telegramFailed: 0,
+      discordSent: 0,
+      discordFailed: 0,
       smsFallbackSent: 0,
       email: await emailPromise,
     };
@@ -352,6 +402,32 @@ export async function retryFailedDonorAlerts(): Promise<{
         ok ? undefined : "Telegram did not accept the alert",
         null,
         "TELEGRAM",
+      ).catch(() => undefined);
+      continue;
+    }
+
+    if (item.channel === "DISCORD") {
+      const ok = await sendDiscordAlert(
+        item.discordUserId,
+        {
+          bloodGroup: item.bloodGroup,
+          unitsNeeded: item.unitsNeeded,
+          hospitalName: item.hospitalName,
+          city: item.city,
+          district: item.district,
+          shortCode: item.shortCode,
+        },
+        origin,
+      ).catch(() => false);
+      if (ok) sent += 1;
+      else failed += 1;
+      await markDonorAlert(
+        item.requestId,
+        item.phone,
+        ok,
+        ok ? undefined : "Discord did not accept the alert",
+        null,
+        "DISCORD",
       ).catch(() => undefined);
       continue;
     }
