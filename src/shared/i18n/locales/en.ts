@@ -274,9 +274,9 @@ export const en = {
     ofRequestsPlural: "of {n} requests",
     withFilters: " matching filters",
     autoRefresh: "Auto-updates every 10s",
-    emptyTitle: "No matching blood requests",
+    emptyTitle: "No active requests right now",
     emptyBody:
-      "There are no requests matching your current filters. Post a new request or clear the filters to see more.",
+      "Know someone who needs blood? Post a request, or become a donor and help the next family.",
     clearFilters: "Clear filters",
     postARequest: "Post a request",
     loading: "Loading…",

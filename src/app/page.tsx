@@ -14,9 +14,10 @@ import { toPublicRequest } from "@/shared/serialize";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [page, stats, trend] = await Promise.all([
-    listRequests({ status: "active", limit: 60, offset: 0 }),
-    getStats(),
+  const stats = await getStats();
+  const defaultStatus = stats.activeRequests > 0 ? "active" : "all";
+  const [page, trend] = await Promise.all([
+    listRequests({ status: defaultStatus, limit: 60, offset: 0 }),
     getFulfilledTrend(30),
   ]);
   const requests = page.requests;
@@ -31,12 +32,12 @@ export default async function HomePage() {
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <HomeHeroAndStats stats={stats} spotlight={spotlight} />
-        <FulfilledTrendChart data={trend} />
         <LiveBoard
           initialRequests={publicRequests}
           initialStats={stats}
           initialTotal={page.total}
         />
+        <FulfilledTrendChart data={trend} />
         <HomeMechanism />
         <HomeFaq />
         <HomeCtaBand />

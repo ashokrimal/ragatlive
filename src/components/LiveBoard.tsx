@@ -72,7 +72,9 @@ export function LiveBoard({
   const [bloodGroup, setBloodGroup] = useState("all");
   const [urgency, setUrgency] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [tab, setTab] = useState<BoardTab>("active");
+  const [tab, setTab] = useState<BoardTab>(
+    initialStats.activeRequests > 0 ? "active" : "all",
+  );
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -417,6 +419,7 @@ export function LiveBoard({
               {visibleRequests.length}
             </motion.span>
           </AnimatePresence>
+          {" "}
           {fill(total === 1 ? t.board.ofRequests : t.board.ofRequestsPlural, {
             n: total,
           })}
@@ -454,6 +457,12 @@ export function LiveBoard({
               )}
               <Link href="/request" className="btn btn-blood text-[13px]">
                 {t.board.postARequest} <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link href="/donor" className="btn btn-outline text-[13px]">
+                Become a donor
+              </Link>
+              <Link href="/blood-banks" className="btn btn-outline text-[13px]">
+                Find a blood bank
               </Link>
             </div>
           </motion.div>
