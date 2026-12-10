@@ -95,6 +95,7 @@ export interface RequestRow {
   short_code: string;
   blood_group: BloodGroup;
   units_needed: number;
+  units_arranged: number;
   urgency: Urgency;
   patient_name: string | null;
   hospital_name: string;
@@ -170,6 +171,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     shortCode: row.short_code,
     bloodGroup: row.blood_group,
     unitsNeeded: row.units_needed,
+    unitsArranged: row.units_arranged ?? 0,
     urgency: row.urgency,
     patientName: row.patient_name,
     hospitalName: row.hospital_name,

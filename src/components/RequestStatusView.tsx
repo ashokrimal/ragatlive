@@ -63,6 +63,11 @@ export function RequestStatusView({
   const [showNewBadge, setShowNewBadge] = useState(justCreated);
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [closeToken, setCloseToken] = useState("");
+  const [manageUnits, setManageUnits] = useState<number>(0);
+  const [manageArranged, setManageArranged] = useState<number>(0);
+  const [manageError, setManageError] = useState<string | null>(null);
+  const [manageBusy, setManageBusy] = useState(false);
+  const [manageMessage, setManageMessage] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState(false);
   const [offerName, setOfferName] = useState("");
   const [offerEta, setOfferEta] = useState(60);
@@ -127,6 +132,34 @@ export function RequestStatusView({
     }
   }
 
+  async function manageAction(payload: Record<string, unknown>) {
+    if (!closeToken) return;
+    setManageBusy(true);
+    setManageError(null);
+    setManageMessage(null);
+    try {
+      const res = await fetch(`/api/requests/${request.shortCode}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...payload, closeToken }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        request?: typeof request;
+      };
+      if (!res.ok || !data.request) {
+        setManageError(data.error ?? "Could not update this request.");
+        return;
+      }
+      setRequest(data.request);
+      setManageMessage("Updated.");
+    } catch {
+      setManageError("Could not update this request.");
+    } finally {
+      setManageBusy(false);
+    }
+  }
+
   const isActive = request.status === "ACTIVE";
   const alertsDelivered = alerts
     ? alerts.sent + alerts.delivered + alerts.read
@@ -150,6 +183,11 @@ export function RequestStatusView({
     const token = new URLSearchParams(window.location.search).get("token");
     if (token) setCloseToken(token);
   }, []);
+
+  useEffect(() => {
+    setManageUnits(request.unitsNeeded);
+    setManageArranged(request.unitsArranged ?? 0);
+  }, [request.unitsNeeded, request.unitsArranged]);
 
   useEffect(() => {
     if (!showNewBadge) return;
@@ -512,6 +550,9 @@ export function RequestStatusView({
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 font-semibold text-ink">
                   <Droplet className="h-3.5 w-3.5 text-blood" />
                   {request.unitsNeeded} unit{request.unitsNeeded > 1 ? "s" : ""}
+                  { (request.unitsArranged ?? 0) > 0
+                    ? ` (${request.unitsArranged} arranged)`
+                    : "" }
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   <Clock className="h-3.5 w-3.5" />
@@ -750,6 +791,86 @@ export function RequestStatusView({
           )}
         </section>
 
+        {closeToken && isActive && (
+          <section className="card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+              Manage request
+            </p>
+            <p className="mt-1 text-[12px] text-ink-soft">
+              {request.unitsArranged ?? 0} of {request.unitsNeeded} units arranged.
+            </p>
+            {manageError && (
+              <p className="mt-2 text-[11px] font-medium text-blood">{manageError}</p>
+            )}
+            {manageMessage && (
+              <p className="mt-2 text-[11px] font-medium text-safe">{manageMessage}</p>
+            )}
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="text-[12px] text-ink-soft">
+                Units needed
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={manageUnits}
+                  onChange={(e) => setManageUnits(Number(e.target.value))}
+                  className="ml-2 w-20 rounded-lg border border-line px-2 py-1 text-[13px]"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={manageBusy}
+                onClick={() =>
+                  manageAction({ action: "UPDATE_UNITS", unitsNeeded: manageUnits })
+                }
+                className="btn btn-outline min-h-11 px-3 text-[12px]"
+              >
+                Update units
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="text-[12px] text-ink-soft">
+                Units arranged
+                <input
+                  type="number"
+                  min={0}
+                  max={request.unitsNeeded}
+                  value={manageArranged}
+                  onChange={(e) => setManageArranged(Number(e.target.value))}
+                  className="ml-2 w-20 rounded-lg border border-line px-2 py-1 text-[13px]"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={manageBusy}
+                onClick={() =>
+                  manageAction({ action: "SET_ARRANGED", unitsArranged: manageArranged })
+                }
+                className="btn btn-outline min-h-11 px-3 text-[12px]"
+              >
+                Set progress
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={manageBusy}
+                onClick={() => manageAction({ action: "EXTEND", hours: 24 })}
+                className="btn btn-outline min-h-11 px-3 text-[12px]"
+              >
+                Extend 24 hours
+              </button>
+              <button
+                type="button"
+                disabled={manageBusy}
+                onClick={() => manageAction({ action: "CANCELLED" })}
+                className="btn btn-outline min-h-11 px-3 text-[12px]"
+              >
+                Close request
+              </button>
+            </div>
+          </section>
+        )}
         {/* Hospital district orientation map */}
         <section className="card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 sm:px-6">

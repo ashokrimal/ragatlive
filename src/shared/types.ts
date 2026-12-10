@@ -29,6 +29,7 @@ export interface BloodRequest {
   shortCode: string;
   bloodGroup: BloodGroup;
   unitsNeeded: number;
+  unitsArranged?: number;
   urgency: Urgency;
   patientName: string | null;
   hospitalName: string;
@@ -133,6 +134,7 @@ export interface PublicRequest {
   shortCode: string;
   bloodGroup: BloodGroup;
   unitsNeeded: number;
+  unitsArranged?: number;
   urgency: Urgency;
   patientName: string | null;
   hospitalName: string;

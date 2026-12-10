@@ -10,6 +10,7 @@ export function toPublicRequest(
     shortCode: request.shortCode,
     bloodGroup: request.bloodGroup,
     unitsNeeded: request.unitsNeeded,
+    unitsArranged: request.unitsArranged ?? 0,
     urgency: request.urgency,
     patientName: request.patientName,
     hospitalName: request.hospitalName,
