@@ -68,11 +68,15 @@ export function DonorForm({
   const [otpError, setOtpError] = useState<string | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [tgToken, setTgToken] = useState<string | null>(null);
-  const [tgUrl, setTgUrl] = useState<string | null>(null);
-  const [tgWaiting, setTgWaiting] = useState(false);
-  const [tgStarting, setTgStarting] = useState(false);
-  const [tgError, setTgError] = useState<string | null>(null);
+  const [channelVerify, setChannelVerify] = useState<{
+    channel: "telegram" | "whatsapp";
+    token: string;
+    url: string;
+  } | null>(null);
+  const [startingVerify, setStartingVerify] = useState<
+    "telegram" | "whatsapp" | null
+  >(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState("");
   const [emailOtpSent, setEmailOtpSent] = useState(false);
@@ -143,14 +147,16 @@ export function DonorForm({
     }
   }
 
-  // The bot confirms the number in Telegram; the form only reads the result.
+  // The bot confirms the number in Telegram or WhatsApp; the form only reads
+  // the result. Both channels use the same start/status shape.
   useEffect(() => {
-    if (!tgToken) return;
+    if (!channelVerify) return;
+    const { channel, token } = channelVerify;
     let stopped = false;
     const timer = setInterval(async () => {
       try {
         const res = await fetch(
-          `/api/verify/telegram/status?token=${encodeURIComponent(tgToken)}`,
+          `/api/verify/${channel}/status?token=${encodeURIComponent(token)}`,
           { cache: "no-store" },
         );
         const data = (await res.json()) as {
@@ -161,15 +167,16 @@ export function DonorForm({
         if (data.verified) {
           setPhoneVerified(true);
           setVerifiedPhone(phone.trim());
-          setTgWaiting(false);
-          setTgToken(null);
-          setTgUrl(null);
+          setChannelVerify(null);
           setOtpSent(false);
           setOtpCode("");
         } else if (data.expired) {
-          setTgWaiting(false);
-          setTgToken(null);
-          setTgError(t.donorForm.telegramExpired);
+          setChannelVerify(null);
+          setVerifyError(
+            channel === "whatsapp"
+              ? t.donorForm.whatsappExpired
+              : t.donorForm.telegramExpired,
+          );
         }
       } catch {
         // A dropped poll is retried on the next tick.
@@ -179,18 +186,23 @@ export function DonorForm({
       stopped = true;
       clearInterval(timer);
     };
-  }, [tgToken, phone, t.donorForm.telegramExpired]);
+  }, [
+    channelVerify,
+    phone,
+    t.donorForm.telegramExpired,
+    t.donorForm.whatsappExpired,
+  ]);
 
-  async function startTelegramVerify() {
-    setTgError(null);
+  async function startChannelVerify(channel: "telegram" | "whatsapp") {
+    setVerifyError(null);
     const normalized = phone.replace(/\s/g, "");
     if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
-      setTgError(t.donorForm.errPhone);
+      setVerifyError(t.donorForm.errPhone);
       return;
     }
-    setTgStarting(true);
+    setStartingVerify(channel);
     try {
-      const res = await fetch("/api/verify/telegram/start", {
+      const res = await fetch(`/api/verify/${channel}/start`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone }),
@@ -202,19 +214,17 @@ export function DonorForm({
         error?: string;
       };
       if (!res.ok || !data.ok || !data.url || !data.token) {
-        setTgError(
+        setVerifyError(
           translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
         );
         return;
       }
-      setTgUrl(data.url);
-      setTgToken(data.token);
-      setTgWaiting(true);
+      setChannelVerify({ channel, token: data.token, url: data.url });
       window.open(data.url, "_blank", "noopener,noreferrer");
     } catch {
-      setTgError(t.donorForm.errNetwork);
+      setVerifyError(t.donorForm.errNetwork);
     } finally {
-      setTgStarting(false);
+      setStartingVerify(null);
     }
   }
 
@@ -550,10 +560,8 @@ export function DonorForm({
                   setOtpCode("");
                   setOtpError(null);
                 }
-                setTgToken(null);
-                setTgUrl(null);
-                setTgWaiting(false);
-                setTgError(null);
+                setChannelVerify(null);
+                setVerifyError(null);
               }}
               placeholder="98XXXXXXXX"
               className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
@@ -610,38 +618,54 @@ export function DonorForm({
             )}
 
             {!phoneVerified && (
-              <div className="border-t border-line pt-2">
-                <button
-                  type="button"
-                  onClick={startTelegramVerify}
-                  disabled={tgStarting || !phone.trim()}
-                  className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
-                >
-                  {tgStarting
-                    ? t.donorForm.telegramStarting
-                    : t.donorForm.telegramVerify}
-                </button>
-                {tgWaiting && tgUrl && (
+              <div className="space-y-1 border-t border-line pt-2">
+                <div className="flex flex-wrap gap-x-4">
+                  <button
+                    type="button"
+                    onClick={() => startChannelVerify("telegram")}
+                    disabled={startingVerify !== null || !phone.trim()}
+                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                  >
+                    {startingVerify === "telegram"
+                      ? t.donorForm.telegramStarting
+                      : t.donorForm.telegramVerify}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startChannelVerify("whatsapp")}
+                    disabled={startingVerify !== null || !phone.trim()}
+                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
+                  >
+                    {startingVerify === "whatsapp"
+                      ? t.donorForm.telegramStarting
+                      : t.donorForm.whatsappVerify}
+                  </button>
+                </div>
+                {channelVerify && (
                   <div className="mt-1 rounded-lg bg-paper px-2.5 py-2">
                     <a
-                      href={tgUrl}
+                      href={channelVerify.url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[11px] font-bold text-blood underline"
                     >
-                      {t.donorForm.telegramOpen}
+                      {channelVerify.channel === "whatsapp"
+                        ? t.donorForm.whatsappOpen
+                        : t.donorForm.telegramOpen}
                     </a>
                     <p className="mt-0.5 text-[11px] text-ink-soft">
-                      {t.donorForm.telegramWaiting}
+                      {channelVerify.channel === "whatsapp"
+                        ? t.donorForm.whatsappWaiting
+                        : t.donorForm.telegramWaiting}
                     </p>
                   </div>
                 )}
                 <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                  {t.donorForm.telegramFreeNote}
+                  {t.donorForm.channelFreeNote}
                 </p>
-                {tgError && (
+                {verifyError && (
                   <p className="mt-1 text-[11px] font-medium text-blood">
-                    {tgError}
+                    {verifyError}
                   </p>
                 )}
               </div>

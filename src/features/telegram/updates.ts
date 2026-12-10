@@ -2,7 +2,7 @@ import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
   attachTelegramVerification,
   completeTelegramVerification,
-  markPhoneVerifiedByTelegram,
+  markPhoneVerifiedFromChannel,
   pendingTelegramVerificationForChat,
 } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
@@ -183,7 +183,7 @@ async function handleTelegramContact(
     return;
   }
 
-  await markPhoneVerifiedByTelegram(phone);
+  await markPhoneVerifiedFromChannel(phone);
   await sendTelegramMessage(
     chatId,
     "✅ Phone verified. Go back to the RagatLive donor form. Your verified badge and the donor directory are now available.",

@@ -403,6 +403,12 @@ export const en = {
     verifiedDonor: "Verified donor",
     emailOtpSend: "Verify this email (optional)",
     telegramVerify: "Verify free with Telegram",
+    whatsappVerify: "Verify free with WhatsApp",
+    whatsappOpen: "Open WhatsApp and send the message",
+    whatsappWaiting: "Waiting for WhatsApp… Keep this page open.",
+    whatsappExpired: "The WhatsApp link expired. Start again.",
+    channelFreeNote:
+      "Free: Telegram or WhatsApp checks the number you send from. No SMS or email needed.",
     telegramStarting: "Opening Telegram…",
     telegramOpen: "Open Telegram and share your number",
     telegramWaiting: "Waiting for Telegram… Keep this page open.",

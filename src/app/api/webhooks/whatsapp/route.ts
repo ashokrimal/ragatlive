@@ -8,6 +8,7 @@ import {
   verifyMetaSignature,
 } from "@/features/whatsapp/signature";
 import { deliveryFromStatus, type MetaStatusEvent } from "@/features/whatsapp/status";
+import { handleWhatsAppVerification } from "@/features/whatsapp/verify";
 
 export const dynamic = "force-dynamic";
 
@@ -132,6 +133,18 @@ export async function POST(request: Request) {
           message.interactive?.button_reply?.title ??
           message.interactive?.list_reply?.id ??
           message.interactive?.list_reply?.title;
+
+        // A free phone check: the sender's number is the proof. Answer it here
+        // so the token never reaches the request parser or a chat session.
+        const verifyToken = text?.match(/^VERIFY\s+([A-Za-z0-9_-]{16,})$/i)?.[1];
+        if (verifyToken) {
+          try {
+            await handleWhatsAppVerification(from, verifyToken);
+          } catch (error) {
+            console.error("[ragatlive] WhatsApp verification failed", error);
+          }
+          continue;
+        }
 
         if (!text || message.type === "audio") {
           if (message.type === "audio") {
