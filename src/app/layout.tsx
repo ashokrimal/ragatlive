@@ -44,13 +44,7 @@ const nepaliFont = Noto_Sans_Devanagari({
   display: "swap",
 });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : undefined) ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
-  "https://ragatlive.vercel.app";
+const siteUrl = "https://ragatlive.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
