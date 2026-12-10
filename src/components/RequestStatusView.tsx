@@ -49,9 +49,11 @@ function prettyPhone(phone: string) {
 export function RequestStatusView({
   initialRequest,
   justCreated = false,
+  whatsappHref,
 }: {
   initialRequest: PublicRequest;
   justCreated?: boolean;
+  whatsappHref?: string | null;
 }) {
   const [request, setRequest] = useState(initialRequest);
   const [now, setNow] = useState(Date.now());
@@ -761,6 +763,16 @@ export function RequestStatusView({
             <p className="mt-2 break-all rounded-lg bg-paper px-2.5 py-2 font-mono text-[11px] text-ink-soft">
               {shareUrl}
             </p>
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline mt-2 min-h-11 w-full text-[13px]"
+              >
+                <MessageCircle className="h-4 w-4 text-safe" /> Open WhatsApp
+              </a>
+            )}
             <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
               The WhatsApp preview shows the blood group, hospital and live status
               automatically.
