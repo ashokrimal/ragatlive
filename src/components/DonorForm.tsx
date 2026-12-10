@@ -64,11 +64,19 @@ export function DonorForm() {
   const [otpError, setOtpError] = useState<string | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState("");
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpCode, setEmailOtpCode] = useState("");
+  const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
+  const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
+  const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
   const { lang, t } = useLang();
   const { showToast } = useToast();
 
   const districtInfo = DISTRICTS.find((d) => d.name === district);
   const wantsEmail = alertChannel === "EMAIL" || alertChannel === "BOTH";
+  const canList = phoneVerified || emailVerified;
 
   async function sendOtp() {
     setOtpError(null);
@@ -126,6 +134,65 @@ export function DonorForm() {
     }
   }
 
+  async function sendEmailOtp() {
+    setEmailOtpError(null);
+    if (!SIMPLE_EMAIL_RE.test(email.trim())) {
+      setEmailOtpError(t.donorForm.errEmail);
+      return;
+    }
+    setSendingEmailOtp(true);
+    try {
+      const res = await fetch("/api/verify/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setEmailOtpError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      setEmailOtpSent(true);
+    } catch {
+      setEmailOtpError(t.donorForm.errNetwork);
+    } finally {
+      setSendingEmailOtp(false);
+    }
+  }
+
+  async function verifyEmailCode() {
+    setEmailOtpError(null);
+    if (!/^\d{6}$/.test(emailOtpCode.trim())) {
+      setEmailOtpError(t.donorForm.errEmailCode);
+      return;
+    }
+    setVerifyingEmailOtp(true);
+    try {
+      const res = await fetch("/api/verify/email/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code: emailOtpCode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setEmailOtpError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      setEmailVerified(true);
+      setVerifiedEmail(email.trim());
+      setEmailOtpSent(false);
+      setEmailOtpCode("");
+    } catch {
+      setEmailOtpError(t.donorForm.errNetwork);
+    } finally {
+      setVerifyingEmailOtp(false);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setFormError(null);
@@ -159,7 +226,7 @@ export function DonorForm() {
           district,
           city: city || districtInfo?.cities[0] || district,
           alertChannel: effectiveChannel,
-          email: wantsEmail ? trimmedEmail : "",
+          email: trimmedEmail,
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
           donatedRecently,
@@ -576,11 +643,73 @@ export function DonorForm() {
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setEmail(next);
+                  if (next.trim() !== verifiedEmail) {
+                    setEmailVerified(false);
+                    setPublicListed(false);
+                    setEmailOtpSent(false);
+                    setEmailOtpCode("");
+                    setEmailOtpError(null);
+                  }
+                }}
                 placeholder={t.donorForm.emailPlaceholder}
                 className="field"
               />
               {errors.email && <FieldError message={errors.email} />}
+
+              <div className="mt-2 space-y-2">
+                {emailVerified ? (
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
+                    <Check className="h-3.5 w-3.5" /> {t.donorForm.emailOtpVerified}
+                  </p>
+                ) : emailOtpSent ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={emailOtpCode}
+                      onChange={(event) =>
+                        setEmailOtpCode(
+                          event.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
+                      }
+                      placeholder="6-digit code"
+                      aria-label={t.donorForm.emailOtpVerified}
+                      className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+                    />
+                    <button
+                      type="button"
+                      onClick={verifyEmailCode}
+                      disabled={verifyingEmailOtp}
+                      className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+                    >
+                      {verifyingEmailOtp ? "Verifying…" : t.donorForm.emailOtpVerify}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={sendEmailOtp}
+                      disabled={sendingEmailOtp}
+                      className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
+                    >
+                      Resend
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={sendEmailOtp}
+                    disabled={sendingEmailOtp}
+                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
+                  >
+                    {sendingEmailOtp ? "Sending…" : t.donorForm.emailOtpSend}
+                  </button>
+                )}
+                {emailOtpError && (
+                  <p className="text-[11px] font-medium text-blood">{emailOtpError}</p>
+                )}
+              </div>
             </div>
 
             <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
@@ -610,15 +739,15 @@ export function DonorForm() {
 
       <label
         className={`mt-2 flex items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3 ${
-          phoneVerified ? "cursor-pointer" : "cursor-not-allowed opacity-70"
+          canList ? "cursor-pointer" : "cursor-not-allowed opacity-70"
         }`}
       >
         <input
           type="checkbox"
           checked={publicListed}
-          disabled={!phoneVerified}
+          disabled={!canList}
           onChange={(event) => {
-            if (phoneVerified) setPublicListed(event.target.checked);
+            if (canList) setPublicListed(event.target.checked);
           }}
           className="mt-0.5 h-4 w-4 accent-blood"
         />
@@ -628,7 +757,7 @@ export function DonorForm() {
             Your phone number and email stay private. You can turn this off any
             time with <strong className="text-ink">PUBLIC OFF</strong> to the bot.
           </span>
-          {!phoneVerified && (
+          {!canList && (
             <span className="mt-1 block text-[11px] font-semibold text-ink">
               {t.donorForm.verifyToList}
             </span>

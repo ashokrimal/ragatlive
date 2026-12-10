@@ -398,8 +398,12 @@ export const en = {
     publicListed:
       "Show me in the public donor directory (name, blood group, district and city only)",
     verifyToList:
-      "Verify your phone number to show a verified badge and join the public directory. Verification is optional.",
+      "Verify your phone number or email to show a verified badge and join the public directory. Verification is optional.",
     verifiedDonor: "Verified donor",
+    emailOtpSend: "Verify this email (optional)",
+    emailOtpVerified: "Email verified",
+    emailOtpVerify: "Verify",
+    errEmailCode: "Enter the 6-digit code sent to your email.",
     alertChannelLabel: "How should we alert you?",
     alertChannelHint:
       "Email alerts are sent only for Critical & Urgent requests in your district as a low-noise alternative to WhatsApp.",

@@ -108,6 +108,7 @@ export interface RegisterDonorInput {
   locationLng?: number | null;
   publicListed?: boolean;
   phoneVerified?: boolean;
+  emailVerified?: boolean;
 }
 
 export async function registerDonor(
@@ -130,13 +131,15 @@ export async function registerDonor(
   const hasLocation = input.locationConsent !== undefined;
   const hasPublicListed = input.publicListed !== undefined;
   const phoneVerified = input.phoneVerified === true;
+  const emailVerified = input.emailVerified === true;
 
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
        city, district, is_available, last_donated_at, created_at,
-       location_consent, location_lat, location_lng, public_listed, phone_verified_at
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END)
+       location_consent, location_lat, location_lng, public_listed, phone_verified_at,
+       email_verified_at
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
@@ -152,7 +155,8 @@ export async function registerDonor(
        location_consent = CASE WHEN $21 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
        location_lat = CASE WHEN $21 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
        location_lng = CASE WHEN $21 THEN EXCLUDED.location_lng ELSE donors.location_lng END,
-       phone_verified_at = CASE WHEN $23 THEN now() ELSE donors.phone_verified_at END
+       phone_verified_at = CASE WHEN $23 THEN now() ELSE donors.phone_verified_at END,
+       email_verified_at = CASE WHEN $24 THEN now() ELSE donors.email_verified_at END
      RETURNING *`,
     [
       makeId(),
@@ -178,6 +182,7 @@ export async function registerDonor(
       hasLocation,
       hasPublicListed,
       phoneVerified,
+      emailVerified,
     ],
   );
   return mapDonor(rows[0]);

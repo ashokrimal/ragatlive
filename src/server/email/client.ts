@@ -36,6 +36,22 @@ export function emailAlertConfig(): EmailAlertConfig {
 }
 
 /**
+ * Send a six-digit sign-in code. The body holds only the code and the expiry,
+ * never a phone number or other personal data.
+ */
+export async function sendOtpEmail(
+  to: string,
+  code: string,
+): Promise<EmailSendResult> {
+  return sendTransactionalEmail({
+    to,
+    subject: "Your RagatLive verification code",
+    text: `Your RagatLive verification code is ${code}. It expires in 5 minutes. If you did not ask for it, ignore this email.`,
+    html: `<p>Your RagatLive verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>The code expires in 5 minutes. If you did not ask for it, ignore this email.</p>`,
+  });
+}
+
+/**
  * Send a transactional email via Resend REST API. Reads credentials solely
  * from server environment variables; never sends or records anything when
  * credentials are absent.

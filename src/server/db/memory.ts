@@ -108,11 +108,22 @@ interface MemoryContactRelay {
   createdAt: string;
 }
 
+interface MemoryEmailVerification {
+  id: string;
+  email: string;
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
   verifiedHospitals: MemoryVerifiedHospital[];
   phoneVerifications: MemoryPhoneVerification[];
+  emailVerifications: MemoryEmailVerification[];
   contactRelays: MemoryContactRelay[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
@@ -129,6 +140,7 @@ function getStore(): MemoryStore {
      donors: [],
      verifiedHospitals: [],
      phoneVerifications: [],
+     emailVerifications: [],
     contactRelays: [],
     sessions: new Map(),
     messages: [],
@@ -360,6 +372,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
       existing.publicListed = Boolean(input.publicListed);
     }
     if (input.phoneVerified) existing.phoneVerified = true;
+    if (input.emailVerified) existing.emailVerified = true;
     existing.lastConfirmedAt = new Date().toISOString();
     return { ...existing };
   }
@@ -386,7 +399,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     alertBloodGroups: [],
     publicListed: Boolean(input.publicListed),
     phoneVerified: Boolean(input.phoneVerified),
-    emailVerified: false,
+    emailVerified: Boolean(input.emailVerified),
     donationCount: 0,
     lastConfirmedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
@@ -1260,6 +1273,62 @@ export function memIsPhoneVerified(phone: string): boolean {
   return getStore().phoneVerifications.some(
     (r) =>
       r.phone === p &&
+      r.verifiedAt !== null &&
+      new Date(r.verifiedAt).getTime() > cutoff,
+  );
+}
+
+export function memIssueEmailOtp(email: string): {
+  code: string;
+  expiresAt: string;
+} {
+  const e = email.trim().toLowerCase();
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const store = getStore();
+  store.emailVerifications = store.emailVerifications.filter(
+    (r) => !(r.email === e && r.verifiedAt === null),
+  );
+  store.emailVerifications.push({
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    email: e,
+    codeHash: hashCode(code, e),
+    expiresAt,
+    attempts: 0,
+    verifiedAt: null,
+    createdAt: new Date().toISOString(),
+  });
+  return { code, expiresAt };
+}
+
+export function memVerifyEmailOtp(
+  email: string,
+  code: string,
+): { ok: boolean; reason?: string } {
+  const store = getStore();
+  const e = email.trim().toLowerCase();
+  const row = store.emailVerifications
+    .filter((r) => r.email === e)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!row) return { ok: false, reason: "no-code" };
+  if (row.attempts >= 5) return { ok: false, reason: "too-many-attempts" };
+  if (new Date(row.expiresAt).getTime() < Date.now()) {
+    return { ok: false, reason: "expired" };
+  }
+  row.attempts += 1;
+  if (hashCode(code.trim(), e) !== row.codeHash) {
+    return { ok: false, reason: "invalid-code" };
+  }
+  row.verifiedAt = new Date().toISOString();
+  return { ok: true };
+}
+
+export function memIsEmailVerified(email: string): boolean {
+  const e = email.trim().toLowerCase();
+  const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  return getStore().emailVerifications.some(
+    (r) =>
+      r.email === e &&
       r.verifiedAt !== null &&
       new Date(r.verifiedAt).getTime() > cutoff,
   );

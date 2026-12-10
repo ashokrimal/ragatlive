@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   getDonorById,
   getDonorByPhone,
+  isEmailVerified,
   isPhoneVerified,
   listDonors,
   registerDonor,
@@ -156,12 +157,13 @@ export async function POST(request: Request) {
   // Verification is optional. A checked contact earns a badge and is the only
   // way into the public directory; an unchecked donor can still get alerts.
   const phoneVerified = await isPhoneVerified(phone as string);
+  const emailVerified = email ? await isEmailVerified(email) : false;
   const publicListed = body.publicListed === true;
-  if (publicListed && !phoneVerified) {
+  if (publicListed && !phoneVerified && !emailVerified) {
     return NextResponse.json(
       {
         error:
-          "Verify your phone number with the code sent to it to join the public donor directory.",
+          "Verify your phone number or email address to join the public donor directory.",
         field: "publicListed",
       },
       { status: 403 },
@@ -186,6 +188,7 @@ export async function POST(request: Request) {
     lastDonatedAt,
     publicListed,
     phoneVerified,
+    emailVerified,
     locationConsent,
     locationLat: locationConsent && rawLat !== null ? Math.round(rawLat * 100) / 100 : null,
     locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
@@ -263,7 +266,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Verify your phone number with the code sent to it to join the public donor directory.",
+          "Verify your phone number or email address to join the public donor directory.",
         field: "publicListed",
       },
       { status: 403 },
