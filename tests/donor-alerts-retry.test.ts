@@ -66,6 +66,43 @@ async function createTestRequest() {
   });
 }
 
+test("SMS opt-in does not create a failed alert when SMS is not configured", async () => {
+  clearMemoryStore();
+  const restoreEnv = withEnv({
+    WHATSAPP_ALERT_TEMPLATE: "blood_request",
+    WHATSAPP_ACCESS_TOKEN: "test-token",
+    WHATSAPP_PHONE_NUMBER_ID: "123",
+    TELEGRAM_BOT_TOKEN: undefined,
+    SMS_PROVIDER: undefined,
+    TWILIO_ACCOUNT_SID: undefined,
+    TWILIO_AUTH_TOKEN: undefined,
+    TWILIO_FROM_NUMBER: undefined,
+  });
+  const mocked = mockFetch(400);
+
+  try {
+    await registerDonor({
+      name: "SMS Only Donor",
+      bloodGroup: "O+",
+      phone: "+97798000000110",
+      city: "Butwal",
+      district: "Rupandehi",
+      whatsappOptIn: false,
+      smsOptIn: true,
+    });
+
+    const request = await createTestRequest();
+    const result = await dispatchDonorAlerts(request, "https://ragat.live");
+
+    assert.equal(result.matched, 0);
+    assert.equal(result.failed, 0);
+    assert.equal(memoryStore().donorAlerts.length, 0);
+  } finally {
+    mocked.restore();
+    restoreEnv();
+  }
+});
+
 test("dispatch falls back to SMS when WhatsApp fails after retries", async () => {
   clearMemoryStore();
   const restoreEnv = withEnv({

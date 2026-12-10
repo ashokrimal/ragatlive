@@ -19,6 +19,7 @@ import {
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
 import { makeId, makeShortCode } from "@/shared/utils";
+import { isSmsConfigured } from "@/server/sms";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -106,6 +107,7 @@ export async function listAlertCandidates(
   if (!(await ready())) return memListAlertCandidates(request, limit);
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
+  const smsConfigured = isSmsConfigured();
 
   const { rows } = await getPool().query<{
     phone: string;
@@ -133,13 +135,13 @@ export async function listAlertCandidates(
            OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
             )
         AND is_available
-        AND (whatsapp_opt_in OR sms_opt_in)
+        AND (whatsapp_opt_in OR (sms_opt_in AND $5::boolean))
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))`,
-    [request.district, groups, request.contactPhone, request.bloodGroup],
+    [request.district, groups, request.contactPhone, request.bloodGroup, smsConfigured],
   );
 
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
@@ -210,7 +212,7 @@ export async function listAlertCandidates(
     if (include("DISCORD") && row.discord_user_id) {
       platforms.push("DISCORD");
     }
-    if (include("SMS") && row.sms_opt_in) {
+    if (include("SMS") && smsConfigured && row.sms_opt_in) {
       platforms.push("SMS");
     }
 

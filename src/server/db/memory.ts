@@ -25,6 +25,7 @@ import { makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
 import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
+import { isSmsConfigured } from "@/server/sms";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -786,6 +787,7 @@ export function memListAlertCandidates(
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
+  const smsConfigured = isSmsConfigured();
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
 
   const filtered = getStore()
@@ -798,7 +800,7 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
-      if (!d.whatsappOptIn && !d.smsOptIn) return false;
+      if (!d.whatsappOptIn && !(smsConfigured && d.smsOptIn)) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
             if (
@@ -867,7 +869,7 @@ export function memListAlertCandidates(
     if (include("DISCORD") && d.discordUserId) {
       platforms.push("DISCORD");
     }
-    if (include("SMS") && d.smsOptIn) {
+    if (include("SMS") && smsConfigured && d.smsOptIn) {
       platforms.push("SMS");
     }
     for (const channel of platforms) {

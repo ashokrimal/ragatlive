@@ -200,27 +200,61 @@ test("a donation keeps the donor available but pauses alerts for 90 days", async
   );
 });
 
-test("SMS opt-in adds an SMS alert candidate", async () => {
+test("SMS opt-in adds an SMS alert candidate when SMS is configured", async () => {
   clearMemoryStore();
+  const savedEnv = { ...process.env };
+  process.env.SMS_PROVIDER = "twilio";
+  process.env.TWILIO_ACCOUNT_SID = "AC_test";
+  process.env.TWILIO_AUTH_TOKEN = "token_test";
+  process.env.TWILIO_FROM_NUMBER = "+15550001111";
 
-  await registerDonor({
-    name: "SMS Donor",
-    bloodGroup: "O+",
-    phone: "+9779800000709",
-    city: "Lalitpur",
-    district: "Lalitpur",
-    whatsappOptIn: false,
-    smsOptIn: true,
-  });
+  try {
+    await registerDonor({
+      name: "SMS Donor",
+      bloodGroup: "O+",
+      phone: "+9779800000709",
+      city: "Lalitpur",
+      district: "Lalitpur",
+      whatsappOptIn: false,
+      smsOptIn: true,
+    });
 
-  const candidates = await listAlertCandidates(requestInLalitpur, 25);
-  assert.deepEqual(
-    candidates.map((candidate) => ({
-      phone: candidate.phone,
-      channel: candidate.channel,
-    })),
-    [{ phone: "+9779800000709", channel: "SMS" }],
-  );
+    const candidates = await listAlertCandidates(requestInLalitpur, 25);
+    assert.deepEqual(
+      candidates.map((candidate) => ({
+        phone: candidate.phone,
+        channel: candidate.channel,
+      })),
+      [{ phone: "+9779800000709", channel: "SMS" }],
+    );
+  } finally {
+    process.env = savedEnv;
+  }
+});
+
+test("SMS opt-in is not a candidate when SMS is not configured", async () => {
+  clearMemoryStore();
+  const savedEnv = { ...process.env };
+  delete process.env.SMS_PROVIDER;
+  delete process.env.TWILIO_ACCOUNT_SID;
+  delete process.env.TWILIO_AUTH_TOKEN;
+  delete process.env.TWILIO_FROM_NUMBER;
+
+  try {
+    await registerDonor({
+      name: "Unconfigured SMS Donor",
+      bloodGroup: "O+",
+      phone: "+9779800000710",
+      city: "Lalitpur",
+      district: "Lalitpur",
+      whatsappOptIn: false,
+      smsOptIn: true,
+    });
+
+    assert.deepEqual(await listAlertCandidates(requestInLalitpur, 25), []);
+  } finally {
+    process.env = savedEnv;
+  }
 });
 
 test("a preferred alert platform limits candidate channels", async () => {
