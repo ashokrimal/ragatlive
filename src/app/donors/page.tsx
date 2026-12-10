@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Droplet, MapPin, Trophy, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Droplet, MapPin, Trophy, Users } from "lucide-react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -27,6 +27,8 @@ function DonorRow({
     city: string;
     district: string;
     donationCount: number;
+    phoneVerified?: boolean;
+    emailVerified?: boolean;
   };
 }) {
   return (
@@ -39,8 +41,14 @@ function DonorRow({
           {rank}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-bold text-ink">
+          <span className="flex items-center gap-1 truncate text-[13px] font-bold text-ink">
             {donor.name}
+            {(donor.phoneVerified || donor.emailVerified) && (
+              <BadgeCheck
+                className="h-3.5 w-3.5 shrink-0 text-blood"
+                aria-label="Verified donor"
+              />
+            )}
           </span>
           <span className="block truncate text-[11px] text-ink-soft">
             {donor.city}, {donor.district}
@@ -188,8 +196,14 @@ export default async function DonorsPage() {
                     <Link href={`/donors/${donor.id}`} className="block">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate text-[14px] font-bold text-ink">
+                          <p className="flex items-center gap-1 truncate text-[14px] font-bold text-ink">
                             {donor.name}
+                            {(donor.phoneVerified || donor.emailVerified) && (
+                              <BadgeCheck
+                                className="h-4 w-4 shrink-0 text-blood"
+                                aria-label="Verified donor"
+                              />
+                            )}
                           </p>
                           <p className="mt-0.5 truncate text-[12px] text-ink-soft">
                             {donor.city}, {donor.district}

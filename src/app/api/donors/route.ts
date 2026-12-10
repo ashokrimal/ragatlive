@@ -153,12 +153,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Verification is optional. A checked contact earns a badge and is the only
+  // way into the public directory; an unchecked donor can still get alerts.
   const phoneVerified = await isPhoneVerified(phone as string);
-  if (!phoneVerified) {
+  const publicListed = body.publicListed === true;
+  if (publicListed && !phoneVerified) {
     return NextResponse.json(
       {
-        error: "Verify your phone number with the code sent to it before registering.",
-        field: "contactPhone",
+        error:
+          "Verify your phone number with the code sent to it to join the public donor directory.",
+        field: "publicListed",
       },
       { status: 403 },
     );
@@ -166,8 +170,6 @@ export async function POST(request: Request) {
 
   const donatedRecently = body.donatedRecently === true;
   const lastDonatedAt = donatedRecently ? new Date().toISOString() : null;
-
-  const publicListed = body.publicListed === true;
   const locationConsent = body.locationConsent === true;
   const rawLat = typeof body.locationLat === "number" ? body.locationLat : null;
   const rawLng = typeof body.locationLng === "number" ? body.locationLng : null;
@@ -183,6 +185,7 @@ export async function POST(request: Request) {
     whatsappOptIn,
     lastDonatedAt,
     publicListed,
+    phoneVerified,
     locationConsent,
     locationLat: locationConsent && rawLat !== null ? Math.round(rawLat * 100) / 100 : null,
     locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
@@ -201,6 +204,8 @@ export async function POST(request: Request) {
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         publicListed: Boolean(donor.publicListed),
+        phoneVerified: Boolean(donor.phoneVerified),
+        emailVerified: Boolean(donor.emailVerified),
         eligibleNow: isEligibleToDonate(donor.lastDonatedAt),
       },
     },
@@ -251,6 +256,17 @@ export async function PATCH(request: Request) {
     return NextResponse.json(
       { error: "Enter a valid email address.", field: "email" },
       { status: 400 },
+    );
+  }
+
+  if (body.publicListed === true && !existing.phoneVerified && !existing.emailVerified) {
+    return NextResponse.json(
+      {
+        error:
+          "Verify your phone number with the code sent to it to join the public donor directory.",
+        field: "publicListed",
+      },
+      { status: 403 },
     );
   }
 
@@ -306,6 +322,8 @@ export async function PATCH(request: Request) {
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
       publicListed: Boolean(donor.publicListed),
+      phoneVerified: Boolean(donor.phoneVerified),
+      emailVerified: Boolean(donor.emailVerified),
       donationCount: donor.donationCount ?? 0,
       emailMasked: maskEmail(donor.email),
     },

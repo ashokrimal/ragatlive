@@ -232,7 +232,11 @@ export async function createBloodRequest(
     value.hospitalName,
     value.district,
   );
-  const phoneVerified = await isPhoneVerified(value.contactPhone);
+  // WhatsApp proves the sender's number at sign-up, so a request sent from the
+  // WhatsApp bot is verified without a second code. The web form still needs
+  // an OTP.
+  const phoneVerified =
+    value.source === "WHATSAPP" || (await isPhoneVerified(value.contactPhone));
 
   const request = await createRequest({
     ...value,

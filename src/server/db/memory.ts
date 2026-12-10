@@ -359,6 +359,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.publicListed !== undefined) {
       existing.publicListed = Boolean(input.publicListed);
     }
+    if (input.phoneVerified) existing.phoneVerified = true;
     existing.lastConfirmedAt = new Date().toISOString();
     return { ...existing };
   }
@@ -384,6 +385,8 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     alertDistricts: [],
     alertBloodGroups: [],
     publicListed: Boolean(input.publicListed),
+    phoneVerified: Boolean(input.phoneVerified),
+    emailVerified: false,
     donationCount: 0,
     lastConfirmedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
@@ -466,6 +469,13 @@ export function memMarkDonorDonated(phone: string): Donor | null {
   found.donationCount = (found.donationCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
+}
+
+export function memMarkDonorPhoneVerified(phone: string): void {
+  const found = getStore().donors.find(
+    (d) => (d.phone === phone || d.waId === phone) && !d.phoneVerified,
+  );
+  if (found) found.phoneVerified = true;
 }
 
 export function memSetDonorVisibility(

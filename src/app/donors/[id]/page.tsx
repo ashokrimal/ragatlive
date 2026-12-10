@@ -27,7 +27,13 @@ type Props = { params: Promise<{ id: string }> };
 export default async function DonorProfilePage({ params }: Props) {
   const { id } = await params;
   const donor = await getDonorById(id);
-  if (!donor || !donor.publicListed) notFound();
+  if (
+    !donor ||
+    !donor.publicListed ||
+    (!donor.phoneVerified && !donor.emailVerified)
+  ) {
+    notFound();
+  }
 
   const donations = donor.donationCount ?? 0;
   const lastDonated = donor.lastDonatedAt
@@ -63,6 +69,11 @@ export default async function DonorProfilePage({ params }: Props) {
                   <MapPin className="h-3.5 w-3.5" />
                   {donor.city}, {donor.district}
                 </p>
+                {(donor.phoneVerified || donor.emailVerified) && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-safe/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
+                    <BadgeCheck className="h-3.5 w-3.5" /> Verified donor
+                  </p>
+                )}
               </div>
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-blood text-xl font-extrabold text-white shadow-sm">
                 {donor.bloodGroup}
