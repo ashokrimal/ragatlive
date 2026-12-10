@@ -24,6 +24,43 @@ export function discordAlertText(request: AlertableRequest, origin: string): str
   return lines.join("\n");
 }
 
+export async function sendDiscordMessage(
+  discordUserId: string | null | undefined,
+  text: string,
+): Promise<boolean> {
+  const token = process.env.DISCORD_BOT_TOKEN?.trim();
+  if (!token || !discordUserId) return false;
+
+  try {
+    const channelResponse = await fetch(`${DISCORD_API}/users/@me/channels`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bot ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ recipient_id: discordUserId }),
+    });
+    if (!channelResponse.ok) return false;
+    const channel = (await channelResponse.json()) as { id?: string };
+    if (!channel.id) return false;
+
+    const messageResponse = await fetch(
+      `${DISCORD_API}/channels/${channel.id}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bot ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ content: text }),
+      },
+    );
+    return messageResponse.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function sendDiscordAlert(
   discordUserId: string | null | undefined,
   request: AlertableRequest,
