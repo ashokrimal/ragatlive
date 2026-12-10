@@ -11,6 +11,19 @@ export interface EmailAlertConfig {
   maxPerRequest: number;
 }
 
+export type EmailDeliveryMode = "off" | "test" | "live";
+
+/**
+ * How usable the email path is right now. Resend's shared test sender only
+ * delivers to the account owner, so the form warns before a donor waits for a
+ * code that cannot arrive.
+ */
+export function emailDeliveryMode(): EmailDeliveryMode {
+  const { configured, from } = emailAlertConfig();
+  if (!configured) return "off";
+  return /resend\.dev/i.test(from ?? "") ? "test" : "live";
+}
+
 export interface EmailSendResult {
   ok: boolean;
   messageId: string | null;

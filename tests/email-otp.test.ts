@@ -7,6 +7,7 @@ import {
   issueEmailOtp,
   verifyEmailOtp,
 } from "../src/server/db";
+import { emailDeliveryMode } from "../src/server/email/client";
 import { resetRateLimitClient } from "../src/server/rate-limit";
 
 function clearMemoryStore() {
@@ -30,6 +31,23 @@ test("email OTP issues, verifies, expires and limits attempts", async () => {
 
   // A new address has no verified state.
   assert.equal(await isEmailVerified("other@example.com"), false);
+});
+
+test("email delivery mode distinguishes off, test and live", () => {
+  const saved = { ...process.env };
+  try {
+    delete process.env.RESEND_API_KEY;
+    process.env.EMAIL_FROM = "RagatLive <onboarding@resend.dev>";
+    assert.equal(emailDeliveryMode(), "off");
+
+    process.env.RESEND_API_KEY = "re_test";
+    assert.equal(emailDeliveryMode(), "test");
+
+    process.env.EMAIL_FROM = "RagatLive <alerts@ragat.live>";
+    assert.equal(emailDeliveryMode(), "live");
+  } finally {
+    process.env = saved;
+  }
 });
 
 test("donor listing accepts a verified email in place of a phone", async () => {

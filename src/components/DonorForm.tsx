@@ -40,7 +40,11 @@ interface DonorResult {
 
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function DonorForm() {
+export function DonorForm({
+  emailDelivery = "off",
+}: {
+  emailDelivery?: "off" | "test" | "live";
+} = {}) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [bloodGroup, setBloodGroup] = useState<BloodGroup | "">("");
@@ -632,11 +636,12 @@ export function DonorForm() {
           })}
         </div>
 
-        {wantsEmail && (
-          <div className="mt-3 space-y-2.5 border-t border-line pt-3">
+        <div className="mt-3 space-y-2.5 border-t border-line pt-3">
             <div>
               <label className="label" htmlFor="donor-email">
-                {t.donorForm.emailLabel}
+                {wantsEmail
+                  ? t.donorForm.emailLabel
+                  : t.donorForm.emailOptionalLabel}
               </label>
               <input
                 id="donor-email"
@@ -658,6 +663,19 @@ export function DonorForm() {
                 className="field"
               />
               {errors.email && <FieldError message={errors.email} />}
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                {t.donorForm.emailVerifyHint}
+              </p>
+              {emailDelivery === "off" && (
+                <p className="mt-1 text-[11px] leading-relaxed font-medium text-urgent">
+                  {t.donorForm.emailOffNote}
+                </p>
+              )}
+              {emailDelivery === "test" && (
+                <p className="mt-1 text-[11px] leading-relaxed font-medium text-urgent">
+                  {t.donorForm.emailTestNote}
+                </p>
+              )}
 
               <div className="mt-2 space-y-2">
                 {emailVerified ? (
@@ -700,7 +718,7 @@ export function DonorForm() {
                   <button
                     type="button"
                     onClick={sendEmailOtp}
-                    disabled={sendingEmailOtp}
+                    disabled={sendingEmailOtp || emailDelivery === "off"}
                     className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
                   >
                     {sendingEmailOtp ? "Sending…" : t.donorForm.emailOtpSend}
@@ -712,17 +730,18 @@ export function DonorForm() {
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
-              <input
-                type="checkbox"
-                checked={emailConsent}
-                onChange={(event) => setEmailConsent(event.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-blood"
-              />
-              <span>{t.donorForm.emailOptInConsent}</span>
-            </label>
-          </div>
-        )}
+            {wantsEmail && (
+              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={emailConsent}
+                  onChange={(event) => setEmailConsent(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-blood"
+                />
+                <span>{t.donorForm.emailOptInConsent}</span>
+              </label>
+            )}
+        </div>
       </div>
 
       <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3">
