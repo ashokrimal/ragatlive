@@ -525,6 +525,36 @@ export function memUpdateDonorAlertPreferences(
   return { ...found };
 }
 
+export function memUpdateDonorAlertPreferencesById(
+  id: string,
+  prefs: UpdateDonorAlertPreferencesInput,
+): Donor | null {
+  const found = getStore().donors.find((d) => d.id === id);
+  if (!found) return null;
+  if (prefs.isAvailable !== undefined) {
+    found.isAvailable = prefs.isAvailable;
+  }
+  if (prefs.email !== undefined) {
+    found.email = prefs.email ? prefs.email.trim().toLowerCase() : null;
+  }
+  if (prefs.emailOptIn !== undefined) {
+    found.emailOptIn = Boolean(prefs.emailOptIn && found.email);
+  }
+  if (prefs.whatsappOptIn !== undefined) {
+    found.whatsappOptIn = prefs.whatsappOptIn;
+  }
+  if (prefs.alertPlatform !== undefined) {
+    found.alertPlatform = prefs.alertPlatform;
+  }
+  if (prefs.alertDistricts !== undefined) {
+    found.alertDistricts = prefs.alertDistricts;
+  }
+  if (prefs.alertBloodGroups !== undefined) {
+    found.alertBloodGroups = prefs.alertBloodGroups;
+  }
+  return { ...found };
+}
+
 export function memOptOutDonorEmail(phone: string, email: string): Donor | null {
   const targetEmail = email.trim().toLowerCase();
   const found = getStore().donors.find(

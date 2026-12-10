@@ -88,6 +88,7 @@ import {
   memSetDonorTelegramId,
   memSetRequestStatus,
   memUpdateDonorAlertPreferences,
+  memUpdateDonorAlertPreferencesById,
 } from "../memory";
 
 export async function listDonors(): Promise<Donor[]> {
@@ -371,6 +372,57 @@ export async function updateDonorAlertPreferences(
       RETURNING *`,
     [
       phone,
+      hasAvailable,
+      Boolean(prefs.isAvailable),
+      hasEmail,
+      normalizedEmail,
+      hasEmailOptIn,
+      Boolean(prefs.emailOptIn),
+      hasWhatsappOptIn,
+      Boolean(prefs.whatsappOptIn),
+      hasAlertPlatform,
+      prefs.alertPlatform ?? null,
+      hasAlertDistricts,
+      prefs.alertDistricts ?? [],
+      hasAlertBloodGroups,
+      prefs.alertBloodGroups ?? [],
+      hasPublicListed,
+      Boolean(prefs.publicListed),
+    ],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function updateDonorAlertPreferencesById(
+  id: string,
+  prefs: UpdateDonorAlertPreferencesInput,
+): Promise<Donor | null> {
+  if (!(await ready())) return memUpdateDonorAlertPreferencesById(id, prefs);
+  const hasAvailable = prefs.isAvailable !== undefined;
+  const hasEmail = prefs.email !== undefined;
+  const hasEmailOptIn = prefs.emailOptIn !== undefined;
+  const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
+  const hasAlertPlatform = prefs.alertPlatform !== undefined;
+  const hasAlertDistricts = prefs.alertDistricts !== undefined;
+  const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
+  const hasPublicListed = prefs.publicListed !== undefined;
+  const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
+
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
+            email = CASE WHEN $4 THEN $5::varchar ELSE email END,
+            email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
+            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
+            alert_platform = CASE WHEN $10 THEN $11::varchar ELSE alert_platform END,
+            alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
+            alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
+            public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
+            last_confirmed_at = now()
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [
+      id,
       hasAvailable,
       Boolean(prefs.isAvailable),
       hasEmail,

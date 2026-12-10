@@ -16,6 +16,9 @@ import {
   getDonorByPhone,
   getDonorByTelegramId,
   getDonorByDiscordId,
+  markDonorDonatedById,
+  setDonorAvailabilityById,
+  setDonorVisibilityById,
   getLatestActiveAlertForDonor,
   getRequestByCode,
   getRequestById,
@@ -28,6 +31,7 @@ import {
   setDonorAvailability,
   setDonorVisibility,
   updateDonorAlertPreferences,
+  updateDonorAlertPreferencesById,
   setRequestStatus,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
@@ -115,7 +119,10 @@ export async function handleIncomingMessage(
   // Donor availability management (keeps the matching pool fresh).
   if (/^(pause|unavailable|not available|stop alerts?|resume|available|ready)$/i.test(text)) {
     const available = /^(resume|available|ready)$/i.test(text);
-    const donor = await setDonorAvailability(waId, available);
+    const linked = await getDonorForWaId(waId);
+    const donor = linked
+      ? await setDonorAvailabilityById(linked.id, available)
+      : await setDonorAvailability(waId, available);
     if (!donor) {
       return {
         replies: isNe
@@ -144,7 +151,10 @@ export async function handleIncomingMessage(
   );
   if (publicMatch) {
     const on = /^(on|yes|show)$/i.test(publicMatch[1]);
-    const donor = await setDonorVisibility(waId, on);
+    const linked = await getDonorForWaId(waId);
+    const donor = linked
+      ? await setDonorVisibilityById(linked.id, on)
+      : await setDonorVisibility(waId, on);
     if (!donor) {
       return {
         replies: [
@@ -164,7 +174,7 @@ export async function handleIncomingMessage(
 
   const districtPrefMatch = text.match(/^districts?\s*[:=]?\s*(.*)$/i);
   if (districtPrefMatch) {
-    const donor = await getDonorByPhone(waId);
+    const donor = await getDonorForWaId(waId);
     if (!donor) {
       return { replies: ["No donor found for this number. Register first: _Register donor A+ Butwal_"] };
     }
@@ -172,7 +182,7 @@ export async function handleIncomingMessage(
     const prefs = raw.toLowerCase() === "all" || raw === ""
       ? []
       : raw.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
-    const updated = await updateDonorAlertPreferences(waId, { alertDistricts: prefs });
+    const updated = await updateDonorAlertPreferencesById(donor.id, { alertDistricts: prefs });
     if (!updated) {
       return { replies: ["Could not update preferences. Try again."] };
     }
@@ -188,7 +198,7 @@ export async function handleIncomingMessage(
 
   const groupPrefMatch = text.match(/^groups?\s*[:=]?\s*(.*)$/i);
   if (groupPrefMatch) {
-    const donor = await getDonorByPhone(waId);
+    const donor = await getDonorForWaId(waId);
     if (!donor) {
       return { replies: ["No donor found for this number. Register first: _Register donor A+ Butwal_"] };
     }
@@ -196,7 +206,7 @@ export async function handleIncomingMessage(
     const prefs = raw.toLowerCase() === "all" || raw === ""
       ? []
       : raw.split(/[,;]/).map((s) => s.trim().toUpperCase()).filter(Boolean);
-    const updated = await updateDonorAlertPreferences(waId, { alertBloodGroups: prefs });
+    const updated = await updateDonorAlertPreferencesById(donor.id, { alertBloodGroups: prefs });
     if (!updated) {
       return { replies: ["Could not update preferences. Try again."] };
     }
@@ -232,7 +242,7 @@ export async function handleIncomingMessage(
           : raw === "discord"
             ? "DISCORD"
             : null;
-    const updated = await updateDonorAlertPreferences(donor.phone, { alertPlatform });
+    const updated = await updateDonorAlertPreferencesById(donor.id, { alertPlatform });
     if (!updated) {
       return { replies: ["Could not update alert platform. Try again."] };
     }
@@ -247,7 +257,10 @@ export async function handleIncomingMessage(
   }
 
   if (/^(donated|i donated|donation done|donated recently)$/i.test(text)) {
-    const donor = await markDonorDonated(waId);
+    const linked = await getDonorForWaId(waId);
+    const donor = linked
+      ? await markDonorDonatedById(linked.id)
+      : await markDonorDonated(waId);
     if (!donor) {
       return {
         replies: isNe
@@ -382,7 +395,7 @@ export async function handleIncomingMessage(
     await recordDonorResponse(target.requestId, target.phone, response);
 
     if (isOffer) {
-      const donor = await getDonorByPhone(waId);
+      const donor = await getDonorForWaId(waId);
       const donorBlood = donor?.bloodGroup ?? "";
       // Mask both sides: create a relay pairing and never hand out raw phone
       // numbers. Coordination happens through RELAY <code>.
