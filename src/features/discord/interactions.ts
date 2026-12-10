@@ -47,9 +47,9 @@ const HELP = [
   "• `/status` — your live request",
   "• `/done` — close your active request",
   "• `/donor` — register as a donor (phone, blood group, district)",
-  "• `/available phone:` / `/pause phone:` — toggle matching",
-  "• `/donated phone:` — start the 90-day cooldown and add a certificate donation",
-  "• `/public phone: on|off` — appear in the donor directory",
+  "• `/available` / `/pause` — toggle matching (linked donors only)",
+  "• `/donated` — start the 90-day cooldown and add a certificate donation",
+  "• `/public on|off` — appear in the donor directory",
 ].join("\n");
 
 function options(data: DiscordInteraction["data"]): Record<string, string> {
@@ -138,13 +138,10 @@ export async function handleDiscordInteraction(
   }
 
   if (name === "available" || name === "pause" || name === "donated" || name === "public") {
-    const phone = normalizePhone(args.phone ?? "");
     const linked = await getDonorByDiscordId(userId);
-    let donor = linked ?? (phone ? await getDonorByPhone(phone) : null);
+    const donor = linked;
     if (!donor) {
-      return phone
-        ? "No donor found with that number. Register first with `/donor`."
-        : "Add the phone number you registered with, or register first with `/donor`.";
+      return "register first with `/donor` to link your account. Your phone number is never needed in a public channel.";
     }
 
     if (name === "available") {
@@ -168,13 +165,10 @@ export async function handleDiscordInteraction(
   }
 
   if (name === "platform") {
-    const phone = normalizePhone(args.phone ?? "");
     const linked = await getDonorByDiscordId(userId);
-    let donor = linked ?? (phone ? await getDonorByPhone(phone) : null);
+    const donor = linked;
     if (!donor) {
-      return phone
-        ? "No donor found with that number. Register first with `/donor`."
-        : "Add the phone number you registered with, or register first with `/donor`.";
+      return "register first with `/donor` to link your account. Your phone number is never needed in a public channel.";
     }
 
     const raw = (args.platform ?? "").toLowerCase();
@@ -234,23 +228,19 @@ export const DISCORD_COMMANDS = [
   {
     name: "available",
     description: "Resume donor matching",
-    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "pause",
     description: "Pause donor matching",
-    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "donated",
     description: "Record a donation and start the cooldown",
-    options: [{ name: "phone", description: "Registered number (optional if linked)", type: 3, required: false }],
   },
   {
     name: "public",
     description: "Show or hide your public donor profile",
     options: [
-      { name: "phone", description: "Registered number (optional if linked)", type: 3, required: false },
       {
         name: "state",
         description: "on or off",
@@ -267,7 +257,6 @@ export const DISCORD_COMMANDS = [
     name: "platform",
     description: "Set the channel for donor alerts",
     options: [
-      { name: "phone", description: "Registered number (optional if linked)", type: 3, required: false },
       {
         name: "platform",
         description: "whatsapp, telegram, discord, or all",
