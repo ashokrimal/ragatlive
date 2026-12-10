@@ -38,14 +38,16 @@ export function makeId(): string {
   return crypto.randomUUID();
 }
 
-/** Human readable short code, e.g. R482 / R1043. */
+/** Random, hard-to-guess request code, e.g. RX7K9M2P. */
 export function makeShortCode(taken: Set<string>): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (let attempt = 0; attempt < 50; attempt++) {
-    const n = 100 + Math.floor(Math.random() * 9900);
-    const code = `R${n}`;
+    let code = "R";
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    for (const byte of bytes) code += alphabet[byte % alphabet.length];
     if (!taken.has(code)) return code;
   }
-  return `R${Date.now().toString().slice(-6)}`;
+  return `R${crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
 export function timeAgo(iso: string, now = Date.now()): string {

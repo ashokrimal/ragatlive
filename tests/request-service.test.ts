@@ -62,7 +62,7 @@ test("the web channel stores a WEB request and normalises the number", async () 
   if (!outcome.ok) return;
   assert.equal(outcome.request.source, "WEB");
   assert.equal(outcome.request.contactPhone, "+9779800000010");
-  assert.match(outcome.request.shortCode, /^R\d+$/);
+  assert.match(outcome.request.shortCode, /^R[A-Z0-9]{8}$/);
   assert.equal(outcome.alerts.configured, false);
 });
 
@@ -93,7 +93,7 @@ test("a second identical request is a duplicate, on either channel", async () =>
   if (second.ok) return;
   assert.equal(second.reason, "duplicate");
   if (second.reason !== "duplicate") return;
-  assert.match(second.message, /code R\d+/);
+  assert.match(second.message, /code R[A-Z0-9]{8}/);
 });
 
 test("the bot now shares the per-phone burst limit", async () => {

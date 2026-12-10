@@ -100,12 +100,23 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
     requester_wa_id: string | null;
     contact_phone: string;
   }>(
-    `UPDATE blood_requests
-        SET status = 'EXPIRED'
+    `SELECT short_code, requester_wa_id, contact_phone
+       FROM blood_requests
       WHERE status = 'ACTIVE'
-        AND expires_at <= now()
-      RETURNING short_code, requester_wa_id, contact_phone`,
+        AND expires_at <= now()`,
   );
+  await getPool()
+    .query(
+      `UPDATE blood_requests
+          SET status = 'EXPIRED',
+              patient_name = NULL,
+              notes = NULL,
+              contact_phone = 'purged',
+              requester_wa_id = NULL
+        WHERE status = 'ACTIVE'
+          AND expires_at <= now()`,
+    )
+    .catch(() => undefined);
   await getPool()
     .query(
       `UPDATE contact_relays
@@ -113,7 +124,6 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
         WHERE request_id IN (
               SELECT id FROM blood_requests
                WHERE status = 'EXPIRED'
-                 AND expires_at <= now()
             )
           AND status = 'OPEN'`,
     )
@@ -386,7 +396,11 @@ export async function setRequestStatus(
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
-            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END
+            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END,
+            patient_name = CASE WHEN $2::text = 'ACTIVE' THEN patient_name ELSE NULL END,
+            notes = CASE WHEN $2::text = 'ACTIVE' THEN notes ELSE NULL END,
+            contact_phone = CASE WHEN $2::text = 'ACTIVE' THEN contact_phone ELSE 'purged' END,
+            requester_wa_id = CASE WHEN $2::text = 'ACTIVE' THEN requester_wa_id ELSE NULL END
       WHERE upper(short_code) = $1
       RETURNING *`,
     [code.trim().toUpperCase(), status],

@@ -286,4 +286,7 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_error text;
 -- who posted it (in the share link); the database stores its SHA-256 hash, so a
 -- leaked table cannot be used to close someone else's request.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS close_token_hash varchar(128);
+-- Widen request codes for random 8-character values.
+ALTER TABLE blood_requests ALTER COLUMN short_code TYPE varchar(16);
+ALTER TABLE abuse_reports ALTER COLUMN short_code TYPE varchar(16);
 `;
