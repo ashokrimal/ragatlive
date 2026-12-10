@@ -282,4 +282,8 @@ ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_channel_check
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_at timestamptz;
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_error text;
+-- Secret close token for a request. The raw token is shown only to the person
+-- who posted it (in the share link); the database stores its SHA-256 hash, so a
+-- leaked table cannot be used to close someone else's request.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS close_token_hash varchar(128);
 `;

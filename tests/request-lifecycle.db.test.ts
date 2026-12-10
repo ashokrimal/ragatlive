@@ -18,7 +18,6 @@ const skip = url ? false : "TEST_DATABASE_URL is not set";
 
 /** Last four digits of this number are 0001. */
 const PHONE = "+9779800000001";
-const CORRECT_LAST4 = "0001";
 
 let db: typeof import("../src/server/db");
 let admin: Pool;
@@ -90,11 +89,11 @@ test("the wrong last four digits are refused and the request stays live", { skip
 
   const { status, body } = await patch(request.shortCode, {
     action: "FULFILLED",
-    verifyLast4: "1234",
+    closeToken: "not-the-right-token",
   });
 
   assert.equal(status, 403);
-  assert.equal(body.field, "verifyLast4");
+  assert.equal(body.field, "closeToken");
 
   const stored = await db.getRequestByCode(request.shortCode);
   assert.ok(stored);
@@ -108,7 +107,7 @@ test("the correct last four digits fulfil the request and hide the number", { sk
 
   const { status, body } = await patch(request.shortCode, {
     action: "FULFILLED",
-    verifyLast4: CORRECT_LAST4,
+    closeToken: request.closeToken,
   });
 
   assert.equal(status, 200);
@@ -122,11 +121,12 @@ test("the correct last four digits fulfil the request and hide the number", { sk
   assert.equal(toPublicRequest(stored).contactPhone, null);
 });
 
-test("cancelling needs no digits and leaves the request closed", { skip }, async () => {
+test("cancelling with the close token leaves the request closed", { skip }, async () => {
   const request = await newRequest();
 
   const { status, body } = await patch(request.shortCode, {
     action: "CANCELLED",
+    closeToken: request.closeToken,
   });
 
   assert.equal(status, 200);
@@ -146,7 +146,7 @@ test("a closed request answers 409 instead of changing again", { skip }, async (
     (
       await patch(fulfilled.shortCode, {
         action: "FULFILLED",
-        verifyLast4: CORRECT_LAST4,
+        closeToken: fulfilled.closeToken,
       })
     ).status,
     200,
@@ -155,7 +155,7 @@ test("a closed request answers 409 instead of changing again", { skip }, async (
   // Even with the right digits, a second close-out is a conflict, not a write.
   const afterFulfil = await patch(fulfilled.shortCode, {
     action: "CANCELLED",
-    verifyLast4: CORRECT_LAST4,
+    closeToken: fulfilled.closeToken,
   });
   assert.equal(afterFulfil.status, 409);
   assert.equal(afterFulfil.body.error, "This request is already fulfilled.");
@@ -166,13 +166,18 @@ test("a closed request answers 409 instead of changing again", { skip }, async (
 
   const cancelled = await newRequest("+9779800000002");
   assert.equal(
-    (await patch(cancelled.shortCode, { action: "CANCELLED" })).status,
+    (
+      await patch(cancelled.shortCode, {
+        action: "CANCELLED",
+        closeToken: cancelled.closeToken,
+      })
+    ).status,
     200,
   );
 
   const afterCancel = await patch(cancelled.shortCode, {
     action: "FULFILLED",
-    verifyLast4: "0002",
+    closeToken: "not-the-right-token",
   });
   assert.equal(afterCancel.status, 409);
   assert.equal(afterCancel.body.error, "This request is already cancelled.");
