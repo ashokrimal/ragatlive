@@ -188,7 +188,7 @@ export function SupportPageClient() {
                       "block rounded-xl border p-5 transition-colors hover:border-ink/30 " +
                       (link.primary
                         ? "border-blood/30 bg-blood-soft/40"
-                        : "border-line bg-paper/70")
+                        : "border-line-strong bg-paper/70")
                     }
                   >
                     <div className="flex items-center justify-between">
@@ -236,7 +236,7 @@ export function SupportPageClient() {
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn min-h-11 border border-line bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
+                  className="btn min-h-11 border border-line-strong bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
                 >
                   <Share2 className="h-4 w-4 text-blood" />
                   {link.label}

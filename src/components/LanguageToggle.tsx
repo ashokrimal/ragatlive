@@ -13,7 +13,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
 
   return (
     <label
-      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink ${className}`}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink ${className}`}
     >
       <Languages className="h-3.5 w-3.5 shrink-0" aria-hidden />
       <span className="sr-only">{t.common.languageLabel}</span>

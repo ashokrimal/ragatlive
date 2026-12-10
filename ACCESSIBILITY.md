@@ -24,6 +24,7 @@ that need work.
 | Forms | Inputs have labels. Search and filter fields use visually hidden labels. Errors are shown as text, not only as colour. | `src/components/`, `src/app/` |
 | Status messages | Toasts use `aria-live="polite"` so a screen reader announces them. | `src/components/Toast.tsx` |
 | Touch targets | Standalone links, buttons and selects are at least 44 px high. Icon-only buttons are 44×44 px. Main buttons use 48 px. Links inside a sentence stay compact (WCAG 2.5.8 exception). | `src/components/`, `src/app/` |
+| Contrast | Text and placeholders pass 4.5:1 (3:1 for large text) on the nine public pages. Form fields, outline buttons and other controls use a border with at least 3:1 (`--color-line-strong`). | `src/app/globals.css`, `src/components/` |
 | Reflow | The nine public pages need no horizontal scroll at 320 px width or at a 640 px layout width (200% zoom on a 1280 px screen). Long cards, text and commit lists wrap instead of being cut off. | `src/app/`, `src/components/` |
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
 | Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
@@ -54,8 +55,9 @@ they are fixed and checked.
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
 - **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium. A person has not yet done a manual 200% browser-zoom pass on a real device. The request-status and admin pages are not covered.
-- **Color contrast.** The palette is designed for contrast, but no page-by-page
-  contrast report exists.
+- **Contrast over gradients and images.** Automated checks pass for text,
+  placeholders and control borders on the nine public pages. Text drawn over the
+  hero gradient or over an image still needs a manual check with a contrast tool.
 
 ## Rules for contributors
 
@@ -88,6 +90,9 @@ Any change to a page, form or component must follow these rules.
     `motion` components; do not add raw CSS animations outside the global rule.
 12. **Write clear errors.** Say what is wrong and how to fix it. Do not blame
     the user.
+13. **Keep contrast at AA.** Normal text needs 4.5:1. Large text, icons and
+    control borders need 3:1. Use `--color-line` for dividers only and
+    `--color-line-strong` for the border of a control.
 
 ### Pull request checklist
 
