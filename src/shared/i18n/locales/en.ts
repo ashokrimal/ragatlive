@@ -7,6 +7,11 @@ export const en = {
     unit: "unit",
     units: "units",
   },
+  devNotice: {
+    title: "RagatLive is still in development",
+    body: "You can use the site, but some features are limited. In an emergency, do not rely on this site alone. Call the hospital or a blood bank too.",
+    dismiss: "Dismiss notice",
+  },
   time: {
     justNow: "just now",
     minutesAgo: "{n} min ago",

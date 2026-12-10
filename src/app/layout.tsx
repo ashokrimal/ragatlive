@@ -6,6 +6,7 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { ChatBot } from "@/components/ChatBot";
+import { DevNotice } from "@/components/DevNotice";
 import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { MotionProvider } from "@/components/MotionProvider";
@@ -116,6 +117,7 @@ export default function RootLayout({
           <MotionProvider>
             <SkipLink />
             <ToastProvider>
+              <DevNotice />
               {children}
               <GlobalShortcuts />
               <PwaInstall />
