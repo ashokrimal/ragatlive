@@ -8,6 +8,7 @@ import {
 import { ChatBot } from "@/components/ChatBot";
 import { DevNotice } from "@/components/DevNotice";
 import { GlobalShortcuts } from "@/components/GlobalShortcuts";
+import { AccessibilityProvider } from "@/components/AccessibilityProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { MotionProvider } from "@/components/MotionProvider";
 import { PwaInstall } from "@/components/PwaInstall";
@@ -114,8 +115,9 @@ export default function RootLayout({
     >
       <body>
         <LanguageProvider>
-          <MotionProvider>
-            <SkipLink />
+          <AccessibilityProvider>
+            <MotionProvider>
+              <SkipLink />
             <ToastProvider>
               <DevNotice />
               {children}
@@ -123,7 +125,8 @@ export default function RootLayout({
               <PwaInstall />
               <ChatBot />
             </ToastProvider>
-          </MotionProvider>
+            </MotionProvider>
+          </AccessibilityProvider>
         </LanguageProvider>
       </body>
     </html>

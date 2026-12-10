@@ -391,7 +391,12 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
       existing.lastDonatedAt = input.lastDonatedAt;
     }
     if (input.publicListed !== undefined) {
-      existing.publicListed = Boolean(input.publicListed);
+      const existingVerified = existing.phoneVerified || existing.emailVerified;
+      const verified =
+        input.phoneVerified === true ||
+        input.emailVerified === true ||
+        existingVerified;
+      existing.publicListed = input.publicListed === true && verified;
     }
     if (input.phoneVerified) existing.phoneVerified = true;
     if (input.emailVerified) existing.emailVerified = true;
@@ -421,7 +426,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     lastDonatedAt: input.lastDonatedAt ?? null,
     alertDistricts: [],
     alertBloodGroups: [],
-    publicListed: Boolean(input.publicListed),
+    publicListed:
+      input.publicListed === true &&
+      (input.phoneVerified === true || input.emailVerified === true),
     phoneVerified: Boolean(input.phoneVerified),
     emailVerified: Boolean(input.emailVerified),
     donationCount: 0,

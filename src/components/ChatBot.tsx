@@ -127,6 +127,14 @@ export function ChatBot() {
     setInput("");
   }
 
+  function openLink(label: string) {
+    setMessages((previous) => [
+      ...previous,
+      { role: "bot", text: chat.opening.replace("{page}", label) },
+    ]);
+    window.setTimeout(() => setOpen(false), 350);
+  }
+
   const quickReplies = [
     chat.quickNow,
     chat.quickDonor,
@@ -159,7 +167,12 @@ export function ChatBot() {
             </button>
           </div>
 
-          <div ref={scrollRef} className="max-h-80 space-y-3 overflow-y-auto bg-paper/40 p-4">
+          <div
+            ref={scrollRef}
+            aria-live="polite"
+            aria-relevant="additions"
+            className="max-h-80 space-y-3 overflow-y-auto bg-paper/40 p-4"
+          >
             {messages.map((m, i) => (
               <div
                 key={i}
@@ -180,6 +193,7 @@ export function ChatBot() {
                       <Link
                         key={l.href}
                         href={l.href}
+                        onClick={() => openLink(l.label)}
                         className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-blood hover:border-blood"
                       >
                         {l.label}
