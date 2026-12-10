@@ -738,6 +738,7 @@ export interface FailedDonorAlert {
   shortCode: string | null;
   requestStatus: string | null;
   phone: string;
+  channel: DonorAlertChannel;
   error: string | null;
   deliveryStatus: string | null;
   deliveryError: string | null;
@@ -749,13 +750,21 @@ export interface FailedDonorAlert {
 /** Failed donor alerts joined to their request, for an operator view. */
 export async function listFailedDonorAlerts(
   limit = 50,
+  filters?: {
+    channel?: DonorAlertChannel | "ALL";
+    from?: string;
+    to?: string;
+    state?: "all" | "failed" | "retryable";
+  },
 ): Promise<FailedDonorAlert[]> {
-  if (!(await ready())) return memListFailedDonorAlerts(limit);
+  if (!(await ready()))
+    return memListFailedDonorAlerts(limit, filters);
   const { rows } = await getPool().query<{
     request_id: string;
     short_code: string | null;
     request_status: string | null;
     phone: string;
+    channel: DonorAlertChannel;
     error: string | null;
     delivery_status: string | null;
     delivery_error: string | null;
@@ -767,6 +776,7 @@ export async function listFailedDonorAlerts(
             br.short_code,
             br.status AS request_status,
             da.phone,
+            da.channel,
             da.error,
             da.delivery_status,
             da.delivery_error,
@@ -775,16 +785,31 @@ export async function listFailedDonorAlerts(
             da.created_at
        FROM donor_alerts da
        LEFT JOIN blood_requests br ON br.id = da.request_id
-      WHERE da.status = 'FAILED' OR da.delivery_status = 'failed'
+      WHERE (da.status = 'FAILED' OR da.delivery_status = 'failed')
+        AND ($2::varchar IS NULL OR da.channel = $2::varchar)
+        AND ($3::timestamptz IS NULL OR da.created_at >= $3::timestamptz)
+        AND ($4::timestamptz IS NULL OR da.created_at <= $4::timestamptz)
+        AND (
+              $5::boolean IS NOT TRUE OR
+              (br.status = 'ACTIVE' AND br.expires_at > now() AND da.retry_count < $6::integer)
+            )
       ORDER BY da.created_at DESC
       LIMIT $1`,
-    [limit],
+    [
+      limit,
+      filters?.channel && filters.channel !== "ALL" ? filters.channel : null,
+      filters?.from || null,
+      filters?.to || null,
+      filters?.state === "retryable",
+      Number(process.env.DONOR_ALERT_RETRY_LIMIT ?? 3),
+    ],
   );
   return rows.map((row) => ({
     requestId: row.request_id,
     shortCode: row.short_code,
     requestStatus: row.request_status,
     phone: row.phone,
+    channel: row.channel,
     error: row.error,
     deliveryStatus: row.delivery_status,
     deliveryError: row.delivery_error,

@@ -1164,27 +1164,55 @@ export function memGetRequestAlertDelivery(requestId: string): AlertDeliverySumm
   return { tracked, sent, delivered, read, failed, pending, lastFailure, byChannel };
 }
 
-export function memListFailedDonorAlerts(limit = 50): FailedDonorAlert[] {
+export function memListFailedDonorAlerts(
+  limit = 50,
+  filters?: {
+    channel?: DonorAlertChannel | "ALL";
+    from?: string;
+    to?: string;
+    state?: "all" | "failed" | "retryable";
+  },
+): FailedDonorAlert[] {
   const store = getStore();
-  return store.donorAlerts
+  const retryLimit = Number(process.env.DONOR_ALERT_RETRY_LIMIT ?? 3);
+  const fromDate = filters?.from ? new Date(filters.from) : null;
+  const toDate = filters?.to ? new Date(filters.to) : null;
+  const rows = store.donorAlerts
     .filter((a) => a.status === "FAILED" || a.deliveryStatus === "failed")
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit)
-    .map((a) => {
+    .filter((a) => !filters?.channel || filters.channel === "ALL" || a.channel === filters.channel)
+    .filter((a) => {
+      if (fromDate && !Number.isNaN(fromDate.getTime()) && a.createdAt < fromDate.toISOString()) return false;
+      if (toDate && !Number.isNaN(toDate.getTime()) && a.createdAt > toDate.toISOString()) return false;
+      return true;
+    })
+    .filter((a) => {
+      if (filters?.state !== "retryable") return true;
       const req = store.requests.find((r) => r.id === a.requestId);
-      return {
-        requestId: a.requestId,
-        shortCode: req?.shortCode ?? null,
-        requestStatus: req ? resolveRequestStatus(req.status, req.expiresAt) : null,
-        phone: a.phone,
-        error: a.error,
-        deliveryStatus: a.deliveryStatus,
-        deliveryError: a.deliveryError,
-        retryCount: a.retryCount,
-        lastRetryError: a.lastRetryError,
-        createdAt: a.createdAt,
-      };
-    });
+      return (
+        !!req &&
+        resolveRequestStatus(req.status, req.expiresAt) === "ACTIVE" &&
+        a.retryCount < retryLimit
+      );
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+
+  return rows.map((a) => {
+    const req = store.requests.find((r) => r.id === a.requestId);
+    return {
+      requestId: a.requestId,
+      shortCode: req?.shortCode ?? null,
+      requestStatus: req ? resolveRequestStatus(req.status, req.expiresAt) : null,
+      phone: a.phone,
+      channel: a.channel,
+      error: a.error,
+      deliveryStatus: a.deliveryStatus,
+      deliveryError: a.deliveryError,
+      retryCount: a.retryCount,
+      lastRetryError: a.lastRetryError,
+      createdAt: a.createdAt,
+    };
+  });
 }
 
 export function memListRetryableDonorAlerts(limit = 50) {
