@@ -85,6 +85,7 @@ import {
 export interface AlertCandidate {
   phone: string;
   waId: string | null;
+  discordUserId: string | null;
   bloodGroup: BloodGroup;
   district: string;
   /** Where this donor can be reached: a `tg:` wa_id means Telegram. */
@@ -109,17 +110,19 @@ export async function listAlertCandidates(
   const { rows } = await getPool().query<{
     phone: string;
     wa_id: string | null;
+    discord_user_id: string | null;
+    telegram_user_id: string | null;
+    alert_platform: string | null;
     blood_group: BloodGroup;
     district: string;
-    channel: DonorAlertChannel;
     last_donated_at: Date | null;
     created_at: Date;
     location_consent: boolean;
     location_lat: number | null;
     location_lng: number | null;
   }>(
-    `SELECT phone, wa_id, blood_group, district,
-            CASE WHEN wa_id LIKE 'tg:%' THEN 'TELEGRAM' ELSE 'WHATSAPP' END AS channel,
+    `SELECT phone, wa_id, discord_user_id, telegram_user_id, alert_platform,
+            blood_group, district,
             last_donated_at, created_at, location_consent, location_lat, location_lng
        FROM donors
       WHERE (
@@ -127,7 +130,6 @@ export async function listAlertCandidates(
            OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
             )
         AND is_available
-        AND whatsapp_opt_in
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
@@ -172,22 +174,67 @@ export async function listAlertCandidates(
     return a.row.created_at.toISOString().localeCompare(b.row.created_at.toISOString());
   });
 
-  return withDistance
-    .slice(0, limit)
-    .map(({ row }) => ({
-      phone: row.phone,
-      waId: row.wa_id,
-      bloodGroup: row.blood_group,
-      district: row.district,
-      channel: row.channel,
-    }));
-}
+  const candidates: Array<{
+    phone: string;
+    waId: string | null;
+    discordUserId: string | null;
+    bloodGroup: BloodGroup;
+    district: string;
+    channel: DonorAlertChannel;
+    distance: number | null;
+  }> = [];
 
-export interface EmailAlertCandidate {
-  phone: string;
-  email: string;
-  bloodGroup: BloodGroup;
-  district: string;
+  for (const { row, distance } of withDistance) {
+    const pref = row.alert_platform;
+    const include = (platform: DonorAlertChannel) =>
+      !pref || pref === "ALL" || pref === platform;
+
+    const platforms: DonorAlertChannel[] = [];
+    if (include("WHATSAPP") && row.wa_id && !row.wa_id.startsWith("tg:")) {
+      platforms.push("WHATSAPP");
+    }
+    if (
+      include("TELEGRAM") &&
+      (row.wa_id?.startsWith("tg:") || row.telegram_user_id)
+    ) {
+      platforms.push("TELEGRAM");
+    }
+    if (include("DISCORD") && row.discord_user_id) {
+      platforms.push("DISCORD");
+    }
+
+    for (const channel of platforms) {
+      candidates.push({
+        phone: row.phone,
+        waId:
+          channel === "TELEGRAM"
+            ? row.wa_id?.startsWith("tg:")
+              ? row.wa_id
+              : row.telegram_user_id
+              ? `tg:${row.telegram_user_id}`
+              : null
+            : row.wa_id,
+        discordUserId: row.discord_user_id,
+        bloodGroup: row.blood_group,
+        district: row.district,
+        channel,
+        distance,
+      });
+    }
+  }
+
+  candidates.sort((a, b) => {
+    const aHas = a.distance !== null;
+    const bHas = b.distance !== null;
+    if (aHas && !bHas) return -1;
+    if (!aHas && bHas) return 1;
+    if (aHas && bHas && a.distance !== b.distance) {
+      return (a.distance as number) - (b.distance as number);
+    }
+    return 0;
+  });
+
+  return candidates.slice(0, limit).map(({ distance: _distance, ...candidate }) => candidate);
 }
 
 export async function listEmailAlertCandidates(
@@ -229,6 +276,13 @@ export async function listEmailAlertCandidates(
     bloodGroup: row.blood_group,
     district: row.district,
   }));
+}
+
+export interface EmailAlertCandidate {
+  phone: string;
+  email: string;
+  bloodGroup: BloodGroup;
+  district: string;
 }
 
 export async function claimDonorEmailAlerts(
@@ -310,19 +364,21 @@ export async function getEmailAlertDeliverySummary(): Promise<EmailAlertDelivery
  */
 export async function claimDonorAlerts(
   requestId: string,
-  phones: string[],
-): Promise<string[]> {
-  if (phones.length === 0) return [];
-  if (!(await ready())) return memClaimDonorAlerts(requestId, phones);
-  const { rows } = await getPool().query<{ phone: string }>(
-    `INSERT INTO donor_alerts (id, request_id, phone)
-     SELECT gen_random_uuid(), $1::uuid, t.phone
-       FROM unnest($2::varchar[]) AS t(phone)
-     ON CONFLICT (request_id, phone) DO NOTHING
-     RETURNING phone`,
-    [requestId, phones],
+  targets: Array<{ phone: string; channel: DonorAlertChannel }>,
+): Promise<Array<{ phone: string; channel: DonorAlertChannel }>> {
+  if (targets.length === 0) return [];
+  if (!(await ready())) return memClaimDonorAlerts(requestId, targets);
+  const phones = targets.map((target) => target.phone);
+  const channels = targets.map((target) => target.channel);
+  const { rows } = await getPool().query<{ phone: string; channel: DonorAlertChannel }>(
+    `INSERT INTO donor_alerts (id, request_id, phone, channel)
+     SELECT gen_random_uuid(), $1::uuid, t.phone, t.channel
+       FROM unnest($2::varchar[], $3::varchar[]) AS t(phone, channel)
+     ON CONFLICT (request_id, phone, channel) DO NOTHING
+     RETURNING phone, channel`,
+    [requestId, phones, channels],
   );
-  return rows.map((row) => row.phone);
+  return rows.map((row) => ({ phone: row.phone, channel: row.channel }));
 }
 
 export async function markDonorAlert(
@@ -348,7 +404,7 @@ export async function markDonorAlert(
             delivery_status = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_status END,
             delivery_error = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_error END,
             delivery_updated_at = CASE WHEN $3::varchar = 'SENT' THEN NULL ELSE delivery_updated_at END
-      WHERE request_id = $1 AND phone = $2`,
+      WHERE request_id = $1 AND phone = $2 AND ($6::varchar IS NULL OR channel = $6::varchar)`,
     [
       requestId,
       phone,
@@ -689,6 +745,7 @@ export async function listRetryableDonorAlerts(
   shortCode: string;
   phone: string;
   waId: string | null;
+  discordUserId: string | null;
   bloodGroup: string;
   unitsNeeded: number;
   hospitalName: string;
@@ -703,6 +760,7 @@ export async function listRetryableDonorAlerts(
     short_code: string;
     phone: string;
     wa_id: string | null;
+    discord_user_id: string | null;
     blood_group: string;
     units_needed: number;
     hospital_name: string;
@@ -714,6 +772,7 @@ export async function listRetryableDonorAlerts(
             br.short_code,
             da.phone,
             d.wa_id,
+            d.discord_user_id,
             br.blood_group,
             br.units_needed,
             br.hospital_name,
@@ -735,6 +794,7 @@ export async function listRetryableDonorAlerts(
     shortCode: row.short_code,
     phone: row.phone,
     waId: row.wa_id,
+    discordUserId: row.discord_user_id,
     bloodGroup: row.blood_group,
     unitsNeeded: row.units_needed,
     hospitalName: row.hospital_name,

@@ -150,7 +150,15 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS channel varchar(10) NOT NULL D
 DO $$
 BEGIN
   ALTER TABLE donor_alerts
-    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM'));
+    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM','DISCORD'));
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
+ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_request_id_phone_key;
+DO $$
+BEGIN
+  ALTER TABLE donor_alerts
+    ADD CONSTRAINT donor_alerts_request_phone_channel_key UNIQUE (request_id, phone, channel);
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
@@ -265,4 +273,5 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS discord_user_id varchar(40);
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS telegram_user_id varchar(40);
 CREATE INDEX IF NOT EXISTS donors_discord_user_id_idx ON donors (discord_user_id);
 CREATE INDEX IF NOT EXISTS donors_telegram_user_id_idx ON donors (telegram_user_id);
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_platform varchar(20);
 `;
