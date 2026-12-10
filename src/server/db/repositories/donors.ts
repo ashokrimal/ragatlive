@@ -85,6 +85,7 @@ import {
   memSaveSession,
   memSetDonorAvailability,
   memSetDonorAvailabilityById,
+  memSetDonorTelegramId,
   memSetRequestStatus,
   memUpdateDonorAlertPreferences,
 } from "../memory";
@@ -269,6 +270,22 @@ export async function setDonorAvailability(
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone, isAvailable],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorTelegramId(
+  phone: string,
+  telegramUserId: string,
+): Promise<Donor | null> {
+  if (!(await ready())) return memSetDonorTelegramId(phone, telegramUserId);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET telegram_user_id = $2,
+            last_confirmed_at = now()
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, telegramUserId],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
 }
