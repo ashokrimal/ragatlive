@@ -129,9 +129,14 @@ export async function registerDonor(
   const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
   const hasLocation = input.locationConsent !== undefined;
-  const hasPublicListed = input.publicListed !== undefined;
   const phoneVerified = input.phoneVerified === true;
   const emailVerified = input.emailVerified === true;
+  const verified = phoneVerified || emailVerified;
+  // Public listing is only allowed for a verified donor. An unverified request
+  // is stored as false instead of being rejected, so the donor row is still
+  // created and can be listed after verification.
+  const insertPublicListed = input.publicListed === true && verified;
+  const hasPublicListed = input.publicListed !== undefined;
 
   const { rows } = await getPool().query<DonorRow>(
     `INSERT INTO donors (
@@ -155,6 +160,7 @@ export async function registerDonor(
        location_consent = CASE WHEN $21 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
        location_lat = CASE WHEN $21 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
        location_lng = CASE WHEN $21 THEN EXCLUDED.location_lng ELSE donors.location_lng END,
+       public_listed = CASE WHEN $22 THEN CASE WHEN ($23 OR $24 OR donors.phone_verified_at IS NOT NULL OR donors.email_verified_at IS NOT NULL) THEN EXCLUDED.public_listed ELSE false END ELSE donors.public_listed END,
        phone_verified_at = CASE WHEN $23 THEN now() ELSE donors.phone_verified_at END,
        email_verified_at = CASE WHEN $24 THEN now() ELSE donors.email_verified_at END
      RETURNING *`,
@@ -174,7 +180,7 @@ export async function registerDonor(
       consent,
       lat,
       lng,
-      Boolean(input.publicListed),
+      insertPublicListed,
       hasEmail,
       hasEmailOptIn,
       hasWhatsappOptIn,
