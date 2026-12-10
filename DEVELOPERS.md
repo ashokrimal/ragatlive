@@ -116,6 +116,8 @@ the text.
 This worker needs a host that keeps a process running. Vercel functions cannot
 hold a gateway link, so it is optional and separate from the app. A bot can set
 an activity name only; Discord does not allow bots to set Rich Presence images.
+Free host options, a Dockerfile and a systemd unit are in
+[deploy/discord-presence](deploy/discord-presence/README.md).
 
 ## Useful commands
 

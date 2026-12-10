@@ -1,0 +1,23 @@
+[Unit]
+Description=RagatLive Discord presence worker
+Documentation=https://github.com/ashokrimal/ragatlive/blob/main/deploy/discord-presence/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ragatlive
+Group=ragatlive
+WorkingDirectory=/opt/ragatlive
+# The token lives outside the repository and is readable by root only.
+EnvironmentFile=/etc/ragatlive/discord-presence.env
+ExecStart=/usr/bin/node /opt/ragatlive/scripts/discord-presence.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
