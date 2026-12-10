@@ -174,6 +174,10 @@ export async function listAlertCandidates(
     return a.row.created_at.toISOString().localeCompare(b.row.created_at.toISOString());
   });
 
+  // Limit the number of donors, not the number of transports: a donor who is
+  // linked on several platforms should still be reached on all of them.
+  const selectedDonors = withDistance.slice(0, limit);
+
   const candidates: Array<{
     phone: string;
     waId: string | null;
@@ -184,10 +188,10 @@ export async function listAlertCandidates(
     distance: number | null;
   }> = [];
 
-  for (const { row, distance } of withDistance) {
+  for (const { row, distance } of selectedDonors) {
     const pref = row.alert_platform;
     const include = (platform: DonorAlertChannel) =>
-      !pref || pref === "ALL" || pref === platform;
+      !pref || pref === platform;
 
     const platforms: DonorAlertChannel[] = [];
     if (include("WHATSAPP") && row.wa_id && !row.wa_id.startsWith("tg:")) {
@@ -223,18 +227,7 @@ export async function listAlertCandidates(
     }
   }
 
-  candidates.sort((a, b) => {
-    const aHas = a.distance !== null;
-    const bHas = b.distance !== null;
-    if (aHas && !bHas) return -1;
-    if (!aHas && bHas) return 1;
-    if (aHas && bHas && a.distance !== b.distance) {
-      return (a.distance as number) - (b.distance as number);
-    }
-    return 0;
-  });
-
-  return candidates.slice(0, limit).map(({ distance: _distance, ...candidate }) => candidate);
+  return candidates.map(({ distance: _distance, ...candidate }) => candidate);
 }
 
 export async function listEmailAlertCandidates(

@@ -322,7 +322,7 @@ export async function dispatchDonorAlerts(
     });
 
     console.info(
-      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} WhatsApp, ${telegramSent} Telegram, ${failed + telegramFailed} failed, ${candidates.length} matched`,
+      `[ragatlive] donor alerts for ${request.shortCode}: ${sent} WhatsApp, ${telegramSent} Telegram, ${discordSent} Discord, ${failed + telegramFailed + discordFailed} failed, ${candidates.length} matched`,
     );
 
     return {

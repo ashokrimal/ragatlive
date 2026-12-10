@@ -740,11 +740,15 @@ export function memListAlertCandidates(
     return a.donor.createdAt.localeCompare(b.donor.createdAt);
   });
 
+  // Limit donors, not transports, so a multi-platform donor is reached on
+  // every linked platform.
+  const selectedDonors = withDistance.slice(0, limit);
+
   const candidates: AlertCandidate[] = [];
-  for (const { donor: d } of withDistance) {
+  for (const { donor: d } of selectedDonors) {
     const pref = d.alertPlatform;
     const include = (platform: DonorAlertChannel) =>
-      !pref || pref === "ALL" || pref === platform;
+      !pref || pref === platform;
     const platforms: DonorAlertChannel[] = [];
     if (include("WHATSAPP") && d.waId && !d.waId.startsWith("tg:")) {
       platforms.push("WHATSAPP");
@@ -774,7 +778,7 @@ export function memListAlertCandidates(
     }
   }
 
-  return candidates.slice(0, limit);
+  return candidates;
 }
 
 export function memListEmailAlertCandidates(
