@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { PATCH, POST } from "../src/app/api/donors/route";
+import { resetRateLimitClient } from "../src/server/rate-limit";
+
+function clearMemoryStore() {
+  (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
+    undefined;
+  resetRateLimitClient();
+}
+
+async function createDonor(phone: string, ip: string) {
+  const res = await POST(
+    new Request("http://localhost:3000/api/donors", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": ip,
+      },
+      body: JSON.stringify({
+        name: "Alert Platform Donor",
+        contactPhone: phone,
+        bloodGroup: "O+",
+        district: "Kathmandu",
+      }),
+    }),
+  );
+  assert.equal(res.status, 201);
+}
+
+test("PATCH accepts a valid alert platform", async () => {
+  clearMemoryStore();
+  const phone = "9841000101";
+  await createDonor(phone, "198.51.100.101");
+
+  const res = await PATCH(
+    new Request("http://localhost:3000/api/donors", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.102",
+      },
+      body: JSON.stringify({
+        contactPhone: phone,
+        alertPlatform: "discord",
+      }),
+    }),
+  );
+
+  assert.equal(res.status, 200);
+  const body = (await res.json()) as { donor: { alertPlatform: string | null } };
+  assert.equal(body.donor.alertPlatform, "DISCORD");
+});
+
+test("PATCH treats ALL and null as no preference", async () => {
+  clearMemoryStore();
+  const phone = "9841000102";
+  await createDonor(phone, "198.51.100.103");
+
+  const all = await PATCH(
+    new Request("http://localhost:3000/api/donors", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.104",
+      },
+      body: JSON.stringify({
+        contactPhone: phone,
+        alertPlatform: "ALL",
+      }),
+    }),
+  );
+  assert.equal(all.status, 200);
+  const allBody = (await all.json()) as { donor: { alertPlatform: string | null } };
+  assert.equal(allBody.donor.alertPlatform, null);
+
+  const empty = await PATCH(
+    new Request("http://localhost:3000/api/donors", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.105",
+      },
+      body: JSON.stringify({
+        contactPhone: phone,
+        alertPlatform: null,
+      }),
+    }),
+  );
+  assert.equal(empty.status, 200);
+  const emptyBody = (await empty.json()) as { donor: { alertPlatform: string | null } };
+  assert.equal(emptyBody.donor.alertPlatform, null);
+});
+
+test("PATCH rejects an unknown alert platform", async () => {
+  clearMemoryStore();
+  const phone = "9841000103";
+  await createDonor(phone, "198.51.100.106");
+
+  const res = await PATCH(
+    new Request("http://localhost:3000/api/donors", {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.107",
+      },
+      body: JSON.stringify({
+        contactPhone: phone,
+        alertPlatform: "SMS",
+      }),
+    }),
+  );
+
+  assert.equal(res.status, 400);
+  const body = (await res.json()) as { field?: string };
+  assert.equal(body.field, "alertPlatform");
+});
