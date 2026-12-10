@@ -30,6 +30,7 @@ import type {
   AbuseReportRow,
   AlertCandidate,
   AlertDeliverySummary,
+  ChannelDeliveryCounts,
   CreateRequestInput,
   EmailAlertCandidate,
   EmailAlertDeliverySummary,
@@ -1130,7 +1131,25 @@ export function memGetRequestAlertDelivery(requestId: string): AlertDeliverySumm
   const sendFailed = alerts.filter((a) => a.status === "FAILED").length;
   if (sendFailed > failed) failed = sendFailed;
 
-  return { tracked, sent, delivered, read, failed, pending, lastFailure };
+  const byChannel: Partial<Record<DonorAlertChannel, ChannelDeliveryCounts>> = {};
+  for (const channel of ["WHATSAPP", "TELEGRAM", "DISCORD"] as DonorAlertChannel[]) {
+    const channelAlerts = alerts.filter((a) => a.channel === channel);
+    let cTracked = 0;
+    let cSent = 0;
+    let cFailed = 0;
+    let cPending = 0;
+    for (const a of channelAlerts) {
+      if (a.messageId !== null) cTracked += 1;
+      if (a.deliveryStatus === "sent") cSent += 1;
+      else if (a.deliveryStatus === "failed") cFailed += 1;
+      else if (a.messageId !== null && a.deliveryStatus === null) cPending += 1;
+    }
+    const cSendFailed = channelAlerts.filter((a) => a.status === "FAILED").length;
+    if (cSendFailed > cFailed) cFailed = cSendFailed;
+    byChannel[channel] = { tracked: cTracked, sent: cSent, failed: cFailed, pending: cPending };
+  }
+
+  return { tracked, sent, delivered, read, failed, pending, lastFailure, byChannel };
 }
 
 export function memListFailedDonorAlerts(limit = 50): FailedDonorAlert[] {

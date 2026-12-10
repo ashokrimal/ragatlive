@@ -590,6 +590,13 @@ export async function recordWhatsAppDelivery(input: {
   return (rowCount ?? 0) > 0;
 }
 
+export interface ChannelDeliveryCounts {
+  tracked: number;
+  sent: number;
+  failed: number;
+  pending: number;
+}
+
 export interface AlertDeliverySummary {
   tracked: number;
   sent: number;
@@ -599,6 +606,8 @@ export interface AlertDeliverySummary {
   /** Accepted by Meta but no status callback has arrived yet. */
   pending: number;
   lastFailure: { error: string | null; at: string } | null;
+  /** Per-channel counts for request status views. */
+  byChannel?: Partial<Record<DonorAlertChannel, ChannelDeliveryCounts>>;
 }
 
 /**
@@ -681,6 +690,32 @@ export async function getRequestAlertDelivery(
     [requestId],
   );
   const row = rows[0];
+  const { rows: channelRows } = await getPool().query<{
+    channel: DonorAlertChannel;
+    tracked: string;
+    sent: string;
+    failed: string;
+    pending: string;
+  }>(
+    `SELECT channel,
+       count(*) FILTER (WHERE message_id IS NOT NULL)::text AS tracked,
+       count(*) FILTER (WHERE delivery_status = 'sent')::text AS sent,
+       count(*) FILTER (WHERE status = 'FAILED' OR delivery_status = 'failed')::text AS failed,
+       count(*) FILTER (WHERE message_id IS NOT NULL AND delivery_status IS NULL)::text AS pending
+     FROM donor_alerts
+     WHERE request_id = $1::uuid
+     GROUP BY channel`,
+    [requestId],
+  );
+  const byChannel: Partial<Record<DonorAlertChannel, ChannelDeliveryCounts>> = {};
+  for (const c of channelRows) {
+    byChannel[c.channel] = {
+      tracked: Number(c.tracked ?? 0),
+      sent: Number(c.sent ?? 0),
+      failed: Number(c.failed ?? 0),
+      pending: Number(c.pending ?? 0),
+    };
+  }
   return {
     tracked: Number(row?.tracked ?? 0),
     sent: Number(row?.sent ?? 0),
@@ -689,6 +724,7 @@ export async function getRequestAlertDelivery(
     failed: Number(row?.failed ?? 0),
     pending: Number(row?.pending ?? 0),
     lastFailure: null,
+    byChannel,
   };
 }
 
