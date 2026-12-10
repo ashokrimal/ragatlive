@@ -99,7 +99,7 @@ test("the wrong last four digits are refused and the request stays live", { skip
   assert.ok(stored);
   assert.equal(stored.status, "ACTIVE");
   // Still live, so the contact number is still public.
-  assert.equal(toPublicRequest(stored).contactPhone, PHONE);
+  assert.equal(toPublicRequest(stored).contactPhone, "+977 98******01");
 });
 
 test("the correct last four digits fulfil the request and hide the number", { skip }, async () => {

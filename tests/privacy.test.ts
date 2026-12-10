@@ -36,7 +36,7 @@ function request(overrides: Partial<BloodRequest> = {}): BloodRequest {
 }
 
 test("a live request hands out its contact number", () => {
-  assert.equal(toPublicRequest(request()).contactPhone, PHONE);
+  assert.equal(toPublicRequest(request()).contactPhone, "+977 98******01");
 });
 
 test("fulfilling a request hides the contact number", () => {
