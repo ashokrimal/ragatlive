@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function BotsPage() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <BotsPageClient
         links={{

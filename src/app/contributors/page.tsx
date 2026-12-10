@@ -97,7 +97,7 @@ export default async function ContributorsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
 
       <main id="main-content" tabIndex={-1}>

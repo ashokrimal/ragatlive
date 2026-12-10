@@ -27,7 +27,7 @@ export default async function HomePage() {
   const spotlight = spotlightRaw ? toPublicRequest(spotlightRaw) : null;
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
       <main id="main-content" tabIndex={-1}>
         <HomeHeroAndStats stats={stats} spotlight={spotlight} />

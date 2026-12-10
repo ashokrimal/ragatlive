@@ -17,7 +17,7 @@ export default function DiscordPage() {
   const invite = discordBotInvite();
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <BotGuidePage
         channel="discord"

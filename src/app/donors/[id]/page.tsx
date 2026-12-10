@@ -45,7 +45,7 @@ export default async function DonorProfilePage({ params }: Props) {
     : null;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         <Link

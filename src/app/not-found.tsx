@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
         <span className="grid h-14 w-14 place-items-center rounded-2xl bg-blood-soft text-blood">

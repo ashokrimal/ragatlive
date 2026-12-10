@@ -17,7 +17,7 @@ export default function TelegramPage() {
   const bot = telegramBot();
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <BotGuidePage
         channel="telegram"

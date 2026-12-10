@@ -61,7 +61,7 @@ export default async function WhatsAppPage() {
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen hinge-aware">
       <SiteHeader />
       <WhatsAppPageClient
         bot={bot}
