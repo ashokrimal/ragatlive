@@ -11,6 +11,7 @@ export function SiteHeader() {
     { href: "/", label: t.nav.liveBoard },
     { href: "/donor", label: t.nav.becomeDonor },
     { href: "/donors", label: t.nav.donors },
+    { href: "/blood-banks", label: t.nav.bloodBanks },
     { href: "/bots", label: t.nav.bots },
     { href: "/contributors", label: t.nav.contributors },
     { href: "/support", label: t.nav.support },
@@ -22,13 +23,13 @@ export function SiteHeader() {
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-6 md:flex lg:gap-8"
+          className="hidden items-center gap-4 md:flex lg:gap-7"
         >
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-11 items-center whitespace-nowrap shrink-0 text-sm font-medium text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
+              className="inline-flex min-h-11 items-center whitespace-nowrap shrink-0 text-[13px] font-medium text-ink-soft underline-offset-4 transition-colors hover:text-ink hover:underline"
             >
               {link.label}
             </Link>

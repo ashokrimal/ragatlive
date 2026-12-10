@@ -22,6 +22,7 @@ export const en = {
     liveBoard: "Live board",
     becomeDonor: "Become a donor",
     donors: "Donors",
+    bloodBanks: "Blood banks",
     whatsapp: "WhatsApp",
     bots: "Bots",
     contributors: "Contributors",

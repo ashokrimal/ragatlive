@@ -96,6 +96,14 @@ matches your blood group and area, subject to the 90-day donation gap.
 The [live board](https://ragatlive.vercel.app) shows active requests. Filter by
 district, blood group and urgency. Each request has a live status page.
 
+### I need a blood bank number
+
+The [blood bank directory](https://ragatlive.vercel.app/blood-banks) lists Nepal
+Red Cross centres and hospital blood banks with phone numbers. Search by name or
+district, or share your location to see the nearest first. Call the bank to
+check stock and opening hours. Anyone can add a missing number; a volunteer
+calls it before it appears on the page.
+
 ### I use a chat app
 
 The same bot answers on WhatsApp, Telegram and Discord. A request posted in one
