@@ -11,7 +11,7 @@ import {
 test("WhatsApp link normalises the number and formats a Nepali number", () => {
   const bot = whatsappBot({ WHATSAPP_BOT_NUMBER: "+977 98-1234-5678" });
   assert.deepEqual(bot, {
-    href: "https://wa.me/9779812345678",
+    href: "https://wa.me/9779812345678?text=Blood%20group%3A%20%0AHospital%3A%20%0AContact%3A%20",
     display: "+977 98-1234-5678",
   });
 });
@@ -19,7 +19,7 @@ test("WhatsApp link normalises the number and formats a Nepali number", () => {
 test("WhatsApp shows a non-Nepali number without broken grouping", () => {
   const bot = whatsappBot({ WHATSAPP_BOT_NUMBER: "15551418907" });
   assert.deepEqual(bot, {
-    href: "https://wa.me/15551418907",
+    href: "https://wa.me/15551418907?text=Blood%20group%3A%20%0AHospital%3A%20%0AContact%3A%20",
     display: "+15551418907",
   });
 });

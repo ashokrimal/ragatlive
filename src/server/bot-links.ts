@@ -29,8 +29,9 @@ export function whatsappBot(
 ): { href: string; display: string } | null {
   const digits = (env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
   if (digits.length < 10) return null;
+  const template = "Blood group: \nHospital: \nContact: ";
   return {
-    href: `https://wa.me/${digits}`,
+    href: `https://wa.me/${digits}?text=${encodeURIComponent(template)}`,
     display:
       digits.length === 13
         ? `+${digits.slice(0, 3)} ${digits.slice(3, 5)}-${digits.slice(5, 9)}-${digits.slice(9)}`
