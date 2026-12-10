@@ -16,6 +16,7 @@ import {
   BLOOD_GROUPS,
   type AlertChannel,
   type BloodGroup,
+  type Donor,
 } from "@/shared/types";
 import {
   isBloodGroup,
@@ -274,6 +275,30 @@ export async function PATCH(request: Request) {
   }
 
   const channelInfo = resolveChannelFlags(body);
+
+  let normalizedAlertPlatform: Donor["alertPlatform"] | undefined;
+  if (body.alertPlatform !== undefined) {
+    if (body.alertPlatform === null) {
+      normalizedAlertPlatform = null;
+    } else {
+      const upper = String(body.alertPlatform).toUpperCase();
+      if (upper === "ALL" || upper === "") {
+        normalizedAlertPlatform = null;
+      } else if (
+        upper === "WHATSAPP" ||
+        upper === "TELEGRAM" ||
+        upper === "DISCORD"
+      ) {
+        normalizedAlertPlatform = upper as Donor["alertPlatform"];
+      } else {
+        return NextResponse.json(
+          { error: "Choose WhatsApp, Telegram, Discord, or all.", field: "alertPlatform" },
+          { status: 400 },
+        );
+      }
+    }
+  }
+
   const nextEmail = hasRawEmail ? parsedEmail : existing.email;
 
   if (channelInfo.explicitChannel && channelInfo.emailOptIn && !nextEmail) {
@@ -303,6 +328,9 @@ export async function PATCH(request: Request) {
     ...(Array.isArray(body.alertBloodGroups)
       ? { alertBloodGroups: body.alertBloodGroups as string[] }
       : {}),
+    ...(normalizedAlertPlatform !== undefined
+      ? { alertPlatform: normalizedAlertPlatform }
+      : {}),
     ...(typeof body.publicListed === "boolean"
       ? { publicListed: body.publicListed }
       : {}),
@@ -324,6 +352,7 @@ export async function PATCH(request: Request) {
       isAvailable: donor.isAvailable,
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
+      alertPlatform: donor.alertPlatform ?? null,
       publicListed: Boolean(donor.publicListed),
       phoneVerified: Boolean(donor.phoneVerified),
       emailVerified: Boolean(donor.emailVerified),
