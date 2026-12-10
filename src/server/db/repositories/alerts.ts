@@ -403,7 +403,7 @@ export async function markDonorAlert(
             END,
             delivery_error = CASE
               WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'SENT' THEN NULL
-              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'FAILED' THEN $4
+              WHEN $6::varchar IN ('TELEGRAM', 'DISCORD') AND $3::varchar = 'FAILED' THEN $4::text
               WHEN $3::varchar = 'SENT' THEN NULL
               ELSE delivery_error
             END,
