@@ -318,6 +318,7 @@ export interface UpdateDonorAlertPreferencesInput {
   email?: string | null;
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
+  alertPlatform?: Donor["alertPlatform"];
   alertDistricts?: string[];
   alertBloodGroups?: string[];
   publicListed?: boolean;
@@ -332,6 +333,7 @@ export async function updateDonorAlertPreferences(
   const hasEmail = prefs.email !== undefined;
   const hasEmailOptIn = prefs.emailOptIn !== undefined;
   const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
+  const hasAlertPlatform = prefs.alertPlatform !== undefined;
   const hasAlertDistricts = prefs.alertDistricts !== undefined;
   const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
   const hasPublicListed = prefs.publicListed !== undefined;
@@ -343,9 +345,10 @@ export async function updateDonorAlertPreferences(
             email = CASE WHEN $4 THEN $5::varchar ELSE email END,
             email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
             whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
-            alert_districts = CASE WHEN $10 THEN $11::text[] ELSE alert_districts END,
-            alert_blood_groups = CASE WHEN $12 THEN $13::text[] ELSE alert_blood_groups END,
-            public_listed = CASE WHEN $14 THEN $15::boolean ELSE public_listed END,
+            alert_platform = CASE WHEN $10 THEN $11::varchar ELSE alert_platform END,
+            alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
+            alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
+            public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
             last_confirmed_at = now()
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
@@ -359,6 +362,8 @@ export async function updateDonorAlertPreferences(
       Boolean(prefs.emailOptIn),
       hasWhatsappOptIn,
       Boolean(prefs.whatsappOptIn),
+      hasAlertPlatform,
+      prefs.alertPlatform ?? null,
       hasAlertDistricts,
       prefs.alertDistricts ?? [],
       hasAlertBloodGroups,

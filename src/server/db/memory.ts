@@ -496,6 +496,9 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
   }
+  if (prefs.alertPlatform !== undefined) {
+    found.alertPlatform = prefs.alertPlatform;
+  }
   if (prefs.alertDistricts !== undefined) {
     found.alertDistricts = prefs.alertDistricts;
   }

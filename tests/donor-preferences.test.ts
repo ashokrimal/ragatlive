@@ -117,3 +117,64 @@ test("WhatsApp GROUPS command updates donor preferences", async () => {
   const updated = await getDonorByPhone("+9779800000704");
   assert.deepEqual(updated?.alertBloodGroups, ["A+", "B+"]);
 });
+
+test("donor can choose a preferred alert platform", async () => {
+  clearMemoryStore();
+
+  const donor = await registerDonor({
+    name: "Preference Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000705",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    waId: "tg:705001",
+    discordUserId: "discord-705",
+  });
+
+  const updated = await updateDonorAlertPreferences(donor.phone, {
+    alertPlatform: "DISCORD",
+  });
+  assert.equal(updated?.alertPlatform, "DISCORD");
+
+  const reread = await getDonorByPhone(donor.phone);
+  assert.equal(reread?.alertPlatform, "DISCORD");
+});
+
+test("a null alert platform alerts every linked platform", async () => {
+  clearMemoryStore();
+
+  await registerDonor({
+    name: "All Platforms Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000706",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    waId: "tg:706001",
+    discordUserId: "discord-706",
+    alertPlatform: null,
+  });
+
+  const candidates = await listAlertCandidates(requestInLalitpur, 25);
+  assert.deepEqual(
+    candidates.map((candidate) => candidate.channel).sort(),
+    ["DISCORD", "TELEGRAM"],
+  );
+});
+
+test("a preferred alert platform limits candidate channels", async () => {
+  clearMemoryStore();
+
+  await registerDonor({
+    name: "Discord Preference Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000707",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    waId: "tg:707001",
+    discordUserId: "discord-707",
+    alertPlatform: "DISCORD",
+  });
+
+  const candidates = await listAlertCandidates(requestInLalitpur, 25);
+  assert.deepEqual(candidates.map((candidate) => candidate.channel), ["DISCORD"]);
+});
