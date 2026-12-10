@@ -103,6 +103,20 @@ plus the free-text Nepali, Roman Nepali and English messages.
 `npm run discord:commands` registers the slash commands. The deployment must
 also have the Discord variables above. See issue #89 for the current status.
 
+The slash commands and the interactions endpoint need no other host: Discord
+posts to `/api/webhooks/discord` on the same deployment as the web app.
+
+#### Optional presence worker
+
+`npm run discord:presence` keeps the bot's activity text live. It opens a
+gateway WebSocket with `DISCORD_BOT_TOKEN` and sets an activity such as
+“Watching ragatlive.vercel.app · /help”. Set `DISCORD_PRESENCE_TEXT` to change
+the text.
+
+This worker needs a host that keeps a process running. Vercel functions cannot
+hold a gateway link, so it is optional and separate from the app. A bot can set
+an activity name only; Discord does not allow bots to set Rich Presence images.
+
 ## Useful commands
 
 ```bash
