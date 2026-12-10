@@ -1,4 +1,5 @@
 import type { BloodRequest, PublicRequest } from "@/shared/types";
+import { maskPhone } from "@/shared/utils";
 
 /** Strip private fields and hide the contact number once a request is no longer ACTIVE. */
 export function toPublicRequest(
@@ -14,7 +15,8 @@ export function toPublicRequest(
     hospitalName: request.hospitalName,
     city: request.city,
     district: request.district,
-    contactPhone: request.status === "ACTIVE" ? request.contactPhone : null,
+    contactPhone:
+      request.status === "ACTIVE" ? maskPhone(request.contactPhone) : null,
     respondedDonors,
     status: request.status,
     source: request.source,

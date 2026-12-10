@@ -115,7 +115,7 @@ test("two reporters leave it live, three close it and hide the number", { skip }
   const stillLive = await db.getRequestByCode(request.shortCode);
   assert.ok(stillLive);
   assert.equal(stillLive.status, "ACTIVE");
-  assert.equal(toPublicRequest(stillLive).contactPhone, PHONE);
+  assert.equal(toPublicRequest(stillLive).contactPhone, "+977 98******01");
 
   assert.equal(await report(request.shortCode, request.id, reporters[2]), true);
 

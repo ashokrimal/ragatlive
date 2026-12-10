@@ -63,6 +63,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
         initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}
         whatsappHref={whatsapp?.href}
+        contactPhoneFull={request.contactPhone}
       />
       <SiteFooter />
     </div>

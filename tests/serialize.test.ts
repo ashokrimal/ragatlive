@@ -25,7 +25,7 @@ const activeRequest: BloodRequest = {
 
 test("ACTIVE requests keep the contactPhone and return public fields without private ids", () => {
   const pub = toPublicRequest(activeRequest);
-  assert.equal(pub.contactPhone, "+9779800000001");
+  assert.equal(pub.contactPhone, "+977 98******01");
   assert.equal(pub.shortCode, "R482");
   assert.equal(pub.bloodGroup, "O+");
   assert.equal(pub.unitsNeeded, 2);

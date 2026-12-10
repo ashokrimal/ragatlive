@@ -50,10 +50,12 @@ export function RequestStatusView({
   initialRequest,
   justCreated = false,
   whatsappHref,
+  contactPhoneFull,
 }: {
   initialRequest: PublicRequest;
   justCreated?: boolean;
   whatsappHref?: string | null;
+  contactPhoneFull?: string | null;
 }) {
   const [request, setRequest] = useState(initialRequest);
   const [now, setNow] = useState(Date.now());
@@ -597,18 +599,18 @@ export function RequestStatusView({
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-xl font-extrabold tracking-tight text-ink">
-                    {prettyPhone(request.contactPhone)}
+                    {request.contactPhone}
                   </p>
                   <div className="flex gap-2">
                     <a
-                      href={`tel:${request.contactPhone}`}
+                      href={`tel:${contactPhoneFull ?? request.contactPhone}`}
                       className="btn btn-blood min-h-11 px-4 text-[13px]"
                     >
                       <Phone className="h-4 w-4" /> Call
                     </a>
                     <a
                       href={waChatLink(
-                        request.contactPhone,
+                        contactPhoneFull ?? request.contactPhone,
                         `Namaste, I saw the ${request.bloodGroup} blood request ${request.shortCode} at ${request.hospitalName} on RagatLive. I may be able to donate.`,
                       )}
                       target="_blank"
