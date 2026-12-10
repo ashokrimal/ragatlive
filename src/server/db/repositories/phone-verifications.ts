@@ -94,7 +94,7 @@ export async function verifyPhoneOtp(
  * Record a phone that Telegram proved with a shared contact. The row is the
  * same shape as an SMS-verified one, so every existing gate accepts it.
  */
-export async function markPhoneVerifiedByTelegram(phone: string): Promise<void> {
+export async function markPhoneVerifiedFromChannel(phone: string): Promise<void> {
   const p = normalizePhone(phone) || phone.trim();
   if (!(await ready())) {
     memMarkPhoneVerified(p);

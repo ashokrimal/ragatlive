@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   attachTelegramVerification,
   completeTelegramVerification,
-  markPhoneVerifiedByTelegram,
+  markPhoneVerifiedFromChannel,
   isPhoneVerified,
   pendingTelegramVerificationForChat,
   startTelegramVerification,
@@ -43,6 +43,6 @@ test("a Telegram confirmation unlocks the shared phone check", async () => {
   const raw = "9812345672";
   assert.equal(await isPhoneVerified(raw), false);
 
-  await markPhoneVerifiedByTelegram(raw);
+  await markPhoneVerifiedFromChannel(raw);
   assert.equal(await isPhoneVerified(raw), true);
 });
