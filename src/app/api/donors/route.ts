@@ -25,6 +25,7 @@ import {
   normalizePhone,
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
+import { isSmsConfigured } from "@/server/sms";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,16 @@ export async function POST(request: Request) {
   const rawEmail = String(body.email ?? "").trim();
   const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
+  const smsOptIn = body.smsOptIn === true;
+  if (smsOptIn && !isSmsConfigured()) {
+    return NextResponse.json(
+      {
+        error: "SMS alerts are not available right now.",
+        field: "smsOptIn",
+      },
+      { status: 400 },
+    );
+  }
 
   const errors: Record<string, string> = {};
   if (!isBloodGroup(bloodGroup)) errors.bloodGroup = "Choose your blood group.";
@@ -186,6 +197,7 @@ export async function POST(request: Request) {
     email,
     emailOptIn,
     whatsappOptIn,
+    smsOptIn,
     lastDonatedAt,
     publicListed,
     phoneVerified,
@@ -198,6 +210,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       donor: {
+        donorCode: donor.donorCode ?? null,
         name: donor.name,
         bloodGroup: donor.bloodGroup,
         city: donor.city,
@@ -205,6 +218,7 @@ export async function POST(request: Request) {
         isAvailable: donor.isAvailable,
         emailOptIn: donor.emailOptIn,
         whatsappOptIn: donor.whatsappOptIn,
+        smsOptIn: donor.smsOptIn ?? false,
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         publicListed: Boolean(donor.publicListed),
@@ -275,6 +289,15 @@ export async function PATCH(request: Request) {
   }
 
   const channelInfo = resolveChannelFlags(body);
+  if (body.smsOptIn === true && !isSmsConfigured()) {
+    return NextResponse.json(
+      {
+        error: "SMS alerts are not available right now.",
+        field: "smsOptIn",
+      },
+      { status: 400 },
+    );
+  }
 
   let normalizedAlertPlatform: Donor["alertPlatform"] | undefined;
   if (body.alertPlatform !== undefined) {
@@ -287,12 +310,13 @@ export async function PATCH(request: Request) {
       } else if (
         upper === "WHATSAPP" ||
         upper === "TELEGRAM" ||
-        upper === "DISCORD"
+        upper === "DISCORD" ||
+        upper === "SMS"
       ) {
         normalizedAlertPlatform = upper as Donor["alertPlatform"];
       } else {
         return NextResponse.json(
-          { error: "Choose WhatsApp, Telegram, Discord, or all.", field: "alertPlatform" },
+          { error: "Choose a valid alert platform, or all.", field: "alertPlatform" },
           { status: 400 },
         );
       }
@@ -322,6 +346,9 @@ export async function PATCH(request: Request) {
           whatsappOptIn: channelInfo.whatsappOptIn,
         }
       : {}),
+    ...(typeof body.smsOptIn === "boolean"
+      ? { smsOptIn: body.smsOptIn }
+      : {}),
     ...(Array.isArray(body.alertDistricts)
       ? { alertDistricts: body.alertDistricts as string[] }
       : {}),
@@ -345,6 +372,7 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({
     donor: {
+      donorCode: donor.donorCode ?? null,
       name: donor.name,
       bloodGroup: donor.bloodGroup,
       district: donor.district,
@@ -352,6 +380,7 @@ export async function PATCH(request: Request) {
       isAvailable: donor.isAvailable,
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
+      smsOptIn: donor.smsOptIn ?? false,
       alertPlatform: donor.alertPlatform ?? null,
       publicListed: Boolean(donor.publicListed),
       phoneVerified: Boolean(donor.phoneVerified),

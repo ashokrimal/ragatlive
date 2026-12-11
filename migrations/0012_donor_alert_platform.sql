@@ -10,4 +10,4 @@ ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_request_phone_channel_key
 
 ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_channel_check;
 ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_channel_check
-  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD'));
+  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD', 'SMS'));

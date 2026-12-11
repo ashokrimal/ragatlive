@@ -43,6 +43,10 @@ export default function TelegramPage() {
           { command: "/status", what: "Show your live request and its short code." },
           { command: "/done", what: "Close your active request." },
           { command: "/donor", what: "Register as a blood donor." },
+          {
+            command: "/link RL-XXXXXX",
+            what: "Connect this Telegram chat to an existing donor account. The bot sends a 6-digit code to the phone on the account, so the ID alone is not enough.",
+          },
           { command: "/available", what: "Resume donor alerts after a pause." },
           { command: "/pause", what: "Pause donor alerts. You stay registered." },
           { command: "/donated", what: "Record a donation and start the 90-day gap." },
@@ -52,6 +56,8 @@ export default function TelegramPage() {
         examples={[
           "/need O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
           "/donor A+ Kathmandu",
+          "/link RL-7K2M9Q",
+          "/link RL-7K2M9Q 123456",
           "/status",
           "/done",
         ]}

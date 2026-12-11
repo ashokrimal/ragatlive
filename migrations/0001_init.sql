@@ -61,6 +61,9 @@ CREATE TABLE IF NOT EXISTS donors (
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email varchar(254);
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email_opt_in boolean NOT NULL DEFAULT false;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT true;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS sms_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS donor_code varchar(12);
+CREATE UNIQUE INDEX IF NOT EXISTS donors_donor_code_key ON donors (upper(donor_code)) WHERE donor_code IS NOT NULL;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_districts text[] NOT NULL DEFAULT '{}';
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_blood_groups text[] NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);

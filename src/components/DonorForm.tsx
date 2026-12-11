@@ -27,6 +27,7 @@ import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
 
 interface DonorResult {
+  donorCode: string | null;
   name: string;
   bloodGroup: BloodGroup;
   city: string;
@@ -34,6 +35,7 @@ interface DonorResult {
   isAvailable: boolean;
   emailOptIn: boolean;
   whatsappOptIn: boolean;
+  smsOptIn: boolean;
   emailMasked: string | null;
   eligibleNow: boolean;
 }
@@ -42,8 +44,10 @@ const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function DonorForm({
   emailDelivery = "off",
+  smsConfigured = false,
 }: {
   emailDelivery?: "off" | "test" | "live";
+  smsConfigured?: boolean;
 } = {}) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -53,6 +57,7 @@ export function DonorForm({
   const [alertChannel, setAlertChannel] = useState<AlertChannel>("WHATSAPP");
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
+  const [smsOptIn, setSmsOptIn] = useState(false);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [publicListed, setPublicListed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -60,6 +65,7 @@ export function DonorForm({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
+  const [copiedId, setCopiedId] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState("");
@@ -323,6 +329,7 @@ export function DonorForm({
           email: trimmedEmail,
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
+          smsOptIn: smsConfigured && smsOptIn,
           donatedRecently,
           publicListed,
         }),
@@ -364,6 +371,40 @@ export function DonorForm({
     }
   }
 
+  async function copyDonorId() {
+    if (!result?.donorCode) return;
+    try {
+      await navigator.clipboard.writeText(result.donorCode);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      showToast({
+        title: t.donorForm.donorIdCopyFailed,
+        variant: "error",
+      });
+    }
+  }
+
+  function downloadDonorId() {
+    if (!result?.donorCode) return;
+    const text = [
+      `RagatLive donor ID: ${result.donorCode}`,
+      "",
+      "Keep this ID safe. To link a bot, send this message to the RagatLive Telegram or Discord bot:",
+      `LINK ${result.donorCode}`,
+      "",
+      "The bot sends a 6-digit code to your phone. Send LINK with the ID and the code to finish the link.",
+      "You can then pause or resume alerts, record a donation, and change your alert preferences from the bot.",
+    ].join("\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `ragatlive-donor-${result.donorCode}.txt`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function toggleAvailability() {
     setToggling(true);
     try {
@@ -379,16 +420,17 @@ export function DonorForm({
   }
 
   if (result) {
-    const channelSummary =
-      result.emailOptIn && result.whatsappOptIn
-        ? fill(t.donorForm.savedBothChannels, {
+    const channelSummary = [
+      result.whatsappOptIn ? t.donorForm.savedWhatsappOnly : null,
+      result.smsOptIn ? t.donorForm.savedSmsOnly : null,
+      result.emailOptIn
+        ? fill(t.donorForm.savedEmailOnly, {
             email: result.emailMasked ?? "",
           })
-        : result.emailOptIn
-          ? fill(t.donorForm.savedEmailOnly, {
-              email: result.emailMasked ?? "",
-            })
-          : t.donorForm.savedWhatsappOnly;
+        : null,
+    ]
+      .filter(Boolean)
+      .join(" + ");
 
     return (
       <div className="card overflow-hidden">
@@ -407,6 +449,36 @@ export function DonorForm({
         </div>
 
         <div className="space-y-4 p-6">
+          {result.donorCode && (
+            <div className="rounded-xl border border-blood/25 bg-blood-soft/40 p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
+                {t.donorForm.donorIdTitle}
+              </p>
+              <p className="mt-1 font-mono text-lg font-extrabold tracking-[0.12em] text-ink">
+                {result.donorCode}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                {t.donorForm.donorIdHint}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={copyDonorId}
+                  className="btn btn-outline min-h-10 px-3 text-[12px]"
+                >
+                  {copiedId ? t.donorForm.donorIdCopied : t.donorForm.donorIdCopy}
+                </button>
+                <button
+                  type="button"
+                  onClick={downloadDonorId}
+                  className="btn btn-outline min-h-10 px-3 text-[12px]"
+                >
+                  {t.donorForm.donorIdDownload}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-paper px-4 py-3">
             <div>
               <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
@@ -489,6 +561,8 @@ export function DonorForm({
               setAlertChannel("WHATSAPP");
               setEmail("");
               setEmailConsent(true);
+              setSmsOptIn(false);
+              setCopiedId(false);
               setDonatedRecently(false);
             }}
             className="text-[12px] font-medium text-ink-soft underline hover:text-ink"
@@ -783,6 +857,17 @@ export function DonorForm({
         </div>
 
         <div className="mt-3 space-y-2.5 border-t border-line pt-3">
+            {smsConfigured && (
+              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={smsOptIn}
+                  onChange={(event) => setSmsOptIn(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-blood"
+                />
+                <span>{t.donorForm.smsOptInLabel}</span>
+              </label>
+            )}
             <div>
               <label className="label" htmlFor="donor-email">
                 {wantsEmail

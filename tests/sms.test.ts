@@ -47,6 +47,21 @@ test("twilio provider posts the message and never logs the code on failure", asy
   }
 });
 
+test("unconfigured SMS fails instead of reporting success", async () => {
+  const savedEnv = { ...process.env };
+  delete process.env.SMS_PROVIDER;
+  delete process.env.TWILIO_ACCOUNT_SID;
+  delete process.env.TWILIO_AUTH_TOKEN;
+  delete process.env.TWILIO_FROM_NUMBER;
+  try {
+    const result = await sendSms("+9779800000123", "code");
+    assert.equal(result.ok, false);
+    assert.match(result.error ?? "", /not configured/i);
+  } finally {
+    process.env = savedEnv;
+  }
+});
+
 test("twilio without keys fails with a setup message", async () => {
   const savedEnv = { ...process.env };
   process.env.SMS_PROVIDER = "twilio";

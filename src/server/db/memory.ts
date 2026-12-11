@@ -21,10 +21,11 @@ import {
   isDuplicateRequest,
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
-import { makeId, makeShortCode } from "@/shared/utils";
+import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
 import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
+import { isSmsConfigured } from "@/server/sms";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -395,6 +396,17 @@ export function memListDonors(): Donor[] {
     .map((d) => ({ ...d }));
 }
 
+function nextMemoryDonorCode(): string {
+  const taken = new Set(
+    getStore()
+      .donors.map((donor) => donor.donorCode)
+      .filter((code): code is string => Boolean(code)),
+  );
+  let code = makeDonorCode();
+  while (taken.has(code)) code = makeDonorCode();
+  return code;
+}
+
 export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const store = getStore();
   const name = input.name.trim();
@@ -406,6 +418,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
       : undefined;
   const existing = store.donors.find((d) => d.phone === input.phone);
   if (existing) {
+    if (!existing.donorCode) existing.donorCode = nextMemoryDonorCode();
     if (name) existing.name = name;
     existing.bloodGroup = input.bloodGroup;
     existing.city = input.city;
@@ -439,6 +452,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.whatsappOptIn !== undefined) {
       existing.whatsappOptIn = input.whatsappOptIn;
     }
+    if (input.smsOptIn !== undefined) {
+      existing.smsOptIn = input.smsOptIn;
+    }
     existing.isAvailable = true;
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
@@ -462,8 +478,11 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
 
+  const donorCode = nextMemoryDonorCode();
+
   const created: Donor = {
     id: makeId(),
+    donorCode,
     name: name || "Volunteer donor",
     bloodGroup: input.bloodGroup,
     phone: input.phone,
@@ -474,6 +493,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     email: emailValue,
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
+    smsOptIn: input.smsOptIn ?? false,
     city: input.city,
     district: input.district,
     isAvailable: true,
@@ -501,6 +521,40 @@ export function memGetDonorByPhone(phone: string): Donor | null {
     (d) => d.phone === phone || d.waId === phone,
   );
   return found ? { ...found } : null;
+}
+
+export function memGetDonorByCode(code: string): Donor | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === normalized,
+  );
+  return found ? { ...found } : null;
+}
+
+export function memSetDonorDiscordId(
+  code: string,
+  discordUserId: string,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === code.trim().toUpperCase(),
+  );
+  if (!found) return null;
+  found.discordUserId = discordUserId;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
+export function memSetDonorTelegramIdByCode(
+  code: string,
+  telegramUserId: string,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === code.trim().toUpperCase(),
+  );
+  if (!found) return null;
+  found.telegramUserId = telegramUserId;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
 }
 
 export function memGetDonorByDiscordId(userId: string): Donor | null {
@@ -559,6 +613,9 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
   }
+  if (prefs.smsOptIn !== undefined) {
+    found.smsOptIn = prefs.smsOptIn;
+  }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
   }
@@ -588,6 +645,9 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.whatsappOptIn !== undefined) {
     found.whatsappOptIn = prefs.whatsappOptIn;
+  }
+  if (prefs.smsOptIn !== undefined) {
+    found.smsOptIn = prefs.smsOptIn;
   }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
@@ -619,7 +679,6 @@ export function memMarkDonorDonated(phone: string): Donor | null {
   );
   if (!found) return null;
   found.lastDonatedAt = new Date().toISOString();
-  found.isAvailable = true;
   found.donationCount = (found.donationCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
@@ -660,7 +719,6 @@ export function memMarkDonorDonatedById(id: string): Donor | null {
   const found = getStore().donors.find((d) => d.id === id);
   if (!found) return null;
   found.lastDonatedAt = new Date().toISOString();
-  found.isAvailable = true;
   found.donationCount = (found.donationCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
@@ -778,6 +836,7 @@ export function memListAlertCandidates(
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
+  const smsConfigured = isSmsConfigured();
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
 
   const filtered = getStore()
@@ -790,7 +849,7 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
-      if (d.whatsappOptIn === false) return false;
+      if (!d.whatsappOptIn && !(smsConfigured && d.smsOptIn)) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
             if (
@@ -850,7 +909,7 @@ export function memListAlertCandidates(
     const include = (platform: DonorAlertChannel) =>
       !pref || pref === platform;
     const platforms: DonorAlertChannel[] = [];
-    if (include("WHATSAPP") && d.waId && !d.waId.startsWith("tg:")) {
+    if (include("WHATSAPP") && d.whatsappOptIn && d.waId && !d.waId.startsWith("tg:")) {
       platforms.push("WHATSAPP");
     }
     if (include("TELEGRAM") && (d.waId?.startsWith("tg:") || d.telegramUserId)) {
@@ -858,6 +917,9 @@ export function memListAlertCandidates(
     }
     if (include("DISCORD") && d.discordUserId) {
       platforms.push("DISCORD");
+    }
+    if (include("SMS") && smsConfigured && d.smsOptIn) {
+      platforms.push("SMS");
     }
     for (const channel of platforms) {
       candidates.push({

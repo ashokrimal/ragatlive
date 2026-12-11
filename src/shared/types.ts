@@ -55,6 +55,8 @@ export type AlertChannel = "WHATSAPP" | "EMAIL" | "BOTH";
 
 export interface Donor {
   id: string;
+  /** Short public ID a donor can use to link a bot account. */
+  donorCode?: string | null;
   name: string;
   bloodGroup: BloodGroup;
   phone: string;
@@ -66,7 +68,9 @@ export interface Donor {
   emailOptIn: boolean;
   whatsappOptIn: boolean;
   /** Preferred alert platform. Null/undefined means alert every linked platform. */
-  alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | null;
+  alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | null;
+  /** Opt-in flag for SMS donor alerts. */
+  smsOptIn?: boolean;
   city: string;
   district: string;
   isAvailable: boolean;
@@ -153,4 +157,8 @@ export interface PublicRequest {
 }
 
 /** Which transport carried a donor alert. */
-export type DonorAlertChannel = "WHATSAPP" | "TELEGRAM" | "DISCORD";
+export type DonorAlertChannel =
+  | "WHATSAPP"
+  | "TELEGRAM"
+  | "DISCORD"
+  | "SMS";

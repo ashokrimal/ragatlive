@@ -38,6 +38,15 @@ export function makeId(): string {
   return crypto.randomUUID();
 }
 
+/** Short donor ID for bot linking, e.g. RL-7K2M9Q. */
+export function makeDonorCode(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "RL-";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  for (const byte of bytes) code += alphabet[byte % alphabet.length];
+  return code;
+}
+
 /** Random, hard-to-guess request code, e.g. RX7K9M2P. */
 export function makeShortCode(taken: Set<string>): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

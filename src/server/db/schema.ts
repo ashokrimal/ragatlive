@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS donors (
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email varchar(254);
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS email_opt_in boolean NOT NULL DEFAULT false;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT true;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS sms_opt_in boolean NOT NULL DEFAULT false;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS donor_code varchar(12);
+CREATE UNIQUE INDEX IF NOT EXISTS donors_donor_code_key ON donors (upper(donor_code)) WHERE donor_code IS NOT NULL;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_districts text[] NOT NULL DEFAULT '{}';
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS alert_blood_groups text[] NOT NULL DEFAULT '{}';
 CREATE INDEX IF NOT EXISTS donors_district_group_idx ON donors (district, blood_group);
@@ -150,7 +153,7 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS channel varchar(10) NOT NULL D
 DO $$
 BEGIN
   ALTER TABLE donor_alerts
-    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM'));
+    ADD CONSTRAINT donor_alerts_channel_check CHECK (channel IN ('WHATSAPP','TELEGRAM','DISCORD','SMS'));
 EXCEPTION
   WHEN duplicate_object THEN NULL;
 END $$;
@@ -277,7 +280,7 @@ ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_request_phone_channel_key
 
 ALTER TABLE donor_alerts DROP CONSTRAINT IF EXISTS donor_alerts_channel_check;
 ALTER TABLE donor_alerts ADD CONSTRAINT donor_alerts_channel_check
-  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD'));
+  CHECK (channel IN ('WHATSAPP', 'TELEGRAM', 'DISCORD', 'SMS'));
 -- Track retry attempts and the last retry error for donor alerts.
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS retry_count integer NOT NULL DEFAULT 0;
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS last_retry_at timestamptz;
@@ -300,4 +303,30 @@ CREATE TABLE IF NOT EXISTS donor_offers (
 CREATE INDEX IF NOT EXISTS donor_offers_request_idx ON donor_offers (request_id, created_at DESC);
 -- Partial progress and requester management for active requests.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS units_arranged integer NOT NULL DEFAULT 0;
+-- Backfill donor IDs for rows created before donor_code existed. The loop
+-- retries on a collision and only touches rows that still have no code.
+DO $$
+DECLARE
+  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  donor_row record;
+  candidate text;
+  i integer;
+BEGIN
+  FOR donor_row IN SELECT id FROM donors WHERE donor_code IS NULL LOOP
+    LOOP
+      candidate := 'RL-';
+      FOR i IN 1..6 LOOP
+        candidate := candidate || substr(
+          alphabet,
+          floor(random() * length(alphabet))::integer + 1,
+          1
+        );
+      END LOOP;
+      EXIT WHEN NOT EXISTS (
+        SELECT 1 FROM donors WHERE upper(donor_code) = candidate
+      );
+    END LOOP;
+    UPDATE donors SET donor_code = candidate WHERE id = donor_row.id;
+  END LOOP;
+END $$;
 `;

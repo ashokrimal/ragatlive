@@ -6,6 +6,7 @@ import {
   createRequest,
   getDonorByPhone,
   listAlertCandidates,
+  markDonorDonated,
   registerDonor,
   updateDonorAlertPreferences,
 } from "../src/server/db";
@@ -159,6 +160,101 @@ test("a null alert platform alerts every linked platform", async () => {
     candidates.map((candidate) => candidate.channel).sort(),
     ["DISCORD", "TELEGRAM"],
   );
+});
+
+test("a donation keeps the donor available but pauses alerts for 90 days", async () => {
+  clearMemoryStore();
+
+  const donor = await registerDonor({
+    name: "Recent Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000708",
+    city: "Lalitpur",
+    district: "Lalitpur",
+    waId: "+9779800000708",
+  });
+
+  assert.equal((await listAlertCandidates(requestInLalitpur, 25)).length, 1);
+
+  const donated = await markDonorDonated(donor.phone);
+  assert.equal(donated?.isAvailable, true);
+  assert.equal((await getDonorByPhone(donor.phone))?.isAvailable, true);
+  assert.deepEqual(await listAlertCandidates(requestInLalitpur, 25), []);
+
+  const store = (
+    globalThis as unknown as {
+      __ragatLiveMemoryDb: {
+        donors: Array<{ phone: string; lastDonatedAt: string | null }>;
+      };
+    }
+  ).__ragatLiveMemoryDb;
+  const stored = store.donors.find((row) => row.phone === donor.phone);
+  assert.ok(stored);
+  stored.lastDonatedAt = new Date(
+    Date.now() - 91 * 86_400_000,
+  ).toISOString();
+
+  assert.deepEqual(
+    (await listAlertCandidates(requestInLalitpur, 25)).map((c) => c.phone),
+    [donor.phone],
+  );
+});
+
+test("SMS opt-in adds an SMS alert candidate when SMS is configured", async () => {
+  clearMemoryStore();
+  const savedEnv = { ...process.env };
+  process.env.SMS_PROVIDER = "twilio";
+  process.env.TWILIO_ACCOUNT_SID = "AC_test";
+  process.env.TWILIO_AUTH_TOKEN = "token_test";
+  process.env.TWILIO_FROM_NUMBER = "+15550001111";
+
+  try {
+    await registerDonor({
+      name: "SMS Donor",
+      bloodGroup: "O+",
+      phone: "+9779800000709",
+      city: "Lalitpur",
+      district: "Lalitpur",
+      whatsappOptIn: false,
+      smsOptIn: true,
+    });
+
+    const candidates = await listAlertCandidates(requestInLalitpur, 25);
+    assert.deepEqual(
+      candidates.map((candidate) => ({
+        phone: candidate.phone,
+        channel: candidate.channel,
+      })),
+      [{ phone: "+9779800000709", channel: "SMS" }],
+    );
+  } finally {
+    process.env = savedEnv;
+  }
+});
+
+test("SMS opt-in is not a candidate when SMS is not configured", async () => {
+  clearMemoryStore();
+  const savedEnv = { ...process.env };
+  delete process.env.SMS_PROVIDER;
+  delete process.env.TWILIO_ACCOUNT_SID;
+  delete process.env.TWILIO_AUTH_TOKEN;
+  delete process.env.TWILIO_FROM_NUMBER;
+
+  try {
+    await registerDonor({
+      name: "Unconfigured SMS Donor",
+      bloodGroup: "O+",
+      phone: "+9779800000710",
+      city: "Lalitpur",
+      district: "Lalitpur",
+      whatsappOptIn: false,
+      smsOptIn: true,
+    });
+
+    assert.deepEqual(await listAlertCandidates(requestInLalitpur, 25), []);
+  } finally {
+    process.env = savedEnv;
+  }
 });
 
 test("a preferred alert platform limits candidate channels", async () => {

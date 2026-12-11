@@ -439,6 +439,8 @@ export const en = {
       "Email codes are in test mode. They only reach the address that owns the Resend account.",
     emailOptInConsent:
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
+    smsOptInLabel:
+      "Also send SMS alerts to my phone for matching requests in my district.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",
@@ -448,10 +450,18 @@ export const en = {
     errEmail: "Enter a valid email address for urgent alerts.",
     errGeneric: "Could not save your registration.",
     errNetwork: "Network error — please try again.",
+    donorIdTitle: "Your donor ID",
+    donorIdHint:
+      "Save this ID. Send LINK and this ID to the RagatLive Telegram or Discord bot. The bot sends a 6-digit code to your phone to confirm the link.",
+    donorIdCopy: "Copy ID",
+    donorIdCopied: "Copied",
+    donorIdCopyFailed: "Could not copy. Select the ID and copy it by hand.",
+    donorIdDownload: "Download ID",
     savedTitle: "You're on the donor list",
     savedLine: "{group} donor in {city}, {district}",
     savedChannelsLabel: "Alert delivery",
     savedWhatsappOnly: "WhatsApp alerts enabled",
+    savedSmsOnly: "SMS alerts enabled",
     savedEmailOnly: "Email alerts for Critical & Urgent requests ({email})",
     savedBothChannels:
       "WhatsApp + Critical/Urgent email alerts ({email})",

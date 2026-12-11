@@ -12,7 +12,7 @@ import {
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 import { sendTelegramAlert } from "@/features/telegram/alerts";
 import { sendDiscordAlert } from "@/features/discord/alerts";
-import { sendSms } from "@/server/sms";
+import { isSmsConfigured, sendSms } from "@/server/sms";
 
 /**
  * Donor alerts.
@@ -228,6 +228,25 @@ export async function dispatchDonorAlerts(
         return;
       }
 
+      if (candidate.channel === "SMS") {
+        const sms = await sendSms(
+          candidate.phone,
+          `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
+        ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
+        const ok = sms.ok;
+        if (ok) smsFallbackSent += 1;
+        else failed += 1;
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          ok,
+          ok ? undefined : sms.error,
+          null,
+          "SMS",
+        ).catch(() => undefined);
+        return;
+      }
+
       if (candidate.channel === "DISCORD") {
         const ok = await sendDiscordAlert(
           candidate.discordUserId,
@@ -284,7 +303,7 @@ export async function dispatchDonorAlerts(
 
       // Fallback channel: when the primary WhatsApp delivery fails after all
       // retries, try an SMS so the donor still hears about the request.
-      if (!ok) {
+      if (!ok && isSmsConfigured()) {
         const sms = await sendSms(
           candidate.phone,
           `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
@@ -407,6 +426,18 @@ export async function retryFailedDonorAlerts(): Promise<{
       continue;
     }
 
+    if (item.channel === "SMS") {
+      const sms = await sendSms(
+        item.phone,
+        `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,
+      ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
+      const ok = sms.ok;
+      if (ok) sent += 1;
+      else failed += 1;
+      await markDonorAlert(item.requestId, item.phone, ok, ok ? undefined : sms.error, null, "SMS", true).catch(() => undefined);
+      continue;
+    }
+
     if (item.channel === "DISCORD") {
       const ok = await sendDiscordAlert(
         item.discordUserId,
@@ -464,7 +495,7 @@ export async function retryFailedDonorAlerts(): Promise<{
       ok = false;
       error = (caught as Error).message;
     }
-    if (!ok) {
+    if (!ok && isSmsConfigured()) {
       const sms = await sendSms(
         item.phone,
         `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,

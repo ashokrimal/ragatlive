@@ -1,8 +1,9 @@
 /**
- * SMS abstraction. Without `SMS_PROVIDER` the code is logged so development and
- * tests run without a gateway. Set `SMS_PROVIDER=twilio` and the three Twilio
- * variables to send real messages. Twilio's trial credit works only for
- * verified destination numbers; upgrade the account for public traffic.
+ * SMS abstraction. Set `SMS_PROVIDER=twilio` and the three Twilio variables to
+ * send real messages. Twilio's trial credit works only for verified destination
+ * numbers; upgrade the account for public traffic. Without a full provider
+ * configuration, sends fail so an opt-in never looks active when no SMS can go
+ * out.
  */
 export interface SmsResult {
   ok: boolean;
@@ -49,13 +50,20 @@ async function sendTwilio(phone: string, message: string): Promise<SmsResult> {
   }
 }
 
+export function isSmsConfigured(): boolean {
+  const provider = process.env.SMS_PROVIDER?.trim().toLowerCase();
+  if (provider === "twilio") {
+    return Boolean(
+      process.env.TWILIO_ACCOUNT_SID?.trim() &&
+        process.env.TWILIO_AUTH_TOKEN?.trim() &&
+        process.env.TWILIO_FROM_NUMBER?.trim(),
+    );
+  }
+  return false;
+}
+
 export async function sendSms(phone: string, message: string): Promise<SmsResult> {
   const provider = process.env.SMS_PROVIDER?.trim().toLowerCase();
-  if (!provider) {
-    // Dev/test mode: never fail, just log. The OTP is recoverable from logs.
-    console.log(`[sms:dev] to=${phone} message=${message}`);
-    return { ok: true };
-  }
   if (provider === "twilio") return sendTwilio(phone, message);
-  return { ok: false, error: `sms provider not implemented: ${provider}` };
+  return { ok: false, error: "SMS is not configured." };
 }

@@ -118,6 +118,7 @@ export interface RequestRow {
 
 export interface DonorRow {
   id: string;
+  donor_code?: string | null;
   name: string;
   blood_group: BloodGroup;
   phone: string;
@@ -128,6 +129,7 @@ export interface DonorRow {
   email: string | null;
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
+  sms_opt_in?: boolean;
   alert_districts: string[] | null;
   alert_blood_groups: string[] | null;
   city: string;
@@ -194,6 +196,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
 export function mapDonor(row: DonorRow): Donor {
   return {
     id: row.id,
+    donorCode: row.donor_code ?? null,
     name: row.name,
     bloodGroup: row.blood_group,
     phone: row.phone,
@@ -203,6 +206,7 @@ export function mapDonor(row: DonorRow): Donor {
     email: row.email ?? null,
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,
+    smsOptIn: Boolean(row.sms_opt_in),
     alertPlatform: (row.alert_platform as Donor["alertPlatform"]) ?? null,
     alertDistricts: row.alert_districts ?? [],
     alertBloodGroups: row.alert_blood_groups ?? [],
