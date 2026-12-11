@@ -166,7 +166,11 @@ export async function registerDonor(
        blood_group = EXCLUDED.blood_group,
        city = EXCLUDED.city,
        district = EXCLUDED.district,
-       wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       wa_id = CASE
+         WHEN donors.wa_id IS NULL OR donors.wa_id LIKE 'web:%'
+         THEN COALESCE(EXCLUDED.wa_id, donors.wa_id)
+         ELSE donors.wa_id
+       END,
        donor_code = COALESCE(donors.donor_code, EXCLUDED.donor_code),
        discord_user_id = COALESCE(EXCLUDED.discord_user_id, donors.discord_user_id),
        telegram_user_id = COALESCE(EXCLUDED.telegram_user_id, donors.telegram_user_id),

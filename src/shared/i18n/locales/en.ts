@@ -559,7 +559,7 @@ export const en = {
     open: "Open help assistant",
     close: "Close help assistant",
     greeting:
-      "Namaste! Ask me how to post a blood request, register as a donor, or close a request once blood is found.",
+      "Namaste! I can post a blood request, register you as a donor, or close a request. Ask a question or type your details.",
     askPlaceholder: "Ask a question…",
     send: "Send",
     linkPost: "Post a request",
@@ -595,6 +595,7 @@ export const en = {
     fallback:
       "I can help with posting a blood request, registering as a donor, privacy, or closing a request. Pick a link below to get started:",
     opening: "Opening {page}…",
+    error: "I could not reach the assistant. Please try again.",
   },
   toast: {
     fulfilledTitle: "Request marked as fulfilled",

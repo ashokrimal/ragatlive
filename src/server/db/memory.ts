@@ -428,7 +428,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.bloodGroup = input.bloodGroup;
     existing.city = input.city;
     existing.district = input.district;
-    existing.waId = input.waId ?? existing.waId;
+    existing.waId =
+      !existing.waId || existing.waId.startsWith("web:")
+        ? input.waId ?? existing.waId
+        : existing.waId;
     if (input.discordUserId !== undefined) {
       existing.discordUserId = input.discordUserId ?? existing.discordUserId;
     }
@@ -1014,7 +1017,13 @@ export function memListAlertCandidates(
     const include = (platform: DonorAlertChannel) =>
       !pref || pref === platform;
     const platforms: DonorAlertChannel[] = [];
-    if (include("WHATSAPP") && d.whatsappOptIn && d.waId && !d.waId.startsWith("tg:")) {
+    if (
+      include("WHATSAPP") &&
+      d.whatsappOptIn &&
+      d.waId &&
+      !d.waId.startsWith("tg:") &&
+      !d.waId.startsWith("web:")
+    ) {
       platforms.push("WHATSAPP");
     }
     if (include("TELEGRAM") && (d.waId?.startsWith("tg:") || d.telegramUserId)) {

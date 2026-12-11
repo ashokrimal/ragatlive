@@ -205,7 +205,13 @@ export async function listAlertCandidates(
       !pref || pref === platform;
 
     const platforms: DonorAlertChannel[] = [];
-    if (include("WHATSAPP") && row.whatsapp_opt_in && row.wa_id && !row.wa_id.startsWith("tg:")) {
+    if (
+      include("WHATSAPP") &&
+      row.whatsapp_opt_in &&
+      row.wa_id &&
+      !row.wa_id.startsWith("tg:") &&
+      !row.wa_id.startsWith("web:")
+    ) {
       platforms.push("WHATSAPP");
     }
     if (
