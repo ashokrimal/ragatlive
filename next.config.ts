@@ -1,5 +1,45 @@
 import type { NextConfig } from "next";
 
+/**
+ * A report-only CSP first. It names the sources the site already uses (own
+ * fonts, GitHub avatars, the district map and Cloudflare analytics) so the
+ * reports stay useful. Enforce it after the reports are clean.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "media-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "frame-src 'none'",
+].join("; ");
+
+const securityHeaders = [
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains; preload",
+  },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), payment=(), geolocation=(self)",
+  },
+  {
+    key: "Content-Security-Policy-Report-Only",
+    value: contentSecurityPolicy,
+  },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   // The accessibility test starts its own dev server. A separate build folder
@@ -10,6 +50,9 @@ const nextConfig: NextConfig = {
   // on slow 3G connections.
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
   // `pg` is a native CommonJS driver; keep it out of the server bundle.
   serverExternalPackages: ["pg"],
