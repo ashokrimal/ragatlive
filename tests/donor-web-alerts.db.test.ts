@@ -19,7 +19,9 @@ before(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  await admin.query("TRUNCATE donor_alerts, blood_requests, donors");
+  await admin.query(
+    "TRUNCATE donor_alerts, donor_offers, blood_requests, donors",
+  );
 });
 
 after(async () => {
