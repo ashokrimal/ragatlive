@@ -31,7 +31,7 @@ after(async () => {
 test("the SQL inbox returns only matching active requests", { skip }, async () => {
   const donor = await db.registerDonor({
     name: "SQL Web Donor",
-    bloodGroup: "O-",
+    bloodGroup: "AB+",
     phone: "+9779800002001",
     city: "Butwal",
     district: "Rupandehi",
@@ -39,7 +39,7 @@ test("the SQL inbox returns only matching active requests", { skip }, async () =
   });
 
   const match = await db.createRequest({
-    bloodGroup: "A+",
+    bloodGroup: "AB+",
     unitsNeeded: 2,
     urgency: "URGENT",
     hospitalName: "Lumbini Provincial Hospital",
@@ -48,7 +48,7 @@ test("the SQL inbox returns only matching active requests", { skip }, async () =
     contactPhone: "+9779800002002",
   });
   await db.createRequest({
-    bloodGroup: "A+",
+    bloodGroup: "AB+",
     unitsNeeded: 1,
     urgency: "URGENT",
     hospitalName: "Kathmandu Hospital",
@@ -57,7 +57,7 @@ test("the SQL inbox returns only matching active requests", { skip }, async () =
     contactPhone: "+9779800002003",
   });
   await db.createRequest({
-    bloodGroup: "AB+",
+    bloodGroup: "O+",
     unitsNeeded: 1,
     urgency: "URGENT",
     hospitalName: "Incompatible Hospital",
