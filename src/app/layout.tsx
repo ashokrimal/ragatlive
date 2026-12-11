@@ -11,6 +11,7 @@ import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { AccessibilityProvider } from "@/components/AccessibilityProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { MotionProvider } from "@/components/MotionProvider";
+import { Preloader } from "@/components/Preloader";
 import { PwaInstall } from "@/components/PwaInstall";
 import { SkipLink } from "@/components/SkipLink";
 import { ToastProvider } from "@/components/Toast";
@@ -112,6 +113,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AccessibilityProvider>
             <MotionProvider>
+              <Preloader />
               <SkipLink />
             <ToastProvider>
               <DevNotice />

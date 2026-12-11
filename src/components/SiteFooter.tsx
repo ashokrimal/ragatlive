@@ -22,6 +22,9 @@ export function SiteFooter() {
           <p className="nepali mt-3 text-xs font-medium text-ink-soft">
             {t.home.footerNepali}
           </p>
+          <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-blood">
+            Donate • Request • Save Lives
+          </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <LanguageToggle />
             <AccessibilitySettings />
