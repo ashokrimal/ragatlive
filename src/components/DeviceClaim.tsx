@@ -113,6 +113,7 @@ export function DeviceClaim() {
       }
       setDonor(data.donor);
       setCode("");
+      window.dispatchEvent(new Event("ragat:donor-claimed"));
       showToast({
         title: "Device claimed",
         description: "This device can now manage your donor profile.",
@@ -159,6 +160,7 @@ export function DeviceClaim() {
       setPhone("");
       setOtpSent(false);
       setCode("");
+      window.dispatchEvent(new Event("ragat:donor-forgotten"));
       showToast({
         title: "Device forgotten",
         description: "This device no longer manages the profile.",

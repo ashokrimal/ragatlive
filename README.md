@@ -88,7 +88,7 @@ four digits of the contact number to confirm.
 1. Open [ragatlive.vercel.app/donor](https://ragatlive.vercel.app/donor).
 2. Add your name, blood group, district and phone number.
 3. Choose if you want to be listed in the public donor directory.
-4. Pause or resume alerts at any time.
+4. Claim this device to see matching requests in the web alert inbox, or pause and resume alerts at any time.
 
 Your phone number is not shown publicly. You get an alert only when a request
 matches your blood group and area, subject to the 90-day donation gap.
