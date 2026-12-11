@@ -39,5 +39,5 @@ jobs:
             ${{ github.event.issue.body }}
           ai_review_label: triage
           prompts_directory: ./.github/prompts
-          labels_to_prompts_mapping: triage,issue-triage.prompt.yml
+          labels_to_prompts_mapping: triage,triage.prompt.yml
           max_tokens: 350
