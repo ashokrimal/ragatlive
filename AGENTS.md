@@ -1,5 +1,7 @@
 # Agent notes for RagatLive
 
+GitHub Copilot also reads [.github/copilot-instructions.md](.github/copilot-instructions.md). Keep the two files in agreement.
+
 ## How an idea becomes work
 
 1. **File it first.** Any bug found, improvement suggested or feature idea raised while
@@ -20,6 +22,51 @@
 ## Checks
 
 `npm run typecheck`, `npm test` (DB tests need `TEST_DATABASE_URL`), `npm run build`.
+
+## Project map
+
+RagatLive is a Next.js 16 app with PostgreSQL, optional Upstash Redis, and three bot transports. Read [DEVELOPERS.md](DEVELOPERS.md) for setup, environment variables and the API reference.
+
+- `src/app/` — pages and API routes. `src/app/api/` is the backend boundary.
+- `src/components/` — shared client and server components.
+- `src/features/` — WhatsApp, Telegram and Discord transports and parsers.
+- `src/server/` — database, repositories, alerts, auth, rate limits and retention.
+- `src/shared/` — blood rules, donor rules, i18n and shared types.
+- `src/data/` — Nepal district, city and hospital data.
+- `migrations/` and `src/server/db/schema.ts` — versioned SQL and the runtime DDL. Keep them byte-identical; a test checks this.
+- `tests/` — unit tests and DB-backed tests ending in `.db.test.ts`.
+- `docs/` — technical guides listed below.
+
+## Coding rules
+
+- TypeScript throughout. Keep `npm run typecheck` green.
+- Put server logic in `src/server/`, shared rules in `src/shared/`, bot transports in `src/features/`, and UI in `src/app/` and `src/components/`.
+- Do not copy blood-compatibility, eligibility or privacy rules into a page, route or bot handler. Extend the central module and add tests.
+- Every user-facing string goes in `src/shared/i18n/locales/`. Do not hard-code English in a component.
+- Contact information must stay hidden once a request is fulfilled, cancelled or expired.
+- Donor alerts must respect availability, blood compatibility, the 90-day cooldown and duplicate-alert protection.
+- Keep the app usable on low-bandwidth mobile networks. Avoid heavy dependencies.
+- Use npm and `package-lock.json`. Do not upgrade dependencies unless the issue asks for it.
+- Add or update tests for business logic, blood rules, donor eligibility, request status, contact privacy, rate limits, parsing, bot links and interface languages.
+
+## Documentation structure
+
+- `README.md` — what the project does and how to use the site. Keep it user-facing.
+- `DEVELOPERS.md` — setup, environment variables, architecture, API reference and deployment.
+- `CONTRIBUTING.md` — contribution workflow, coding conventions and checks.
+- `docs/README.md` — the documentation index. Add a new guide here.
+- `docs/adding-a-language.md` — add or fix an interface language.
+- `docs/extending-features.md` — add a page, API route, bot channel, cron job, table, environment variable or test.
+- `docs/whatsapp-setup.md` — Meta app, token, app secret, webhook and alert templates.
+- `docs/team.md` — roles, work rules, how to join and sponsorship.
+- `docs/reference.md` — the original blueprint and data model, not a promise of current behaviour.
+- `ACCESSIBILITY.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` — cross-cutting rules.
+
+Change the matching doc in the same pull request as the code. Update the "Last reviewed" date at the bottom of the page you changed. Keep pages short and link to the code instead of copying it. Do not create a new top-level guide when an existing page already covers the topic.
+
+## Pull requests
+
+Read [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) before you open a pull request. One issue, one branch, one pull request. Use a branch named `ashokrimal/<name>`. State what changed, why, the files, and how you tested it. Add a screenshot for a visible UI change. Never commit a secret, a token, a password or real patient or donor data.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
