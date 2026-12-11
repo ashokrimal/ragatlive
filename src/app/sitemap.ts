@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/bots",
     "/whatsapp",
     "/contributors",
+    "/limitations",
     "/terms-of-service",
     "/privacy-policy",
   ];

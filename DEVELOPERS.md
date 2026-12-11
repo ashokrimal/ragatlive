@@ -12,8 +12,9 @@ Start with:
 - [Issues](https://github.com/ashokrimal/ragatlive/issues) — bugs, ideas and
   every known limitation.
 
-> The project is in development. Read the known limitations in
-> [README.md](README.md#project-status) before you deploy it for real use.
+> The project is in development. Read the
+> [limitations page](https://ragatlive.vercel.app/limitations) and the
+> production-readiness checklist before you deploy it for real use.
 
 ## Getting started
 

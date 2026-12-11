@@ -1,4 +1,5 @@
 import type { Dict } from "./en";
+import { limitationsNe } from "./limitations-ne";
 
 export const ne: Dict = {
   common: {
@@ -12,6 +13,7 @@ export const ne: Dict = {
   devNotice: {
     title: "RagatLive अझै विकासमा छ",
     body: "तपाईं यो साइट प्रयोग गर्न सक्नुहुन्छ, तर केही सुविधा अझै सीमित छन्। आपत्कालमा रगत खोज्न यो साइटमा मात्र भर नपर्नुहोस्। अस्पताल वा रक्त बैंकलाई पनि सम्पर्क गर्नुहोस्।",
+    limitations: "के काम गर्छ र के सीमित छ हेर्नुहोस्",
     dismiss: "सूचना बन्द गर्नुहोस्",
   },
   time: {
@@ -213,6 +215,7 @@ export const ne: Dict = {
     footerPrivacyNote: "अनुरोध बन्द भएपछि सम्पर्क नम्बर स्वतः लुकाइन्छ।",
     footerTerms: "सेवाका सर्तहरू",
     footerPrivacy: "गोपनीयता नीति",
+    footerLimitations: "सीमाहरू",
     footerDiscord: "डिस्कोर्ड बोट",
     footerBottomLeft: "RagatLive · नेपाल आपतकालीन रक्त सञ्जाल",
     footerBottomRight: "कमजोर 3G/4G नेटवर्कका लागि · खाता नचाहिने",
@@ -620,4 +623,5 @@ export const ne: Dict = {
     on: "खुला",
     off: "बन्द",
   },
+  limitations: limitationsNe,
 };

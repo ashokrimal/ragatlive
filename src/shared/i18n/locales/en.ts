@@ -1,3 +1,5 @@
+import { limitationsEn } from "./limitations-en";
+
 export const en = {
   common: {
     languageLabel: "Choose language",
@@ -10,6 +12,7 @@ export const en = {
   devNotice: {
     title: "RagatLive is still in development",
     body: "You can use the site, but some features are limited. In an emergency, do not rely on this site alone. Call the hospital or a blood bank too.",
+    limitations: "See what works and what is limited",
     dismiss: "Dismiss notice",
   },
   time: {
@@ -212,6 +215,7 @@ export const en = {
       "Contact numbers are hidden automatically once a request closes.",
     footerTerms: "Terms of Service",
     footerPrivacy: "Privacy Policy",
+    footerLimitations: "Limitations",
     footerDiscord: "Discord bot",
     footerBottomLeft: "RagatLive · Nepal emergency blood network",
     footerBottomRight: "Built for low-bandwidth 3G/4G · no account needed",
@@ -620,6 +624,7 @@ export const en = {
     on: "On",
     off: "Off",
   },
+  limitations: limitationsEn,
 };
 
 export type Dict = typeof en;

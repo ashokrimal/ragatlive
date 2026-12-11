@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Info, X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 
@@ -59,6 +60,12 @@ export function DevNotice() {
             {t.devNotice.title}
           </p>
           <p className="mt-0.5 text-ink-soft">{t.devNotice.body}</p>
+          <Link
+            className="mt-1 inline-flex min-h-11 items-center text-[12px] font-semibold text-blood underline underline-offset-4"
+            href="/limitations"
+          >
+            {t.devNotice.limitations}
+          </Link>
         </div>
         <button
           type="button"

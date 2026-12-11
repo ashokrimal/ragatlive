@@ -53,7 +53,9 @@ limited:
 - Some deployments may store data in a temporary store, so a record can be lost
   after a restart.
 
-We fix these in the open. Every known limitation has an issue:
+Read the [public limitations page](https://ragatlive.vercel.app/limitations)
+for the full list and the production-readiness checklist. We fix these in the
+open. Every known limitation has an issue:
 [open issues](https://github.com/ashokrimal/ragatlive/issues).
 
 ## How it helps

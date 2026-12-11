@@ -29,6 +29,7 @@ const PAGES = [
   "/bots",
   "/whatsapp",
   "/contributors",
+  "/limitations",
   "/privacy-policy",
   "/terms-of-service",
 ];

@@ -92,6 +92,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/limitations">
+                {t.home.footerLimitations}
+              </Link>
+            </li>
+            <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/terms-of-service">
                 {t.home.footerTerms}
               </Link>
