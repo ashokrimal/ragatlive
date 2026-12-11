@@ -1,0 +1,43 @@
+name: Issue triage
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  models: read
+
+jobs:
+  triage:
+    # Issue templates already add bug or enhancement. Do not triage bot issues.
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mark the issue for triage
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ["triage"],
+            });
+
+      - name: Assess the issue
+        uses: github/ai-assessment-comment-labeler@e3bedc38cfffa9179fe4cee8f7ecc93bffb3fee7 # v1.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          issue_number: ${{ github.event.issue.number }}
+          issue_body: |
+            Title: ${{ github.event.issue.title }}
+
+            ${{ github.event.issue.body }}
+          ai_review_label: triage
+          prompts_directory: ./.github/prompts
+          labels_to_prompts_mapping: triage,issue-triage.prompt.yml
+          max_tokens: 350
