@@ -167,6 +167,7 @@ export async function registerDonor(
        city = EXCLUDED.city,
        district = EXCLUDED.district,
        wa_id = COALESCE(EXCLUDED.wa_id, donors.wa_id),
+       donor_code = COALESCE(donors.donor_code, EXCLUDED.donor_code),
        discord_user_id = COALESCE(EXCLUDED.discord_user_id, donors.discord_user_id),
        telegram_user_id = COALESCE(EXCLUDED.telegram_user_id, donors.telegram_user_id),
        email = CASE WHEN $17 THEN EXCLUDED.email ELSE donors.email END,

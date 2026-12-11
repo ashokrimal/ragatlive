@@ -396,6 +396,17 @@ export function memListDonors(): Donor[] {
     .map((d) => ({ ...d }));
 }
 
+function nextMemoryDonorCode(): string {
+  const taken = new Set(
+    getStore()
+      .donors.map((donor) => donor.donorCode)
+      .filter((code): code is string => Boolean(code)),
+  );
+  let code = makeDonorCode();
+  while (taken.has(code)) code = makeDonorCode();
+  return code;
+}
+
 export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const store = getStore();
   const name = input.name.trim();
@@ -407,6 +418,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
       : undefined;
   const existing = store.donors.find((d) => d.phone === input.phone);
   if (existing) {
+    if (!existing.donorCode) existing.donorCode = nextMemoryDonorCode();
     if (name) existing.name = name;
     existing.bloodGroup = input.bloodGroup;
     existing.city = input.city;
@@ -466,13 +478,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
 
-  const takenCodes = new Set(
-    getStore()
-      .donors.map((donor) => donor.donorCode)
-      .filter((code): code is string => Boolean(code)),
-  );
-  let donorCode = makeDonorCode();
-  while (takenCodes.has(donorCode)) donorCode = makeDonorCode();
+  const donorCode = nextMemoryDonorCode();
 
   const created: Donor = {
     id: makeId(),

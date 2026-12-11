@@ -17,7 +17,9 @@ import {
   getDonorByPhone,
   getDonorByTelegramId,
   getDonorByDiscordId,
+  issuePhoneOtp,
   markDonorDonatedById,
+  markDonorPhoneVerified,
   setDonorAvailabilityById,
   setDonorVisibilityById,
   getLatestActiveAlertForDonor,
@@ -36,6 +38,7 @@ import {
   updateDonorAlertPreferences,
   updateDonorAlertPreferencesById,
   setRequestStatus,
+  verifyPhoneOtp,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
 import { sendTelegramMessage } from "@/features/telegram/client";
@@ -45,6 +48,7 @@ import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
+import { sendSms } from "@/server/sms";
 
 export interface WhatsAppButton {
   id: string;
@@ -67,7 +71,7 @@ const HELP = [
   "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
   "• _DONATED_ — start your 90-day cooldown",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — appear in the donor directory",
-  "• _LINK RL-XXXXXX_ — connect this chat to your donor account",
+  "• _LINK RL-XXXXXX_ — connect this chat to your donor account (a phone code confirms it)",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
 ].join("\n");
@@ -81,7 +85,7 @@ const HELP_NE = [
   "• _PAUSE_ / _AVAILABLE_ — मिलान बन्द/खोल्न",
   "• _DONATED_ — ९० दिन कुलडाउन सुरु",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — सार्वजनिक सूचीमा देखिन/नदेखिन",
-  "• _LINK RL-XXXXXX_ — यो च्याटलाई आफ्नो रक्तदाता खातासँग जोड्न",
+  "• _LINK RL-XXXXXX_ — यो च्याटलाई आफ्नो रक्तदाता खातासँग जोड्न (फोन कोड चाहिन्छ)",
   "• _DONE_ — आफ्नो अनुरोध बन्द गर्न",
   "• _STATUS_ — लाइभ अनुरोध हेर्न",
 ].join("\n");
@@ -121,10 +125,41 @@ export async function handleIncomingMessage(
   const parsed = parseMessage(text);
   const session = await getSession(waId);
 
-  // Link a bot account to an existing donor by the short donor ID.
-  const linkMatch = text.match(/^link\s+([A-Za-z0-9-]{4,20})$/i);
+  // Link a bot account to an existing donor by the short donor ID. The sender
+  // must also prove the donor's phone with a one-time code, so knowing an ID
+  // alone cannot take over an account.
+  const linkMatch = text.match(
+    /^link\s+([A-Za-z0-9-]{4,20})(?:\s+(\d{6}))?$/i,
+  );
   if (linkMatch) {
     const code = linkMatch[1].toUpperCase();
+    const otp = linkMatch[2] ?? null;
+    const channel = waId.startsWith("tg:")
+      ? "telegram"
+      : waId.startsWith("dc:")
+        ? "discord"
+        : null;
+    if (!channel) {
+      return {
+        replies: [
+          "Open the RagatLive Telegram or Discord bot and send LINK with your donor ID there.",
+          "WhatsApp bot alerts are not active on this deployment.",
+        ],
+      };
+    }
+
+    const limited = await rateLimit(
+      `link:${waId}`,
+      LIMITS.linkAttemptPerSender,
+    );
+    if (!limited.allowed) {
+      return {
+        replies: [
+          `Too many link attempts. Wait ${limited.retryAfterSeconds}s and try again.`,
+        ],
+      };
+    }
+
     const donor = await getDonorByCode(code);
     if (!donor) {
       return {
@@ -134,22 +169,56 @@ export async function handleIncomingMessage(
         ],
       };
     }
-    if (waId.startsWith("tg:")) {
-      await setDonorTelegramIdByCode(code, waId.slice(3));
-    } else if (waId.startsWith("dc:")) {
-      await setDonorDiscordId(code, waId.slice(3));
-    } else {
+
+    if (!otp) {
+      const issued = await issuePhoneOtp(donor.phone);
+      const sent = await sendSms(
+        donor.phone,
+        `Your RagatLive link code is ${issued.code}. It expires in 5 minutes.`,
+      );
+      if (!sent.ok) {
+        return {
+          replies: [
+            "Phone confirmation is required before linking an account.",
+            "We could not send a code to the phone on this donor account. Verify the phone on the website, then try again.",
+          ],
+        };
+      }
       return {
         replies: [
-          "Open the RagatLive Telegram or Discord bot and send LINK with your donor ID there.",
-          "WhatsApp bot alerts are not active on this deployment.",
+          `We sent a 6-digit code to the phone ending ${donor.phone.slice(-3)}.`,
+          `Reply with: LINK ${code} 123456`,
+          "The code expires in 5 minutes.",
         ],
       };
     }
+
+    const verified = await verifyPhoneOtp(donor.phone, otp);
+    if (!verified.ok) {
+      const reason =
+        verified.reason === "expired"
+          ? "That code expired. Send LINK with your donor ID again."
+          : verified.reason === "too-many-attempts"
+            ? "Too many wrong codes. Try again later."
+            : verified.reason === "no-code"
+              ? "No code is waiting. Send LINK with your donor ID again."
+              : "That code is not correct. Check it and try again.";
+      return { replies: [reason] };
+    }
+
+    await markDonorPhoneVerified(donor.phone);
+    const linked =
+      channel === "telegram"
+        ? await setDonorTelegramIdByCode(code, waId.slice(3))
+        : await setDonorDiscordId(code, waId.slice(3));
+    if (!linked) {
+      return { replies: ["Could not link this chat. Try again."] };
+    }
+
     await logMessage(waId, "OUT", "donor-linked");
     return {
       replies: [
-        `✅ Linked to donor ${donor.donorCode} (${donor.bloodGroup}, ${donor.district}).`,
+        `✅ Linked to donor ${linked.donorCode ?? code} (${linked.bloodGroup}, ${linked.district}).`,
         "You can now use PAUSE, AVAILABLE, DONATED, PUBLIC ON/OFF, DISTRICTS, GROUPS, and PLATFORM from this chat.",
       ],
     };
@@ -691,7 +760,7 @@ export async function handleIncomingMessage(
 
     const replies = [
       `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
-      `Your donor ID: *${donor.donorCode}*. Save it to link Telegram or Discord: send _LINK ${donor.donorCode}_.`,
+      `Your donor ID: *${donor.donorCode ?? "not assigned"}*. Save it to link Telegram or Discord: send _LINK ${donor.donorCode ?? "RL-XXXXXX"}_.`,
       "Your number stays private — it is never shown on the site or to other donors.",
       `Donated in the last 90 days? Change your availability any time at ${origin}/donor`,
       `See live requests: ${origin}/`,

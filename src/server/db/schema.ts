@@ -303,4 +303,30 @@ CREATE TABLE IF NOT EXISTS donor_offers (
 CREATE INDEX IF NOT EXISTS donor_offers_request_idx ON donor_offers (request_id, created_at DESC);
 -- Partial progress and requester management for active requests.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS units_arranged integer NOT NULL DEFAULT 0;
+-- Backfill donor IDs for rows created before donor_code existed. The loop
+-- retries on a collision and only touches rows that still have no code.
+DO $$
+DECLARE
+  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  donor_row record;
+  candidate text;
+  i integer;
+BEGIN
+  FOR donor_row IN SELECT id FROM donors WHERE donor_code IS NULL LOOP
+    LOOP
+      candidate := 'RL-';
+      FOR i IN 1..6 LOOP
+        candidate := candidate || substr(
+          alphabet,
+          floor(random() * length(alphabet))::integer + 1,
+          1
+        );
+      END LOOP;
+      EXIT WHEN NOT EXISTS (
+        SELECT 1 FROM donors WHERE upper(donor_code) = candidate
+      );
+    END LOOP;
+    UPDATE donors SET donor_code = candidate WHERE id = donor_row.id;
+  END LOOP;
+END $$;
 `;

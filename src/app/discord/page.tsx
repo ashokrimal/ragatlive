@@ -47,7 +47,7 @@ export default function DiscordPage() {
           },
           {
             command: "/link donor_id:",
-            what: "Connect this Discord account to an existing donor with the donor ID from registration.",
+            what: "Connect this Discord account to an existing donor. The bot sends a 6-digit code to the phone on the account; run the command again with code: to finish.",
           },
           { command: "/available phone:", what: "Resume donor alerts." },
           { command: "/pause phone:", what: "Pause donor alerts." },
@@ -61,6 +61,7 @@ export default function DiscordPage() {
           "/need message: O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
           "/donor phone: 98XXXXXXXX blood_group: O+ district: Kathmandu",
           "/link donor_id: RL-7K2M9Q",
+          "/link donor_id: RL-7K2M9Q code: 123456",
           "/public phone: 98XXXXXXXX state: on",
           "/done",
         ]}

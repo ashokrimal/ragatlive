@@ -452,7 +452,7 @@ export const en = {
     errNetwork: "Network error — please try again.",
     donorIdTitle: "Your donor ID",
     donorIdHint:
-      "Save this ID. Send LINK and this ID to the RagatLive Telegram or Discord bot to control your donor account there.",
+      "Save this ID. Send LINK and this ID to the RagatLive Telegram or Discord bot. The bot sends a 6-digit code to your phone to confirm the link.",
     donorIdCopy: "Copy ID",
     donorIdCopied: "Copied",
     donorIdCopyFailed: "Could not copy. Select the ID and copy it by hand.",

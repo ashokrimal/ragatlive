@@ -393,6 +393,7 @@ export function DonorForm({
       "Keep this ID safe. To link a bot, send this message to the RagatLive Telegram or Discord bot:",
       `LINK ${result.donorCode}`,
       "",
+      "The bot sends a 6-digit code to your phone. Send LINK with the ID and the code to finish the link.",
       "You can then pause or resume alerts, record a donation, and change your alert preferences from the bot.",
     ].join("\n");
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });

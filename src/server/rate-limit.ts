@@ -183,4 +183,5 @@ export const LIMITS = {
   whatsappMessagePerSender: { limit: 30, windowMs: 60_000 },
   telegramMessagePerSender: { limit: 30, windowMs: 60_000 },
   relayPerSender: { limit: 20, windowMs: 60_000 },
+  linkAttemptPerSender: { limit: 5, windowMs: 10 * 60_000 },
 } satisfies Record<string, RateLimitOptions>;

@@ -7,8 +7,10 @@ import {
   getDonorByCode,
   getDonorByDiscordId,
   getDonorByTelegramId,
+  issuePhoneOtp,
   registerDonor,
 } from "../src/server/db";
+import type { Donor } from "../src/shared/types";
 
 function clearMemoryStore() {
   (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
@@ -39,7 +41,63 @@ test("registration gives each donor a unique donor ID", async () => {
   assert.equal((await getDonorByCode(first.donorCode!))?.phone, first.phone);
 });
 
-test("Telegram LINK connects a chat to an existing donor", async () => {
+test("a donor with no ID gets one when they register again", async () => {
+  clearMemoryStore();
+
+  const first = await registerDonor({
+    name: "Old Donor",
+    bloodGroup: "B+",
+    phone: "+9779800000805",
+    city: "Butwal",
+    district: "Rupandehi",
+  });
+  const store = (
+    globalThis as unknown as { __ragatLiveMemoryDb?: { donors: Donor[] } }
+  ).__ragatLiveMemoryDb;
+  const row = store?.donors.find((donor) => donor.phone === first.phone);
+  assert.ok(row);
+  row.donorCode = undefined;
+
+  const again = await registerDonor({
+    name: "Old Donor",
+    bloodGroup: "B+",
+    phone: "+9779800000805",
+    city: "Butwal",
+    district: "Rupandehi",
+  });
+
+  assert.match(again.donorCode ?? "", /^RL-[A-Z2-9]{6}$/);
+});
+
+test("a bot reply repairs an old donor with no ID and never prints null", async () => {
+  clearMemoryStore();
+
+  const first = await registerDonor({
+    name: "Old Telegram Donor",
+    bloodGroup: "O+",
+    phone: "+9779800000807",
+    city: "Kathmandu",
+    district: "Kathmandu",
+  });
+  const store = (
+    globalThis as unknown as { __ragatLiveMemoryDb?: { donors: Donor[] } }
+  ).__ragatLiveMemoryDb;
+  const row = store?.donors.find((donor) => donor.phone === first.phone);
+  assert.ok(row);
+  row.donorCode = undefined;
+
+  const result = await handleIncomingMessage(
+    "tg:8804",
+    "Register donor O+ Kathmandu 9800000807",
+    "https://ragat.live",
+  );
+  const text = result.replies.join(" ");
+
+  assert.doesNotMatch(text, /null/);
+  assert.match(text, /RL-[A-Z2-9]{6}/);
+});
+
+test("Telegram LINK does not link without the phone code", async () => {
   clearMemoryStore();
 
   const donor = await registerDonor({
@@ -56,11 +114,35 @@ test("Telegram LINK connects a chat to an existing donor", async () => {
     "https://ragat.live",
   );
 
-  assert.match(result.replies.join(" "), /Linked to donor/);
-  assert.equal((await getDonorByTelegramId("8801"))?.id, donor.id);
+  assert.match(result.replies.join(" "), /Phone confirmation is required/);
+  assert.doesNotMatch(result.replies.join(" "), /null/);
+  assert.equal(await getDonorByTelegramId("8801"), null);
 });
 
-test("Discord /link connects an account to an existing donor", async () => {
+test("Telegram LINK connects a chat after the phone code", async () => {
+  clearMemoryStore();
+
+  const donor = await registerDonor({
+    name: "Telegram Donor",
+    bloodGroup: "B+",
+    phone: "+9779800000806",
+    city: "Pokhara",
+    district: "Kaski",
+  });
+  const { code: otp } = await issuePhoneOtp(donor.phone);
+
+  const result = await handleIncomingMessage(
+    "tg:8802",
+    `LINK ${donor.donorCode} ${otp}`,
+    "https://ragat.live",
+  );
+
+  assert.match(result.replies.join(" "), /Linked to donor/);
+  assert.doesNotMatch(result.replies.join(" "), /null/);
+  assert.equal((await getDonorByTelegramId("8802"))?.id, donor.id);
+});
+
+test("Discord /link connects an account after the phone code", async () => {
   clearMemoryStore();
 
   const donor = await registerDonor({
@@ -70,6 +152,7 @@ test("Discord /link connects an account to an existing donor", async () => {
     city: "Butwal",
     district: "Rupandehi",
   });
+  const { code: otp } = await issuePhoneOtp(donor.phone);
 
   const reply = await handleDiscordInteraction(
     {
@@ -77,13 +160,16 @@ test("Discord /link connects an account to an existing donor", async () => {
       type: 2,
       data: {
         name: "link",
-        options: [{ name: "donor_id", value: donor.donorCode ?? "" }],
+        options: [
+          { name: "donor_id", value: donor.donorCode ?? "" },
+          { name: "code", value: otp },
+        ],
       },
-      user: { id: "discord-8802", username: "donor" },
+      user: { id: "discord-8803", username: "donor" },
     },
     "https://ragat.live",
   );
 
   assert.match(reply, /Linked to donor/);
-  assert.equal((await getDonorByDiscordId("discord-8802"))?.id, donor.id);
+  assert.equal((await getDonorByDiscordId("discord-8803"))?.id, donor.id);
 });
