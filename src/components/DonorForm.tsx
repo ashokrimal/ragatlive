@@ -27,6 +27,7 @@ import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
 
 interface DonorResult {
+  donorCode: string | null;
   name: string;
   bloodGroup: BloodGroup;
   city: string;
@@ -64,6 +65,7 @@ export function DonorForm({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
+  const [copiedId, setCopiedId] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState("");
@@ -369,6 +371,39 @@ export function DonorForm({
     }
   }
 
+  async function copyDonorId() {
+    if (!result?.donorCode) return;
+    try {
+      await navigator.clipboard.writeText(result.donorCode);
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      showToast({
+        title: t.donorForm.donorIdCopyFailed,
+        variant: "error",
+      });
+    }
+  }
+
+  function downloadDonorId() {
+    if (!result?.donorCode) return;
+    const text = [
+      `RagatLive donor ID: ${result.donorCode}`,
+      "",
+      "Keep this ID safe. To link a bot, send this message to the RagatLive Telegram or Discord bot:",
+      `LINK ${result.donorCode}`,
+      "",
+      "You can then pause or resume alerts, record a donation, and change your alert preferences from the bot.",
+    ].join("\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `ragatlive-donor-${result.donorCode}.txt`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function toggleAvailability() {
     setToggling(true);
     try {
@@ -413,6 +448,36 @@ export function DonorForm({
         </div>
 
         <div className="space-y-4 p-6">
+          {result.donorCode && (
+            <div className="rounded-xl border border-blood/25 bg-blood-soft/40 p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
+                {t.donorForm.donorIdTitle}
+              </p>
+              <p className="mt-1 font-mono text-lg font-extrabold tracking-[0.12em] text-ink">
+                {result.donorCode}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                {t.donorForm.donorIdHint}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={copyDonorId}
+                  className="btn btn-outline min-h-10 px-3 text-[12px]"
+                >
+                  {copiedId ? t.donorForm.donorIdCopied : t.donorForm.donorIdCopy}
+                </button>
+                <button
+                  type="button"
+                  onClick={downloadDonorId}
+                  className="btn btn-outline min-h-10 px-3 text-[12px]"
+                >
+                  {t.donorForm.donorIdDownload}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-paper px-4 py-3">
             <div>
               <p className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
@@ -496,6 +561,7 @@ export function DonorForm({
               setEmail("");
               setEmailConsent(true);
               setSmsOptIn(false);
+              setCopiedId(false);
               setDonatedRecently(false);
             }}
             className="text-[12px] font-medium text-ink-soft underline hover:text-ink"

@@ -55,6 +55,8 @@ export type AlertChannel = "WHATSAPP" | "EMAIL" | "BOTH";
 
 export interface Donor {
   id: string;
+  /** Short public ID a donor can use to link a bot account. */
+  donorCode?: string | null;
   name: string;
   bloodGroup: BloodGroup;
   phone: string;

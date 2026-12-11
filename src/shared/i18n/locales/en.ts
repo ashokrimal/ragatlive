@@ -450,6 +450,13 @@ export const en = {
     errEmail: "Enter a valid email address for urgent alerts.",
     errGeneric: "Could not save your registration.",
     errNetwork: "Network error — please try again.",
+    donorIdTitle: "Your donor ID",
+    donorIdHint:
+      "Save this ID. Send LINK and this ID to the RagatLive Telegram or Discord bot to control your donor account there.",
+    donorIdCopy: "Copy ID",
+    donorIdCopied: "Copied",
+    donorIdCopyFailed: "Could not copy. Select the ID and copy it by hand.",
+    donorIdDownload: "Download ID",
     savedTitle: "You're on the donor list",
     savedLine: "{group} donor in {city}, {district}",
     savedChannelsLabel: "Alert delivery",

@@ -21,7 +21,7 @@ import {
   isDuplicateRequest,
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
-import { makeId, makeShortCode } from "@/shared/utils";
+import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
 import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
@@ -466,8 +466,17 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
   const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
   const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
 
+  const takenCodes = new Set(
+    getStore()
+      .donors.map((donor) => donor.donorCode)
+      .filter((code): code is string => Boolean(code)),
+  );
+  let donorCode = makeDonorCode();
+  while (takenCodes.has(donorCode)) donorCode = makeDonorCode();
+
   const created: Donor = {
     id: makeId(),
+    donorCode,
     name: name || "Volunteer donor",
     bloodGroup: input.bloodGroup,
     phone: input.phone,
@@ -506,6 +515,40 @@ export function memGetDonorByPhone(phone: string): Donor | null {
     (d) => d.phone === phone || d.waId === phone,
   );
   return found ? { ...found } : null;
+}
+
+export function memGetDonorByCode(code: string): Donor | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === normalized,
+  );
+  return found ? { ...found } : null;
+}
+
+export function memSetDonorDiscordId(
+  code: string,
+  discordUserId: string,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === code.trim().toUpperCase(),
+  );
+  if (!found) return null;
+  found.discordUserId = discordUserId;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
+export function memSetDonorTelegramIdByCode(
+  code: string,
+  telegramUserId: string,
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => (d.donorCode ?? "").toUpperCase() === code.trim().toUpperCase(),
+  );
+  if (!found) return null;
+  found.telegramUserId = telegramUserId;
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
 }
 
 export function memGetDonorByDiscordId(userId: string): Donor | null {

@@ -17,7 +17,7 @@ import {
   resolveRequestStatus,
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
-import { makeId, makeShortCode } from "@/shared/utils";
+import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -49,10 +49,13 @@ import {
   memGetActiveRequestForWaId,
   memGetAlertDeliverySummary,
   memGetDonorAlertByMessageId,
+  memGetDonorByCode,
   memGetDonorById,
   memGetDonorByPhone,
   memGetDonorByDiscordId,
   memGetDonorByTelegramId,
+  memSetDonorDiscordId,
+  memSetDonorTelegramIdByCode,
   memGetEmailAlertDeliverySummary,
   memGetFulfilledTrend,
   memGetLatestActiveAlertForDonor,
@@ -156,8 +159,8 @@ export async function registerDonor(
        id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
        city, district, is_available, last_donated_at, created_at,
        location_consent, location_lat, location_lng, public_listed, phone_verified_at,
-       email_verified_at, discord_user_id, telegram_user_id
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END, $25, $26)
+       email_verified_at, discord_user_id, telegram_user_id, donor_code
+     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END, $25, $26, $27)
      ON CONFLICT (phone) DO UPDATE SET
        name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
        blood_group = EXCLUDED.blood_group,
@@ -206,6 +209,7 @@ export async function registerDonor(
       emailVerified,
       input.discordUserId ?? null,
       input.telegramUserId ?? null,
+      makeDonorCode(),
     ],
   );
   if (input.alertPlatform !== undefined) {
@@ -246,6 +250,51 @@ export async function getDonorByPhone(phone: string): Promise<Donor | null> {
   const { rows } = await getPool().query<DonorRow>(
     `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
     [phone],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function getDonorByCode(code: string): Promise<Donor | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return null;
+  if (!(await ready())) return memGetDonorByCode(normalized);
+  const { rows } = await getPool().query<DonorRow>(
+    `SELECT * FROM donors WHERE upper(donor_code) = $1 LIMIT 1`,
+    [normalized],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorDiscordId(
+  code: string,
+  discordUserId: string,
+): Promise<Donor | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!(await ready())) return memSetDonorDiscordId(normalized, discordUserId);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET discord_user_id = $2,
+            last_confirmed_at = now()
+      WHERE upper(donor_code) = $1
+      RETURNING *`,
+    [normalized, discordUserId],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function setDonorTelegramIdByCode(
+  code: string,
+  telegramUserId: string,
+): Promise<Donor | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!(await ready())) return memSetDonorTelegramIdByCode(normalized, telegramUserId);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET telegram_user_id = $2,
+            last_confirmed_at = now()
+      WHERE upper(donor_code) = $1
+      RETURNING *`,
+    [normalized, telegramUserId],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
 }

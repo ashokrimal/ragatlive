@@ -451,6 +451,13 @@ export const ne: Dict = {
     errEmail: "जरुरी सूचनाका लागि मान्य इमेल ठेगाना लेख्नुहोस्।",
     errGeneric: "दर्ता गर्न सकिएन।",
     errNetwork: "नेटवर्क समस्या भयो — फेरि प्रयास गर्नुहोस्।",
+    donorIdTitle: "तपाईंको रक्तदाता आईडी",
+    donorIdHint:
+      "यो आईडी सुरक्षित राख्नुहोस्। RagatLive टेलिग्राम वा डिस्कर्ड बोटमा LINK र यो आईडी पठाएर आफ्नो खाता त्यहाँबाट चलाउन सक्नुहुन्छ।",
+    donorIdCopy: "आईडी कपी गर्नुहोस्",
+    donorIdCopied: "कपी भयो",
+    donorIdCopyFailed: "कपी गर्न सकिएन। आईडी छानेर हातले कपी गर्नुहोस्।",
+    donorIdDownload: "आईडी डाउनलोड गर्नुहोस्",
     savedTitle: "तपाईं रक्तदाता सूचीमा दर्ता हुनुभयो",
     savedLine: "{city}, {district} का {group} रक्तदाता",
     savedChannelsLabel: "सूचना माध्यम",

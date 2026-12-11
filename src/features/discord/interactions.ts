@@ -1,9 +1,11 @@
 import {
+  getDonorByCode,
   getDonorByDiscordId,
   getDonorByPhone,
   markDonorDonatedById,
   registerDonor,
   setDonorAvailabilityById,
+  setDonorDiscordId,
   setDonorVisibilityById,
   updateDonorAlertPreferences,
   updateDonorAlertPreferencesById,
@@ -47,6 +49,7 @@ const HELP = [
   "• `/status` — your live request",
   "• `/done` — close your active request",
   "• `/donor` — register as a donor (phone, blood group, district)",
+  "• `/link donor_id:` — connect this Discord account to an existing donor",
   "• `/available` / `/pause` — toggle matching (linked donors only)",
   "• `/donated` — start the 90-day cooldown and add a certificate donation",
   "• `/public on|off` — appear in the donor directory",
@@ -105,6 +108,23 @@ export async function handleDiscordInteraction(
     return truncate(result.replies.join("\n\n"));
   }
 
+  if (name === "link") {
+    const code = (args.donor_id ?? "").trim().toUpperCase();
+    if (!code) return "Enter your donor ID, for example `RL-7K2M9Q`.";
+    const donor = await getDonorByCode(code);
+    if (!donor) {
+      return "No donor found with that ID. Check the ID from your registration and try again.";
+    }
+    const updated = await setDonorDiscordId(code, userId);
+    if (!updated) return "Could not link this Discord account. Try again.";
+    return truncate(
+      [
+        `✅ Linked to donor **${updated.donorCode}** (${updated.bloodGroup}, ${updated.district}).`,
+        "You can now use `/available`, `/pause`, `/donated`, `/public`, and `/platform` from Discord.",
+      ].join("\n\n"),
+    );
+  }
+
   if (name === "donor") {
     const phone = normalizePhone(args.phone ?? "");
     const bloodGroup = (args.blood_group ?? "").toUpperCase();
@@ -129,6 +149,7 @@ export async function handleDiscordInteraction(
     return truncate(
       [
         `Thank you, ${donor.name}. You are registered as an **${donor.bloodGroup}** donor in ${donor.city}, ${donor.district}.`,
+        `Your donor ID is **${donor.donorCode}**. Save it to link Telegram or another Discord account with \`/link\`.`,
         "Your phone number stays private and is never shown on the site.",
         donor.publicListed
           ? `You are in the public donor directory: ${origin}/donors`
@@ -223,6 +244,18 @@ export const DISCORD_COMMANDS = [
       { name: "city", description: "Your city", type: 3, required: false },
       { name: "name", description: "Name to show", type: 3, required: false },
       { name: "public", description: "Show me in the donor directory", type: 5, required: false },
+    ],
+  },
+  {
+    name: "link",
+    description: "Link this Discord account to an existing donor",
+    options: [
+      {
+        name: "donor_id",
+        description: "Your donor ID, for example RL-7K2M9Q",
+        type: 3,
+        required: true,
+      },
     ],
   },
   {

@@ -118,6 +118,7 @@ export interface RequestRow {
 
 export interface DonorRow {
   id: string;
+  donor_code?: string | null;
   name: string;
   blood_group: BloodGroup;
   phone: string;
@@ -195,6 +196,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
 export function mapDonor(row: DonorRow): Donor {
   return {
     id: row.id,
+    donorCode: row.donor_code ?? null,
     name: row.name,
     bloodGroup: row.blood_group,
     phone: row.phone,

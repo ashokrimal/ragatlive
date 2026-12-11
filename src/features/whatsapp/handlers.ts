@@ -13,6 +13,7 @@ import {
   getActiveRequestForWaId,
   getDonorAlertByMessageId,
   getContactRelayByCode,
+  getDonorByCode,
   getDonorByPhone,
   getDonorByTelegramId,
   getDonorByDiscordId,
@@ -29,6 +30,8 @@ import {
   registerDonor,
   saveSession,
   setDonorAvailability,
+  setDonorDiscordId,
+  setDonorTelegramIdByCode,
   setDonorVisibility,
   updateDonorAlertPreferences,
   updateDonorAlertPreferencesById,
@@ -64,6 +67,7 @@ const HELP = [
   "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
   "• _DONATED_ — start your 90-day cooldown",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — appear in the donor directory",
+  "• _LINK RL-XXXXXX_ — connect this chat to your donor account",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
 ].join("\n");
@@ -77,6 +81,7 @@ const HELP_NE = [
   "• _PAUSE_ / _AVAILABLE_ — मिलान बन्द/खोल्न",
   "• _DONATED_ — ९० दिन कुलडाउन सुरु",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — सार्वजनिक सूचीमा देखिन/नदेखिन",
+  "• _LINK RL-XXXXXX_ — यो च्याटलाई आफ्नो रक्तदाता खातासँग जोड्न",
   "• _DONE_ — आफ्नो अनुरोध बन्द गर्न",
   "• _STATUS_ — लाइभ अनुरोध हेर्न",
 ].join("\n");
@@ -115,6 +120,40 @@ export async function handleIncomingMessage(
   await logMessage(waId, "IN", text);
   const parsed = parseMessage(text);
   const session = await getSession(waId);
+
+  // Link a bot account to an existing donor by the short donor ID.
+  const linkMatch = text.match(/^link\s+([A-Za-z0-9-]{4,20})$/i);
+  if (linkMatch) {
+    const code = linkMatch[1].toUpperCase();
+    const donor = await getDonorByCode(code);
+    if (!donor) {
+      return {
+        replies: [
+          "No donor found with that ID.",
+          "Check the ID from your registration, then send LINK and the ID again.",
+        ],
+      };
+    }
+    if (waId.startsWith("tg:")) {
+      await setDonorTelegramIdByCode(code, waId.slice(3));
+    } else if (waId.startsWith("dc:")) {
+      await setDonorDiscordId(code, waId.slice(3));
+    } else {
+      return {
+        replies: [
+          "Open the RagatLive Telegram or Discord bot and send LINK with your donor ID there.",
+          "WhatsApp bot alerts are not active on this deployment.",
+        ],
+      };
+    }
+    await logMessage(waId, "OUT", "donor-linked");
+    return {
+      replies: [
+        `✅ Linked to donor ${donor.donorCode} (${donor.bloodGroup}, ${donor.district}).`,
+        "You can now use PAUSE, AVAILABLE, DONATED, PUBLIC ON/OFF, DISTRICTS, GROUPS, and PLATFORM from this chat.",
+      ],
+    };
+  }
 
   // Donor availability management (keeps the matching pool fresh).
   if (/^(pause|unavailable|not available|stop alerts?|resume|available|ready)$/i.test(text)) {
@@ -652,6 +691,7 @@ export async function handleIncomingMessage(
 
     const replies = [
       `🩸 Thank you! You're registered as an *${donor.bloodGroup}* donor in ${donor.city}, ${donor.district}.`,
+      `Your donor ID: *${donor.donorCode}*. Save it to link Telegram or Discord: send _LINK ${donor.donorCode}_.`,
       "Your number stays private — it is never shown on the site or to other donors.",
       `Donated in the last 90 days? Change your availability any time at ${origin}/donor`,
       `See live requests: ${origin}/`,

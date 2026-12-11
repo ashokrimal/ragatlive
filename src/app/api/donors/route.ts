@@ -210,6 +210,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       donor: {
+        donorCode: donor.donorCode ?? null,
         name: donor.name,
         bloodGroup: donor.bloodGroup,
         city: donor.city,
@@ -371,6 +372,7 @@ export async function PATCH(request: Request) {
 
   return NextResponse.json({
     donor: {
+      donorCode: donor.donorCode ?? null,
       name: donor.name,
       bloodGroup: donor.bloodGroup,
       district: donor.district,

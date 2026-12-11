@@ -45,6 +45,10 @@ export default function DiscordPage() {
             command: "/donor",
             what: "Register as a donor. Required: phone, blood_group and district. Optional: city, name and public.",
           },
+          {
+            command: "/link donor_id:",
+            what: "Connect this Discord account to an existing donor with the donor ID from registration.",
+          },
           { command: "/available phone:", what: "Resume donor alerts." },
           { command: "/pause phone:", what: "Pause donor alerts." },
           { command: "/donated phone:", what: "Record a donation and start the 90-day gap." },
@@ -56,6 +60,7 @@ export default function DiscordPage() {
         examples={[
           "/need message: O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
           "/donor phone: 98XXXXXXXX blood_group: O+ district: Kathmandu",
+          "/link donor_id: RL-7K2M9Q",
           "/public phone: 98XXXXXXXX state: on",
           "/done",
         ]}
