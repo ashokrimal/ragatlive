@@ -104,10 +104,12 @@ Checklist:
 
 1. Change `src/server/db/schema.ts` (runtime source of truth).
 2. Add the same SQL to a new file in `migrations/`. A test compares the two.
-3. Add a repository in `src/server/db/repositories/` and export it from
+3. If the table uses Prisma, add its model to `prisma/schema.prisma` and run
+   `npm run prisma:generate`.
+4. Add a repository in `src/server/db/repositories/` and export it from
    `src/server/db/index.ts`.
-4. Add a `.db.test.ts` test when the query has rules worth checking.
-5. Update the data model section in [reference.md](reference.md) if the shape
+5. Add a `.db.test.ts` test when the query has rules worth checking.
+6. Update the data model section in [reference.md](reference.md) if the shape
    changed.
 
 ## Add an environment variable
@@ -138,4 +140,4 @@ Checklist:
 
 ---
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-12

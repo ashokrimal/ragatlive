@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// First model in the gradual migration from raw `pg` queries.
+// The table is created by `src/server/db/schema.ts`, not by Prisma Migrate.
+model VerifiedHospital {
+  id        String   @id @db.Uuid
+  name      String   @db.VarChar(150)
+  district  String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([district], map: "verified_hospitals_district_idx")
+  @@map("verified_hospitals")
+}

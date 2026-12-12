@@ -14,12 +14,17 @@
     "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "postinstall": "prisma generate",
+    "prisma:generate": "prisma generate",
+    "prisma:studio": "prisma studio",
     "telegram:webhook": "node scripts/set-telegram-webhook.mjs",
     "discord:commands": "tsx scripts/register-discord-commands.mjs",
     "discord:presence": "node scripts/discord-presence.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "@upstash/redis": "^1.41.1",
     "framer-motion": "^15.0.1",
     "lucide-react": "^1.88.0",
@@ -42,6 +47,7 @@
     "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
     "pdfjs-dist": "^6.5.438",
+    "prisma": "^7.10.1",
     "tailwindcss": "^4.1.12",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
