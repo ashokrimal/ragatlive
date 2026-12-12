@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DISTRICTS } from "@/data/nepal-locations";
 import {
   getAlertDeliverySummary,
   getAnalyticsBreakdowns,
@@ -18,8 +20,17 @@ export const metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{
+    token?: string;
+    from?: string;
+    to?: string;
+    district?: string;
+  }>;
 };
+
+function validDay(value: string | undefined): string | undefined {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
+}
 
 function formatMinutes(minutes: number | null): string {
   if (minutes === null) return "—";
@@ -140,17 +151,27 @@ function TrendBars({
 }
 
 export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
+  const { token, from, to, district } = await searchParams;
   const secret =
     process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
   if (!secret || token !== secret) notFound();
 
+  const filter = {
+    from: validDay(from),
+    to: validDay(to),
+    district: DISTRICTS.some((d) => d.name === district) ? district : undefined,
+  };
+  const exportParams = new URLSearchParams({ token: token ?? "" });
+  if (filter.from) exportParams.set("from", filter.from);
+  if (filter.to) exportParams.set("to", filter.to);
+  if (filter.district) exportParams.set("district", filter.district);
+
   const [summary, breakdowns, fulfilledTrend, donorTrend, alerts] =
     await Promise.all([
-      getAnalyticsSummary(),
-      getAnalyticsBreakdowns(),
-      getFulfilledTrend(30),
-      getDonorRegistrationTrend(30),
+      getAnalyticsSummary(filter),
+      getAnalyticsBreakdowns(filter),
+      getFulfilledTrend(30, filter),
+      getDonorRegistrationTrend(30, filter),
       getAlertDeliverySummary().catch(() => null),
     ]);
 
@@ -169,6 +190,58 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
         Usage and impact totals for RagatLive. No phone number, name, note or
         message body is shown here.
       </p>
+
+      <form className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-3">
+        <input type="hidden" name="token" value={token} />
+        <label className="text-xs font-medium text-ink-soft">
+          From
+          <input
+            type="date"
+            name="from"
+            defaultValue={filter.from}
+            className="mt-1 block h-9 rounded-lg border border-line-strong px-2 text-sm text-ink"
+          />
+        </label>
+        <label className="text-xs font-medium text-ink-soft">
+          To
+          <input
+            type="date"
+            name="to"
+            defaultValue={filter.to}
+            className="mt-1 block h-9 rounded-lg border border-line-strong px-2 text-sm text-ink"
+          />
+        </label>
+        <label className="text-xs font-medium text-ink-soft">
+          District
+          <select
+            name="district"
+            defaultValue={filter.district ?? ""}
+            className="mt-1 block h-9 rounded-lg border border-line-strong bg-white px-2 text-sm text-ink"
+          >
+            <option value="">All districts</option>
+            {DISTRICTS.map((d) => (
+              <option key={d.name} value={d.name}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className="btn btn-blood h-9 px-4 text-xs">
+          Apply filters
+        </button>
+        <Link
+          href={`/admin/analytics?token=${encodeURIComponent(token ?? "")}`}
+          className="inline-flex h-9 items-center text-xs font-semibold text-ink-soft underline"
+        >
+          Clear
+        </Link>
+        <Link
+          href={`/admin/analytics/export?${exportParams.toString()}`}
+          className="inline-flex h-9 items-center text-xs font-semibold text-blood underline"
+        >
+          Export CSV
+        </Link>
+      </form>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Kpi label="Requests created" value={summary.requests.total} />

@@ -156,9 +156,10 @@ export interface FulfilledTrendPoint {
 
 export async function getFulfilledTrend(
   days = 30,
+  filter: { from?: string; to?: string; district?: string } = {},
 ): Promise<FulfilledTrendPoint[]> {
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
-  if (!(await ready())) return memGetFulfilledTrend(safeDays);
+  if (!(await ready())) return memGetFulfilledTrend(safeDays, filter);
 
   const { rows } = await getPool().query<{ day: string; count: string }>(
     `WITH series AS (
@@ -175,9 +176,12 @@ export async function getFulfilledTrend(
          ON br.status = 'FULFILLED'
         AND br.fulfilled_at IS NOT NULL
         AND (br.fulfilled_at AT TIME ZONE 'UTC')::date = s.day
+        AND ($2::date IS NULL OR br.created_at >= $2::date)
+        AND ($3::date IS NULL OR br.created_at < $3::date + interval '1 day')
+        AND ($4::text IS NULL OR br.district = $4)
       GROUP BY s.day
       ORDER BY s.day ASC`,
-    [safeDays],
+    [safeDays, filter.from || null, filter.to || null, filter.district || null],
   );
 
   return rows.map((row) => ({

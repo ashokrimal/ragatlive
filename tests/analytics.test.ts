@@ -76,5 +76,18 @@ test("analytics totals, breakdowns and trends use anonymous data", async () => {
   assert.equal(donorTrend.length, 30);
   assert.equal(donorTrend.at(-1)?.count, 1);
 
+  const filtered = await getAnalyticsSummary({ district: "Rupandehi" });
+  assert.equal(filtered.requests.total, 1);
+  assert.equal(filtered.donors.total, 0);
+  const filteredBreakdowns = await getAnalyticsBreakdowns({
+    district: "Rupandehi",
+  });
+  assert.deepEqual(
+    filteredBreakdowns.byDistrict.map((row) => row.name),
+    ["Rupandehi"],
+  );
+  const future = await getAnalyticsSummary({ from: "2999-01-01" });
+  assert.equal(future.requests.total, 0);
+
   assert.ok(active.shortCode);
 });
