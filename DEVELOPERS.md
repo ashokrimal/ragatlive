@@ -21,7 +21,7 @@ Start with:
 ### Prerequisites
 
 - Node.js 22 (see `.nvmrc`) and npm
-- A PostgreSQL database (optional locally, required in production — see #127)
+- A PostgreSQL database (optional locally, required in production)
 - *(Optional)* An Upstash Redis database for shared rate limiting
 - *(Optional)* Meta WhatsApp, Telegram and Discord credentials for the bots
 
@@ -37,8 +37,8 @@ npm run dev
 ```
 
 Open <http://localhost:3000>. Without a database the app uses an in-memory store,
-so data disappears when the process restarts. That is fine for a demo, not for
-real use.
+so data disappears when the process restarts. That is fine for local work only.
+Production refuses to use the memory store and reports the database as down.
 
 ## Environment variables
 

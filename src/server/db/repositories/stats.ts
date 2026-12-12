@@ -81,6 +81,7 @@ import {
 
 export async function pingDatabase(): Promise<{
   ok: boolean;
+  mode: "postgres" | "memory" | "none";
   latencyMs: number;
   error?: string;
 }> {
@@ -88,13 +89,22 @@ export async function pingDatabase(): Promise<{
   try {
     const pgReady = await ready();
     if (!pgReady) {
-      return { ok: true, latencyMs: Date.now() - startedAt };
+      return {
+        ok: true,
+        mode: "memory",
+        latencyMs: Date.now() - startedAt,
+      };
     }
     await getPool().query("SELECT 1");
-    return { ok: true, latencyMs: Date.now() - startedAt };
+    return {
+      ok: true,
+      mode: "postgres",
+      latencyMs: Date.now() - startedAt,
+    };
   } catch (error) {
     return {
       ok: false,
+      mode: "none",
       latencyMs: Date.now() - startedAt,
       error: (error as Error).message,
     };

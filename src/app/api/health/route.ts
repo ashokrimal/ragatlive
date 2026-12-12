@@ -4,6 +4,7 @@ import {
   getAlertDeliverySummary,
   getEmailAlertDeliverySummary,
   pingDatabase,
+  poolStats,
 } from "@/server/db";
 import { emailAlertConfig } from "@/server/email/client";
 
@@ -102,8 +103,10 @@ export async function GET() {
       checks: {
         database: {
           ok: database.ok,
+          mode: database.mode,
           latencyMs: database.latencyMs,
           ...(database.ok ? {} : { error: database.error }),
+          ...(poolStats() ? { pool: poolStats() } : {}),
         },
         whatsapp: {
           configured: whatsappConfigured,

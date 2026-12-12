@@ -10,7 +10,7 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "@/shared/types";
-import { databaseUrl } from "@/config/env";
+import { databaseUrl, isProduction } from "@/config/env";
 import { SCHEMA_SQL } from "./schema";
 
 type GlobalState = {
@@ -70,9 +70,17 @@ function warnMemoryFallback(reason?: string): void {
   );
 }
 
-/** Create the tables once per process. Returns false when falling back to memory. */
+/**
+ * Create the tables once per process. Development and tests may fall back to
+ * memory; production must fail loudly instead of losing requests and donors.
+ */
 async function initialize(): Promise<boolean> {
   if (!databaseUrl()) {
+    if (isProduction()) {
+      throw new Error(
+        "Production requires PostgreSQL. Set DATABASE_URL_POOLED or DATABASE_URL; the in-memory store is only for local development and tests.",
+      );
+    }
     warnMemoryFallback("DATABASE_URL not set");
     return false;
   }
@@ -80,14 +88,41 @@ async function initialize(): Promise<boolean> {
     await getPool().query(SCHEMA_SQL);
     return true;
   } catch (error) {
-    warnMemoryFallback((error as Error).message);
+    const reason = (error as Error).message;
+    if (isProduction()) {
+      throw new Error(`Production requires PostgreSQL, but the database is unreachable: ${reason}`);
+    }
+    warnMemoryFallback(reason);
     return false;
   }
 }
 
 export function ready(): Promise<boolean> {
-  state.ready ??= initialize();
+  if (!state.ready) {
+    state.ready = initialize().catch((error) => {
+      // A transient outage must not poison the process until the next cold
+      // start. Clear the rejected promise so the next call retries.
+      state.ready = undefined;
+      throw error;
+    });
+  }
   return state.ready;
+}
+
+export interface PoolStats {
+  total: number;
+  idle: number;
+  waiting: number;
+}
+
+/** Connection-pool counts for `/api/health`; safe to expose. */
+export function poolStats(): PoolStats | null {
+  if (!state.pool) return null;
+  return {
+    total: state.pool.totalCount,
+    idle: state.pool.idleCount,
+    waiting: state.pool.waitingCount,
+  };
 }
 
 export interface RequestRow {
