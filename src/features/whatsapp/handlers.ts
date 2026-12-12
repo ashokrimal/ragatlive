@@ -52,6 +52,7 @@ import {
   parseScheduleText,
   type AvailabilitySchedule,
 } from "@/shared/availability";
+import type { Lang } from "@/shared/i18n";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
@@ -116,12 +117,16 @@ export async function handleIncomingMessage(
   origin = "",
   contextMessageId?: string | null,
   channel: CreateRequestChannel = "WHATSAPP",
+  // Callers that know the reader's language (Discord locale, web UI language)
+  // pass it here; command tokens like "SCHEDULE SHOW" carry no script to
+  // detect from, so text-only detection would always answer in English.
+  preferredLang?: Lang,
 ): Promise<BotResult> {
   // Phone-based senders normalise to E.164; other channels (Telegram) pass a
   // namespaced id such as "tg:123", which must stay intact.
   const waId = normalizePhone(waIdRaw) ?? waIdRaw.trim();
   const text = textRaw.trim();
-  const isNe = /[\u0900-\u097F]/.test(text);
+  const isNe = preferredLang ? preferredLang === "ne" : /[\u0900-\u097F]/.test(text);
   const HELP_TEXT = isNe ? HELP_NE : HELP;
   if (!text)
     return {

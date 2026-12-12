@@ -141,6 +141,9 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       value ? `SCHEDULE ${value}` : "SCHEDULE SHOW",
       origin,
+      null,
+      "WHATSAPP",
+      ne ? "ne" : "en",
     );
     return truncate(result.replies.join("\n\n"));
   }

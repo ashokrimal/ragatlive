@@ -104,7 +104,7 @@ function ChatText({ text }: { text: string }) {
  * English and Nepali and switches with the language toggle.
  */
 export function ChatBot() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const chat = t.chat;
 
   const links = {
@@ -225,6 +225,7 @@ export function ChatBot() {
         body: JSON.stringify({
           message: trimmed,
           sessionId: sessionRef.current,
+          lang,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as {

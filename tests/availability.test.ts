@@ -17,6 +17,7 @@ import {
   updateDonorAlertPreferences,
 } from "../src/server/db";
 import { handleIncomingMessage } from "../src/features/whatsapp/handlers";
+import { translateServerMessage } from "../src/shared/i18n";
 import { PATCH } from "../src/app/api/donors/route";
 import { resetRateLimitClient } from "../src/server/rate-limit";
 import type { BloodRequest } from "../src/shared/types";
@@ -372,6 +373,66 @@ test("WhatsApp/Telegram SCHEDULE command sets, shows and clears a schedule", asy
   assert.deepEqual(after?.availabilitySchedule ?? [], []);
 });
 
+test("Nepali SCHEDULE replies use the Nepali summary and day names", async () => {
+  clearMemoryStore();
+  const phone = "+9779810000042";
+  await registerMatchingDonor(phone, "Nepali Bot Donor");
+  const origin = "https://ragat.live";
+
+  // No schedule yet: the summary itself must be Nepali, not English.
+  const showEmpty = await handleIncomingMessage(
+    phone,
+    "SCHEDULE SHOW",
+    origin,
+    null,
+    "WHATSAPP",
+    "ne",
+  );
+  const showEmptyText = showEmpty.replies.join(" ");
+  assert.match(showEmptyText, /कुनै समय तालिका सेट छैन; जुनसुकै समय मिलान।/);
+  assert.doesNotMatch(showEmptyText, /No schedule set/);
+
+  const setResult = await handleIncomingMessage(
+    phone,
+    "SCHEDULE Mon-Fri 09:00-17:00",
+    origin,
+    null,
+    "WHATSAPP",
+    "ne",
+  );
+  const setText = setResult.replies.join(" ");
+  assert.match(setText, /समय तालिका सुरक्षित:/);
+  assert.match(setText, /सोम 09:00-17:00/);
+  assert.match(setText, /शुक्र 09:00-17:00/);
+  assert.doesNotMatch(setText, /Mon 09:00-17:00/);
+
+  const showResult = await handleIncomingMessage(
+    phone,
+    "SCHEDULE SHOW",
+    origin,
+    null,
+    "WHATSAPP",
+    "ne",
+  );
+  const showText = showResult.replies.join(" ");
+  assert.match(showText, /हालको समय तालिका:.*सोम 09:00-17:00/);
+  assert.doesNotMatch(showText, /Mon 09:00-17:00/);
+
+  const clearResult = await handleIncomingMessage(
+    phone,
+    "SCHEDULE CLEAR",
+    origin,
+    null,
+    "WHATSAPP",
+    "ne",
+  );
+  const clearText = clearResult.replies.join(" ");
+  assert.match(clearText, /समय सीमा हटाइयो। जुनसुकै समय मिलान।/);
+  assert.doesNotMatch(clearText, /Schedule cleared/);
+  const after = await (await import("../src/server/db")).getDonorByPhone(phone);
+  assert.deepEqual(after?.availabilitySchedule ?? [], []);
+});
+
 test("web PATCH accepts availabilitySchedule and rejects invalid windows", async () => {
   clearMemoryStore();
   const phone = "9810000051";
@@ -424,4 +485,11 @@ test("web PATCH accepts availabilitySchedule and rejects invalid windows", async
     }),
   );
   assert.equal(invalidRes.status, 400);
+  const invalidData = (await invalidRes.json()) as { error?: string };
+  assert.equal(invalidData.error, "Choose valid weekly schedule windows.");
+  // The Nepali UI translates this server error via SERVER_TRANSLATIONS.
+  assert.equal(
+    translateServerMessage("ne", invalidData.error ?? ""),
+    "मान्य साप्ताहिक समय तालिका छान्नुहोस्।",
+  );
 });

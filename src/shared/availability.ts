@@ -37,6 +37,13 @@ export const SCHEDULE_DAY_SHORT = [
  * Apply the schedule filter only when it leaves at least this many donors;
  * otherwise every compatible donor stays eligible so schedules never starve
  * an emergency request.
+ *
+ * 1 is deliberate (reviewed on PR #259): a single in-window donor means
+ * schedules are honoured and off-hours donors are not woken, while zero
+ * in-window donors falls back to everyone. A higher minimum would discard
+ * schedules whenever the compatible pool is small — common for a rare
+ * blood group in one district — which is exactly when the fallback
+ * matters least and the donor's stated hours matter most.
  */
 export const SCHEDULE_MIN_CANDIDATES = 1;
 
