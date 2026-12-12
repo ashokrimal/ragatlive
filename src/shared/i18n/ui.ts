@@ -1,5 +1,6 @@
 export * from "./languages";
 export * from "./locales";
+export * from "./pending";
 
 import { dictionaries, type Dict } from "./locales";
 import type { Lang } from "./languages";
