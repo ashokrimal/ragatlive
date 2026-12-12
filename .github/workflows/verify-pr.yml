@@ -20,16 +20,13 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-
 jobs:
   verify:
     name: Typecheck, tests and the Postgres half
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
-      # Read only: the found PR number, and no write token while fork code runs.
+      # Read only: enough to find the PR, and no write token while fork code runs.
       contents: read
       pull-requests: read
     outputs:
@@ -122,10 +119,10 @@ jobs:
   comment:
     name: Post the result
     needs: verify
-    if: always()
+    # Nothing to comment on when the SHA matched no open pull request.
+    if: always() && needs.verify.outputs.pr != ''
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pull-requests: write
     steps:
       - name: Comment on the pull request
@@ -141,13 +138,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          if [ -z "${PR:-}" ]; then
-            echo "::error::No open pull request has this head, so there is no place to comment."
-            exit 1
-          fi
           word() { if [ "$1" = success ]; then echo pass; else echo "**fail**"; fi; }
           {
-            echo "Ran the checks from \`ci.yml\` for \`$SHA\` on demand, with the Postgres service."
+            echo "Ran the same checks as \`ci.yml\` for \`$SHA\` on demand."
             echo
             echo "- Typecheck: $(word "$TYPECHECK")"
             if [ -n "${COUNTS:-}" ]; then
