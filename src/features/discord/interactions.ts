@@ -131,6 +131,8 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       message,
       origin,
+      undefined,
+      "DISCORD",
     );
     return truncate(result.replies.join("\n\n"));
   }
@@ -140,6 +142,8 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       name,
       origin,
+      undefined,
+      "DISCORD",
     );
     return truncate(result.replies.join("\n\n"));
   }
@@ -157,6 +161,8 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       otp ? `LINK ${code} ${otp}` : `LINK ${code}`,
       origin,
+      undefined,
+      "DISCORD",
     );
     return truncate(result.replies.join("\n\n"));
   }

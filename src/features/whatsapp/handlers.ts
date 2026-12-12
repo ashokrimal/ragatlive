@@ -223,7 +223,13 @@ export async function handleIncomingMessage(
     // The phone code has been confirmed and the account linked: this is a
     // completed verification on that channel (the Discord `/link` flow
     // reaches this same confirmation, so it is counted here too).
-    recordVerificationComplete(channel === "telegram" ? "TELEGRAM" : "DISCORD");
+    recordVerificationComplete(
+      channel === "telegram"
+        ? "TELEGRAM"
+        : channel === "discord"
+          ? "DISCORD"
+          : "WHATSAPP",
+    );
     await logMessage(waId, "OUT", "donor-linked");
     return {
       replies: [

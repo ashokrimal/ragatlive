@@ -119,6 +119,7 @@ async function reply(
     text,
     origin,
     null,
+    "TELEGRAM",
   );
 
   for (let index = 0; index < result.replies.length; index++) {

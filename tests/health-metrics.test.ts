@@ -51,7 +51,9 @@ test("public health response hides detailed bot metrics", async () => {
     assert.equal(body.checks.bot?.commands, undefined);
     assert.equal(body.checks.bot?.recentErrors, undefined);
     assert.equal(body.checks.bot?.recentErrorCount, 1);
+    assert.equal(body.checks.bot?.verifications?.TELEGRAM, 0);
     assert.equal(body.checks.bot?.verifications?.DISCORD, 1);
+    assert.equal(body.checks.bot?.verifications?.WHATSAPP, 0);
     // Neither the error detail nor anything from its message leaks publicly.
     assert.equal(text.includes("TypeError"), false);
     assert.equal(text.includes("9812345678"), false);
@@ -83,7 +85,9 @@ test("health response includes detailed bot metrics for the admin secret", async
       authorization: `Bearer ${REPORTS_SECRET}`,
     });
     assert.equal(bearer.body.checks.bot?.commands?.TELEGRAM.help, 1);
+    assert.equal(bearer.body.checks.bot?.verifications?.TELEGRAM, 0);
     assert.equal(bearer.body.checks.bot?.verifications?.DISCORD, 1);
+    assert.equal(bearer.body.checks.bot?.verifications?.WHATSAPP, 0);
     assert.equal(bearer.body.checks.bot?.recentErrors?.length, 1);
     // Even for an operator the stored label is only the error name.
     assert.equal(bearer.body.checks.bot?.recentErrors?.[0].error, "TypeError");

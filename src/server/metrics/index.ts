@@ -16,7 +16,7 @@
  *   or a SQL value, so string errors store the fixed label `"Error"`.
  */
 
-export type BotChannel = "TELEGRAM" | "DISCORD";
+export type BotChannel = "TELEGRAM" | "DISCORD" | "WHATSAPP";
 
 export interface BotWebhookError {
   channel: BotChannel;
@@ -155,8 +155,8 @@ const state: {
   verifications: Record<BotChannel, number>;
   errors: BotWebhookError[];
 } = {
-  commands: { TELEGRAM: {}, DISCORD: {} },
-  verifications: { TELEGRAM: 0, DISCORD: 0 },
+  commands: { TELEGRAM: {}, DISCORD: {}, WHATSAPP: {} },
+  verifications: { TELEGRAM: 0, DISCORD: 0, WHATSAPP: 0 },
   errors: [],
 };
 
@@ -222,7 +222,7 @@ export function getBotMetrics(): BotMetrics {
 
 /** Reset all counters. Used by tests; also safe to call from a dev endpoint. */
 export function clearBotMetrics(): void {
-  state.commands = { TELEGRAM: {}, DISCORD: {} };
-  state.verifications = { TELEGRAM: 0, DISCORD: 0 };
+  state.commands = { TELEGRAM: {}, DISCORD: {}, WHATSAPP: {} };
+  state.verifications = { TELEGRAM: 0, DISCORD: 0, WHATSAPP: 0 };
   state.errors = [];
 }
