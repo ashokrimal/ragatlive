@@ -35,9 +35,12 @@ interface FormState {
   website: string;
 }
 
-export function RequestForm() {
+export function RequestForm({
+  initialDistrict,
+}: { initialDistrict?: string } = {}) {
   const router = useRouter();
   const { lang, t } = useLang();
+  const preset = DISTRICTS.find((d) => d.name === initialDistrict);
 
   // Labels follow the reader's language; the values sent to the API stay
   // CRITICAL / URGENT / NORMAL.
@@ -59,9 +62,9 @@ export function RequestForm() {
     bloodGroup: "",
     unitsNeeded: 1,
     urgency: "URGENT",
-    district: "",
-    city: "",
-    hospitalName: "",
+    district: preset?.name ?? "",
+    city: preset?.cities[0] ?? "",
+    hospitalName: preset?.hospitals[0] ?? "",
     contactPhone: "",
     patientName: "",
     notes: "",

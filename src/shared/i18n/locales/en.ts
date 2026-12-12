@@ -630,6 +630,25 @@ export const en = {
     mapAlt:
       "Static placeholder district map showing the general area of {hospital} in {city}, {district}",
   },
+  poster: {
+    titleRequest: "Need blood?",
+    titleDonor: "Become a blood donor",
+    leadRequest: "Scan to post a blood request.",
+    leadDonor: "Scan to register as a blood donor.",
+    noAccount: "No account needed.",
+    districtLabel: "District",
+    allDistricts: "All Nepal",
+    scan: "Scan with your phone camera",
+    print: "Print",
+    printHint: "Choose A4 or A3 before you print.",
+    kindLabel: "Poster type",
+    kindRequest: "Blood request",
+    kindDonor: "Donor registration",
+    sizeLabel: "Paper size",
+    update: "Update poster",
+    footnote:
+      "The QR opens the form without an account. This page has no tracking script.",
+  },
   accessibility: {
     title: "Accessibility settings",
     reduceMotion: "Reduce motion",

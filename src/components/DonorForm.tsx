@@ -45,15 +45,18 @@ const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function DonorForm({
   emailDelivery = "off",
   smsConfigured = false,
+  initialDistrict,
 }: {
   emailDelivery?: "off" | "test" | "live";
   smsConfigured?: boolean;
+  initialDistrict?: string;
 } = {}) {
+  const preset = DISTRICTS.find((d) => d.name === initialDistrict);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [bloodGroup, setBloodGroup] = useState<BloodGroup | "">("");
-  const [district, setDistrict] = useState("");
-  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState(preset?.name ?? "");
+  const [city, setCity] = useState(preset?.cities[0] ?? "");
   const [alertChannel, setAlertChannel] = useState<AlertChannel>("WHATSAPP");
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
