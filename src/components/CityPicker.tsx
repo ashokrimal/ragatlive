@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getCountryPack } from "@/data/countries";
 import { cn } from "@/shared/utils";
 
 interface CityPickerProps {
@@ -10,6 +10,8 @@ interface CityPickerProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  /** Country pack code; defaults to the active pack. */
+  countryCode?: string;
 }
 
 export function CityPicker({
@@ -18,8 +20,10 @@ export function CityPicker({
   onChange,
   placeholder,
   className,
+  countryCode,
 }: CityPickerProps) {
-  const info = DISTRICTS.find((d) => d.name === district);
+  const pack = getCountryPack(countryCode);
+  const info = pack.districts.find((d) => d.name === district);
   const cities = info?.cities ?? [];
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);

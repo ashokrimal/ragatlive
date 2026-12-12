@@ -1,8 +1,5 @@
-import {
-  DISTRICT_COORDINATES,
-  NEPAL_MAP_BOUNDS,
-  NEPAL_OUTLINE,
-} from "@/data/nepal-district-coordinates";
+import { getActiveCountryPack, getCountryPack } from "@/data/countries";
+import type { CountryPack } from "@/data/countries/types";
 import type { BloodGroup, PublicRequest, Urgency } from "@/shared/types";
 
 export interface RequestMapMarker {
@@ -31,21 +28,47 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Project a Nepal coordinate into a 0–100 square for the SVG map. */
-export function projectNepalPoint(lat: number, lng: number): { x: number; y: number } {
-  const { minLat, maxLat, minLng, maxLng } = NEPAL_MAP_BOUNDS;
+/** Project a coordinate into a 0–100 square for the SVG map. */
+export function projectPoint(
+  lat: number,
+  lng: number,
+  packOrCode?: string | CountryPack,
+): { x: number; y: number } {
+  const bounds = getCountryPack(packOrCode).map?.bounds;
+  if (!bounds) return { x: 0, y: 0 };
+  const { minLat, maxLat, minLng, maxLng } = bounds;
   return {
     x: clamp(((lng - minLng) / (maxLng - minLng)) * 100, 0, 100),
     y: clamp(((maxLat - lat) / (maxLat - minLat)) * 100, 0, 100),
   };
 }
 
-/** The Nepal outline, as SVG polygon points. */
-export function nepalOutlinePoints(): string {
-  return NEPAL_OUTLINE.map(([lat, lng]) => {
-    const point = projectNepalPoint(lat, lng);
-    return `${point.x.toFixed(2)},${point.y.toFixed(2)}`;
-  }).join(" ");
+/** The active pack's outline, as SVG polygon points. */
+export function outlinePoints(
+  packOrCode?: string | CountryPack,
+): string {
+  const pack = getCountryPack(packOrCode);
+  const outline = pack.map?.outline ?? [];
+  return outline
+    .map(([lat, lng]) => {
+      const point = projectPoint(lat, lng, pack);
+      return `${point.x.toFixed(2)},${point.y.toFixed(2)}`;
+    })
+    .join(" ");
+}
+
+export function projectNepalPoint(
+  lat: number,
+  lng: number,
+  packOrCode?: string | CountryPack,
+): { x: number; y: number } {
+  return projectPoint(lat, lng, packOrCode);
+}
+
+export function nepalOutlinePoints(
+  packOrCode?: string | CountryPack,
+): string {
+  return outlinePoints(packOrCode);
 }
 
 /**
@@ -58,13 +81,13 @@ export function requestMapMarkers(requests: PublicRequest[]): RequestMapMarker[]
   const markers: RequestMapMarker[] = [];
 
   for (const request of requests) {
-    const point = DISTRICT_COORDINATES[request.district];
+    const point = getActiveCountryPack().map?.coordinates[request.district];
     if (!point) continue;
 
     const index = seenPerDistrict.get(request.district) ?? 0;
     seenPerDistrict.set(request.district, index + 1);
     const [dx, dy] = JITTER[index % JITTER.length];
-    const projected = projectNepalPoint(point.lat, point.lng);
+    const projected = projectPoint(point.lat, point.lng);
 
     markers.push({
       shortCode: request.shortCode,

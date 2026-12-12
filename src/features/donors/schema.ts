@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 import { BLOOD_GROUPS } from "@/shared/types";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
 import { normalizeEmail, normalizePhone } from "@/shared/utils";
 
-const districtNames = DISTRICTS.map((d) => d.name) as [string, ...string[]];
+const COUNTRY = getActiveCountryPack();
+const districtNames = COUNTRY.districts.map((d) => d.name) as [string, ...string[]];
 
 const donorBaseSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -29,7 +30,7 @@ const donorBaseSchema = z.object({
 
 export const donorRegistrationSchema = donorBaseSchema.refine(
   (data) => Boolean(normalizePhone(String(data.contactPhone ?? data.phone ?? ""))),
-  { message: "Enter a valid Nepali mobile number (98XXXXXXXX).", path: ["contactPhone"] },
+  { message: `Enter a valid ${COUNTRY.demonym} mobile number (${COUNTRY.phone.placeholderHint}).`, path: ["contactPhone"] },
 );
 
 export type DonorInput = z.infer<typeof donorRegistrationSchema>;

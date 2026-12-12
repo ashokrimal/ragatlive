@@ -11,7 +11,9 @@ import {
   Search,
 } from "lucide-react";
 
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import type { BloodBank } from "@/data/blood-banks";
 import { cn } from "@/shared/utils";
 

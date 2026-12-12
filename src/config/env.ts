@@ -1,3 +1,5 @@
+import { isCountryCode } from "@/data/countries";
+
 /**
  * Environment configuration, read once and validated up front.
  *
@@ -76,6 +78,13 @@ const WHATSAPP_KEYS = [
  * and the app falls back to the in-memory store.
  */
 export function envProblems(): string[] {
+  const configuredCountry =
+    optionalEnv("NEXT_PUBLIC_COUNTRY_CODE") || optionalEnv("COUNTRY_CODE");
+  if (configuredCountry && isProduction() && !isCountryCode(configuredCountry)) {
+    return [
+      `Unknown country pack "${configuredCountry}": set NEXT_PUBLIC_COUNTRY_CODE to a registered pack code (see src/data/countries).`,
+    ];
+  }
   const problems: string[] = [];
   if (!isProduction()) return problems;
 

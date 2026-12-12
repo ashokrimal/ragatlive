@@ -13,6 +13,7 @@ model VerifiedHospital {
   id        String   @id @db.Uuid
   name      String   @db.VarChar(150)
   district  String   @db.VarChar(100)
+  countryCode String @default("np") @map("country_code") @db.VarChar(2)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([district], map: "verified_hospitals_district_idx")

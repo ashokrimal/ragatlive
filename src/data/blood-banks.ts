@@ -20,6 +20,8 @@ export interface SeedBloodBank {
   lng: number;
   source: string;
   checkedOn: string;
+  /** Country pack code the entry belongs to. Defaults to the active pack. */
+  countryCode?: string;
 }
 
 export interface BloodBank extends SeedBloodBank {

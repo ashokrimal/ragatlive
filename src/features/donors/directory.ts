@@ -1,4 +1,7 @@
-import { DISTRICTS } from "@/data/nepal-locations";
+import {
+  DEFAULT_COUNTRY_CODE,
+  getActiveCountryPack,
+} from "@/data/countries";
 import type { Donor, PublicDonor } from "@/shared/types";
 
 /**
@@ -42,7 +45,7 @@ export interface DonorDirectory {
 }
 
 function provinceOf(district: string): string | null {
-  return DISTRICTS.find((entry) => entry.name === district)?.province ?? null;
+  return getActiveCountryPack().districts.find((entry) => entry.name === district)?.province ?? null;
 }
 
 function entryOf(donor: Donor): LeaderboardEntry {
@@ -110,6 +113,7 @@ export function buildDonorDirectory(donors: Donor[]): DonorDirectory {
       bloodGroup: donor.bloodGroup,
       city: donor.city,
       district: donor.district,
+      countryCode: donor.countryCode ?? DEFAULT_COUNTRY_CODE,
       province: provinceOf(donor.district),
       donationCount: donor.donationCount ?? 0,
       lastDonatedAt: donor.lastDonatedAt,

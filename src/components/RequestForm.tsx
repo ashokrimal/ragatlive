@@ -13,11 +13,14 @@ import {
   Plus,
   ShieldCheck,
 } from "lucide-react";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { CityPicker } from "@/components/CityPicker";
 import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/shared/types";
-import { cn } from "@/shared/utils";
+import { cn, isValidPhoneInput } from "@/shared/utils";
 import { translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
@@ -106,7 +109,7 @@ export function RequestForm({
   async function sendOtp() {
     setOtpError(null);
     const phone = form.contactPhone.replace(/\s/g, "");
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone)) {
+    if (!isValidPhoneInput(phone)) {
       setOtpError(t.requestForm.errPhone);
       return;
     }
@@ -170,7 +173,7 @@ export function RequestForm({
     if (!form.district) nextErrors.district = t.requestForm.errDistrict;
     if (form.hospitalName.trim().length < 2)
       nextErrors.hospitalName = t.requestForm.errHospital;
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(form.contactPhone.replace(/\s/g, "")))
+    if (!isValidPhoneInput(form.contactPhone))
       nextErrors.contactPhone = t.requestForm.errPhone;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -410,7 +413,7 @@ export function RequestForm({
               </label>
               <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
                 <span className="flex items-center gap-1 border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
-                  +977
+                  +{COUNTRY.phone.callingCode}
                 </span>
                 <input
                   id="phone"

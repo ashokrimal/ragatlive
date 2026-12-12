@@ -13,7 +13,10 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
+const PROVINCES = COUNTRY.provinces;
 import type { BoardTab } from "@/shared/request-filters";
 import { BLOOD_GROUPS, type PublicRequest } from "@/shared/types";
 import { cn } from "@/shared/utils";
