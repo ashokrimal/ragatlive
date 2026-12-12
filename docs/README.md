@@ -9,6 +9,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | [../DEVELOPERS.md](../DEVELOPERS.md) | Setup, environment variables, architecture, API reference and development rules. |
 | [team.md](team.md) | Every team role, the work rules, how to join and how sponsorship works. |
 | [whatsapp-setup.md](whatsapp-setup.md) | Set up the Meta app, token, app secret, webhook and alert templates. |
+| [healthcare-integration.md](healthcare-integration.md) | Design note for hospital confirmation and blood-bank stock integration; privacy risks and open questions. |
 | [recruitment.md](recruitment.md) | Short posts to find volunteers, partners and sponsors. |
 | [adding-a-language.md](adding-a-language.md) | Add a new interface language: registry, dictionary, picker, tests. |
 | [extending-features.md](extending-features.md) | Add a page, API route, bot channel, cron job, database table, env var or test. |
@@ -40,3 +41,5 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | SQL migrations | `migrations/` |
 | Tests | `tests/` |
 | Scripts | `scripts/` |
+
+Last reviewed: 2026-12-12
