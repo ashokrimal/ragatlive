@@ -626,6 +626,25 @@ export const ne: Dict = {
     mapAlt:
       "{city}, {district} स्थित {hospital} को सामान्य क्षेत्र देखाउने साङ्केतिक जिल्ला नक्सा",
   },
+  poster: {
+    titleRequest: "रगत चाहियो?",
+    titleDonor: "रक्तदाता बन्नुहोस्",
+    leadRequest: "स्क्यान गरेर रगतको अनुरोध पोस्ट गर्नुहोस्।",
+    leadDonor: "स्क्यान गरेर रक्तदाताको रूपमा दर्ता हुनुहोस्।",
+    noAccount: "खाता आवश्यक छैन।",
+    districtLabel: "जिल्ला",
+    allDistricts: "सबै नेपाल",
+    scan: "फोनको क्यामेराले स्क्यान गर्नुहोस्",
+    print: "प्रिन्ट गर्नुहोस्",
+    printHint: "प्रिन्ट गर्नुअघि A4 वा A3 छान्नुहोस्।",
+    kindLabel: "पोस्टरको प्रकार",
+    kindRequest: "रगत अनुरोध",
+    kindDonor: "रक्तदाता दर्ता",
+    sizeLabel: "कागजको आकार",
+    update: "पोस्टर अपडेट गर्नुहोस्",
+    footnote:
+      "QR ले खाता बिना फारम खोल्छ। यो पृष्ठमा कुनै ट्र्याकिङ स्क्रिप्ट छैन।",
+  },
   accessibility: {
     title: "पहुँच सेटिङ",
     reduceMotion: "गति घटाउनुहोस्",

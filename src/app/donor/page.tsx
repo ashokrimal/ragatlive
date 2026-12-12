@@ -29,7 +29,12 @@ export const metadata: Metadata = {
     "Register as a voluntary blood donor in Nepal. Choose WhatsApp or opt-in email alerts for high-urgency requests, stay private, and keep the 90-day cooldown.",
 };
 
-export default async function DonorPage() {
+export default async function DonorPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ district?: string }>;
+}) {
+  const { district: initialDistrict } = await searchParams;
   const alerts = alertConfig();
   const emailAlerts = emailAlertConfig();
   const anyAlertsConfigured = alerts.configured || emailAlerts.configured;
@@ -58,6 +63,7 @@ export default async function DonorPage() {
           <DonorForm
             emailDelivery={emailDeliveryMode()}
             smsConfigured={isSmsConfigured()}
+            initialDistrict={initialDistrict}
           />
 
           <aside className="space-y-4">

@@ -12,7 +12,12 @@ export const metadata: Metadata = {
     "Post an emergency blood request in 30 seconds. No account, no app — a live shareable status link is created instantly.",
 };
 
-export default function RequestPage() {
+export default async function RequestPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ district?: string }>;
+}) {
+  const { district } = await searchParams;
   return (
     <div className="min-h-screen hinge-aware">
       <SiteHeader />
@@ -28,7 +33,7 @@ export default function RequestPage() {
         <RequestHero />
 
         <div className="mt-7">
-          <RequestForm />
+          <RequestForm initialDistrict={district} />
         </div>
       </main>
 
