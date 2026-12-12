@@ -1,0 +1,33 @@
+name: Renewal reminders
+
+on:
+  schedule:
+    # Every five minutes. The sweep looks two hours ahead, so a late run still
+    # leaves many more runs to cover the same request.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: renewal-reminders
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the pre-expiry sweep
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://ragat.live' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set in this repository."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-connrefused --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${SITE_URL%/}/api/cron/renew-reminders"

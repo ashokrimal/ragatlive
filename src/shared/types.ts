@@ -41,6 +41,14 @@ export interface BloodRequest {
   closeTokenHash?: string | null;
   /** Raw close token, returned only at creation time. */
   closeToken?: string;
+  /** When the pre-expiry reminder was claimed. Null means it is still due. */
+  renewalReminderSentAt?: string | null;
+  /** Hash of the one-time renew token; cleared after a successful renew. */
+  renewTokenHash?: string | null;
+  /** Short lease held while the reminder is being sent. */
+  renewalClaimExpiresAt?: string | null;
+  /** Last time the requester renewed this request. */
+  renewedAt?: string | null;
   status: RequestStatus;
   source: RequestSource;
   notes: string | null;

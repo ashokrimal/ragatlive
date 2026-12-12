@@ -50,6 +50,7 @@ real use.
 | Rate limiting | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` |
 | WhatsApp | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_BOT_NUMBER` |
 | WhatsApp alerts | `WHATSAPP_ALERT_TEMPLATE` and `WHATSAPP_ALERT_TEMPLATE_LANG` |
+| Renewal reminders | `WHATSAPP_RENEWAL_TEMPLATE` and `WHATSAPP_RENEWAL_TEMPLATE_LANG` |
 | Telegram | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` |
 | Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
 | Cron and admin | `CRON_SECRET`, `REPORTS_SECRET` |
@@ -313,6 +314,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
 | `GET`/`POST` | `/api/cron/donor-refresh` | Refresh donor state |
+| `GET`/`POST` | `/api/cron/renew-reminders` | Send pre-expiry renew links |
 | `GET`/`POST` | `/api/webhooks/whatsapp` | WhatsApp verification and messages |
 | `POST` | `/api/webhooks/telegram` | Telegram updates |
 | `POST` | `/api/webhooks/discord` | Discord interactions |
@@ -358,4 +360,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-12

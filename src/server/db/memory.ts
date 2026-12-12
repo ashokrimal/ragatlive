@@ -38,6 +38,7 @@ import type {
   ExpiredRequestInfo,
   FailedDonorAlert,
   RegisterDonorInput,
+  RenewalReminder,
   RequestPage,
   UpdateDonorAlertPreferencesInput,
 } from "./index";
@@ -827,6 +828,106 @@ export function memExpireStale(): ExpiredRequestInfo[] {
     }
   }
   return expired;
+}
+
+export function memClaimRenewalReminders(
+  limit = 50,
+  now = Date.now(),
+  channels: { whatsapp?: boolean; telegram?: boolean } = {},
+): RenewalReminder[] {
+  const allowWhatsApp = channels.whatsapp ?? true;
+  const allowTelegram = channels.telegram ?? true;
+  const dueBefore = now + 2 * 3600_000;
+  const reminders: RenewalReminder[] = [];
+  const due = getStore()
+    .requests.filter((r) => {
+      const expires = Date.parse(r.expiresAt);
+      const isTelegram = Boolean(r.requesterWaId?.startsWith("tg:"));
+      const claimActive =
+        Boolean(r.renewalClaimExpiresAt) &&
+        Date.parse(r.renewalClaimExpiresAt as string) > now;
+      return (
+        r.status === "ACTIVE" &&
+        expires > now &&
+        expires <= dueBefore &&
+        !r.renewalReminderSentAt &&
+        !claimActive &&
+        (isTelegram ? allowTelegram : allowWhatsApp)
+      );
+    })
+    .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
+    .slice(0, Math.min(200, Math.max(1, limit)));
+
+  for (const request of due) {
+    const token = randomBytes(32).toString("hex");
+    request.renewalClaimExpiresAt = new Date(now + 10 * 60_000).toISOString();
+    request.renewTokenHash = createHash("sha256").update(token).digest("hex");
+    reminders.push({
+      id: request.id,
+      shortCode: request.shortCode,
+      requesterWaId: request.requesterWaId,
+      contactPhone: request.contactPhone,
+      expiresAt: request.expiresAt,
+      token,
+    });
+  }
+  return reminders;
+}
+
+export function memMarkRenewalReminderSent(
+  id: string,
+  token: string,
+): boolean {
+  const tokenHash = createHash("sha256").update(token.trim()).digest("hex");
+  const request = getStore().requests.find(
+    (r) =>
+      r.id === id &&
+      r.renewTokenHash === tokenHash &&
+      !r.renewalReminderSentAt,
+  );
+  if (!request) return false;
+  request.renewalReminderSentAt = new Date().toISOString();
+  request.renewalClaimExpiresAt = null;
+  return true;
+}
+
+export function memReleaseRenewalReminder(id: string, token: string): void {
+  const tokenHash = createHash("sha256").update(token.trim()).digest("hex");
+  const request = getStore().requests.find(
+    (r) =>
+      r.id === id &&
+      r.renewTokenHash === tokenHash &&
+      !r.renewalReminderSentAt,
+  );
+  if (!request) return;
+  request.renewalClaimExpiresAt = null;
+  request.renewTokenHash = null;
+}
+
+export function memRenewRequestByToken(
+  code: string,
+  token: string,
+): BloodRequest | null {
+  const normalized = code.trim().toUpperCase();
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+  const tokenHash = createHash("sha256").update(trimmed).digest("hex");
+  const found = getStore().requests.find(
+    (r) =>
+      r.shortCode.toUpperCase() === normalized &&
+      r.status === "ACTIVE" &&
+      r.renewTokenHash === tokenHash,
+  );
+  if (!found) return null;
+
+  const current = Date.parse(found.expiresAt);
+  found.expiresAt = new Date(
+    Math.max(Number.isFinite(current) ? current : 0, Date.now()) +
+      REQUEST_TTL_HOURS * 3600_000,
+  ).toISOString();
+  found.renewTokenHash = null;
+  found.renewedAt = new Date().toISOString();
+  return normalizeRequest(found);
 }
 
 export function memListAlertCandidates(
