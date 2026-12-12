@@ -3,10 +3,8 @@
 # DB-backed tests (tests/*db.test.ts) can run locally.
 #
 # Usage:
-#   docker compose up -d
-#   export TEST_DATABASE_URL=postgres://ragatlive:ragatlive@localhost:5432/ragatlive_test
-#   npm test
-#   docker compose down
+#   npm run test:db      # start this service and run the database tests
+#   docker compose down  # stop it
 
 services:
   postgres:
