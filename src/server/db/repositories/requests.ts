@@ -40,6 +40,7 @@ import {
   memCancelForAbuse,
   memClaimDonorAlerts,
   memClaimDonorEmailAlerts,
+  memClaimRenewalReminders,
   memClaimWhatsAppMessage,
   memClearSession,
   memCountAbuseReports,
@@ -76,6 +77,7 @@ import {
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
+  memRenewRequestByToken,
   memSaveSession,
   memSetDonorAvailability,
   memSetRequestStatus,
@@ -464,6 +466,99 @@ export interface ExpiredRequestInfo {
 export async function expireStale(): Promise<ExpiredRequestInfo[]> {
   if (!(await ready())) return memExpireStale();
   return expireDueRequests();
+}
+
+export interface RenewalReminder {
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+  expiresAt: string;
+  /** Raw one-time token for the renew link. Never stored. */
+  token: string;
+}
+
+/**
+ * Claim the requests that expire in the next two hours and have not had a
+ * reminder. Marking the row before the send makes duplicate cron runs a no-op;
+ * the trade-off is that a failed send does not retry. One reminder is better
+ * than a stream of them, and the family still sees the normal expiry notice.
+ */
+export async function claimRenewalReminders(
+  limit = 50,
+  now = Date.now(),
+): Promise<RenewalReminder[]> {
+  if (!(await ready())) return memClaimRenewalReminders(limit, now);
+
+  const pool = getPool();
+  const { rows } = await pool.query<{
+    id: string;
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+    expires_at: Date;
+  }>(
+    `SELECT id, short_code, requester_wa_id, contact_phone, expires_at
+       FROM blood_requests
+      WHERE status = 'ACTIVE'
+        AND expires_at > now()
+        AND expires_at <= now() + interval '2 hours'
+        AND renewal_reminder_sent_at IS NULL
+      ORDER BY expires_at ASC
+      LIMIT $1
+      FOR UPDATE SKIP LOCKED`,
+    [Math.min(200, Math.max(1, limit))],
+  );
+
+  const claimed: RenewalReminder[] = [];
+  for (const row of rows) {
+    const token = crypto.randomBytes(32).toString("hex");
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const updated = await pool.query(
+      `UPDATE blood_requests
+          SET renewal_reminder_sent_at = now(),
+              renew_token_hash = $2
+        WHERE id = $1
+          AND status = 'ACTIVE'
+          AND renewal_reminder_sent_at IS NULL
+        RETURNING id`,
+      [row.id, tokenHash],
+    );
+    if ((updated.rowCount ?? 0) !== 1) continue;
+    claimed.push({
+      shortCode: row.short_code,
+      requesterWaId: row.requester_wa_id,
+      contactPhone: row.contact_phone,
+      expiresAt: iso(row.expires_at),
+      token,
+    });
+  }
+  return claimed;
+}
+
+/**
+ * Extend one active request by 24 hours using its one-time renew token. The
+ * hash is cleared in the same update, so a link works once and only once.
+ */
+export async function renewRequestByToken(
+  code: string,
+  token: string,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memRenewRequestByToken(code, token);
+  const trimmed = token.trim();
+  if (!trimmed) return null;
+  const tokenHash = crypto.createHash("sha256").update(trimmed).digest("hex");
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET expires_at = GREATEST(expires_at, now()) + interval '24 hours',
+            renew_token_hash = NULL,
+            renewed_at = now()
+      WHERE upper(short_code) = $1
+        AND status = 'ACTIVE'
+        AND renew_token_hash = $2
+      RETURNING *`,
+    [code.trim().toUpperCase(), tokenHash],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
 }
 
 /** Health-check probe: one round trip that also creates the schema if needed. */

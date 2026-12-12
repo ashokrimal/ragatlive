@@ -112,6 +112,9 @@ export interface RequestRow {
   hospital_verified?: boolean;
   phone_verified?: boolean;
   close_token_hash?: string | null;
+  renewal_reminder_sent_at?: Date | null;
+  renew_token_hash?: string | null;
+  renewed_at?: Date | null;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
 }
@@ -190,6 +193,11 @@ export function mapRequest(row: RequestRow): BloodRequest {
     hospitalVerified: Boolean(row.hospital_verified),
     phoneVerified: Boolean(row.phone_verified),
     closeTokenHash: row.close_token_hash ?? null,
+    renewalReminderSentAt: row.renewal_reminder_sent_at
+      ? iso(row.renewal_reminder_sent_at)
+      : null,
+    renewTokenHash: row.renew_token_hash ?? null,
+    renewedAt: row.renewed_at ? iso(row.renewed_at) : null,
   };
 }
 
