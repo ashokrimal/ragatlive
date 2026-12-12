@@ -43,6 +43,10 @@ The WhatsApp bot has its own step-by-step guide:
    - `npm run typecheck`
    - `npm test`
    - `npm run build`
+
+   Or run `npm run verify`: it removes a stale `.next`, generates the Prisma
+   client, runs typecheck and the suite, and names each test file that skipped
+   and why.
 8. Commit with a clear, descriptive message.
 9. Open a pull request against `main` and answer the review comments.
 
