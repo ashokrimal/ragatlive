@@ -51,6 +51,7 @@ import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
+import { recordVerificationComplete } from "@/server/metrics";
 import { sendSms } from "@/server/sms";
 
 export interface WhatsAppButton {
@@ -219,6 +220,10 @@ export async function handleIncomingMessage(
       return { replies: ["Could not link this chat. Try again."] };
     }
 
+    // The phone code has been confirmed and the account linked: this is a
+    // completed verification on that channel (the Discord `/link` flow
+    // reaches this same confirmation, so it is counted here too).
+    recordVerificationComplete(channel === "telegram" ? "TELEGRAM" : "DISCORD");
     await logMessage(waId, "OUT", "donor-linked");
     return {
       replies: [

@@ -16,8 +16,10 @@ import {
 import {
   commandText,
   handleTelegramUpdate,
+  telegramMetricCommand,
   telegramSenderId,
 } from "../src/features/telegram/updates";
+import { clearBotMetrics, getBotMetrics } from "../src/server/metrics";
 
 /**
  * Telegram is a second transport onto the bot the WhatsApp webhook already
@@ -59,6 +61,51 @@ test("slash commands become words the parser already understands", () => {
   assert.equal(commandText("/help@RagatLiveBot"), "help");
   assert.equal(commandText("/done"), "done");
   assert.equal(commandText("  O+ 2 units Bir Hospital 9800000000  "), "O+ 2 units Bir Hospital 9800000000");
+});
+
+test("metrics only count known Telegram command names", () => {
+  assert.equal(telegramMetricCommand("/start"), "start");
+  assert.equal(telegramMetricCommand("/help@RagatLiveBot"), "help");
+  assert.equal(telegramMetricCommand("/done"), "done");
+  assert.equal(telegramMetricCommand("DONE"), "done");
+  assert.equal(telegramMetricCommand("PAUSE"), "pause");
+  // Ordinary text must never become a command key: a free-form request
+  // starts with a blood group, and a bare number could be a phone number.
+  assert.equal(telegramMetricCommand("O+ 2 units Bir Hospital 9800000000"), "other");
+  assert.equal(telegramMetricCommand("9800000000"), "other");
+  assert.equal(telegramMetricCommand("hello there friend"), "hello");
+  assert.equal(telegramMetricCommand("someone typed a whole sentence"), "other");
+});
+
+test("a Telegram message with ordinary text records only the other bucket", async () => {
+  clearBotMetrics();
+  const previous = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = TOKEN;
+  const mocked = mockFetch();
+  try {
+    const handled = await handleTelegramUpdate(
+      {
+        update_id: 99,
+        message: {
+          message_id: 100,
+          from: { id: 888, first_name: "Sita" },
+          chat: { id: 888 },
+          text: "9800000000 please help with this private sentence",
+        },
+      },
+      "https://ragatlive.test",
+    );
+    assert.equal(handled, true);
+  } finally {
+    mocked.restore();
+    if (previous === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = previous;
+  }
+
+  const metrics = getBotMetrics();
+  assert.equal(metrics.commands.TELEGRAM.other, 1);
+  assert.equal(metrics.commands.TELEGRAM["9800000000"], undefined);
+  assert.equal(JSON.stringify(metrics.commands).includes("9800000000"), false);
 });
 
 test("telegram ids carry a namespace so they cannot look like a phone", () => {

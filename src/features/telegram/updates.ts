@@ -13,7 +13,11 @@ import {
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
-import { recordCommand, recordVerificationComplete } from "@/server/metrics";
+import {
+  recordCommand,
+  recordVerificationComplete,
+  sanitizeBotCommand,
+} from "@/server/metrics";
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -82,6 +86,19 @@ export function commandText(raw: string): string {
     .replace(/^\/([A-Za-z0-9_]+)(?:@\w+)?(?:\s+|$)/, "$1 ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Metrics key for an incoming Telegram text message.
+ *
+ * Only known command names (see `KNOWN_BOT_COMMANDS` in the metrics module)
+ * are counted under their own name. Ordinary text — a free-form blood
+ * request, a phone number, anything a user types first — folds into the
+ * fixed `"other"` bucket, so user text can never become a metrics key and
+ * the command map stays bounded however varied the input is.
+ */
+export function telegramMetricCommand(raw: string): string {
+  return sanitizeBotCommand(commandText(raw).split(/\s+/)[0] ?? "");
 }
 
 function inlineKeyboard(
@@ -213,7 +230,7 @@ export async function handleTelegramUpdate(
     const data = callback.data?.trim();
     if (chatId === undefined || senderId === undefined || !data) return false;
 
-    recordCommand("TELEGRAM", data);
+    recordCommand("TELEGRAM", sanitizeBotCommand(data));
     await reply(chatId, senderId, data, origin);
     return true;
   }
@@ -246,7 +263,7 @@ export async function handleTelegramUpdate(
     return true;
   }
 
-  recordCommand("TELEGRAM", commandText(text).split(/\s+/)[0]);
+  recordCommand("TELEGRAM", telegramMetricCommand(text));
   await reply(chatId, senderId, commandText(text), origin);
   return true;
 }
