@@ -146,16 +146,32 @@ export async function rateLimit(
   return memoryLimit(key, options);
 }
 
+const TRUST_PROXY_VALUES = new Set(["1", "true", "yes"]);
+
+/**
+ * True when the address headers come from a proxy we control.
+ *
+ * Vercel sets and overwrites these headers itself, so a Vercel deployment is
+ * always trusted. Any other deployment must set `TRUST_PROXY=1`. Without it a
+ * caller on a directly reachable app can send a new address on each request
+ * and skip every per-IP limit.
+ */
+export function trustsProxyHeaders(): boolean {
+  if (process.env.VERCEL) return true;
+  const value = process.env.TRUST_PROXY?.trim().toLowerCase();
+  return value ? TRUST_PROXY_VALUES.has(value) : false;
+}
+
 /**
  * The address the platform saw, not one the caller chose.
  *
- * Vercel writes `x-vercel-forwarded-for` and `x-real-ip` itself. A proxy in
- * front of the app may append to `x-forwarded-for`, so only its last value is
- * the address that proxy saw; the first value is the caller's and changes per
- * request. A directly reachable app cannot trust any of these headers, so a
- * self-hosted deployment needs a proxy in front that sets `x-real-ip`.
+ * A proxy in front of the app may append to `x-forwarded-for`, so only its
+ * last value is the address that proxy saw; the first value is the caller's
+ * and changes per request. Without a trusted proxy every address header is
+ * ignored, so all callers share one bucket.
  */
 export function clientIp(request: Request): string {
+  if (!trustsProxyHeaders()) return "unknown";
   const vercel = request.headers.get("x-vercel-forwarded-for")?.trim();
   if (vercel) return vercel;
   const real = request.headers.get("x-real-ip")?.trim();

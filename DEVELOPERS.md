@@ -48,6 +48,7 @@ Production refuses to use the memory store and reports the database as down.
 | --- | --- |
 | Database | `DATABASE_URL_POOLED` (preferred) or `DATABASE_URL` |
 | Rate limiting | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` |
+| Client address | `TRUST_PROXY=1` when a reverse proxy sets the address headers |
 | WhatsApp | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_BOT_NUMBER` |
 | WhatsApp alerts | `WHATSAPP_ALERT_TEMPLATE` and `WHATSAPP_ALERT_TEMPLATE_LANG` |
 | Renewal reminders | `WHATSAPP_RENEWAL_TEMPLATE` and `WHATSAPP_RENEWAL_TEMPLATE_LANG` |
@@ -358,11 +359,13 @@ The site runs on Vercel with a PostgreSQL database. Scheduled jobs are defined
 in `vercel.json`. Set every secret in the deployment settings, never in a file.
 
 The app reads the client address from `x-vercel-forwarded-for`, then
-`x-real-ip`, then the last `x-forwarded-for` value. The first
-`x-forwarded-for` value is ignored because a caller can set it. A reverse proxy
-must set `x-real-ip` (nginx: `proxy_set_header X-Real-IP $remote_addr`) or
-append the client address to `x-forwarded-for`. If it sends neither, every
-caller shares one rate-limit bucket.
+`x-real-ip`, then the last `x-forwarded-for` value. It does this only on a
+trusted deployment: Vercel is trusted automatically, and another host sets
+`TRUST_PROXY=1`. The first `x-forwarded-for` value is ignored because a caller
+can set it. A reverse proxy must set `x-real-ip` (nginx:
+`proxy_set_header X-Real-IP $remote_addr`) or append the client address to
+`x-forwarded-for`. Without a trusted proxy the app ignores these headers and
+every caller shares one rate-limit bucket.
 
 Known production gaps, each with an issue:
 

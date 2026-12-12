@@ -3,6 +3,9 @@ import { test } from "node:test";
 
 import { clientIp, rateLimit, resetRateLimitClient } from "../src/server/rate-limit";
 
+// These tests act as a deployment behind a trusted proxy.
+process.env.TRUST_PROXY = "1";
+
 function request(headers: Record<string, string>): Request {
   return new Request("http://localhost/api/requests", { method: "POST", headers });
 }
@@ -58,4 +61,24 @@ test("different platform addresses get separate buckets", async () => {
   assert.equal((await rateLimit(`${prefix}:${first}`, limit)).allowed, true);
   assert.equal((await rateLimit(`${prefix}:${second}`, limit)).allowed, true);
   assert.equal((await rateLimit(`${prefix}:${first}`, limit)).allowed, false);
+});
+
+test("a direct deployment ignores the caller address headers", async () => {
+  const saved = process.env.TRUST_PROXY;
+  delete process.env.TRUST_PROXY;
+  try {
+    resetRateLimitClient();
+    const prefix = `direct-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const limit = { limit: 1, windowMs: 60_000 };
+    const first = clientIp(request({ "x-real-ip": "203.0.113.50" }));
+    const second = clientIp(request({ "x-real-ip": "203.0.113.51" }));
+
+    assert.equal(first, "unknown");
+    assert.equal(second, "unknown");
+    assert.equal((await rateLimit(`${prefix}:${first}`, limit)).allowed, true);
+    assert.equal((await rateLimit(`${prefix}:${second}`, limit)).allowed, false);
+  } finally {
+    if (saved === undefined) delete process.env.TRUST_PROXY;
+    else process.env.TRUST_PROXY = saved;
+  }
 });
