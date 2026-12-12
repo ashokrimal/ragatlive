@@ -2269,6 +2269,11 @@ export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
     (row) => !before(row.createdAt, RETENTION_DAYS.contactRelay),
   );
 
+  const predictiveAlerts = store.predictiveAlerts.length;
+  store.predictiveAlerts = store.predictiveAlerts.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.predictiveAlert),
+  );
+
   const donors = store.donors.length;
   store.donors = store.donors.filter(
     (donor) =>
@@ -2283,6 +2288,8 @@ export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
     deletedWebhookDeliveries,
     deletedMessageLogs: messages - store.messages.length,
     deletedContactRelays: relays - store.contactRelays.length,
+    deletedPredictiveAlerts:
+      predictiveAlerts - store.predictiveAlerts.length,
     deletedDonors: donors - store.donors.length,
   };
 }

@@ -300,7 +300,8 @@ approved WhatsApp templates. Predictive shortage alerts (`src/server/alerts/pred
 messages donors with `predictive_opt_in`, caps each donor to one predictive
 alert every 14 days and at most 2 per 30 days (env-tunable), and records every
 send in `predictive_alerts` so alert-to-response conversion can be measured
-with `getPredictiveAlertMetrics()`.
+with `getPredictiveAlertMetrics()`. The retention purge deletes predictive-alert
+rows after 90 days; the frequency caps only look back 30 days.
 
 **Webhook integrity.** Inbound WhatsApp deliveries must carry a valid
 `X-Hub-Signature-256` built with `WHATSAPP_APP_SECRET`; the site compares it in
