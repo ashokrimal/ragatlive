@@ -364,9 +364,13 @@ export async function listEmailAlertCandidates(
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))
-      ORDER BY last_donated_at NULLS FIRST, created_at ASC`,
-    [request.district, groups, request.contactPhone, request.bloodGroup],
+      ORDER BY last_donated_at NULLS FIRST, created_at ASC
+      LIMIT $5 * 10`,
+    [request.district, groups, request.contactPhone, request.bloodGroup, limit],
   );
+  // The SQL limit oversamples (10x) because the in-memory schedule filter
+  // below may drop rows; without it a district with thousands of donors
+  // would load every compatible donor for a single email alert.
 
   const scheduleAtMs = Date.parse(request.createdAt);
   const scheduleAt = Number.isFinite(scheduleAtMs)

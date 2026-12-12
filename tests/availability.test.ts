@@ -18,6 +18,11 @@ import {
 } from "../src/server/db";
 import { handleIncomingMessage } from "../src/features/whatsapp/handlers";
 import { translateServerMessage } from "../src/shared/i18n";
+import {
+  rowsToSchedule,
+  scheduleRowsValid,
+  scheduleToRows,
+} from "../src/components/AvailabilityScheduleEditor";
 import { PATCH } from "../src/app/api/donors/route";
 import { resetRateLimitClient } from "../src/server/rate-limit";
 import type { BloodRequest } from "../src/shared/types";
@@ -178,6 +183,52 @@ test("applyScheduleFilter respects a higher minMatched threshold", () => {
   // matching would be a + c = 2; require 3 -> fall back
   const kept = applyScheduleFilter(items, (item) => item.schedule, MONDAY_12PM_NPT, 3);
   assert.deepEqual(kept, items);
+});
+
+test("web editor round-trip keeps several windows on one day", () => {
+  // The bot accepts several windows per day; opening the claim page and
+  // saving must not drop every window after the first.
+  const schedule = parseScheduleText("Mon 09:00-12:00, Mon 14:00-18:00");
+  assert.deepEqual(schedule, [
+    { day: 1, start: "09:00", end: "12:00" },
+    { day: 1, start: "14:00", end: "18:00" },
+  ]);
+  const rows = scheduleToRows(schedule);
+  assert.equal(rows[1].windows?.length, 2);
+  assert.deepEqual(rowsToSchedule(rows), schedule);
+  assert.equal(scheduleRowsValid(rows), true);
+});
+
+test("web editor keeps an end of 24:00 instead of turning it into 23:59", () => {
+  const schedule: AvailabilitySchedule = [
+    { day: 0, start: "09:00", end: "24:00" },
+  ];
+  const rows = scheduleToRows(schedule);
+  assert.equal(rows[0].end, "24:00");
+  assert.equal(rows[0].windows?.[0].end, "24:00");
+  assert.equal(scheduleRowsValid(rows), true);
+  assert.deepEqual(rowsToSchedule(rows), schedule);
+});
+
+test("editor rows built in the old single-window shape still work", () => {
+  const rows = scheduleToRows([]);
+  rows[2] = { enabled: true, start: "10:00", end: "24:00" };
+  assert.deepEqual(rowsToSchedule(rows), [
+    { day: 2, start: "10:00", end: "24:00" },
+  ]);
+  assert.equal(scheduleRowsValid(rows), true);
+  rows[2] = { enabled: false, start: "10:00", end: "24:00" };
+  assert.deepEqual(rowsToSchedule(rows), []);
+});
+
+test("scheduleRowsValid rejects an invalid second window on a day", () => {
+  const rows = scheduleToRows([
+    { day: 1, start: "09:00", end: "12:00" },
+    { day: 1, start: "14:00", end: "18:00" },
+  ]);
+  assert.equal(scheduleRowsValid(rows), true);
+  rows[1].windows![1].end = "14:00";
+  assert.equal(scheduleRowsValid(rows), false);
 });
 
 test("formatSchedule renders a readable summary", () => {

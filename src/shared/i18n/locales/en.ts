@@ -510,6 +510,8 @@ export const en = {
       saved: "Schedule saved.",
       cleared: "Schedule cleared. Matching any time.",
       invalid: "Check that each day's end time is after its start time.",
+      addWindow: "Add window",
+      removeWindow: "Remove window",
       error: "Could not update schedule.",
       network: "Network error. Try again.",
       updatedAt: "Last updated {time}",
