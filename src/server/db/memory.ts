@@ -7,6 +7,7 @@ import {
 } from "@/shared/blood-logic";
 import {
   PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_RESPONSE_WINDOW_DAYS,
   type DemandForecast,
   type DemandHistoryPoint,
   type PredictiveAlertCaps,
@@ -168,7 +169,7 @@ interface MemoryPredictiveAlert {
   district: string;
   bloodGroup: string;
   channel: PredictiveChannel;
-  status: "SENT" | "FAILED";
+  status: "PENDING" | "SENT" | "FAILED";
   error: string | null;
   donorResponse: "OFFERED" | "DECLINED" | null;
   respondedAt: string | null;
@@ -2412,7 +2413,7 @@ export function memListPredictiveCandidates(
   });
 
   const candidates: PredictiveAlertCandidate[] = [];
-  for (const d of eligible.slice(0, limit)) {
+  for (const d of eligible) {
     const pref = d.alertPlatform;
     const include = (platform: PredictiveChannel) => !pref || pref === platform;
     const base = {
@@ -2446,7 +2447,7 @@ export function memListPredictiveCandidates(
       candidates.push({ ...base, waId: d.waId ?? null, channel: "DISCORD" });
     }
   }
-  return candidates;
+  return candidates.slice(0, limit);
 }
 
 export function memClaimPredictiveAlerts(
@@ -2471,7 +2472,7 @@ export function memClaimPredictiveAlerts(
         district: forecast.district,
         bloodGroup: forecast.bloodGroup,
         channel: target.channel,
-        status: "SENT",
+        status: "PENDING",
         error: null,
         donorResponse: null,
         respondedAt: null,
@@ -2505,10 +2506,21 @@ export function memRecordPredictiveResponse(
   phone: string,
   response: "OFFERED" | "DECLINED",
 ): boolean {
+  const cutoff = Date.now() - PREDICTIVE_RESPONSE_WINDOW_DAYS * 86_400_000;
   const alerts = getStore().predictiveAlerts.filter(
-    (a) => a.donorPhone === phone,
+    (a) =>
+      a.donorPhone === phone &&
+      a.status === "SENT" &&
+      a.donorResponse === null &&
+      Date.parse(a.createdAt) > cutoff,
   );
-  const row = alerts[alerts.length - 1];
+  const row = alerts.reduce<MemoryPredictiveAlert | undefined>(
+    (newest, alert) =>
+      !newest || Date.parse(alert.createdAt) >= Date.parse(newest.createdAt)
+        ? alert
+        : newest,
+    undefined,
+  );
   if (!row) return false;
   row.donorResponse = response;
   row.respondedAt = new Date().toISOString();
@@ -2530,6 +2542,8 @@ export function memGetPredictiveAlertMetrics(): PredictiveAlertMetrics {
   >();
   for (const alert of alerts) {
     if (alert.status === "FAILED") failed += 1;
+    if (alert.status !== "SENT") continue;
+    sent += 1;
     const key = `${alert.district}|${alert.bloodGroup}`;
     const cell =
       cells.get(key) ??
@@ -2541,16 +2555,13 @@ export function memGetPredictiveAlertMetrics(): PredictiveAlertMetrics {
         declined: 0,
         conversionRate: 0,
       } satisfies PredictiveAlertMetrics["byDistrictBloodGroup"][number]);
-    if (alert.status === "SENT") {
-      sent += 1;
-      cell.sent += 1;
-      if (alert.donorResponse === "OFFERED") {
-        offered += 1;
-        cell.offered += 1;
-      } else if (alert.donorResponse === "DECLINED") {
-        declined += 1;
-        cell.declined += 1;
-      }
+    cell.sent += 1;
+    if (alert.donorResponse === "OFFERED") {
+      offered += 1;
+      cell.offered += 1;
+    } else if (alert.donorResponse === "DECLINED") {
+      declined += 1;
+      cell.declined += 1;
     }
     cells.set(key, cell);
   }

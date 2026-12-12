@@ -2,6 +2,7 @@ import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import type { BloodGroup } from "@/shared/types";
 import {
   PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_RESPONSE_WINDOW_DAYS,
   type DemandForecast,
   type DemandConfidence,
   type DemandHistoryPoint,
@@ -194,7 +195,8 @@ export async function listLatestDemandForecasts(
  * Donors who opted in to predictive alerts and can help with a forecast
  * cell: compatible blood group, in district (or alerting to it), available,
  * past the 90-day cooldown, and inside the frequency caps. One candidate
- * per transport the donor is linked on.
+ * per transport the donor is linked on. `limit` caps the returned messages,
+ * not the donors, so a donor linked on three transports can fill three slots.
  */
 export async function listPredictiveCandidates(
   forecast: SavedDemandForecast,
@@ -262,7 +264,7 @@ export async function listPredictiveCandidates(
   );
 
   const candidates: PredictiveAlertCandidate[] = [];
-  for (const row of rows.slice(0, limit)) {
+  for (const row of rows) {
     const pref = row.alert_platform;
     const include = (platform: PredictiveChannel) => !pref || pref === platform;
     const base = {
@@ -296,7 +298,7 @@ export async function listPredictiveCandidates(
       candidates.push({ ...base, waId: row.wa_id, channel: "DISCORD" });
     }
   }
-  return candidates;
+  return candidates.slice(0, limit);
 }
 
 /** Claim (donor, channel) pairs for one forecast; replays claim nothing. */
@@ -310,8 +312,8 @@ export async function claimPredictiveAlerts(
     donor_phone: string;
     channel: PredictiveChannel;
   }>(
-    `INSERT INTO predictive_alerts (id, forecast_id, donor_phone, district, blood_group, channel)
-     SELECT gen_random_uuid(), $1::uuid, t.phone, $2, $3, t.channel
+    `INSERT INTO predictive_alerts (id, forecast_id, donor_phone, district, blood_group, channel, status)
+     SELECT gen_random_uuid(), $1::uuid, t.phone, $2, $3, t.channel, 'PENDING'
        FROM unnest($4::varchar[], $5::varchar[]) AS t(phone, channel)
      ON CONFLICT (forecast_id, donor_phone, channel) WHERE forecast_id IS NOT NULL DO NOTHING
      RETURNING donor_phone, channel`,
@@ -346,8 +348,10 @@ export async function markPredictiveAlert(
 }
 
 /**
- * Record a donor's reply to their latest predictive alert ("ready" counts
- * as OFFERED). Returns false when the donor has no predictive alert row.
+ * Record a donor's reply ("ready" counts as OFFERED) against their newest
+ * SENT predictive alert from the last PREDICTIVE_RESPONSE_WINDOW_DAYS that
+ * has no response yet. Returns false when nothing matches, so the caller
+ * falls through to the normal reply.
  */
 export async function recordPredictiveResponse(
   phone: string,
@@ -360,10 +364,13 @@ export async function recordPredictiveResponse(
       WHERE id = (
               SELECT id FROM predictive_alerts
                WHERE donor_phone = $1
+                 AND status = 'SENT'
+                 AND created_at > now() - ($3::integer * interval '1 day')
+                 AND donor_response IS NULL
                ORDER BY created_at DESC
                LIMIT 1
             )`,
-    [phone, response],
+    [phone, response, PREDICTIVE_RESPONSE_WINDOW_DAYS],
   );
   return (rowCount ?? 0) > 0;
 }
@@ -393,10 +400,11 @@ export async function getPredictiveAlertMetrics(): Promise<PredictiveAlertMetric
       declined: string;
     }>(
       `SELECT district, blood_group,
-         count(*) FILTER (WHERE status = 'SENT')::text AS sent,
-         count(*) FILTER (WHERE status = 'SENT' AND donor_response = 'OFFERED')::text AS offered,
-         count(*) FILTER (WHERE status = 'SENT' AND donor_response = 'DECLINED')::text AS declined
+         count(*)::text AS sent,
+         count(*) FILTER (WHERE donor_response = 'OFFERED')::text AS offered,
+         count(*) FILTER (WHERE donor_response = 'DECLINED')::text AS declined
        FROM predictive_alerts
+      WHERE status = 'SENT'
       GROUP BY district, blood_group
       ORDER BY district ASC, blood_group ASC`,
     ),

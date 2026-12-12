@@ -37,7 +37,11 @@ function clearMemoryStore() {
 
 type Store = {
   requests: BloodRequest[];
-  predictiveAlerts: Array<{ createdAt: string }>;
+  predictiveAlerts: Array<{
+    createdAt: string;
+    status: string;
+    donorResponse: string | null;
+  }>;
 };
 
 function store(): Store {
@@ -374,6 +378,84 @@ test("metrics convert predictive alerts into offer rates without NaN", async () 
       conversionRate: 1,
     },
   ]);
+});
+
+test("a claimed alert stays PENDING until the transport accepts it", async () => {
+  clearMemoryStore();
+  const forecast = forecastFixture({ id: "forecast-pending" });
+  const phone = "+9779800000820";
+
+  await claimPredictiveAlerts(forecast, [{ phone, channel: "WHATSAPP" }]);
+  assert.equal(store().predictiveAlerts[0].status, "PENDING");
+  assert.equal((await getPredictiveAlertMetrics()).sent, 0);
+
+  await markPredictiveAlert(forecast.id, phone, "WHATSAPP", true);
+  assert.equal(store().predictiveAlerts[0].status, "SENT");
+  assert.equal((await getPredictiveAlertMetrics()).sent, 1);
+});
+
+test("the per-forecast cap limits messages, not donors", async () => {
+  clearMemoryStore();
+  const now = Date.now();
+  const forecast = forecastFixture({ id: "forecast-limit" });
+  for (let i = 0; i < 2; i += 1) {
+    const phone = `+977980000083${i}`;
+    await registerDonor({
+      name: `Multi Channel ${i}`,
+      bloodGroup: "O-",
+      phone,
+      city: "Kathmandu",
+      district: "Kathmandu",
+      waId: phone,
+      telegramUserId: `83${i}`,
+      discordUserId: `83${i}`,
+      predictiveOptIn: true,
+    });
+  }
+
+  // Two donors on three transports each is six messages before the cap.
+  const uncapped = await listPredictiveCandidates(
+    forecast,
+    25,
+    PREDICTIVE_ALERT_CAPS,
+    now,
+  );
+  assert.equal(uncapped.length, 6);
+
+  const capped = await listPredictiveCandidates(
+    forecast,
+    4,
+    PREDICTIVE_ALERT_CAPS,
+    now,
+  );
+  assert.equal(capped.length, 4);
+});
+
+test("a YES/NO only attaches to a recent SENT alert without a response", async () => {
+  clearMemoryStore();
+  const forecast = forecastFixture({ id: "forecast-response" });
+  const phone = "+9779800000840";
+
+  await claimPredictiveAlerts(forecast, [{ phone, channel: "WHATSAPP" }]);
+  // A claim that was never sent is not answerable.
+  assert.equal(await recordPredictiveResponse(phone, "OFFERED"), false);
+
+  await markPredictiveAlert(forecast.id, phone, "WHATSAPP", true);
+  assert.equal(await recordPredictiveResponse(phone, "OFFERED"), true);
+  // A recorded response is never overwritten.
+  assert.equal(await recordPredictiveResponse(phone, "DECLINED"), false);
+
+  // Outside the response window.
+  store().predictiveAlerts[0].createdAt = new Date(
+    Date.now() - 8 * DAY,
+  ).toISOString();
+  store().predictiveAlerts[0].donorResponse = null;
+  assert.equal(await recordPredictiveResponse(phone, "DECLINED"), false);
+
+  // A failed send is not answerable.
+  store().predictiveAlerts[0].createdAt = new Date().toISOString();
+  store().predictiveAlerts[0].status = "FAILED";
+  assert.equal(await recordPredictiveResponse(phone, "DECLINED"), false);
 });
 
 test("the forecast job pre-alerts opted-in donors once and measures responses", async () => {

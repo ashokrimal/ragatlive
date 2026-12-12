@@ -69,6 +69,9 @@ export const PREDICTIVE_ALERT_CAPS: PredictiveAlertCaps = {
   windowDays: 30,
 };
 
+/** A YES/NO reply is only attached to a SENT alert from this many days back. */
+export const PREDICTIVE_RESPONSE_WINDOW_DAYS = 7;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
