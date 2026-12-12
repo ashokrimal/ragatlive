@@ -7,7 +7,11 @@ import {
   timestampIsFresh,
   verifyDiscordSignature,
 } from "../src/features/discord/verify";
-import { discordSenderId, handleDiscordInteraction } from "../src/features/discord/interactions";
+import {
+  discordSenderId,
+  handleDiscordInteraction,
+  isNepaliDiscordInteraction,
+} from "../src/features/discord/interactions";
 import { getDonorByDiscordId, registerDonor } from "../src/server/db";
 import { POST as discordWebhook } from "../src/app/api/webhooks/discord/route";
 
@@ -51,6 +55,52 @@ test("old timestamps are rejected and current ones accepted", () => {
 
 test("Discord ids are namespaced away from phone numbers", () => {
   assert.equal(discordSenderId("123456789"), "dc:123456789");
+});
+
+test("Nepali Discord locales are detected and English stays the fallback", () => {
+  assert.equal(isNepaliDiscordInteraction({ id: "1", type: 2, locale: "ne" }), true);
+  assert.equal(isNepaliDiscordInteraction({ id: "2", type: 2, locale: "ne-NP" }), true);
+  assert.equal(isNepaliDiscordInteraction({ id: "3", type: 2, locale: "en-US" }), false);
+  assert.equal(isNepaliDiscordInteraction({ id: "4", type: 2 }), false);
+});
+
+test("Discord help and command errors follow the user's Nepali locale", async () => {
+  const help = await handleDiscordInteraction(
+    {
+      id: "test-help-ne",
+      type: 2,
+      locale: "ne",
+      data: { name: "help" },
+      user: { id: "discord-ne-1" },
+    },
+    "https://ragatlive.test",
+  );
+  assert.match(help, /रगत अनुरोध/);
+  assert.match(help, /\/need/);
+
+  const error = await handleDiscordInteraction(
+    {
+      id: "test-link-ne",
+      type: 2,
+      locale: "ne",
+      data: { name: "link", options: [] },
+      user: { id: "discord-ne-2" },
+    },
+    "https://ragatlive.test",
+  );
+  assert.match(error, /रक्तदाता ID/);
+
+  const english = await handleDiscordInteraction(
+    {
+      id: "test-help-en",
+      type: 2,
+      locale: "en-US",
+      data: { name: "help" },
+      user: { id: "discord-en-1" },
+    },
+    "https://ragatlive.test",
+  );
+  assert.match(english, /blood requests on Discord/);
 });
 
 /** Send one signed interaction the way Discord would. */
