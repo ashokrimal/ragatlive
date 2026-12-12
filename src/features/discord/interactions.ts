@@ -38,9 +38,12 @@ export interface DiscordInteraction {
   };
   member?: { user?: { id?: string; username?: string } };
   user?: { id?: string; username?: string };
+  /** Discord sends the user's locale, e.g. "ne" or "en-US". */
+  locale?: string;
+  guild_locale?: string;
 }
 
-const HELP = [
+const HELP_EN = [
   "**RagatLive** — blood requests on Discord.",
   "",
   "• `/need message:` post a request, e.g. `O+ 2 units Lumbini Hospital Butwal urgent 98XXXXXXXX`",
@@ -52,6 +55,27 @@ const HELP = [
   "• `/donated` — start the 90-day cooldown and add a certificate donation",
   "• `/public on|off` — appear in the donor directory",
 ].join("\n");
+
+const HELP_NE = [
+  "**RagatLive** — Discord मा रगत अनुरोध।",
+  "",
+  "• `/need message:` अनुरोध पोस्ट गर्नुहोस्, जस्तै `O+ 2 units Lumbini Hospital Butwal urgent 98XXXXXXXX`",
+  "• `/status` — तपाईंको लाइभ अनुरोध",
+  "• `/done` — आफ्नो अनुरोध बन्द गर्न",
+  "• `/donor` — रक्तदाताको रूपमा दर्ता हुन (फोन, रक्त समूह, जिल्ला)",
+  "• `/link donor_id:` — यो Discord खातालाई पहिल्यै भएको रक्तदातासँग जोड्न (फोन कोडले पुष्टि गर्छ)",
+  "• `/available` / `/pause` — मिलान खोल्न/बन्द गर्न (जोडिएका रक्तदाताका लागि)",
+  "• `/donated` — ९० दिनको कुलडाउन सुरु गर्न र प्रमाणपत्र थप्न",
+  "• `/public on|off` — सार्वजनिक रक्तदाता सूचीमा देखिन/नदेखिन",
+].join("\n");
+
+/** Use the Discord locale only; English stays the default. */
+export function isNepaliDiscordInteraction(
+  interaction: DiscordInteraction,
+): boolean {
+  const locale = (interaction.locale ?? interaction.guild_locale ?? "").toLowerCase();
+  return locale === "ne" || locale.startsWith("ne-");
+}
 
 function options(data: DiscordInteraction["data"]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -81,14 +105,26 @@ export async function handleDiscordInteraction(
   const data = interaction.data;
   const name = data?.name ?? "";
   const args = options(data);
+  const ne = isNepaliDiscordInteraction(interaction);
+  const say = (en: string, nepali: string) => (ne ? nepali : en);
 
-  if (!userId) return "I could not identify your Discord account.";
+  if (!userId) {
+    return say(
+      "I could not identify your Discord account.",
+      "तपाईंको Discord खाता पहिचान गर्न सकिनँ।",
+    );
+  }
 
-  if (name === "help" || name === "") return HELP;
+  if (name === "help" || name === "") return ne ? HELP_NE : HELP_EN;
 
   if (name === "need") {
     const message = args.message ?? "";
-    if (!message) return "Add a message, for example: `O+ 2 units Bir Hospital Kathmandu 98XXXXXXXX`.";
+    if (!message) {
+      return say(
+        "Add a message, for example: `O+ 2 units Bir Hospital Kathmandu 98XXXXXXXX`.",
+        "सन्देश थप्नुहोस्, जस्तै: `O+ 2 units Bir Hospital Kathmandu 98XXXXXXXX`।",
+      );
+    }
     const result = await handleIncomingMessage(
       discordSenderId(userId),
       message,
@@ -108,7 +144,12 @@ export async function handleDiscordInteraction(
 
   if (name === "link") {
     const code = (args.donor_id ?? "").trim().toUpperCase();
-    if (!code) return "Enter your donor ID, for example `RL-7K2M9Q`.";
+    if (!code) {
+      return say(
+        "Enter your donor ID, for example `RL-7K2M9Q`.",
+        "आफ्नो रक्तदाता ID लेख्नुहोस्, जस्तै `RL-7K2M9Q`।",
+      );
+    }
     const otp = (args.code ?? "").trim();
     const result = await handleIncomingMessage(
       discordSenderId(userId),
@@ -125,9 +166,24 @@ export async function handleDiscordInteraction(
     const city = args.city || district;
     const donorName = args.name || user?.username || "Volunteer donor";
 
-    if (!phone) return "Enter a valid Nepali mobile number, for example `+9779812345678`.";
-    if (!isBloodGroup(bloodGroup)) return "Choose a valid blood group (A+, O-, AB+, ...).";
-    if (!district) return "Add your district, for example `Kathmandu`.";
+    if (!phone) {
+      return say(
+        "Enter a valid Nepali mobile number, for example `+9779812345678`.",
+        "मान्य नेपाली मोबाइल नम्बर लेख्नुहोस्, जस्तै `+9779812345678`।",
+      );
+    }
+    if (!isBloodGroup(bloodGroup)) {
+      return say(
+        "Choose a valid blood group (A+, O-, AB+, ...).",
+        "मान्य रक्त समूह छान्नुहोस् (A+, O-, AB+, ...)।",
+      );
+    }
+    if (!district) {
+      return say(
+        "Add your district, for example `Kathmandu`.",
+        "आफ्नो जिल्ला थप्नुहोस्, जस्तै `Kathmandu`।",
+      );
+    }
 
     const donor = await registerDonor({
       name: donorName,
@@ -140,14 +196,23 @@ export async function handleDiscordInteraction(
     });
 
     return truncate(
-      [
-        `Thank you, ${donor.name}. You are registered as an **${donor.bloodGroup}** donor in ${donor.city}, ${donor.district}.`,
-        `Your donor ID is **${donor.donorCode ?? "not assigned"}**. Save it to link Telegram or another Discord account with \`/link\`.`,
-        "Your phone number stays private and is never shown on the site.",
-        donor.publicListed
-          ? `You are in the public donor directory: ${origin}/donors`
-          : `Want a public profile and certificate? Use \`/public\` with your phone, or register at ${origin}/donor`,
-      ].join("\n\n"),
+      ne
+        ? [
+            `धन्यवाद, ${donor.name}। तपाईं ${donor.city}, ${donor.district} मा **${donor.bloodGroup}** रक्तदाताको रूपमा दर्ता हुनुभयो।`,
+            `तपाईंको रक्तदाता ID **${donor.donorCode ?? "तोकिएको छैन"}** हो। Telegram वा अर्को Discord खाता जोड्न \`/link\` प्रयोग गर्नुहोस्।`,
+            "तपाईंको फोन नम्बर निजी रहन्छ र साइटमा कहिल्यै देखिँदैन।",
+            donor.publicListed
+              ? `तपाईं सार्वजनिक रक्तदाता सूचीमा हुनुहुन्छ: ${origin}/donors`
+              : `सार्वजनिक प्रोफाइल र प्रमाणपत्र चाहनुहुन्छ? \`/public\` प्रयोग गर्नुहोस्, वा ${origin}/donor मा दर्ता गर्नुहोस्।`,
+          ].join("\n\n")
+        : [
+            `Thank you, ${donor.name}. You are registered as an **${donor.bloodGroup}** donor in ${donor.city}, ${donor.district}.`,
+            `Your donor ID is **${donor.donorCode ?? "not assigned"}**. Save it to link Telegram or another Discord account with \`/link\`.`,
+            "Your phone number stays private and is never shown on the site.",
+            donor.publicListed
+              ? `You are in the public donor directory: ${origin}/donors`
+              : `Want a public profile and certificate? Use \`/public\` with your phone, or register at ${origin}/donor`,
+          ].join("\n\n"),
     );
   }
 
@@ -155,34 +220,55 @@ export async function handleDiscordInteraction(
     const linked = await getDonorByDiscordId(userId);
     const donor = linked;
     if (!donor) {
-      return "register first with `/donor` to link your account. Your phone number is never needed in a public channel.";
+      return say(
+        "register first with `/donor` to link your account. Your phone number is never needed in a public channel.",
+        "पहिले `/donor` ले दर्ता गर्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
+      );
     }
 
     if (name === "available") {
       await setDonorAvailabilityById(donor.id, true);
-      return "You are available for matching again. Thank you.";
+      return say(
+        "You are available for matching again. Thank you.",
+        "तपाईं फेरि मिलानका लागि उपलब्ध हुनुहुन्छ। धन्यवाद।",
+      );
     }
     if (name === "pause") {
       await setDonorAvailabilityById(donor.id, false);
-      return "Matching paused. Use `/available` when you are ready to donate.";
+      return say(
+        "Matching paused. Use `/available` when you are ready to donate.",
+        "मिलान रोकियो। रक्तदान गर्न तयार हुँदा `/available` प्रयोग गर्नुहोस्।",
+      );
     }
     if (name === "donated") {
       const updated = await markDonorDonatedById(donor.id);
-      return `Recorded. Your 90-day cooldown starts now. Certificates: ${origin}/donors/${updated?.id ?? donor.id}`;
+      return say(
+        `Recorded. Your 90-day cooldown starts now. Certificates: ${origin}/donors/${updated?.id ?? donor.id}`,
+        `दर्ता भयो। तपाईंको ९० दिनको कुलडाउन अहिले सुरु हुन्छ। प्रमाणपत्र: ${origin}/donors/${updated?.id ?? donor.id}`,
+      );
     }
 
     const on = args.state === "on" || args.state === "true";
     const updated = await setDonorVisibilityById(donor.id, on);
     return on
-      ? `You are now in the public donor directory: ${origin}/donors/${updated?.id ?? donor.id}. Your phone stays private.`
-      : "You are hidden from the donor directory. Alerts are unchanged.";
+      ? say(
+          `You are now in the public donor directory: ${origin}/donors/${updated?.id ?? donor.id}. Your phone stays private.`,
+          `तपाईं अब सार्वजनिक रक्तदाता सूचीमा हुनुहुन्छ: ${origin}/donors/${updated?.id ?? donor.id}। फोन निजी रहन्छ।`,
+        )
+      : say(
+          "You are hidden from the donor directory. Alerts are unchanged.",
+          "तपाईं रक्तदाता सूचीबाट लुकाइनुभयो। अलर्टहरू परिवर्तन भएनन्।",
+        );
   }
 
   if (name === "platform") {
     const linked = await getDonorByDiscordId(userId);
     const donor = linked;
     if (!donor) {
-      return "register first with `/donor` to link your account. Your phone number is never needed in a public channel.";
+      return say(
+        "register first with `/donor` to link your account. Your phone number is never needed in a public channel.",
+        "पहिले `/donor` ले दर्ता गर्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
+      );
     }
 
     const raw = (args.platform ?? "").toLowerCase();
@@ -197,17 +283,34 @@ export async function handleDiscordInteraction(
               ? null
               : undefined;
     if (alertPlatform === undefined) {
-      return "Choose a platform: whatsapp, telegram, discord, or all.";
+      return say(
+        "Choose a platform: whatsapp, telegram, discord, or all.",
+        "प्लेटफर्म छान्नुहोस्: whatsapp, telegram, discord, वा all।",
+      );
     }
 
     const updated = await updateDonorAlertPreferencesById(donor.id, { alertPlatform });
-    if (!updated) return "Could not update alert platform. Try again.";
+    if (!updated) {
+      return say(
+        "Could not update alert platform. Try again.",
+        "अलर्ट प्लेटफर्म अद्यावधिक गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+      );
+    }
     return alertPlatform === null
-      ? "Alert platform cleared — you will receive alerts on all enabled channels."
-      : `You will now receive donor alerts on ${alertPlatform.toLowerCase()}.`;
+      ? say(
+          "Alert platform cleared — you will receive alerts on all enabled channels.",
+          "अलर्ट प्लेटफर्म हटाइयो — सबै सक्षम च्यानलमा अलर्ट पाउनुहुनेछ।",
+        )
+      : say(
+          `You will now receive donor alerts on ${alertPlatform.toLowerCase()}.`,
+          `तपाईं अब ${alertPlatform.toLowerCase()} मा रक्तदाता अलर्ट पाउनुहुनेछ।`,
+        );
   }
 
-  return "I do not know that command yet. Try `/help`.";
+  return say(
+    "I do not know that command yet. Try `/help`.",
+    "यो आदेश अझै थाहा छैन। `/help` प्रयास गर्नुहोस्।",
+  );
 }
 
 /** The command list used by `scripts/register-discord-commands.mjs`. */

@@ -4,6 +4,7 @@ import { claimWhatsAppMessage } from "@/server/db";
 import { rateLimit } from "@/server/rate-limit";
 import {
   handleDiscordInteraction,
+  isNepaliDiscordInteraction,
   type DiscordInteraction,
 } from "@/features/discord/interactions";
 import {
@@ -81,7 +82,11 @@ export async function POST(request: Request) {
     if (!allowed.allowed) {
       return NextResponse.json({
         type: 4,
-        data: { content: "Too many commands. Try again later." },
+        data: {
+          content: isNepaliDiscordInteraction(interaction)
+            ? "धेरै आदेशहरू। पछि फेरि प्रयास गर्नुहोस्।"
+            : "Too many commands. Try again later.",
+        },
       });
     }
   }
@@ -94,7 +99,11 @@ export async function POST(request: Request) {
     console.error("[ragatlive] Discord interaction failed", error);
     return NextResponse.json({
       type: 4,
-      data: { content: "Something went wrong. Please try again." },
+      data: {
+        content: isNepaliDiscordInteraction(interaction)
+          ? "केही गडबड भयो। फेरि प्रयास गर्नुहोस्।"
+          : "Something went wrong. Please try again.",
+      },
     });
   }
 }
