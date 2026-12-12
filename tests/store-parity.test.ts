@@ -1,17 +1,15 @@
-import { beforeEach, test } from "node:test";
-import { memoryStore, scenarios } from "./store-parity.scenarios";
+import { beforeEach } from "node:test";
+import { memoryStore, runScenarioTests } from "./store-parity.scenarios";
 
 /**
  * The memory half of the store parity list. It needs no database, so it runs
  * on any machine. `store-parity.db.test.ts` runs the same list on PostgreSQL.
+ *
+ * `memory.ts` keeps one store on globalThis with an `??=` initialiser, so
+ * deleting the key gives the next scenario a clean store.
  */
-
-beforeEach(async () => {
-  await memoryStore.reset();
+beforeEach(() => {
+  delete (globalThis as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb;
 });
 
-for (const scenario of scenarios) {
-  test(`${scenario.name} · memory`, async () => {
-    await scenario.run(memoryStore);
-  });
-}
+runScenarioTests(memoryStore, "memory");

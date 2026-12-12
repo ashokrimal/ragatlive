@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { test } from "node:test";
 import {
   memCreateRequest,
   memGetDonorByPhone,
@@ -13,21 +14,20 @@ import {
  * One list of rules that exist twice: once as SQL in `repositories/` and once
  * in `memory.ts`. A test that uses one store cannot see the two drift apart.
  *
- * Each scenario runs against a `Store`. `store-parity.test.ts` runs them on
- * memory and needs no database. `store-parity.db.test.ts` runs the same list
- * on PostgreSQL and skips without `TEST_DATABASE_URL`.
+ * `store-parity.test.ts` runs the list on memory with no database.
+ * `store-parity.db.test.ts` runs it on PostgreSQL and skips without
+ * `TEST_DATABASE_URL`. Both call `runScenarioTests`, so the loop and the store
+ * shape live here and cannot drift apart.
  */
 
-export type CreateInput = Parameters<typeof memCreateRequest>[0];
-export type RequestPatch = Parameters<typeof memUpdateRequestManage>[1];
-export type RegisterInput = Parameters<typeof memRegisterDonor>[0];
-export type Donor = Awaited<ReturnType<typeof memRegisterDonor>>;
-export type Request = Awaited<ReturnType<typeof memCreateRequest>>;
-export type Candidate = ReturnType<typeof memListAlertCandidates>[number];
+type CreateInput = Parameters<typeof memCreateRequest>[0];
+type RequestPatch = Parameters<typeof memUpdateRequestManage>[1];
+type RegisterInput = Parameters<typeof memRegisterDonor>[0];
+type Donor = Awaited<ReturnType<typeof memRegisterDonor>>;
+type Request = Awaited<ReturnType<typeof memCreateRequest>>;
+type Candidate = ReturnType<typeof memListAlertCandidates>[number];
 
 export interface Store {
-  readonly label: string;
-  reset(): Promise<void>;
   createRequest(input: CreateInput): Promise<Request>;
   getRequestByCode(code: string): Promise<Request | null>;
   setRequestStatus(code: string, status: Request["status"]): Promise<Request | null>;
@@ -39,18 +39,7 @@ export interface Store {
 
 let phoneSeq = 0;
 
-/** A fresh Nepali number for every scenario, so rows do not mix. */
-export function nextPhone(): string {
-  phoneSeq += 1;
-  return `+97798100${String(phoneSeq).padStart(5, "0")}`;
-}
-
 export const memoryStore: Store = {
-  label: "memory",
-  async reset() {
-    // `memory.ts` keeps one store on globalThis with an `??=` initialiser.
-    delete (globalThis as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb;
-  },
   async createRequest(input) {
     return memCreateRequest(input);
   },
@@ -74,28 +63,34 @@ export const memoryStore: Store = {
   },
 };
 
-export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }> = [
+/** A fresh Nepali number for every call, so rows do not mix. */
+function nextPhone(): string {
+  phoneSeq += 1;
+  return `+97798100${String(phoneSeq).padStart(5, "0")}`;
+}
+
+function newRequest(
+  store: Store,
+  overrides: Partial<CreateInput> = {},
+): Promise<Request> {
+  return store.createRequest({
+    bloodGroup: "O+",
+    hospitalName: "Manmohan Cardiothoracic Centre",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: nextPhone(),
+    ...overrides,
+  });
+}
+
+const scenarios: Array<{ name: string; run(store: Store): Promise<void> }> = [
   {
     name: "clamps units to 1 to 10 and defaults the urgency",
     async run(store) {
-      const many = await store.createRequest({
-        bloodGroup: "O+",
-        unitsNeeded: 99,
-        hospitalName: "Manmohan Cardiothoracic Centre",
-        city: "Kathmandu",
-        district: "Kathmandu",
-        contactPhone: nextPhone(),
-      });
+      const many = await newRequest(store, { unitsNeeded: 99 });
       assert.equal(many.unitsNeeded, 10);
 
-      const none = await store.createRequest({
-        bloodGroup: "O+",
-        unitsNeeded: 0,
-        hospitalName: "Manmohan Cardiothoracic Centre",
-        city: "Kathmandu",
-        district: "Kathmandu",
-        contactPhone: nextPhone(),
-      });
+      const none = await newRequest(store, { unitsNeeded: 0 });
       assert.equal(none.unitsNeeded, 1);
       assert.equal(none.urgency, "URGENT");
       assert.equal(none.unitsArranged, 0);
@@ -105,12 +100,11 @@ export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }
   {
     name: "finds a short code whatever its letter case, and misses an unknown one",
     async run(store) {
-      const created = await store.createRequest({
+      const created = await newRequest(store, {
         bloodGroup: "A+",
         hospitalName: "Patan Hospital",
         city: "Lalitpur",
         district: "Lalitpur",
-        contactPhone: nextPhone(),
       });
 
       const lower = await store.getRequestByCode(created.shortCode.toLowerCase());
@@ -123,14 +117,11 @@ export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }
   {
     name: "closing a request purges the contact details and stamps the time",
     async run(store) {
-      const created = await store.createRequest({
+      const created = await newRequest(store, {
         bloodGroup: "B+",
         patientName: "Sita Rai",
         notes: "call after 6pm",
         hospitalName: "Bir Hospital",
-        city: "Kathmandu",
-        district: "Kathmandu",
-        contactPhone: nextPhone(),
       });
 
       const closed = await store.setRequestStatus(created.shortCode, "FULFILLED");
@@ -148,13 +139,10 @@ export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }
   {
     name: "units arranged cannot pass units needed, and a closed request cannot be managed",
     async run(store) {
-      const created = await store.createRequest({
+      const created = await newRequest(store, {
         bloodGroup: "AB+",
         unitsNeeded: 2,
         hospitalName: "Teaching Hospital",
-        city: "Kathmandu",
-        district: "Kathmandu",
-        contactPhone: nextPhone(),
       });
 
       const updated = await store.updateRequestManage(created.shortCode, {
@@ -223,12 +211,10 @@ export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }
         district,
       });
 
-      const request = await store.createRequest({
-        bloodGroup: "O+",
-        hospitalName: "District Hospital",
+      const request = await newRequest(store, {
         city: "Jomsom",
         district,
-        contactPhone: nextPhone(),
+        hospitalName: "District Hospital",
       });
 
       const candidates = await store.listAlertCandidates(request, 10);
@@ -238,3 +224,19 @@ export const scenarios: Array<{ name: string; run(store: Store): Promise<void> }
     },
   },
 ];
+
+/**
+ * Register the six scenarios for one store. Both runners call this, so a new
+ * scenario reaches both stores, and neither runner can rename or filter a case.
+ */
+export function runScenarioTests(
+  store: Store,
+  label: string,
+  skip: string | false = false,
+): void {
+  for (const scenario of scenarios) {
+    test(`${scenario.name} · ${label}`, { skip }, async () => {
+      await scenario.run(store);
+    });
+  }
+}
