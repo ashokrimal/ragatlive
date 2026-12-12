@@ -109,7 +109,7 @@ export async function handleIncomingMessage(
   textRaw: string,
   origin = "",
   contextMessageId?: string | null,
-  channel: CreateRequestChannel = "WHATSAPP",
+  channel: CreateRequestChannel | "TELEGRAM" | "DISCORD" = "WHATSAPP",
 ): Promise<BotResult> {
   // Phone-based senders normalise to E.164; other channels (Telegram) pass a
   // namespaced id such as "tg:123", which must stay intact.
@@ -671,7 +671,11 @@ export async function handleIncomingMessage(
         district: draft.district,
         contactPhone: draft.contactPhone,
       },
-      { channel, origin, requesterWaId: waId },
+      {
+        channel: channel === "WEB" ? "WEB" : "WHATSAPP",
+        origin,
+        requesterWaId: waId,
+      },
     );
 
     if (!outcome.ok) {

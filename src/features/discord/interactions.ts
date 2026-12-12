@@ -153,7 +153,7 @@ export async function handleDiscordInteraction(
     if (!code) {
       return say(
         "Enter your donor ID, for example `RL-7K2M9Q`.",
-        "आफ्नो रक्तदाता ID लेख्नुहोस्, जस्तै `RL-7K2M9Q`。",
+        "आफ्नो रक्तदाता ID लेख्नुहोस्, जस्तै `RL-7K2M9Q`।",
       );
     }
     const otp = (args.code ?? "").trim();
@@ -164,7 +164,6 @@ export async function handleDiscordInteraction(
       undefined,
       "DISCORD",
     );
-    recordVerificationComplete("DISCORD");
     return truncate(result.replies.join("\n\n"));
   }
 
