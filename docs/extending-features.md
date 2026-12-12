@@ -125,6 +125,8 @@ Checklist:
 
 - Unit tests live in `tests/` and run with `npm test`.
 - Name a test `*.db.test.ts` only when it needs `TEST_DATABASE_URL`.
+- A rule that lives in both `memory.ts` and the SQL repositories goes in
+  `tests/store-parity.scenarios.ts`. One list then checks both stores.
 - Test the rule, not the markup: blood compatibility, privacy, link building,
   parsing, retention.
 - `tests/a11y.test.ts` starts its own dev server and runs axe on the public
