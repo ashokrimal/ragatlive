@@ -1,0 +1,160 @@
+name: Verify a PR on demand
+
+# Use this for a pull request from a fork when CI has not run. GitHub waits for
+# a maintainer to approve a workflow from a fork, and some pull requests never
+# get that approval. This job runs the same checks as ci.yml for one commit and
+# posts the result on the pull request.
+#
+# Start it in Actions -> "Verify a PR on demand" -> Run workflow, and paste the
+# full 40-character head SHA of the pull request. Only a maintainer can start
+# it, because workflow_dispatch runs the copy of this file on the default branch.
+#
+# The job that runs the fork code holds a read-only token. A second job, which
+# checks out nothing, posts the comment.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full 40-character head SHA of the pull request"
+        required: true
+        type: string
+
+jobs:
+  verify:
+    name: Typecheck, tests and the Postgres half
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      # Read only: enough to find the PR, and no write token while fork code runs.
+      contents: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+      typecheck: ${{ steps.typecheck.outcome }}
+      tests: ${{ steps.tests.outcome }}
+      counts: ${{ steps.counts.outputs.counts }}
+    services:
+      # The same database as ci.yml, so the *.db.test.ts files can run instead
+      # of skipping.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ragatlive
+          POSTGRES_PASSWORD: ragatlive
+          POSTGRES_DB: ragatlive_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ragatlive -d ragatlive_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      TEST_DATABASE_URL: postgres://ragatlive:ragatlive@localhost:5432/ragatlive_test
+    steps:
+      - name: Find the open pull request with this head
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Paste the full 40-character commit SHA."
+            exit 1
+          fi
+          line=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,headRefOid,headRepository \
+            --jq ".[] | select(.headRefOid == \"$SHA\") | \"\(.number) \(.headRepository.nameWithOwner)\"")
+          found=$(printf "%s" "$line" | grep -c . || true)
+          if [ "$found" -ne 1 ]; then
+            echo "::error::Expected one open pull request with head $SHA, found $found."
+            exit 1
+          fi
+          echo "pr=${line%% *}" >> "$GITHUB_OUTPUT"
+          echo "repo=${line#* }" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.find.outputs.repo }}
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - run: npm ci --no-audit --no-fund
+
+      # `next typegen` writes the gitignored next-env.d.ts, which typecheck
+      # needs on a fresh checkout.
+      - run: npm run typegen
+
+      - name: Typecheck
+        id: typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Test suite, including the Postgres half
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test.log
+
+      - name: Collect the test counts
+        id: counts
+        if: always()
+        run: |
+          counts=$(grep -E "^ℹ (tests|pass|fail|skipped)" test.log | sed 's/ℹ //' | tr '\n' ' ' || true)
+          echo "counts=$counts" >> "$GITHUB_OUTPUT"
+
+      - name: Fail the job when a check failed
+        if: steps.typecheck.outcome != 'success' || steps.tests.outcome != 'success'
+        run: |
+          echo "::error::A check failed. Read the log above."
+          exit 1
+
+  comment:
+    name: Post the result
+    needs: verify
+    # Nothing to comment on when the SHA matched no open pull request.
+    if: always() && needs.verify.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.verify.outputs.pr }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+          TYPECHECK: ${{ needs.verify.outputs.typecheck }}
+          TESTS: ${{ needs.verify.outputs.tests }}
+          COUNTS: ${{ needs.verify.outputs.counts }}
+          JOB: ${{ needs.verify.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          word() { if [ "$1" = success ]; then echo pass; else echo "**fail**"; fi; }
+          {
+            echo "Ran the same checks as \`ci.yml\` for \`$SHA\` on demand."
+            echo
+            echo "- Typecheck: $(word "$TYPECHECK")"
+            if [ -n "${COUNTS:-}" ]; then
+              echo "- Test suite: $COUNTS"
+            else
+              echo "- Test suite: $(word "$TESTS")"
+            fi
+            echo
+            if [ "$JOB" = success ]; then
+              echo "All checks passed."
+            else
+              echo "At least one check failed. Read the log before you review."
+            fi
+            echo
+            echo "The database tests ran, because \`TEST_DATABASE_URL\` was set. [Full log]($RUN_URL)"
+          } > comment.md
+          gh pr comment "$PR" --repo "$REPO" --body-file comment.md
