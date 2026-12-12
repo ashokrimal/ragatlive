@@ -8,7 +8,6 @@ export function cn(...values: Array<string | false | null | undefined>) {
 import {
   detectPackForPhone,
   getActiveCountryPack,
-  listCountryPacks,
   maskPhoneForPack,
   normalizePhoneForPack,
   type CountryPack,
@@ -30,10 +29,8 @@ export function normalizePhone(
   // contact card), even when it is not the active pack.
   const detected = detectPackForPhone(raw);
   if (detected) return normalizePhoneForPack(raw, detected);
-  for (const pack of listCountryPacks()) {
-    const found = normalizePhoneForPack(raw, pack);
-    if (found) return found;
-  }
+  // Do not retry a bare national number against every other pack: a Nepali
+  // typo such as "9999999999" would otherwise become a valid Indian number.
   return null;
 }
 

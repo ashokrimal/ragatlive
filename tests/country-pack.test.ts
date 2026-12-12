@@ -105,6 +105,19 @@ test("phone numbers validate and mask under each pack's own rules", () => {
   assert.equal(normalizePhone("+919876543210"), "+919876543210");
 });
 
+test("a bare number that fails the active pack is not another country's", () => {
+  // Nepal ("np") is the default active pack. These 10-digit numbers are
+  // invalid for Nepal but valid national numbers for India; without an
+  // explicit calling code they must not be reinterpreted as +91 numbers.
+  assert.equal(normalizePhone("9999999999"), null);
+  assert.equal(normalizePhone("9123456789"), null);
+  assert.equal(isValidPhoneInput("9999999999"), false);
+  assert.equal(isValidPhoneInput("9123456789"), false);
+  // Explicit foreign calling codes still normalise via detection.
+  assert.equal(normalizePhone("+919876543210"), "+919876543210");
+  assert.equal(normalizePhone("00919876543210"), "+919876543210");
+});
+
 test("an unregistered synthetic pack works without registry changes", () => {
   const testPack: CountryPack = {
     code: "xx",
