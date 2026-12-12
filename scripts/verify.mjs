@@ -1,39 +1,39 @@
 #!/usr/bin/env node
 // One command for a reviewer: a fresh .next, the Prisma client, typegen,
-// typecheck and the test suite, then a list of the test files that skipped and
-// why.
-//
-// Two things make a local run hard to read. A stale .next can fail typecheck on
-// a route that is not in the change under review. And `npm test` prints a total
-// such as "34 skipped" without naming the files. This runs one test file at a
-// time, so each skip can be printed with its file and its reason.
+// typecheck and the test suite, then the name and reason of each test file that
+// skipped. A stale .next can fail typecheck on a route outside the change. And
+// `npm test` prints "34 skipped" without naming the files. So this runs one test
+// file at a time and reads its TAP summary.
 import { spawnSync } from "node:child_process";
 import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-const windows = process.platform === "win32";
-const options = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, shell: windows };
+const options = {
+  encoding: "utf8",
+  maxBuffer: 64 * 1024 * 1024,
+  // npm and npx are .cmd files on Windows.
+  shell: process.platform === "win32",
+};
 
-function step(label, command, args) {
+function step(label, args) {
   console.log(`\n### ${label}`);
-  const result = spawnSync(command, args, { ...options, stdio: "inherit" });
-  if (result.status !== 0) console.log(`(exit ${result.status})`);
+  const result = spawnSync("npm", ["run", ...args], { ...options, stdio: "inherit" });
+  if (result.status !== 0) console.log(result.error ? `(${result.error.message})` : `(exit ${result.status})`);
   return result.status === 0;
 }
 
 console.log("Removing .next, so a stale build cannot fail typecheck.");
 rmSync(".next", { recursive: true, force: true });
 
-let ok = step("Prisma client", "npm", ["run", "prisma:generate"]);
-ok = step("Next typegen", "npm", ["run", "typegen"]) && ok;
-ok = step("Typecheck", "npm", ["run", "typecheck"]) && ok;
+let ok = step("Prisma client", ["prisma:generate"]);
+ok = step("Next typegen", ["typegen"]) && ok;
+ok = step("Typecheck", ["typecheck"]) && ok;
 
 const files = readdirSync("tests")
   .filter((name) => name.endsWith(".test.ts"))
   .sort();
 const totals = { tests: 0, pass: 0, fail: 0, skipped: 0 };
 const failedFiles = [];
-const skippedFiles = [];
 
 console.log(`\n### Test suite (${files.length} files)`);
 for (const name of files) {
@@ -43,29 +43,23 @@ for (const name of files) {
   const counts = { tests: count("tests"), pass: count("pass"), fail: count("fail"), skipped: count("skipped") };
   for (const key of Object.keys(totals)) totals[key] += counts[key];
 
-  const failed = counts.fail > 0 || result.status !== 0;
+  // A crash before any test runs gives a non-zero status and no TAP summary.
+  const failed = result.status !== 0;
   if (failed) failedFiles.push(name);
-  if (counts.skipped > 0) {
-    const reasons = [...new Set([...output.matchAll(/^ok \d+ - .* # SKIP (.+)$/gm)].map((match) => match[1].trim()))];
-    skippedFiles.push({ name, counts, reasons });
-  }
+
+  const reasons = [...new Set([...output.matchAll(/^ok \d+ - .* # SKIP (.+)$/gm)].map((match) => match[1].trim()))];
   console.log(`${failed ? "FAIL" : "ok  "}  tests/${name}  ${counts.pass} pass, ${counts.fail} fail, ${counts.skipped} skipped`);
+  if (counts.skipped > 0) {
+    console.log(`      skipped: ${reasons.join("; ") || "no reason given"}`);
+  }
   if (failed) console.log(output);
 }
 
 console.log("\n### Summary");
 console.log(`${totals.tests} tests: ${totals.pass} pass, ${totals.fail} fail, ${totals.skipped} skipped.`);
-
-if (skippedFiles.length > 0) {
-  console.log("\nSkipped files:");
-  for (const { name, counts, reasons } of skippedFiles) {
-    console.log(`- tests/${name}: ${counts.skipped} skipped -- ${reasons.join("; ") || "no reason given"}`);
-  }
-} else {
-  console.log("No test was skipped.");
-}
-
 if (failedFiles.length > 0) {
-  console.log(`\nFailed files: ${failedFiles.map((name) => `tests/${name}`).join(", ")}`);
+  console.log(`Failed files: ${failedFiles.map((name) => `tests/${name}`).join(", ")}`);
 }
-process.exit(ok && totals.fail === 0 && failedFiles.length === 0 ? 0 : 1);
+
+// Set the code instead of calling process.exit, so a piped console.log flushes.
+process.exitCode = ok && failedFiles.length === 0 ? 0 : 1;
