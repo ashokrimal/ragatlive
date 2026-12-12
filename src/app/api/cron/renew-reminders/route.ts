@@ -8,7 +8,8 @@ import { sendWhatsAppText } from "@/features/whatsapp/client";
  * each requester one WhatsApp message with a one-time renew link. The claim is
  * atomic, so two cron runs cannot remind the same request twice.
  *
- * Run this more often than the daily expiry sweep where the plan allows it.
+ * GitHub Actions calls this endpoint every 15 minutes. The schedule does not
+ * depend on the Vercel cron plan, so every request can be covered.
  */
 export const dynamic = "force-dynamic";
 
