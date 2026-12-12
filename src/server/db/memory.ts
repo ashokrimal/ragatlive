@@ -7,6 +7,7 @@ import {
 } from "@/shared/blood-logic";
 import {
   PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_CLAIM_STALE_MINUTES,
   PREDICTIVE_RESPONSE_WINDOW_DAYS,
   type DemandForecast,
   type DemandHistoryPoint,
@@ -2380,11 +2381,15 @@ export function memListPredictiveCandidates(
     ) {
       return false;
     }
-    // Frequency caps: minimum interval, window maximum, one alert per donor
-    // per forecast snapshot.
+    // Frequency caps: minimum interval, window maximum, one SENT alert per
+    // donor per forecast snapshot. PENDING/FAILED claims stay eligible so a
+    // crashed or failed send can be retried for the same snapshot.
     if (
       store.predictiveAlerts.some(
-        (a) => a.forecastId === forecast.id && a.donorPhone === d.phone,
+        (a) =>
+          a.forecastId === forecast.id &&
+          a.donorPhone === d.phone &&
+          a.status === "SENT",
       )
     ) {
       return false;
@@ -2457,14 +2462,26 @@ export function memClaimPredictiveAlerts(
   const store = getStore();
   const claimed: Array<{ phone: string; channel: PredictiveChannel }> = [];
   const now = new Date().toISOString();
+  const staleBefore = Date.now() - PREDICTIVE_CLAIM_STALE_MINUTES * 60_000;
   for (const target of targets) {
-    const exists = store.predictiveAlerts.some(
+    const existing = store.predictiveAlerts.find(
       (a) =>
         a.forecastId === forecast.id &&
         a.donorPhone === target.phone &&
         a.channel === target.channel,
     );
-    if (!exists) {
+    if (
+      existing &&
+      (existing.status === "FAILED" ||
+        (existing.status === "PENDING" &&
+          Date.parse(existing.createdAt) < staleBefore))
+    ) {
+      // Retry of a failed send, or a crashed sender's stale claim.
+      existing.status = "PENDING";
+      existing.error = null;
+      existing.createdAt = now;
+      claimed.push({ phone: target.phone, channel: target.channel });
+    } else if (!existing) {
       store.predictiveAlerts.push({
         id: makeId(),
         forecastId: forecast.id,

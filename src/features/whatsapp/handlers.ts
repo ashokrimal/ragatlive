@@ -51,6 +51,7 @@ import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
+import { dictionaries } from "@/shared/i18n";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { sendSms } from "@/server/sms";
 
@@ -502,11 +503,10 @@ export async function handleIncomingMessage(
           isOffer ? "OFFERED" : "DECLINED",
         ))
       ) {
+        const predictiveDict = dictionaries[isNe ? "ne" : "en"].predictiveAlert;
         return {
           replies: [
-            isOffer
-              ? "Thank you. We will alert you first when a matching request opens in your district."
-              : "Thanks for letting us know. We will only send the next forecast when it matters.",
+            isOffer ? predictiveDict.offeredThanks : predictiveDict.declinedThanks,
           ],
         };
       }

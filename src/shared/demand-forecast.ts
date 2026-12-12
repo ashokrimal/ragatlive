@@ -72,6 +72,12 @@ export const PREDICTIVE_ALERT_CAPS: PredictiveAlertCaps = {
 /** A YES/NO reply is only attached to a SENT alert from this many days back. */
 export const PREDICTIVE_RESPONSE_WINDOW_DAYS = 7;
 
+/**
+ * A PENDING claim older than this is treated as a crashed sender and may be
+ * reclaimed for a retry; a fresh PENDING claim is still in flight.
+ */
+export const PREDICTIVE_CLAIM_STALE_MINUTES = 15;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

@@ -302,7 +302,9 @@ alert every 14 days and at most 2 per 30 days (env-tunable), and records every
 send in `predictive_alerts` so alert-to-response conversion can be measured
 with `getPredictiveAlertMetrics()`. `PREDICTIVE_ALERT_MAX_PER_FORECAST` caps
 messages per forecast, not donors. A claimed alert is `PENDING` until the
-transport accepts it, and a YES/NO reply only attaches to the newest `SENT`
+transport accepts it; a `FAILED` claim, or a `PENDING` claim older than
+`PREDICTIVE_CLAIM_STALE_MINUTES` from a crashed sender, can be reclaimed for
+the same forecast, but a `SENT` claim cannot. A YES/NO reply only attaches to the newest `SENT`
 alert from the last 7 days that has no response yet. The retention purge
 deletes predictive-alert rows after 90 days; the frequency caps only look
 back 30 days.

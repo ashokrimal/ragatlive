@@ -660,6 +660,10 @@ export const en = {
       "If you can donate this week, please check your availability: {url}",
     replyPrompt:
       "Reply YES if you can be ready, or NO if not. You opted in to these occasional forecasts; update your donor preferences to stop them.",
+    offeredThanks:
+      "Thank you. We will alert you first when a matching request opens in your district.",
+    declinedThanks:
+      "Thanks for letting us know. We will only send the next forecast when it matters.",
   },
   accessibility: {
     title: "Accessibility settings",

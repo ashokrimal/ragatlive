@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   buildDemandForecast,
   PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_CLAIM_STALE_MINUTES,
   type DemandHistoryPoint,
 } from "../src/shared/demand-forecast";
 import {
@@ -392,6 +393,105 @@ test("a claimed alert stays PENDING until the transport accepts it", async () =>
   await markPredictiveAlert(forecast.id, phone, "WHATSAPP", true);
   assert.equal(store().predictiveAlerts[0].status, "SENT");
   assert.equal((await getPredictiveAlertMetrics()).sent, 1);
+});
+
+test("a FAILED or stale PENDING claim can be retried for the same forecast, a SENT one cannot", async () => {
+  clearMemoryStore();
+  const now = Date.now();
+  const donor = await registerDonor({
+    name: "Retry Donor",
+    bloodGroup: "O-",
+    phone: "+9779800000841",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    waId: "+9779800000841",
+    predictiveOptIn: true,
+  });
+  const forecast = forecastFixture({ id: "forecast-retry" });
+
+  assert.equal(
+    (await claimPredictiveAlerts(forecast, [
+      { phone: donor.phone, channel: "WHATSAPP" },
+    ])).length,
+    1,
+  );
+  // A fresh PENDING claim is still in flight: no double claim.
+  assert.deepEqual(
+    await claimPredictiveAlerts(forecast, [
+      { phone: donor.phone, channel: "WHATSAPP" },
+    ]),
+    [],
+  );
+
+  // A failed send stays eligible for the same forecast and can be reclaimed.
+  await markPredictiveAlert(forecast.id, donor.phone, "WHATSAPP", false, "boom");
+  assert.equal(
+    (await listPredictiveCandidates(forecast, 25, PREDICTIVE_ALERT_CAPS, now))
+      .length,
+    1,
+  );
+  assert.equal(
+    (await claimPredictiveAlerts(forecast, [
+      { phone: donor.phone, channel: "WHATSAPP" },
+    ])).length,
+    1,
+  );
+  assert.equal(store().predictiveAlerts[0].status, "PENDING");
+
+  // A crashed sender leaves PENDING behind; once stale it can be reclaimed.
+  store().predictiveAlerts[0].createdAt = new Date(
+    now - (PREDICTIVE_CLAIM_STALE_MINUTES + 1) * 60_000,
+  ).toISOString();
+  assert.equal(
+    (await claimPredictiveAlerts(forecast, [
+      { phone: donor.phone, channel: "WHATSAPP" },
+    ])).length,
+    1,
+  );
+
+  // Once SENT, the same forecast never claims or lists the donor again.
+  await markPredictiveAlert(forecast.id, donor.phone, "WHATSAPP", true);
+  assert.deepEqual(
+    await claimPredictiveAlerts(forecast, [
+      { phone: donor.phone, channel: "WHATSAPP" },
+    ]),
+    [],
+  );
+  assert.deepEqual(
+    await listPredictiveCandidates(forecast, 25, PREDICTIVE_ALERT_CAPS, now),
+    [],
+  );
+  const metrics = await getPredictiveAlertMetrics();
+  assert.equal(metrics.sent, 1);
+  assert.equal(metrics.failed, 0);
+});
+
+test("a Nepali YES to a predictive alert gets the Nepali dictionary reply", async () => {
+  clearMemoryStore();
+  const donor = await registerDonor({
+    name: "Nepali Predictive",
+    bloodGroup: "O-",
+    phone: "+9779800000845",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    waId: "tg:845001",
+    telegramUserId: "845001",
+    predictiveOptIn: true,
+  });
+  const forecast = forecastFixture({ id: "forecast-ne-reply" });
+  await claimPredictiveAlerts(forecast, [
+    { phone: donor.phone, channel: "TELEGRAM" },
+  ]);
+  await markPredictiveAlert(forecast.id, donor.phone, "TELEGRAM", true);
+
+  const reply = await handleIncomingMessage(
+    "tg:845001",
+    "म सक्छु",
+    "https://ragat.live",
+  );
+  assert.match(reply.replies.join(" "), /धन्यवाद/);
+  assert.doesNotMatch(reply.replies.join(" "), /Thank you/);
+  assert.equal((await getPredictiveAlertMetrics()).offered, 1);
 });
 
 test("the per-forecast cap limits messages, not donors", async () => {

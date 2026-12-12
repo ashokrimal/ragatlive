@@ -2,6 +2,7 @@ import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import type { BloodGroup } from "@/shared/types";
 import {
   PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_CLAIM_STALE_MINUTES,
   PREDICTIVE_RESPONSE_WINDOW_DAYS,
   type DemandForecast,
   type DemandConfidence,
@@ -197,6 +198,8 @@ export async function listLatestDemandForecasts(
  * past the 90-day cooldown, and inside the frequency caps. One candidate
  * per transport the donor is linked on. `limit` caps the returned messages,
  * not the donors, so a donor linked on three transports can fill three slots.
+ * A donor already SENT an alert for this snapshot is excluded; a PENDING or
+ * FAILED claim stays eligible so a crashed/failed send can be retried.
  */
 export async function listPredictiveCandidates(
   forecast: SavedDemandForecast,
@@ -249,6 +252,7 @@ export async function listPredictiveCandidates(
         AND NOT EXISTS (
               SELECT 1 FROM predictive_alerts pa
                WHERE pa.forecast_id = $8::uuid AND pa.donor_phone = d.phone
+                 AND pa.status = 'SENT'
             )
       ORDER BY last_donated_at NULLS FIRST, created_at ASC`,
     [
@@ -301,7 +305,12 @@ export async function listPredictiveCandidates(
   return candidates.slice(0, limit);
 }
 
-/** Claim (donor, channel) pairs for one forecast; replays claim nothing. */
+/**
+ * Claim (donor, channel) pairs for one forecast as PENDING. A SENT row is
+ * never reclaimed; a FAILED row, or a PENDING row older than
+ * PREDICTIVE_CLAIM_STALE_MINUTES (a crashed sender), is reclaimed so the
+ * send can be retried. Fresh PENDING claims claim nothing.
+ */
 export async function claimPredictiveAlerts(
   forecast: SavedDemandForecast,
   targets: Array<{ phone: string; channel: PredictiveChannel }>,
@@ -315,7 +324,11 @@ export async function claimPredictiveAlerts(
     `INSERT INTO predictive_alerts (id, forecast_id, donor_phone, district, blood_group, channel, status)
      SELECT gen_random_uuid(), $1::uuid, t.phone, $2, $3, t.channel, 'PENDING'
        FROM unnest($4::varchar[], $5::varchar[]) AS t(phone, channel)
-     ON CONFLICT (forecast_id, donor_phone, channel) WHERE forecast_id IS NOT NULL DO NOTHING
+     ON CONFLICT (forecast_id, donor_phone, channel) WHERE forecast_id IS NOT NULL
+     DO UPDATE SET status = 'PENDING', error = NULL, created_at = now()
+      WHERE predictive_alerts.status = 'FAILED'
+         OR (predictive_alerts.status = 'PENDING'
+             AND predictive_alerts.created_at < now() - ($6::integer * interval '1 minute'))
      RETURNING donor_phone, channel`,
     [
       forecast.id,
@@ -323,6 +336,7 @@ export async function claimPredictiveAlerts(
       forecast.bloodGroup,
       targets.map((t) => t.phone),
       targets.map((t) => t.channel),
+      PREDICTIVE_CLAIM_STALE_MINUTES,
     ],
   );
   return rows.map((row) => ({ phone: row.donor_phone, channel: row.channel }));
