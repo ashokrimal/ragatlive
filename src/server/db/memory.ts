@@ -169,12 +169,12 @@ interface MemoryStore {
 
 function emptyStore(): MemoryStore {
   return {
-         requests: [],
-     donors: [],
-     verifiedHospitals: [],
-     phoneVerifications: [],
-     emailVerifications: [],
-     bloodBanks: [],
+    requests: [],
+    donors: [],
+    verifiedHospitals: [],
+    phoneVerifications: [],
+    emailVerifications: [],
+    bloodBanks: [],
     contactRelays: [],
     sessions: new Map(),
     messages: [],
