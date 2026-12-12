@@ -1,0 +1,271 @@
+import { notFound } from "next/navigation";
+import {
+  getAlertDeliverySummary,
+  getAnalyticsBreakdowns,
+  getAnalyticsSummary,
+  getDonorRegistrationTrend,
+  getFulfilledTrend,
+  type AnalyticsBreakdown,
+  type DonorTrendPoint,
+  type FulfilledTrendPoint,
+} from "@/server/db";
+
+export const dynamic = "force-dynamic";
+
+export const metadata = {
+  title: "Analytics · RagatLive",
+  robots: { index: false, follow: false },
+};
+
+type PageProps = {
+  searchParams: Promise<{ token?: string }>;
+};
+
+function formatMinutes(minutes: number | null): string {
+  if (minutes === null) return "—";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} hr` : `${hours} hr ${rest} min`;
+}
+
+function percent(part: number, total: number): string {
+  if (total === 0) return "—";
+  return `${Math.round((part / total) * 100)}%`;
+}
+
+function Kpi({
+  label,
+  value,
+  note,
+  tone = "text-ink",
+}: {
+  label: string;
+  value: string | number;
+  note?: string;
+  tone?: string;
+}) {
+  return (
+    <div className="card p-4">
+      <p className="text-xs font-medium text-ink-soft">{label}</p>
+      <p className={`mt-1 font-mono text-2xl font-semibold tabular ${tone}`}>
+        {value}
+      </p>
+      {note && <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">{note}</p>}
+    </div>
+  );
+}
+
+function BarList({
+  title,
+  items,
+  empty,
+}: {
+  title: string;
+  items: AnalyticsBreakdown[];
+  empty: string;
+}) {
+  const max = Math.max(1, ...items.map((item) => item.count));
+  return (
+    <section className="card p-4">
+      <h2 className="text-sm font-bold text-ink">{title}</h2>
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-ink-soft">{empty}</p>
+      ) : (
+        <ul className="mt-3 space-y-2.5">
+          {items.map((item) => (
+            <li key={item.name}>
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="truncate font-medium text-ink">{item.name}</span>
+                <span className="font-mono tabular text-ink-soft">{item.count}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-paper">
+                <div
+                  className="h-full rounded-full bg-blood"
+                  style={{ width: `${Math.max(4, (item.count / max) * 100)}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function TrendBars({
+  title,
+  data,
+  color,
+  unit,
+}: {
+  title: string;
+  data: Array<FulfilledTrendPoint | DonorTrendPoint>;
+  color: string;
+  unit: string;
+}) {
+  const max = Math.max(1, ...data.map((point) => point.count));
+  const total = data.reduce((sum, point) => sum + point.count, 0);
+  return (
+    <section className="card p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-sm font-bold text-ink">{title}</h2>
+        <p className="whitespace-nowrap font-mono text-xs font-semibold tabular text-ink-soft">
+          {total} {unit}
+        </p>
+      </div>
+      <div
+        role="img"
+        aria-label={`${title}: ${total} ${unit} in the last 30 days`}
+        className="mt-4 flex h-28 items-end gap-0.5"
+      >
+        {data.map((point) => (
+          <div
+            key={point.date}
+            title={`${point.date}: ${point.count}`}
+            className="min-h-1 flex-1 rounded-t-sm"
+            style={{
+              height: `${Math.max(3, (point.count / max) * 100)}%`,
+              backgroundColor: color,
+            }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[10px] text-ink-soft">
+        <span>{data[0]?.date.slice(5) ?? ""}</span>
+        <span>{data.at(-1)?.date.slice(5) ?? ""}</span>
+      </div>
+    </section>
+  );
+}
+
+export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
+  const { token } = await searchParams;
+  const secret =
+    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
+  if (!secret || token !== secret) notFound();
+
+  const [summary, breakdowns, fulfilledTrend, donorTrend, alerts] =
+    await Promise.all([
+      getAnalyticsSummary(),
+      getAnalyticsBreakdowns(),
+      getFulfilledTrend(30),
+      getDonorRegistrationTrend(30),
+      getAlertDeliverySummary().catch(() => null),
+    ]);
+
+  const alertSuccess =
+    alerts && alerts.tracked > 0
+      ? percent(alerts.delivered + alerts.read, alerts.tracked)
+      : "—";
+
+  return (
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
+      <p className="text-xs font-semibold uppercase tracking-wide text-blood">
+        Admin · Anonymous aggregate
+      </p>
+      <h1 className="mt-1 text-2xl font-extrabold text-ink">Platform analytics</h1>
+      <p className="mt-1 max-w-2xl text-sm text-ink-soft">
+        Usage and impact totals for RagatLive. No phone number, name, note or
+        message body is shown here.
+      </p>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Kpi label="Requests created" value={summary.requests.total} />
+        <Kpi
+          label="Fulfilled"
+          value={summary.requests.fulfilled}
+          tone="text-safe"
+          note={percent(summary.requests.fulfilled, summary.requests.total)}
+        />
+        <Kpi label="Active now" value={summary.requests.active} tone="text-blood" />
+        <Kpi label="Donors registered" value={summary.donors.total} />
+        <Kpi
+          label="Donations reported"
+          value={summary.donors.donations}
+          tone="text-safe"
+          note="Self-reported; one donation can help more than one patient."
+        />
+        <Kpi
+          label="Average time to fulfill"
+          value={formatMinutes(summary.averageFulfillmentMinutes)}
+        />
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <TrendBars
+          title="Fulfilled requests · 30 days"
+          data={fulfilledTrend}
+          color="#186a42"
+          unit="fulfilled"
+        />
+        <TrendBars
+          title="Donor registrations · 30 days"
+          data={donorTrend}
+          color="#9a5504"
+          unit="registered"
+        />
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-3">
+        <BarList
+          title="Top districts"
+          items={breakdowns.byDistrict}
+          empty="No request districts yet."
+        />
+        <BarList
+          title="Blood groups"
+          items={breakdowns.byBloodGroup}
+          empty="No blood groups yet."
+        />
+        <BarList
+          title="Urgency"
+          items={breakdowns.byUrgency}
+          empty="No urgency data yet."
+        />
+      </div>
+
+      <section className="mt-3 card p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-bold text-ink">Alert delivery</h2>
+          <p className="text-xs text-ink-soft">
+            Success: <span className="font-mono font-semibold text-safe">{alertSuccess}</span>
+          </p>
+        </div>
+        {alerts ? (
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {[
+              ["Tracked", alerts.tracked],
+              ["Sent", alerts.sent],
+              ["Delivered", alerts.delivered],
+              ["Read", alerts.read],
+              ["Failed", alerts.failed],
+              ["Pending", alerts.pending],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-lg bg-paper px-2.5 py-2">
+                <p className="text-[10px] uppercase tracking-wide text-ink-soft">
+                  {label}
+                </p>
+                <p className="mt-0.5 font-mono text-lg font-semibold tabular text-ink">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-ink-soft">Alert delivery is unavailable.</p>
+        )}
+        <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
+          Success counts delivered plus read alerts out of tracked alerts. No
+          message id, phone number or error body is shown.
+        </p>
+      </section>
+
+      <p className="mt-6 text-xs text-ink-soft">
+        Expired: {summary.requests.expired} · Cancelled:{" "}
+        {summary.requests.cancelled} · Available donors now:{" "}
+        {summary.donors.available}
+      </p>
+    </main>
+  );
+}

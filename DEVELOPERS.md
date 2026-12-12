@@ -324,6 +324,18 @@ Request listing supports `status`, `district`, `bloodGroup`, `urgency`, `limit`
 and `offset`. Public responses hide contact information when a request is no
 longer active.
 
+### Admin pages
+
+These pages use the `REPORTS_SECRET` (or `CRON_SECRET`) as a `?token=` value.
+They are not linked from the public site.
+
+| Page | Purpose |
+| --- | --- |
+| `/admin/alerts` | Failed donor alerts and delivery counts |
+| `/admin/moderation` | Reported requests |
+| `/admin/hospitals` | Verified hospital list |
+| `/admin/analytics` | Anonymous usage and impact totals |
+
 ## Testing
 
 - `npm test` runs unit tests and the axe accessibility check in jsdom.

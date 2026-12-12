@@ -18,5 +18,6 @@ export * from "./repositories/email-verifications";
 export * from "./repositories/blood-banks";
 export * from "./repositories/contact-relays";
 export * from "./repositories/stats";
+export * from "./repositories/analytics";
 export * from "./repositories/retention";
 export * from "./repositories/donor-offers";

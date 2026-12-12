@@ -1,0 +1,159 @@
+import { getPool, ready } from "../client";
+import { memGetAnalytics, memGetAnalyticsBreakdowns, memGetDonorRegistrationTrend } from "../memory";
+
+export interface AnalyticsSummary {
+  requests: {
+    total: number;
+    active: number;
+    fulfilled: number;
+    expired: number;
+    cancelled: number;
+  };
+  donors: {
+    total: number;
+    available: number;
+    /** Self-reported donations; one donation can help more than one patient. */
+    donations: number;
+  };
+  /** Mean minutes from posting to a FULFILLED status. Null when none exist. */
+  averageFulfillmentMinutes: number | null;
+}
+
+export interface AnalyticsBreakdown {
+  name: string;
+  count: number;
+}
+
+export interface AnalyticsBreakdowns {
+  byDistrict: AnalyticsBreakdown[];
+  byBloodGroup: AnalyticsBreakdown[];
+  byUrgency: AnalyticsBreakdown[];
+}
+
+export interface DonorTrendPoint {
+  date: string;
+  count: number;
+}
+
+/** Anonymous totals only. No phone number, name, note or message body. */
+export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
+  if (!(await ready())) return memGetAnalytics();
+
+  const [{ rows: requestRows }, { rows: donorRows }] = await Promise.all([
+    getPool().query<{
+      total: string;
+      active: string;
+      fulfilled: string;
+      expired: string;
+      cancelled: string;
+      average_minutes: string | null;
+    }>(
+      `SELECT
+         count(*)::text AS total,
+         count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active,
+         count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled,
+         count(*) FILTER (
+           WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now())
+         )::text AS expired,
+         count(*) FILTER (WHERE status = 'CANCELLED')::text AS cancelled,
+         (
+           avg(EXTRACT(EPOCH FROM (fulfilled_at - created_at)) / 60)
+             FILTER (WHERE fulfilled_at IS NOT NULL)
+         )::text AS average_minutes
+       FROM blood_requests`,
+    ),
+    getPool().query<{
+      total: string;
+      available: string;
+      donations: string;
+    }>(
+      `SELECT
+         count(*)::text AS total,
+         count(*) FILTER (WHERE is_available)::text AS available,
+         coalesce(sum(donation_count), 0)::text AS donations
+       FROM donors`,
+    ),
+  ]);
+
+  const requests = requestRows[0];
+  const donors = donorRows[0];
+  const average = requests?.average_minutes
+    ? Number(requests.average_minutes)
+    : null;
+
+  return {
+    requests: {
+      total: Number(requests?.total ?? 0),
+      active: Number(requests?.active ?? 0),
+      fulfilled: Number(requests?.fulfilled ?? 0),
+      expired: Number(requests?.expired ?? 0),
+      cancelled: Number(requests?.cancelled ?? 0),
+    },
+    donors: {
+      total: Number(donors?.total ?? 0),
+      available: Number(donors?.available ?? 0),
+      donations: Number(donors?.donations ?? 0),
+    },
+    averageFulfillmentMinutes:
+      average === null || !Number.isFinite(average) ? null : Math.round(average),
+  };
+}
+
+async function groupedCounts(
+  column: "district" | "blood_group" | "urgency",
+): Promise<AnalyticsBreakdown[]> {
+  const { rows } = await getPool().query<{ name: string; count: string }>(
+    `SELECT ${column} AS name, count(*)::text AS count
+       FROM blood_requests
+      GROUP BY ${column}
+      ORDER BY count(*) DESC, name ASC
+      LIMIT 20`,
+  );
+  return rows.map((row) => ({
+    name: row.name,
+    count: Number(row.count ?? 0),
+  }));
+}
+
+export async function getAnalyticsBreakdowns(): Promise<AnalyticsBreakdowns> {
+  if (!(await ready())) return memGetAnalyticsBreakdowns();
+
+  const [byDistrict, byBloodGroup, byUrgency] = await Promise.all([
+    groupedCounts("district"),
+    groupedCounts("blood_group"),
+    groupedCounts("urgency"),
+  ]);
+
+  return { byDistrict, byBloodGroup, byUrgency };
+}
+
+/** Donor registrations per UTC day, with zero-filled days. */
+export async function getDonorRegistrationTrend(
+  days = 30,
+): Promise<DonorTrendPoint[]> {
+  const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
+  if (!(await ready())) return memGetDonorRegistrationTrend(safeDays);
+
+  const { rows } = await getPool().query<{ day: string; count: string }>(
+    `WITH series AS (
+       SELECT generate_series(
+         (CURRENT_DATE - ($1::integer - 1) * interval '1 day')::date,
+         CURRENT_DATE,
+         interval '1 day'
+       )::date AS day
+     )
+     SELECT to_char(s.day, 'YYYY-MM-DD') AS day,
+            count(d.id)::text AS count
+       FROM series s
+       LEFT JOIN donors d
+         ON (d.created_at AT TIME ZONE 'UTC')::date = s.day
+      GROUP BY s.day
+      ORDER BY s.day ASC`,
+    [safeDays],
+  );
+
+  return rows.map((row) => ({
+    date: row.day,
+    count: Number(row.count ?? 0),
+  }));
+}
