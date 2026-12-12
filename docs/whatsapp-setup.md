@@ -15,6 +15,8 @@ The website needs five secret values and one display number:
 | `WHATSAPP_BOT_NUMBER` | The public number with country code, for example `9779800000000` |
 | `WHATSAPP_ALERT_TEMPLATE` | Optional template name for donor alerts |
 | `WHATSAPP_ALERT_TEMPLATE_LANG` | Optional template language, for example `en` |
+| `WHATSAPP_RENEWAL_TEMPLATE` | Optional approved template for the pre-expiry renew reminder |
+| `WHATSAPP_RENEWAL_TEMPLATE_LANG` | Renewal template language, for example `en` |
 
 ## 1. Create the Meta app
 
@@ -101,6 +103,26 @@ approved template.
 Without a template, alerts inside an open conversation still work, and alerts
 outside it fail.
 
+### Renewal reminder template
+
+The pre-expiry reminder is a business-initiated message, so it needs its own
+approved Utility template. Create a template with these three body parameters,
+in order:
+
+1. The request code, for example `R49GNP7EH`.
+2. The time left, for example `2 hours`.
+3. The one-time renew link.
+
+For example:
+
+> Your blood request {{1}} expires in about {{2}}. If blood is still needed,
+> renew it for 24 hours here: {{3}}
+
+Put the template name in `WHATSAPP_RENEWAL_TEMPLATE` and its language in
+`WHATSAPP_RENEWAL_TEMPLATE_LANG`. A Telegram requester gets a plain message
+and does not need a template. If neither a renewal template nor Telegram is
+configured, the sweep claims nothing and sends nothing.
+
 ## 7. Test it
 
 1. Deploy with all the values set.
@@ -139,4 +161,4 @@ outside it fail.
 
 ---
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-12

@@ -16,9 +16,9 @@ test("the pre-expiry sweep does not depend on the daily Vercel cron", () => {
   assert.equal(renew, undefined, "the daily Vercel cron is too rare");
 });
 
-test("GitHub Actions runs the sweep every 15 minutes", () => {
+test("GitHub Actions runs the sweep every five minutes", () => {
   const workflow = read(".github/workflows/renew-reminders.yml");
-  assert.match(workflow, /cron:\s*"\*\/15 \* \* \* \*"/);
+  assert.match(workflow, /cron:\s*"\*\/5 \* \* \* \*"/);
   assert.match(workflow, /\/api\/cron\/renew-reminders/);
   assert.match(workflow, /secrets\.CRON_SECRET/);
 });

@@ -2,9 +2,9 @@ name: Renewal reminders
 
 on:
   schedule:
-    # Every 15 minutes. The sweep looks two hours ahead, so one late run still
-    # leaves room for the next run to cover the same request.
-    - cron: "*/15 * * * *"
+    # Every five minutes. The sweep looks two hours ahead, so a late run still
+    # leaves many more runs to cover the same request.
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions: {}

@@ -833,17 +833,26 @@ export function memExpireStale(): ExpiredRequestInfo[] {
 export function memClaimRenewalReminders(
   limit = 50,
   now = Date.now(),
+  channels: { whatsapp?: boolean; telegram?: boolean } = {},
 ): RenewalReminder[] {
+  const allowWhatsApp = channels.whatsapp ?? true;
+  const allowTelegram = channels.telegram ?? true;
   const dueBefore = now + 2 * 3600_000;
   const reminders: RenewalReminder[] = [];
   const due = getStore()
     .requests.filter((r) => {
       const expires = Date.parse(r.expiresAt);
+      const isTelegram = Boolean(r.requesterWaId?.startsWith("tg:"));
+      const claimActive =
+        Boolean(r.renewalClaimExpiresAt) &&
+        Date.parse(r.renewalClaimExpiresAt as string) > now;
       return (
         r.status === "ACTIVE" &&
         expires > now &&
         expires <= dueBefore &&
-        !r.renewalReminderSentAt
+        !r.renewalReminderSentAt &&
+        !claimActive &&
+        (isTelegram ? allowTelegram : allowWhatsApp)
       );
     })
     .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))
@@ -851,9 +860,10 @@ export function memClaimRenewalReminders(
 
   for (const request of due) {
     const token = randomBytes(32).toString("hex");
-    request.renewalReminderSentAt = new Date(now).toISOString();
+    request.renewalClaimExpiresAt = new Date(now + 10 * 60_000).toISOString();
     request.renewTokenHash = createHash("sha256").update(token).digest("hex");
     reminders.push({
+      id: request.id,
       shortCode: request.shortCode,
       requesterWaId: request.requesterWaId,
       contactPhone: request.contactPhone,
@@ -862,6 +872,36 @@ export function memClaimRenewalReminders(
     });
   }
   return reminders;
+}
+
+export function memMarkRenewalReminderSent(
+  id: string,
+  token: string,
+): boolean {
+  const tokenHash = createHash("sha256").update(token.trim()).digest("hex");
+  const request = getStore().requests.find(
+    (r) =>
+      r.id === id &&
+      r.renewTokenHash === tokenHash &&
+      !r.renewalReminderSentAt,
+  );
+  if (!request) return false;
+  request.renewalReminderSentAt = new Date().toISOString();
+  request.renewalClaimExpiresAt = null;
+  return true;
+}
+
+export function memReleaseRenewalReminder(id: string, token: string): void {
+  const tokenHash = createHash("sha256").update(token.trim()).digest("hex");
+  const request = getStore().requests.find(
+    (r) =>
+      r.id === id &&
+      r.renewTokenHash === tokenHash &&
+      !r.renewalReminderSentAt,
+  );
+  if (!request) return;
+  request.renewalClaimExpiresAt = null;
+  request.renewTokenHash = null;
 }
 
 export function memRenewRequestByToken(

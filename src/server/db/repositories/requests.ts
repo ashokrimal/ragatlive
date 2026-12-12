@@ -72,11 +72,13 @@ import {
   memMarkDonorAlert,
   memMarkDonorDonated,
   memMarkDonorEmailAlert,
+  memMarkRenewalReminderSent,
   memOptOutDonorEmail,
   memRecordAbuseReport,
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
+  memReleaseRenewalReminder,
   memRenewRequestByToken,
   memSaveSession,
   memSetDonorAvailability,
@@ -469,6 +471,7 @@ export async function expireStale(): Promise<ExpiredRequestInfo[]> {
 }
 
 export interface RenewalReminder {
+  id: string;
   shortCode: string;
   requesterWaId: string | null;
   contactPhone: string;
@@ -479,16 +482,19 @@ export interface RenewalReminder {
 
 /**
  * Claim the requests that expire in the next two hours and have not had a
- * reminder. Marking the row before the send makes duplicate cron runs a no-op;
- * the trade-off is that a failed send does not retry. One reminder is better
- * than a stream of them, and the family still sees the normal expiry notice.
+ * reminder. The row gets a ten-minute lease, not a sent flag: a failed or
+ * crashed send releases the lease and the next sweep tries again. The sent
+ * flag is written only after the transport accepts the message.
  */
 export async function claimRenewalReminders(
   limit = 50,
   now = Date.now(),
+  channels: { whatsapp?: boolean; telegram?: boolean } = {},
 ): Promise<RenewalReminder[]> {
-  if (!(await ready())) return memClaimRenewalReminders(limit, now);
+  if (!(await ready())) return memClaimRenewalReminders(limit, now, channels);
 
+  const allowWhatsApp = channels.whatsapp ?? true;
+  const allowTelegram = channels.telegram ?? true;
   const pool = getPool();
   const { rows } = await pool.query<{
     id: string;
@@ -503,10 +509,18 @@ export async function claimRenewalReminders(
         AND expires_at > now()
         AND expires_at <= now() + interval '2 hours'
         AND renewal_reminder_sent_at IS NULL
+        AND (
+          renewal_claim_expires_at IS NULL
+          OR renewal_claim_expires_at < now()
+        )
+        AND (
+          ($2::boolean AND (requester_wa_id IS NULL OR requester_wa_id NOT LIKE 'tg:%'))
+          OR ($3::boolean AND requester_wa_id LIKE 'tg:%')
+        )
       ORDER BY expires_at ASC
       LIMIT $1
       FOR UPDATE SKIP LOCKED`,
-    [Math.min(200, Math.max(1, limit))],
+    [Math.min(200, Math.max(1, limit)), allowWhatsApp, allowTelegram],
   );
 
   const claimed: RenewalReminder[] = [];
@@ -515,16 +529,21 @@ export async function claimRenewalReminders(
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
     const updated = await pool.query(
       `UPDATE blood_requests
-          SET renewal_reminder_sent_at = now(),
+          SET renewal_claim_expires_at = now() + interval '10 minutes',
               renew_token_hash = $2
         WHERE id = $1
           AND status = 'ACTIVE'
           AND renewal_reminder_sent_at IS NULL
+          AND (
+            renewal_claim_expires_at IS NULL
+            OR renewal_claim_expires_at < now()
+          )
         RETURNING id`,
       [row.id, tokenHash],
     );
     if ((updated.rowCount ?? 0) !== 1) continue;
     claimed.push({
+      id: row.id,
       shortCode: row.short_code,
       requesterWaId: row.requester_wa_id,
       contactPhone: row.contact_phone,
@@ -533,6 +552,48 @@ export async function claimRenewalReminders(
     });
   }
   return claimed;
+}
+
+/** Record success only after the transport accepted the message. */
+export async function markRenewalReminderSent(
+  id: string,
+  token: string,
+): Promise<boolean> {
+  if (!(await ready())) return memMarkRenewalReminderSent(id, token);
+  const tokenHash = crypto.createHash("sha256").update(token.trim()).digest("hex");
+  const { rowCount } = await getPool().query(
+    `UPDATE blood_requests
+        SET renewal_reminder_sent_at = now(),
+            renewal_claim_expires_at = NULL
+      WHERE id = $1
+        AND renew_token_hash = $2
+        AND renewal_reminder_sent_at IS NULL`,
+    [id, tokenHash],
+  );
+  return (rowCount ?? 0) === 1;
+}
+
+/** Release a failed claim so the next sweep can retry it. */
+export async function releaseRenewalReminder(
+  id: string,
+  token: string,
+): Promise<void> {
+  if (!(await ready())) {
+    memReleaseRenewalReminder(id, token);
+    return;
+  }
+  const tokenHash = crypto.createHash("sha256").update(token.trim()).digest("hex");
+  await getPool()
+    .query(
+      `UPDATE blood_requests
+          SET renewal_claim_expires_at = NULL,
+              renew_token_hash = NULL
+        WHERE id = $1
+          AND renew_token_hash = $2
+          AND renewal_reminder_sent_at IS NULL`,
+      [id, tokenHash],
+    )
+    .catch(() => undefined);
 }
 
 /**

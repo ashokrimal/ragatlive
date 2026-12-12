@@ -114,6 +114,7 @@ export interface RequestRow {
   close_token_hash?: string | null;
   renewal_reminder_sent_at?: Date | null;
   renew_token_hash?: string | null;
+  renewal_claim_expires_at?: Date | null;
   renewed_at?: Date | null;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
@@ -197,6 +198,9 @@ export function mapRequest(row: RequestRow): BloodRequest {
       ? iso(row.renewal_reminder_sent_at)
       : null,
     renewTokenHash: row.renew_token_hash ?? null,
+    renewalClaimExpiresAt: row.renewal_claim_expires_at
+      ? iso(row.renewal_claim_expires_at)
+      : null,
     renewedAt: row.renewed_at ? iso(row.renewed_at) : null,
   };
 }

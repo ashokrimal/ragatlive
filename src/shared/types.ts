@@ -45,6 +45,8 @@ export interface BloodRequest {
   renewalReminderSentAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */
   renewTokenHash?: string | null;
+  /** Short lease held while the reminder is being sent. */
+  renewalClaimExpiresAt?: string | null;
   /** Last time the requester renewed this request. */
   renewedAt?: string | null;
   status: RequestStatus;
