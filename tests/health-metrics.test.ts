@@ -93,11 +93,14 @@ test("health response includes detailed bot metrics for the admin secret", async
     assert.equal(bearer.body.checks.bot?.recentErrors?.[0].error, "TypeError");
     assert.equal(bearer.text.includes("9812345678"), false);
 
-    // The `?token=` form the admin pages use works too, as does CRON_SECRET.
+    // The `?token=` form no longer grants detailed metrics: a secret must
+    // travel in the Authorization header, never in a query string.
     const token = await healthBody(
       `https://ragatlive.test/api/health?token=${CRON_SECRET}`,
     );
-    assert.equal(token.body.checks.bot?.commands?.TELEGRAM.help, 1);
+    assert.equal(token.body.checks.bot?.commands, undefined);
+    assert.equal(token.body.checks.bot?.recentErrors, undefined);
+    assert.equal(token.body.checks.bot?.recentErrorCount, 1);
 
     // A wrong secret gets the public aggregate only.
     const wrong = await healthBody("https://ragatlive.test/api/health", {

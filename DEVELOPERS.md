@@ -316,7 +316,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `PATCH` | `/api/donors` | Update availability |
 | `POST` | `/api/reports` | Report a request |
 | `GET` | `/api/reports` | Moderator report list |
-| `GET` | `/api/health` | Application and configuration health. Detailed bot metrics (per-command counts, recent-error names) are included only with the admin secret as `Authorization: Bearer …` or `?token=` (`REPORTS_SECRET` or `CRON_SECRET`); the public response carries only aggregate verification totals and an error count |
+| `GET` | `/api/health` | Application and configuration health. Detailed bot metrics (per-command counts, recent-error names) are included only with the admin secret as `Authorization: Bearer …` (`REPORTS_SECRET` or `CRON_SECRET`); the secret is never accepted via `?token=`, and the public response carries only aggregate verification totals and an error count |
 | `GET`/`POST` | `/api/cron/expire` | Expire old requests |
 | `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |

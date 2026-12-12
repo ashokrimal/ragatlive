@@ -20,9 +20,11 @@ import { bearerMatches } from "@/server/auth/cron";
  *
  * The detailed bot-metrics breakdown (per-command counts and recent-error
  * entries) is operator data, so it is included only when the caller presents
- * the admin secret (`Authorization: Bearer <REPORTS_SECRET|CRON_SECRET>`, or
- * the `?token=` form the admin pages use). Unauthenticated callers get only
- * aggregate verification totals and a recent-error count.
+ * the admin secret as `Authorization: Bearer <REPORTS_SECRET|CRON_SECRET>`.
+ * Unauthenticated callers get only aggregate verification totals and a
+ * recent-error count. The secret is never accepted via `?token=`: query
+ * strings are logged in server logs, browser history and referer headers, so
+ * a credential must not travel there.
  */
 export const dynamic = "force-dynamic";
 
@@ -35,15 +37,7 @@ function botMetricsAuthorized(request?: Request): boolean {
   if (secrets.length === 0) return false;
 
   const auth = request.headers.get("authorization");
-  if (secrets.some((secret) => bearerMatches(auth, secret))) return true;
-
-  let token: string | null = null;
-  try {
-    token = new URL(request.url).searchParams.get("token");
-  } catch {
-    return false;
-  }
-  return token !== null && secrets.includes(token);
+  return secrets.some((secret) => bearerMatches(auth, secret));
 }
 
 export async function GET(request?: Request) {
