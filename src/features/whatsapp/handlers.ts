@@ -5,7 +5,10 @@ import {
   parseMessage,
   type RequestDraft,
 } from "@/features/whatsapp/parser";
-import { createBloodRequest } from "@/features/requests/service";
+import {
+  createBloodRequest,
+  type CreateRequestChannel,
+} from "@/features/requests/service";
 import {
   clearSession,
   closeContactRelaysForRequest,
@@ -105,6 +108,7 @@ export async function handleIncomingMessage(
   textRaw: string,
   origin = "",
   contextMessageId?: string | null,
+  channel: CreateRequestChannel = "WHATSAPP",
 ): Promise<BotResult> {
   // Phone-based senders normalise to E.164; other channels (Telegram) pass a
   // namespaced id such as "tg:123", which must stay intact.
@@ -656,7 +660,7 @@ export async function handleIncomingMessage(
         district: draft.district,
         contactPhone: draft.contactPhone,
       },
-      { channel: "WHATSAPP", origin, requesterWaId: waId },
+      { channel, origin, requesterWaId: waId },
     );
 
     if (!outcome.ok) {
@@ -742,9 +746,10 @@ export async function handleIncomingMessage(
 
     const donatedRecently = /donated recently|just donated|recently donated/i.test(text);
     // WhatsApp proves the phone number because the WhatsApp id is the number.
-    // Telegram only proves the Telegram account, so a typed number stays
-    // unverified until the free verification flow confirms it.
-    const phoneVerified = !waId.startsWith("tg:");
+    // Telegram, Discord and the web chat only prove the account, so a typed
+    // number stays unverified until the free verification flow confirms it.
+    const isWeb = waId.startsWith("web:");
+    const phoneVerified = !waId.startsWith("tg:") && !isWeb;
     const donor = await registerDonor({
       name: "Volunteer donor",
       bloodGroup: draft.bloodGroup as BloodGroup,

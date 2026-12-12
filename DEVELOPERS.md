@@ -300,6 +300,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `POST` | `/api/chat` | Web chat message; uses the same bot brain as WhatsApp, Telegram and Discord |
 | `GET` | `/api/requests` | List filtered, paginated requests |
 | `POST` | `/api/requests` | Create a request |
 | `GET` | `/api/requests/[code]` | Read one request |

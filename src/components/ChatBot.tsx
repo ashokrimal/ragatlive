@@ -16,11 +16,92 @@ interface ChatMessage {
   links?: ChatLink[];
 }
 
+const SESSION_KEY = "ragatlive-chat-session";
+
+function createSessionId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
+function readSessionId(): string {
+  try {
+    const saved = window.sessionStorage.getItem(SESSION_KEY);
+    if (saved && /^[A-Za-z0-9-]{8,24}$/.test(saved)) return saved;
+    const created = createSessionId();
+    window.sessionStorage.setItem(SESSION_KEY, created);
+    return created;
+  } catch {
+    return createSessionId();
+  }
+}
+
 /**
- * A fixed-reply assistant. It answers from a dictionary and links to the real
- * pages — no model, no key, no network call — so it can never promise something
- * the site does not do. Every reply exists in English and Nepali, and switches
- * with the language toggle.
+ * A message with a phone number, a bot action, or a blood group plus a flow
+ * word is a flow. Everything else is a general question, so the local help
+ * answers stay fast and do not create a draft request by mistake.
+ */
+function looksLikeFlow(raw: string): boolean {
+  const text = raw.trim();
+  const hasGroup =
+    /\b(?:ab|a|b|o)\s*(?:\+|\-|plus|pos(?:itive)?|neg(?:ative)?)(?![a-z])/i.test(
+      text,
+    );
+  const hasFlowWord =
+    /(unit|pint|bag|hospital|clinic|chahiyo|chahin|need|urgent|critical|register|donor|blood|ragat|अस्पताल|रक्त|युनिट|चाहि)/i.test(
+      text,
+    );
+  if (hasGroup && hasFlowWord) return true;
+  if (/9[678]\d{8}/.test(text.replace(/[\s-]/g, ""))) return true;
+  if (
+    /^(?:pause|unpause|available|ready|donated|public|districts?|groups?|platform|channel|done|cancel|status|relay|link|help|start)\b/i.test(
+      text,
+    )
+  ) {
+    return true;
+  }
+  return /(?:रक्तदाता|रक्तदान|दर्ता|चाहियो|चाहिन्छ|अस्पताल|युनिट|मिल्यो|सकियो)/.test(
+    text,
+  );
+}
+
+/** Remove the WhatsApp bold/italic markers so the browser shows plain text. */
+function cleanBotText(text: string): string {
+  return text
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/_([^_\n]+)_/g, "$1");
+}
+
+function ChatText({ text }: { text: string }) {
+  const parts = cleanBotText(text).split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((part, index) =>
+        /^https?:\/\//.test(part) ? (
+          <a
+            key={`${part}-${index}`}
+            href={part}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2"
+          >
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/**
+ * Help assistant. General questions answer from the dictionary and link to the
+ * real pages. A message with a blood group, a phone number or a bot action goes
+ * to the shared bot brain at `/api/chat`, so the web chat can post requests and
+ * register donors without a model or a paid key. Every fixed reply exists in
+ * English and Nepali and switches with the language toggle.
  */
 export function ChatBot() {
   const { t } = useLang();
@@ -38,6 +119,8 @@ export function ChatBot() {
     { role: "bot", text: chat.greeting, links: [links.post, links.donor, links.board] },
   ]);
   const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const sessionRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Language can change while the panel is open. Only the untouched greeting is
@@ -116,15 +199,68 @@ export function ChatBot() {
     };
   }
 
-  function send(text: string) {
+  async function send(text: string, localOnly = false) {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || busy) return;
+
+    setInput("");
     setMessages((previous) => [
       ...previous,
       { role: "user", text: trimmed },
-      replyFor(trimmed),
     ]);
-    setInput("");
+
+    // General help questions keep the instant local answer. Real request,
+    // donor and account messages go to the shared bot brain.
+    if (localOnly || !looksLikeFlow(trimmed)) {
+      setMessages((previous) => [...previous, replyFor(trimmed)]);
+      return;
+    }
+
+    setBusy(true);
+    try {
+      sessionRef.current ??= readSessionId();
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: trimmed,
+          sessionId: sessionRef.current,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        replies?: unknown;
+        error?: unknown;
+      };
+      if (!response.ok) {
+        throw new Error(
+          typeof data.error === "string" ? data.error : "Chat request failed",
+        );
+      }
+      const replies = Array.isArray(data.replies)
+        ? data.replies.filter(
+            (item): item is string =>
+              typeof item === "string" && item.trim().length > 0,
+          )
+        : [];
+      if (replies.length === 0) throw new Error("Empty chat reply");
+      setMessages((previous) => [
+        ...previous,
+        ...replies.map((reply) => ({ role: "bot" as const, text: reply })),
+      ]);
+    } catch (error) {
+      const reason =
+        error instanceof Error &&
+        error.message &&
+        error.message !== "Chat request failed"
+          ? error.message
+          : chat.error;
+      setMessages((previous) => [
+        ...previous,
+        { role: "bot", text: reason },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function openLink(label: string) {
@@ -182,10 +318,10 @@ export function ChatBot() {
                   className={
                     m.role === "user"
                       ? "inline-block rounded-2xl rounded-tr-sm bg-ink px-3 py-2 text-[13px] text-white"
-                      : "inline-block rounded-2xl rounded-tl-sm border border-line bg-white px-3 py-2 text-[13px] text-ink"
+                      : "inline-block whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm border border-line bg-white px-3 py-2 text-[13px] text-ink"
                   }
                 >
-                  {m.text}
+                  {m.role === "bot" ? <ChatText text={m.text} /> : m.text}
                 </div>
                 {m.links && m.links.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -211,8 +347,9 @@ export function ChatBot() {
                 <button
                   key={q}
                   type="button"
-                  onClick={() => send(q)}
-                  className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood"
+                  onClick={() => send(q, true)}
+                  disabled={busy}
+                  className="inline-flex min-h-11 items-center rounded-full border border-line-strong bg-paper px-2.5 py-1 text-[11px] font-medium text-ink-soft hover:border-blood hover:text-blood disabled:opacity-50"
                 >
                   {q}
                 </button>
@@ -235,7 +372,8 @@ export function ChatBot() {
               <button
                 type="submit"
                 aria-label={chat.send}
-                className="grid h-11 w-11 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark"
+                disabled={busy}
+                className="grid h-11 w-11 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark disabled:opacity-50"
               >
                 <Send className="h-4 w-4" />
               </button>
