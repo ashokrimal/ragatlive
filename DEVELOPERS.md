@@ -282,6 +282,12 @@ Import from `@/server/db`, and add a repository instead of copying a query. The
 DDL lives in `src/server/db/schema.ts`, with a byte-identical copy in
 `migrations/0001_init.sql` that a test checks.
 
+Prisma Client is being added in small steps. `prisma/schema.prisma` lists only
+the models that have moved; `src/server/db/prisma.ts` owns the client. `npm
+install` runs `prisma generate`. Keep `pg` for tables that have not moved, and
+do not use Prisma Migrate: `schema.ts` and `migrations/` stay the source of
+truth. Use `npm run prisma:studio` to inspect the migrated models.
+
 **Privacy and request status.** Contact information must stay hidden after a
 request is fulfilled, cancelled or expired. Any read, display or export of
 personal data must keep this rule.
