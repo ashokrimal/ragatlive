@@ -73,6 +73,16 @@ The WhatsApp bot has its own step-by-step guide:
 - DB-backed tests (files ending in `.db.test.ts`) require `TEST_DATABASE_URL` pointing at a PostgreSQL instance.
 - Add tests for changes to blood compatibility, donor eligibility, request status, contact privacy, rate limiting, WhatsApp parsing, bot links or interface languages.
 
+## Checking a pull request from a fork
+
+A workflow from a fork does not start until a maintainer approves it, so some pull requests wait a long time for a `ci` run. When you need the result now:
+
+1. Open **Actions → Verify a PR on demand → Run workflow**.
+2. Paste the full 40-character head SHA of the pull request.
+3. The job runs typecheck, `npm test` and the Postgres half, then posts a comment on the pull request with the counts and a link to the log.
+
+Only maintainers can start it. The job that runs the fork code holds a read-only token; a second job, which checks out nothing, posts the comment.
+
 ## Privacy and safety
 
 - Never commit API keys, tokens, passwords, or private data.
