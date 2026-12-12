@@ -1,4 +1,7 @@
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import {
+  COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
+  compatibleRecipientGroups,
+} from "@/shared/blood-logic";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import type {
   BloodGroup,
@@ -6,6 +9,7 @@ import type {
   Database,
   Donor,
   DonorAlertChannel,
+  DonorWebAlert,
   MessageLog,
   RequestSource,
   RequestStatus,
@@ -63,6 +67,7 @@ import {
   memListAbuseReports,
   memListAlertCandidates,
   memListDonorResponses,
+  memListDonorWebAlerts,
   memListDonors,
   memListEmailAlertCandidates,
   memListFailedDonorAlerts,
@@ -237,6 +242,71 @@ export async function listAlertCandidates(
   }
 
   return candidates.map(({ distance: _distance, ...candidate }) => candidate);
+}
+
+export async function listDonorWebAlerts(
+  phone: string,
+  limit = 20,
+): Promise<DonorWebAlert[]> {
+  if (!(await ready())) return memListDonorWebAlerts(phone, limit);
+  if (limit <= 0) return [];
+
+  const { rows: donorRows } = await getPool().query<{ blood_group: BloodGroup }>(
+    `SELECT blood_group FROM donors WHERE phone = $1 LIMIT 1`,
+    [phone],
+  );
+  const donor = donorRows[0];
+  if (!donor) return [];
+
+  const recipientGroups = compatibleRecipientGroups(donor.blood_group);
+  if (recipientGroups.length === 0) return [];
+
+  const { rows } = await getPool().query<{
+    short_code: string;
+    blood_group: BloodGroup;
+    units_needed: number;
+    urgency: Urgency;
+    hospital_name: string;
+    city: string;
+    district: string;
+    created_at: Date;
+    expires_at: Date;
+  }>(
+    `SELECT br.short_code, br.blood_group, br.units_needed, br.urgency,
+            br.hospital_name, br.city, br.district, br.created_at, br.expires_at
+       FROM blood_requests br
+       JOIN donors d ON d.phone = $1
+      WHERE br.status = 'ACTIVE'
+        AND br.expires_at > now()
+        AND br.contact_phone <> d.phone
+        AND d.is_available
+        AND d.last_confirmed_at > now() - interval '180 days'
+        AND (d.last_donated_at IS NULL OR d.last_donated_at <= now() - interval '90 days')
+        AND (
+              (cardinality(d.alert_districts) = 0 AND br.district = d.district)
+           OR (cardinality(d.alert_districts) > 0 AND br.district = ANY(d.alert_districts))
+            )
+        AND (
+              cardinality(d.alert_blood_groups) = 0
+           OR br.blood_group = ANY(d.alert_blood_groups)
+            )
+        AND br.blood_group = ANY($2::text[])
+      ORDER BY br.created_at DESC
+      LIMIT $3`,
+    [phone, recipientGroups, limit],
+  );
+
+  return rows.map((row) => ({
+    shortCode: row.short_code,
+    bloodGroup: row.blood_group,
+    unitsNeeded: row.units_needed,
+    urgency: row.urgency,
+    hospitalName: row.hospital_name,
+    city: row.city,
+    district: row.district,
+    createdAt: iso(row.created_at),
+    expiresAt: iso(row.expires_at),
+  }));
 }
 
 export async function listEmailAlertCandidates(

@@ -170,3 +170,16 @@ export type DonorAlertChannel =
   | "TELEGRAM"
   | "DISCORD"
   | "SMS";
+
+/** One matching request in a donor's web alert inbox. No contact data. */
+export interface DonorWebAlert {
+  shortCode: string;
+  bloodGroup: BloodGroup;
+  unitsNeeded: number;
+  urgency: Urgency;
+  hospitalName: string;
+  city: string;
+  district: string;
+  createdAt: string;
+  expiresAt: string;
+}

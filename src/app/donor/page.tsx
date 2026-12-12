@@ -16,6 +16,7 @@ import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { WebAlerts } from "@/components/WebAlerts";
 import { isEligibleToDonate } from "@/shared/blood-logic";
 import { listDonors } from "@/server/db";
 import { BLOOD_GROUPS } from "@/shared/types";
@@ -167,6 +168,10 @@ export default async function DonorPage() {
 
         <div className="mt-8">
           <DeviceClaim />
+        </div>
+
+        <div className="mt-8">
+          <WebAlerts />
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center">

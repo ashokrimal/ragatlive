@@ -1,4 +1,4 @@
-import type { BloodGroup } from "@/shared/types";
+import { BLOOD_GROUPS, type BloodGroup } from "@/shared/types";
 
 /**
  * Recipient → donor groups whose red cells are compatible.
@@ -24,6 +24,11 @@ export function compatibleDonorGroups(recipient: BloodGroup): BloodGroup[] {
 
 export function canDonateTo(donor: BloodGroup, recipient: BloodGroup): boolean {
   return compatibleDonorGroups(recipient).includes(donor);
+}
+
+/** Recipient groups this donor can help. The reverse of COMPATIBLE_DONORS. */
+export function compatibleRecipientGroups(donor: BloodGroup): BloodGroup[] {
+  return BLOOD_GROUPS.filter((recipient) => canDonateTo(donor, recipient));
 }
 
 export function daysSince(iso: string | null, now = Date.now()): number | null {

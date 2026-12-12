@@ -1,6 +1,9 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { normalizePhone } from "@/shared/utils";
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import {
+  COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
+  compatibleRecipientGroups,
+} from "@/shared/blood-logic";
 import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
@@ -12,6 +15,7 @@ import type {
   BloodRequest,
   Donor,
   DonorAlertChannel,
+  DonorWebAlert,
   MessageLog,
   RequestStatus,
   WhatsAppSession,
@@ -1042,6 +1046,65 @@ export function memListAlertCandidates(
   }
 
   return candidates;
+}
+
+export function memListDonorWebAlerts(
+  phone: string,
+  limit = 20,
+): DonorWebAlert[] {
+  if (limit <= 0) return [];
+  const store = getStore();
+  const donor = store.donors.find((d) => d.phone === phone);
+  if (!donor || !donor.isAvailable) return [];
+  if (isStaleDonor(donor.lastConfirmedAt ?? donor.createdAt, Date.now())) {
+    return [];
+  }
+
+  const now = Date.now();
+  const cooldownCutoff = now - 90 * 86400_000;
+  if (
+    donor.lastDonatedAt &&
+    new Date(donor.lastDonatedAt).getTime() > cooldownCutoff
+  ) {
+    return [];
+  }
+
+  const recipientGroups = compatibleRecipientGroups(donor.bloodGroup);
+  const districts = donor.alertDistricts ?? [];
+  const preferredGroups = donor.alertBloodGroups ?? [];
+
+  return store.requests
+    .filter((request) => {
+      if (request.status !== "ACTIVE") return false;
+      if (new Date(request.expiresAt).getTime() <= now) return false;
+      if (request.contactPhone === donor.phone) return false;
+      if (!recipientGroups.includes(request.bloodGroup)) return false;
+      const districtOk =
+        districts.length > 0
+          ? districts.includes(request.district)
+          : request.district === donor.district;
+      if (!districtOk) return false;
+      if (
+        preferredGroups.length > 0 &&
+        !preferredGroups.includes(request.bloodGroup)
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit)
+    .map((request) => ({
+      shortCode: request.shortCode,
+      bloodGroup: request.bloodGroup,
+      unitsNeeded: request.unitsNeeded,
+      urgency: request.urgency,
+      hospitalName: request.hospitalName,
+      city: request.city,
+      district: request.district,
+      createdAt: request.createdAt,
+      expiresAt: request.expiresAt,
+    }));
 }
 
 export function memListEmailAlertCandidates(
