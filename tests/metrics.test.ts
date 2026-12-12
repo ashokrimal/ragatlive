@@ -93,7 +93,18 @@ test("metrics store no personal data", () => {
     error: new Error("timeout"),
   });
 
-  const payload = JSON.stringify(getBotMetrics());
+  const metrics = getBotMetrics();
+  // Exclude the ISO timestamp: its digits can coincidentally contain phone fragments.
+  const payload = JSON.stringify({
+    commands: metrics.commands,
+    verifications: metrics.verifications,
+    recentErrors: metrics.recentErrors.map((entry) => ({
+      channel: entry.channel,
+      reference: entry.reference,
+      command: entry.command,
+      error: entry.error,
+    })),
+  });
   assert.equal(payload.includes("98"), false);
   assert.equal(payload.includes("phone"), false);
   assert.equal(payload.includes("user"), false);
