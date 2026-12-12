@@ -42,7 +42,8 @@ RagatLive is a Next.js 16 app with PostgreSQL, optional Upstash Redis, and three
 - TypeScript throughout. Keep `npm run typecheck` green.
 - Put server logic in `src/server/`, shared rules in `src/shared/`, bot transports in `src/features/`, and UI in `src/app/` and `src/components/`.
 - Do not copy blood-compatibility, eligibility or privacy rules into a page, route or bot handler. Extend the central module and add tests.
-- Every user-facing string goes in `src/shared/i18n/locales/`. Do not hard-code English in a component.
+- Every user-facing string goes in `src/shared/i18n/locales/en.ts`. Do not hard-code English in a component.
+- English is the source language. A contributor may add an English key without Nepali text. Missing Nepali falls back to English and is tracked in a separate `translation` issue. Translation never blocks a correct code pull request. Run `npm run i18n:pending` to list missing keys.
 - Contact information must stay hidden once a request is fulfilled, cancelled or expired.
 - Donor alerts must respect availability, blood compatibility, the 90-day cooldown and duplicate-alert protection.
 - Keep the app usable on low-bandwidth mobile networks. Avoid heavy dependencies.
@@ -63,6 +64,13 @@ RagatLive is a Next.js 16 app with PostgreSQL, optional Upstash Redis, and three
 - `ACCESSIBILITY.md`, `SECURITY.md` and `CODE_OF_CONDUCT.md` — cross-cutting rules.
 
 Change the matching doc in the same pull request as the code. Update the "Last reviewed" date at the bottom of the page you changed. Keep pages short and link to the code instead of copying it. Do not create a new top-level guide when an existing page already covers the topic.
+
+## Translations are separate work
+
+- A code change is complete when the English key exists and the code uses it.
+- Missing Nepali is a translation task, not a code defect. Do not ask a contributor to write Nepali unless they offer to.
+- Add or update the `translation` issue. The `Pending translations` workflow also creates one issue from `npm run i18n:pending` after a push to `main`.
+- Still block a pull request when English is hard-coded instead of using a dictionary key, because a later translator cannot fix that from the locale file.
 
 ## Pull requests
 

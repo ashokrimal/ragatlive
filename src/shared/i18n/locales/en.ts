@@ -683,3 +683,14 @@ export const en = {
 };
 
 export type Dict = typeof en;
+
+/** A dictionary where any translated value may still be missing. */
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends (infer U)[]
+    ? U[]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K];
+};
+
+export type PartialDict = DeepPartial<Dict>;

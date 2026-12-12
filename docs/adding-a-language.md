@@ -22,7 +22,7 @@ You do not need to change components. The picker, the stored choice and the
 | --- | --- |
 | `src/shared/i18n/languages.ts` | Add one entry to `LANGUAGES`. |
 | `src/shared/i18n/locales/<code>.ts` | New file. Copy `en.ts` and translate the values. |
-| `src/shared/i18n/locales/index.ts` | Import the new dictionary and add it to `dictionaries`. |
+| `src/shared/i18n/locales/index.ts` | Import the new dictionary and add it to `localeSources`. |
 
 That is all. The picker in the footer, the `l` keyboard shortcut and the
 browser-language detection use the registry, so they pick up the new language
@@ -39,16 +39,16 @@ cp src/shared/i18n/locales/en.ts src/shared/i18n/locales/hi.ts
 Open the new file and change the export name:
 
 ```ts
-import type { Dict } from "./en";
+import type { PartialDict } from "./en";
 
-export const hi: Dict = {
-  // ...same keys as en.ts
+export const hi: PartialDict = {
+  // ...translated keys; missing keys fall back to English
 };
 ```
 
-Keep every key. Do not rename, reorder or delete keys. The type `Dict` makes
-TypeScript fail when a key is missing, and `tests/i18n.test.ts` checks the same
-thing at runtime.
+You may start with a partial file. Do not rename keys, and do not add keys that
+English does not have. Missing keys fall back to English at runtime, and
+`npm run i18n:pending` lists them.
 
 ### 2. Translate the values
 
@@ -86,10 +86,12 @@ In `src/shared/i18n/locales/index.ts`:
 ```ts
 import { hi } from "./hi";
 
-export const dictionaries: Record<Lang, Dict> = { en, ne, hi };
+export const localeSources: Record<Lang, PartialDict> = { en, ne, hi };
 ```
 
-TypeScript fails if a language in `LANGUAGES` has no dictionary here.
+The `dictionaries` map is built from `localeSources` and fills every missing
+key from English. TypeScript fails if a language in `LANGUAGES` has no source
+entry here.
 
 ### 5. Run the checks
 
@@ -102,10 +104,14 @@ npm run build
 `tests/i18n.test.ts` checks that:
 
 - every registered language has a dictionary;
-- every language has the same keys as English;
+- a language has no keys that English does not have;
+- missing keys fall back to English;
 - no value is empty;
 - placeholders such as `{n}` match English;
 - relative times work in every language.
+
+Missing keys are allowed. They are listed by `npm run i18n:pending` and tracked
+in a `translation` issue. Translation can land in a later pull request.
 
 ### 6. Look at the page
 
@@ -136,11 +142,29 @@ const SERVER_TRANSLATIONS: Partial<Record<Lang, Array<[RegExp, string]>>> = {
 
 If a language has no table, the English message is shown. That is safe.
 
+## English-only changes
+
+A contributor does not need to speak Nepali to fix code. This is the normal
+flow:
+
+1. Add or change the English text in `src/shared/i18n/locales/en.ts`.
+2. Use the key in the component or route. Do not hard-code English.
+3. Leave Nepali out if the contributor cannot write it. The site shows English
+   for that key.
+4. Run `npm run i18n:pending`. The `Pending translations` workflow creates or
+   updates one issue with the `translation` label after the change reaches
+   `main`.
+5. A translator fills `ne.ts` in a separate pull request.
+
+Translation is separate work. It must not block a correct code pull request.
+Hard-coded English is different: that is a code problem, because a translator
+cannot fix it from the locale file.
+
 ## Checklist
 
-- [ ] New file `src/shared/i18n/locales/<code>.ts` with every key.
+- [ ] New file `src/shared/i18n/locales/<code>.ts` with the translated keys.
 - [ ] Entry added to `LANGUAGES` with code, labels and direction.
-- [ ] Import and entry added to `dictionaries`.
+- [ ] Import and entry added to `localeSources`.
 - [ ] Placeholders and command words unchanged.
 - [ ] `npm run typecheck`, `npm test`, `npm run build` pass.
 - [ ] Footer picker shows the language and the page switches.
@@ -150,8 +174,8 @@ If a language has no table, the English message is shown. That is safe.
 
 | Mistake | Result |
 | --- | --- |
-| Deleting a key | TypeScript error in the new file. |
-| Renaming a key | Key-parity test fails. |
+| Deleting a key | The key falls back to English until it is translated. |
+| Renaming a key | The old key is treated as missing and the new key is rejected. |
 | Translating `{n}` | Placeholder test fails; the number does not appear. |
 | Translating `DONE` | Users cannot close a request with the command. |
 | Adding a language to `LANGUAGES` only | TypeScript error: `dictionaries` is missing the code. |
@@ -159,4 +183,4 @@ If a language has no table, the English message is shown. That is safe.
 
 ---
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-12

@@ -1,7 +1,7 @@
-import type { Dict } from "./en";
+import type { PartialDict } from "./en";
 import { limitationsNe } from "./limitations-ne";
 
-export const ne: Dict = {
+export const ne: PartialDict = {
   common: {
     languageLabel: "भाषा छान्नुहोस्",
     skipToContent: "मुख्य सामग्रीमा जानुहोस्",

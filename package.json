@@ -13,6 +13,7 @@
     "lint": "tsc --noEmit",
     "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
+    "i18n:pending": "tsx scripts/i18n-pending.ts",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",

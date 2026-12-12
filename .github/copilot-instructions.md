@@ -35,7 +35,8 @@ Run these from the repository root:
 - Use TypeScript. Keep the existing module boundaries.
 - Put business rules in `src/shared/` or `src/server/`. Do not copy them into a page, route or bot handler.
 - Blood compatibility and the 90-day cooldown live in `src/shared/blood-logic.ts`. Add tests for every change.
-- Put every user-facing string in `src/shared/i18n/locales/`. Do not hard-code English in a component.
+- Put every user-facing string in `src/shared/i18n/locales/en.ts`. Do not hard-code English in a component.
+- English is the source language. Missing Nepali falls back to English. Do not block a correct code pull request for missing Nepali; report it with `npm run i18n:pending` and a `translation` issue. A hard-coded English string is still a code issue.
 - Preserve privacy: contact details must not be exposed once a request is fulfilled, cancelled or expired.
 - Donor alerts must respect availability, compatibility, cooldown and duplicate-alert protection.
 - Keep the app usable on slow mobile networks. Do not add a heavy dependency for a small feature.
