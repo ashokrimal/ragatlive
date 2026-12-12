@@ -42,5 +42,20 @@ jobs:
       # but typecheck runs first and must work on a fresh checkout.
       - run: npm run typegen
       - run: npm run typecheck
-      - run: npm test
+      # A skipped test is not a failure, so the database tests would vanish
+      # without a trace if the postgres service or TEST_DATABASE_URL broke.
+      # Fail the job instead, and name the likely cause.
+      - name: npm test (no skips)
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.log
+          skipped=$(grep -oE 'skipped [0-9]+' test-output.log | tail -n 1 | grep -oE '[0-9]+' || true)
+          if [ -z "$skipped" ]; then
+            echo "::error::npm test printed no skip summary. The run did not finish."
+            exit 1
+          fi
+          if [ "$skipped" -ne 0 ]; then
+            echo "::error::$skipped tests were skipped. The database tests need the postgres service and TEST_DATABASE_URL to be set."
+            exit 1
+          fi
       - run: npm run build
