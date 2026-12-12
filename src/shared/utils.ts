@@ -5,27 +5,52 @@ export function cn(...values: Array<string | false | null | undefined>) {
   return values.filter(Boolean).join(" ");
 }
 
-/** Normalise Nepali mobile numbers to E.164 (+9779XXXXXXXXX). */
-export function normalizePhone(raw: string): string | null {
-  if (!raw) return null;
-  const digits = raw.replace(/[^\d]/g, "");
-  let local = digits;
+import {
+  detectPackForPhone,
+  getActiveCountryPack,
+  listCountryPacks,
+  maskPhoneForPack,
+  normalizePhoneForPack,
+  type CountryPack,
+} from "@/data/countries";
 
-  if (local.startsWith("00977")) local = local.slice(5);
-  else if (local.startsWith("977") && local.length > 10) local = local.slice(3);
-  else if (local.startsWith("0") && local.length === 11) local = local.slice(1);
+export type PhonePackArg = string | CountryPack;
 
-  if (!/^9[678]\d{8}$/.test(local)) return null;
-  return `+977${local}`;
+/** Normalise a mobile number to E.164 using the active country pack. */
+export function normalizePhone(
+  raw: string,
+  packOrCode?: PhonePackArg,
+): string | null {
+  const primary = normalizePhoneForPack(
+    raw,
+    packOrCode ?? getActiveCountryPack(),
+  );
+  if (primary || packOrCode) return primary;
+  // An explicit foreign calling code should still normalise (e.g. a bot
+  // contact card), even when it is not the active pack.
+  const detected = detectPackForPhone(raw);
+  if (detected) return normalizePhoneForPack(raw, detected);
+  for (const pack of listCountryPacks()) {
+    const found = normalizePhoneForPack(raw, pack);
+    if (found) return found;
+  }
+  return null;
 }
 
-/** +977 98XX XXX XXX -> +977 98*****XX */
-export function maskPhone(phone: string | null | undefined): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/[^\d]/g, "");
-  const local = digits.startsWith("977") ? digits.slice(3) : digits;
-  if (local.length !== 10) return "hidden";
-  return `+977 ${local.slice(0, 2)}${"*".repeat(6)}${local.slice(-2)}`;
+/** True when the input is a valid mobile number for the pack. */
+export function isValidPhoneInput(
+  raw: string,
+  packOrCode?: PhonePackArg,
+): boolean {
+  return Boolean(normalizePhone(raw, packOrCode));
+}
+
+/** Mask a mobile number for display, e.g. +<calling code> 98******78. */
+export function maskPhone(
+  phone: string | null | undefined,
+  packOrCode?: PhonePackArg,
+): string | null {
+  return maskPhoneForPack(phone, packOrCode);
 }
 
 export function lastFour(phone: string | null | undefined): string | null {

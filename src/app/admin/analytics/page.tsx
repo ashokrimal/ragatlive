@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import {
   getAlertDeliverySummary,
   getAnalyticsBreakdowns,

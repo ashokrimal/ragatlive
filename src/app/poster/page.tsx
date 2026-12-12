@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { ArrowLeft, Printer } from "lucide-react";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import { dictionaries } from "@/shared/i18n";
 import {
   POSTER_SIZES,

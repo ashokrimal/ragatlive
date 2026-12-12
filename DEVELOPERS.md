@@ -58,6 +58,7 @@ Production refuses to use the memory store and reports the database as down.
 | SMS OTP | `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` |
 | Contributors page | `GITHUB_TOKEN` (optional, avoids API rate limits) |
 | Site URL | `NEXT_PUBLIC_SITE_URL` |
+| Country pack | `NEXT_PUBLIC_COUNTRY_CODE` (default `np`; see `docs/adding-a-country.md`) |
 
 ### Free verification channels
 

@@ -1,4 +1,6 @@
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import {
   getAnalyticsBreakdowns,
   getAnalyticsSummary,

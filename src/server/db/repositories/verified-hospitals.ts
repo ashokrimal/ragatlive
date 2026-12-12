@@ -1,3 +1,4 @@
+import { DEFAULT_COUNTRY_CODE, getActiveCountryPack } from "@/data/countries";
 import { getPool, ready } from "../client";
 import { getPrisma } from "../prisma";
 import {
@@ -11,6 +12,7 @@ export interface VerifiedHospital {
   id: string;
   name: string;
   district: string;
+  countryCode?: string;
   createdAt: string;
 }
 
@@ -51,19 +53,21 @@ export async function addVerifiedHospital(
     id: string;
     name: string;
     district: string;
+    country_code?: string | null;
     created_at: Date;
   }>(
-    `INSERT INTO verified_hospitals (id, name, district)
-     VALUES (gen_random_uuid(), $1, $2)
+    `INSERT INTO verified_hospitals (id, name, district, country_code)
+     VALUES (gen_random_uuid(), $1, $2, $3)
      ON CONFLICT (lower(name), lower(district)) DO UPDATE SET name = EXCLUDED.name
-     RETURNING id, name, district, created_at`,
-    [name.trim(), district.trim()],
+     RETURNING id, name, district, country_code, created_at`,
+    [name.trim(), district.trim(), getActiveCountryPack().code],
   );
   const r = rows[0];
   return {
     id: r.id,
     name: r.name,
     district: r.district,
+    countryCode: r.country_code ?? DEFAULT_COUNTRY_CODE,
     createdAt: r.created_at.toISOString(),
   };
 }

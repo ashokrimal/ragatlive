@@ -1,5 +1,5 @@
 import encodeQR from "qr";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
 
 export const POSTER_SIZES = ["A4", "A3"] as const;
 export type PosterSize = (typeof POSTER_SIZES)[number];
@@ -9,7 +9,7 @@ export type PosterKind = "request" | "donor";
 export function posterDistrict(value: string | undefined): string | null {
   const name = value?.trim();
   if (!name) return null;
-  return DISTRICTS.some((district) => district.name === name) ? name : null;
+  return getActiveCountryPack().districts.some((district) => district.name === name) ? name : null;
 }
 
 /** Page path that the QR opens. The form reads the district from the query. */

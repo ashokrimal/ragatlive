@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { Download, FileText, Loader2, ShieldCheck } from "lucide-react";
 
+import { getActiveCountryPack } from "@/data/countries";
+import { isValidPhoneInput } from "@/shared/utils";
+
+const COUNTRY = getActiveCountryPack();
+
 export function CertificatePreview({ donorId }: { donorId: string }) {
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -19,8 +24,8 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
   async function preview(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, ""))) {
-      setError("Enter the Nepali mobile number you registered with.");
+    if (!isValidPhoneInput(phone)) {
+      setError(`Enter the ${COUNTRY.demonym} mobile number you registered with.`);
       return;
     }
 

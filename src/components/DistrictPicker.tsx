@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DISTRICTS, PROVINCES } from "@/data/nepal-locations";
+import { filterDistricts, getCountryPack } from "@/data/countries";
 import { cn } from "@/shared/utils";
 
 interface DistrictPickerProps {
@@ -9,6 +9,8 @@ interface DistrictPickerProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  /** Country pack code; defaults to the active pack. */
+  countryCode?: string;
 }
 
 export function DistrictPicker({
@@ -16,7 +18,11 @@ export function DistrictPicker({
   onChange,
   placeholder,
   className,
+  countryCode,
 }: DistrictPickerProps) {
+  const pack = getCountryPack(countryCode);
+  const DISTRICTS = pack.districts;
+  const PROVINCES = pack.provinces;
   const [query, setQuery] = useState(value);
   const [open, setOpen] = useState(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -25,15 +31,10 @@ export function DistrictPicker({
     if (!open) setQuery(value);
   }, [value, open]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return DISTRICTS;
-    return DISTRICTS.filter(
-      (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.province.toLowerCase().includes(q),
-    );
-  }, [query]);
+  const filtered = useMemo(
+    () => filterDistricts(query, pack),
+    [query, pack],
+  );
 
   function select(name: string) {
     onChange(name);
