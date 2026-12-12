@@ -357,6 +357,12 @@ They are not linked from the public site.
 The site runs on Vercel with a PostgreSQL database. Scheduled jobs are defined
 in `vercel.json`. Set every secret in the deployment settings, never in a file.
 
+The app reads the client address from `x-vercel-forwarded-for` or `x-real-ip`.
+A reverse proxy must set `x-real-ip` (nginx:
+`proxy_set_header X-Real-IP $remote_addr`). The app ignores the first
+`x-forwarded-for` value because a caller can set it. A proxy that does not set
+the header puts every caller in one rate-limit bucket.
+
 Known production gaps, each with an issue:
 
 - Database required and backups: #127, #128

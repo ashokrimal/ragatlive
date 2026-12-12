@@ -47,3 +47,15 @@ test("a forged first x-forwarded-for value does not create a new bucket", async 
     assert.equal(result.allowed, i < 3, `request ${i + 1} used ${ip}`);
   }
 });
+
+test("different platform addresses get separate buckets", async () => {
+  resetRateLimitClient();
+  const prefix = `separate-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const limit = { limit: 1, windowMs: 60_000 };
+  const first = clientIp(request({ "x-real-ip": "203.0.113.30" }));
+  const second = clientIp(request({ "x-real-ip": "203.0.113.31" }));
+
+  assert.equal((await rateLimit(`${prefix}:${first}`, limit)).allowed, true);
+  assert.equal((await rateLimit(`${prefix}:${second}`, limit)).allowed, true);
+  assert.equal((await rateLimit(`${prefix}:${first}`, limit)).allowed, false);
+});
