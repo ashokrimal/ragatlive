@@ -169,6 +169,7 @@ export interface DonorRow {
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
   sms_opt_in?: boolean;
+  predictive_opt_in?: boolean;
   alert_districts: string[] | null;
   alert_blood_groups: string[] | null;
   city: string;
@@ -254,6 +255,7 @@ export function mapDonor(row: DonorRow): Donor {
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,
     smsOptIn: Boolean(row.sms_opt_in),
+    predictiveOptIn: Boolean(row.predictive_opt_in),
     alertPlatform: (row.alert_platform as Donor["alertPlatform"]) ?? null,
     alertDistricts: row.alert_districts ?? [],
     alertBloodGroups: row.alert_blood_groups ?? [],

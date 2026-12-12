@@ -32,6 +32,7 @@ import {
   logMessage,
   markDonorDonated,
   recordDonorResponse,
+  recordPredictiveResponse,
   registerDonor,
   saveSession,
   setDonorAvailability,
@@ -50,6 +51,7 @@ import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
+import { dictionaries } from "@/shared/i18n";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { sendSms } from "@/server/sms";
 
@@ -490,6 +492,24 @@ export async function handleIncomingMessage(
       : await getLatestActiveAlertForDonor(waId);
 
     if (!target) {
+      // A YES/NO reply to a predictive forecast heads-up has no single
+      // request to attach to. Record it against the donor's latest
+      // predictive alert so alert-to-response conversion can be measured.
+      const predictiveDonor = await getDonorForWaId(waId);
+      if (
+        predictiveDonor &&
+        (await recordPredictiveResponse(
+          predictiveDonor.phone,
+          isOffer ? "OFFERED" : "DECLINED",
+        ))
+      ) {
+        const predictiveDict = dictionaries[isNe ? "ne" : "en"].predictiveAlert;
+        return {
+          replies: [
+            isOffer ? predictiveDict.offeredThanks : predictiveDict.declinedThanks,
+          ],
+        };
+      }
       return {
         replies: isNe
           ? [

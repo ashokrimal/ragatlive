@@ -12,6 +12,7 @@ interface Store {
   contactRelays: Array<Record<string, unknown>>;
   messages: Array<Record<string, unknown>>;
   abuseReports: Array<Record<string, unknown>>;
+  predictiveAlerts: Array<{ createdAt: string }>;
   webhookDeliveries: Map<string, number>;
 }
 
@@ -91,6 +92,10 @@ test("retention removes old personal data and keeps recent rows", async () => {
     { id: "m1", createdAt: daysAgo(60) },
     { id: "m2", createdAt: daysAgo(1) },
   );
+  s.predictiveAlerts.push(
+    { createdAt: daysAgo(RETENTION_DAYS.predictiveAlert + 1) },
+    { createdAt: daysAgo(1) },
+  );
   s.contactRelays.push(
     { id: "c1", createdAt: daysAgo(60) },
     { id: "c2", createdAt: daysAgo(1) },
@@ -112,6 +117,7 @@ test("retention removes old personal data and keeps recent rows", async () => {
   assert.equal(result.deletedWebhookDeliveries, 1);
   assert.equal(result.deletedMessageLogs, 1);
   assert.equal(result.deletedContactRelays, 1);
+  assert.equal(result.deletedPredictiveAlerts, 1);
   assert.equal(result.deletedDonors, 1);
   assert.equal(result.scrubbedReports, 1);
 
@@ -131,6 +137,7 @@ test("retention removes old personal data and keeps recent rows", async () => {
   );
   assert.equal(s.messages.length, 1);
   assert.equal(s.contactRelays.length, 1);
+  assert.equal(s.predictiveAlerts.length, 1);
   assert.equal(s.phoneVerifications.length, 1);
   assert.equal(s.webhookDeliveries.size, 1);
   assert.equal(s.abuseReports[0].reporterPhone, null);

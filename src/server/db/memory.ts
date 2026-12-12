@@ -2,8 +2,17 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { normalizePhone } from "@/shared/utils";
 import {
   COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
+  canDonateTo,
   compatibleRecipientGroups,
 } from "@/shared/blood-logic";
+import {
+  PREDICTIVE_ALERT_CAPS,
+  PREDICTIVE_CLAIM_STALE_MINUTES,
+  PREDICTIVE_RESPONSE_WINDOW_DAYS,
+  type DemandForecast,
+  type DemandHistoryPoint,
+  type PredictiveAlertCaps,
+} from "@/shared/demand-forecast";
 import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
@@ -41,8 +50,12 @@ import type {
   EmailAlertDeliverySummary,
   ExpiredRequestInfo,
   FailedDonorAlert,
+  PredictiveAlertCandidate,
+  PredictiveAlertMetrics,
+  PredictiveChannel,
   RegisterDonorInput,
   RenewalReminder,
+  SavedDemandForecast,
   RequestPage,
   UpdateDonorAlertPreferencesInput,
 } from "./index";
@@ -150,9 +163,25 @@ interface MemoryBloodBank {
   reviewedAt: string | null;
 }
 
+interface MemoryPredictiveAlert {
+  id: string;
+  forecastId: string | null;
+  donorPhone: string;
+  district: string;
+  bloodGroup: string;
+  channel: PredictiveChannel;
+  status: "PENDING" | "SENT" | "FAILED";
+  error: string | null;
+  donorResponse: "OFFERED" | "DECLINED" | null;
+  respondedAt: string | null;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
+  demandForecasts: SavedDemandForecast[];
+  predictiveAlerts: MemoryPredictiveAlert[];
   verifiedHospitals: MemoryVerifiedHospital[];
   phoneVerifications: MemoryPhoneVerification[];
   emailVerifications: MemoryEmailVerification[];
@@ -184,9 +213,13 @@ function getStore(): MemoryStore {
     donorOffers: [],
     abuseReports: [],
     webhookDeliveries: new Map(),
+    demandForecasts: [],
+    predictiveAlerts: [],
   };
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
+  g.__ragatLiveMemoryDb.demandForecasts ??= [];
+  g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
   return g.__ragatLiveMemoryDb;
 }
@@ -463,6 +496,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.smsOptIn !== undefined) {
       existing.smsOptIn = input.smsOptIn;
     }
+    if (input.predictiveOptIn !== undefined) {
+      existing.predictiveOptIn = input.predictiveOptIn;
+    }
     existing.isAvailable = true;
     if (input.lastDonatedAt !== undefined) {
       existing.lastDonatedAt = input.lastDonatedAt;
@@ -502,6 +538,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
     smsOptIn: input.smsOptIn ?? false,
+    predictiveOptIn: input.predictiveOptIn ?? false,
     city: input.city,
     district: input.district,
     isAvailable: true,
@@ -624,6 +661,9 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
   }
+  if (prefs.predictiveOptIn !== undefined) {
+    found.predictiveOptIn = prefs.predictiveOptIn;
+  }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
   }
@@ -656,6 +696,9 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
+  }
+  if (prefs.predictiveOptIn !== undefined) {
+    found.predictiveOptIn = prefs.predictiveOptIn;
   }
   if (prefs.alertPlatform !== undefined) {
     found.alertPlatform = prefs.alertPlatform;
@@ -2255,6 +2298,11 @@ export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
     (row) => !before(row.createdAt, RETENTION_DAYS.contactRelay),
   );
 
+  const predictiveAlerts = store.predictiveAlerts.length;
+  store.predictiveAlerts = store.predictiveAlerts.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.predictiveAlert),
+  );
+
   const donors = store.donors.length;
   store.donors = store.donors.filter(
     (donor) =>
@@ -2269,6 +2317,314 @@ export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
     deletedWebhookDeliveries,
     deletedMessageLogs: messages - store.messages.length,
     deletedContactRelays: relays - store.contactRelays.length,
+    deletedPredictiveAlerts:
+      predictiveAlerts - store.predictiveAlerts.length,
     deletedDonors: donors - store.donors.length,
+  };
+}
+
+// --- Predictive demand alerts (forecast snapshots, candidates, metrics) ---
+
+export function memListRequestHistoryForForecast(
+  sinceIso: string,
+): DemandHistoryPoint[] {
+  const since = Date.parse(sinceIso);
+  return getStore()
+    .requests.filter((r) => Date.parse(r.createdAt) >= since)
+    .map((r) => ({
+      district: r.district,
+      bloodGroup: r.bloodGroup,
+      unitsNeeded: r.unitsNeeded,
+      createdAt: r.createdAt,
+    }));
+}
+
+export function memSaveDemandForecasts(
+  forecasts: DemandForecast[],
+): SavedDemandForecast[] {
+  const store = getStore();
+  const saved = forecasts.map((forecast) => ({ ...forecast, id: makeId() }));
+  store.demandForecasts.push(...saved);
+  return saved;
+}
+
+export function memListLatestDemandForecasts(
+  limit = 100,
+): SavedDemandForecast[] {
+  const byCell = new Map<string, SavedDemandForecast>();
+  for (const forecast of getStore().demandForecasts) {
+    const key = `${forecast.district}|${forecast.bloodGroup}`;
+    const existing = byCell.get(key);
+    if (!existing || forecast.generatedAt >= existing.generatedAt) {
+      byCell.set(key, forecast);
+    }
+  }
+  return [...byCell.values()]
+    .map((f) => ({ ...f }))
+    .sort(
+      (a, b) =>
+        Number(b.isSpike) - Number(a.isSpike) ||
+        b.spikeRatio - a.spikeRatio ||
+        b.predictedRequests - a.predictedRequests,
+    )
+    .slice(0, Math.max(1, limit));
+}
+
+export function memListPredictiveCandidates(
+  forecast: SavedDemandForecast,
+  limit: number,
+  caps: PredictiveAlertCaps = PREDICTIVE_ALERT_CAPS,
+  now: number = Date.now(),
+): PredictiveAlertCandidate[] {
+  if (limit <= 0) return [];
+  const store = getStore();
+  const cooldownCutoff = now - 90 * 86_400_000;
+  const intervalCutoff = now - caps.minIntervalDays * 86_400_000;
+  const windowCutoff = now - caps.windowDays * 86_400_000;
+
+  const sentAlertsFor = (phone: string) =>
+    store.predictiveAlerts.filter(
+      (a) => a.donorPhone === phone && a.status === "SENT",
+    );
+
+  const eligible = store.donors.filter((d) => {
+    if (!d.predictiveOptIn) return false;
+    if (!d.isAvailable) return false;
+    if (isStaleDonor(d.lastConfirmedAt ?? d.createdAt, now)) return false;
+    if (!canDonateTo(d.bloodGroup, forecast.bloodGroup)) return false;
+    const districts = d.alertDistricts ?? [];
+    const districtOk =
+      districts.length > 0
+        ? districts.includes(forecast.district)
+        : d.district === forecast.district;
+    if (!districtOk) return false;
+    const prefGroups = d.alertBloodGroups ?? [];
+    if (prefGroups.length > 0 && !prefGroups.includes(forecast.bloodGroup)) {
+      return false;
+    }
+    if (
+      d.lastDonatedAt &&
+      new Date(d.lastDonatedAt).getTime() > cooldownCutoff
+    ) {
+      return false;
+    }
+    // Frequency caps: minimum interval, window maximum, one SENT alert per
+    // donor per forecast snapshot. PENDING/FAILED claims stay eligible so a
+    // crashed or failed send can be retried for the same snapshot.
+    if (
+      store.predictiveAlerts.some(
+        (a) =>
+          a.forecastId === forecast.id &&
+          a.donorPhone === d.phone &&
+          a.status === "SENT",
+      )
+    ) {
+      return false;
+    }
+    const sent = sentAlertsFor(d.phone);
+    if (sent.some((a) => Date.parse(a.createdAt) > intervalCutoff)) {
+      return false;
+    }
+    if (
+      sent.filter((a) => Date.parse(a.createdAt) > windowCutoff).length >=
+      caps.maxPerWindow
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  eligible.sort((a, b) => {
+    if (!a.lastDonatedAt && b.lastDonatedAt) return -1;
+    if (a.lastDonatedAt && !b.lastDonatedAt) return 1;
+    if (a.lastDonatedAt && b.lastDonatedAt) {
+      const diff = a.lastDonatedAt.localeCompare(b.lastDonatedAt);
+      if (diff !== 0) return diff;
+    }
+    return a.createdAt.localeCompare(b.createdAt);
+  });
+
+  const candidates: PredictiveAlertCandidate[] = [];
+  for (const d of eligible) {
+    const pref = d.alertPlatform;
+    const include = (platform: PredictiveChannel) => !pref || pref === platform;
+    const base = {
+      phone: d.phone,
+      discordUserId: d.discordUserId ?? null,
+      telegramUserId: d.telegramUserId ?? null,
+      bloodGroup: d.bloodGroup,
+      district: d.district,
+    };
+    if (
+      include("WHATSAPP") &&
+      d.whatsappOptIn &&
+      d.waId &&
+      !d.waId.startsWith("tg:") &&
+      !d.waId.startsWith("web:")
+    ) {
+      candidates.push({ ...base, waId: d.waId, channel: "WHATSAPP" });
+    }
+    if (include("TELEGRAM") && (d.waId?.startsWith("tg:") || d.telegramUserId)) {
+      candidates.push({
+        ...base,
+        waId: d.waId?.startsWith("tg:")
+          ? d.waId
+          : d.telegramUserId
+            ? `tg:${d.telegramUserId}`
+            : null,
+        channel: "TELEGRAM",
+      });
+    }
+    if (include("DISCORD") && d.discordUserId) {
+      candidates.push({ ...base, waId: d.waId ?? null, channel: "DISCORD" });
+    }
+  }
+  return candidates.slice(0, limit);
+}
+
+export function memClaimPredictiveAlerts(
+  forecast: SavedDemandForecast,
+  targets: Array<{ phone: string; channel: PredictiveChannel }>,
+): Array<{ phone: string; channel: PredictiveChannel }> {
+  const store = getStore();
+  const claimed: Array<{ phone: string; channel: PredictiveChannel }> = [];
+  const now = new Date().toISOString();
+  const staleBefore = Date.now() - PREDICTIVE_CLAIM_STALE_MINUTES * 60_000;
+  for (const target of targets) {
+    const existing = store.predictiveAlerts.find(
+      (a) =>
+        a.forecastId === forecast.id &&
+        a.donorPhone === target.phone &&
+        a.channel === target.channel,
+    );
+    if (
+      existing &&
+      (existing.status === "FAILED" ||
+        (existing.status === "PENDING" &&
+          Date.parse(existing.createdAt) < staleBefore))
+    ) {
+      // Retry of a failed send, or a crashed sender's stale claim.
+      existing.status = "PENDING";
+      existing.error = null;
+      existing.createdAt = now;
+      claimed.push({ phone: target.phone, channel: target.channel });
+    } else if (!existing) {
+      store.predictiveAlerts.push({
+        id: makeId(),
+        forecastId: forecast.id,
+        donorPhone: target.phone,
+        district: forecast.district,
+        bloodGroup: forecast.bloodGroup,
+        channel: target.channel,
+        status: "PENDING",
+        error: null,
+        donorResponse: null,
+        respondedAt: null,
+        createdAt: now,
+      });
+      claimed.push({ phone: target.phone, channel: target.channel });
+    }
+  }
+  return claimed;
+}
+
+export function memMarkPredictiveAlert(
+  forecastId: string,
+  phone: string,
+  channel: PredictiveChannel,
+  ok: boolean,
+  error?: string,
+): void {
+  const row = getStore().predictiveAlerts.find(
+    (a) =>
+      a.forecastId === forecastId &&
+      a.donorPhone === phone &&
+      a.channel === channel,
+  );
+  if (!row) return;
+  row.status = ok ? "SENT" : "FAILED";
+  row.error = error?.slice(0, 500) ?? null;
+}
+
+export function memRecordPredictiveResponse(
+  phone: string,
+  response: "OFFERED" | "DECLINED",
+): boolean {
+  const cutoff = Date.now() - PREDICTIVE_RESPONSE_WINDOW_DAYS * 86_400_000;
+  const alerts = getStore().predictiveAlerts.filter(
+    (a) =>
+      a.donorPhone === phone &&
+      a.status === "SENT" &&
+      a.donorResponse === null &&
+      Date.parse(a.createdAt) > cutoff,
+  );
+  const row = alerts.reduce<MemoryPredictiveAlert | undefined>(
+    (newest, alert) =>
+      !newest || Date.parse(alert.createdAt) >= Date.parse(newest.createdAt)
+        ? alert
+        : newest,
+    undefined,
+  );
+  if (!row) return false;
+  row.donorResponse = response;
+  row.respondedAt = new Date().toISOString();
+  return true;
+}
+
+export function memGetPredictiveAlertMetrics(): PredictiveAlertMetrics {
+  const alerts = getStore().predictiveAlerts;
+  const rate = (numerator: number, denominator: number) =>
+    denominator <= 0 ? 0 : Math.round((numerator / denominator) * 1000) / 1000;
+
+  let sent = 0;
+  let failed = 0;
+  let offered = 0;
+  let declined = 0;
+  const cells = new Map<
+    string,
+    PredictiveAlertMetrics["byDistrictBloodGroup"][number]
+  >();
+  for (const alert of alerts) {
+    if (alert.status === "FAILED") failed += 1;
+    if (alert.status !== "SENT") continue;
+    sent += 1;
+    const key = `${alert.district}|${alert.bloodGroup}`;
+    const cell =
+      cells.get(key) ??
+      ({
+        district: alert.district,
+        bloodGroup: alert.bloodGroup,
+        sent: 0,
+        offered: 0,
+        declined: 0,
+        conversionRate: 0,
+      } satisfies PredictiveAlertMetrics["byDistrictBloodGroup"][number]);
+    cell.sent += 1;
+    if (alert.donorResponse === "OFFERED") {
+      offered += 1;
+      cell.offered += 1;
+    } else if (alert.donorResponse === "DECLINED") {
+      declined += 1;
+      cell.declined += 1;
+    }
+    cells.set(key, cell);
+  }
+  const byDistrictBloodGroup = [...cells.values()].sort(
+    (a, b) =>
+      a.district.localeCompare(b.district) ||
+      a.bloodGroup.localeCompare(b.bloodGroup),
+  );
+  for (const cell of byDistrictBloodGroup) {
+    cell.conversionRate = rate(cell.offered, cell.sent);
+  }
+  return {
+    sent,
+    failed,
+    offered,
+    declined,
+    responded: offered + declined,
+    conversionRate: rate(offered, sent),
+    responseRate: rate(offered + declined, sent),
+    byDistrictBloodGroup,
   };
 }

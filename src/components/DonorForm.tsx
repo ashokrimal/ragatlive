@@ -36,6 +36,7 @@ interface DonorResult {
   emailOptIn: boolean;
   whatsappOptIn: boolean;
   smsOptIn: boolean;
+  predictiveOptIn?: boolean;
   emailMasked: string | null;
   eligibleNow: boolean;
 }
@@ -61,6 +62,7 @@ export function DonorForm({
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [predictiveOptIn, setPredictiveOptIn] = useState(false);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [publicListed, setPublicListed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -335,6 +337,7 @@ export function DonorForm({
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
           smsOptIn: smsConfigured && smsOptIn,
+          predictiveOptIn,
           donatedRecently,
           publicListed,
         }),
@@ -873,6 +876,15 @@ export function DonorForm({
                 <span>{t.donorForm.smsOptInLabel}</span>
               </label>
             )}
+            <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+              <input
+                type="checkbox"
+                checked={predictiveOptIn}
+                onChange={(event) => setPredictiveOptIn(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-blood"
+              />
+              <span>{t.donorForm.predictiveOptInLabel}</span>
+            </label>
             <div>
               <label className="label" htmlFor="donor-email">
                 {wantsEmail

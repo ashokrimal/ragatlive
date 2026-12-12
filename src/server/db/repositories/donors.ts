@@ -115,6 +115,7 @@ export interface RegisterDonorInput {
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
   smsOptIn?: boolean;
+  predictiveOptIn?: boolean;
   lastDonatedAt?: string | null;
   locationConsent?: boolean;
   locationLat?: number | null;
@@ -227,6 +228,12 @@ export async function registerDonor(
     await getPool().query(
       `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
       [input.smsOptIn, rows[0].id],
+    );
+  }
+  if (input.predictiveOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET predictive_opt_in = $1 WHERE id = $2::uuid`,
+      [input.predictiveOptIn, rows[0].id],
     );
   }
   const refreshed = await getDonorById(rows[0].id);
@@ -400,6 +407,7 @@ export interface UpdateDonorAlertPreferencesInput {
   emailOptIn?: boolean;
   whatsappOptIn?: boolean;
   smsOptIn?: boolean;
+  predictiveOptIn?: boolean;
   alertPlatform?: Donor["alertPlatform"];
   alertDistricts?: string[];
   alertBloodGroups?: string[];
@@ -460,6 +468,12 @@ export async function updateDonorAlertPreferences(
       [prefs.smsOptIn, phone],
     );
   }
+  if (prefs.predictiveOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET predictive_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.predictiveOptIn, phone],
+    );
+  }
   const refreshed = await getDonorByPhone(phone);
   if (refreshed) return refreshed;
   return rows[0] ? mapDonor(rows[0]) : null;
@@ -517,6 +531,12 @@ export async function updateDonorAlertPreferencesById(
     await getPool().query(
       `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
       [prefs.smsOptIn, id],
+    );
+  }
+  if (prefs.predictiveOptIn !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET predictive_opt_in = $1 WHERE id = $2::uuid`,
+      [prefs.predictiveOptIn, id],
     );
   }
   const refreshed = await getDonorById(id);

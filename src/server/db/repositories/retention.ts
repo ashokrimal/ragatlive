@@ -63,6 +63,14 @@ export async function purgeExpiredData(
     [at, RETENTION_DAYS.contactRelay],
   );
 
+  // Predictive alerts hold a donor phone number. The frequency caps only
+  // look back 30 days, so older rows have no operational use.
+  const predictiveAlerts = await pool.query(
+    `DELETE FROM predictive_alerts
+      WHERE created_at < $1::timestamptz - ($2::int * interval '1 day')`,
+    [at, RETENTION_DAYS.predictiveAlert],
+  );
+
   const donors = await pool.query(
     `DELETE FROM donors
       WHERE is_available = false
@@ -77,6 +85,7 @@ export async function purgeExpiredData(
     deletedWebhookDeliveries: deliveries.rowCount ?? 0,
     deletedMessageLogs: messages.rowCount ?? 0,
     deletedContactRelays: relays.rowCount ?? 0,
+    deletedPredictiveAlerts: predictiveAlerts.rowCount ?? 0,
     deletedDonors: donors.rowCount ?? 0,
   };
 }

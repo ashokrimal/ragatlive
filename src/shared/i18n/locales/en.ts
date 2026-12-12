@@ -480,6 +480,8 @@ export const en = {
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
     smsOptInLabel:
       "Also send SMS alerts to my phone for matching requests in my district.",
+    predictiveOptInLabel:
+      "Also warn me when high demand is expected this week for a blood group I can donate to in my district. At most one such warning every two weeks.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",
@@ -668,6 +670,20 @@ export const en = {
     update: "Update poster",
     footnote:
       "The QR opens the form without an account. This page has no tracking script.",
+  },
+  predictiveAlert: {
+    demand:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} requests forecast).",
+    demandOne:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} request forecast).",
+    checkAvailability:
+      "If you can donate this week, please check your availability: {url}",
+    replyPrompt:
+      "Reply YES if you can be ready, or NO if not. You opted in to these occasional forecasts; update your donor preferences to stop them.",
+    offeredThanks:
+      "Thank you. We will alert you first when a matching request opens in your district.",
+    declinedThanks:
+      "Thanks for letting us know. We will only send the next forecast when it matters.",
   },
   accessibility: {
     title: "Accessibility settings",

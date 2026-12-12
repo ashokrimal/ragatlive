@@ -122,6 +122,7 @@ channel appears on the same board.
 
 - Contact numbers are hidden when a request is fulfilled, cancelled or expired.
 - Donor numbers are never shown on the public board.
+- Predictive-alert history keeps a donor number for 90 days, then deletes it.
 - Three separate reports can close a suspicious request.
 - You can report a request from its status page.
 - Public endpoints are rate limited.
