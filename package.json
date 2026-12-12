@@ -14,14 +14,14 @@
     "typegen": "next typegen",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
-    "test:db": "node scripts/test-db.mjs",
     "verify": "node scripts/verify.mjs",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:studio": "prisma studio",
     "telegram:webhook": "node scripts/set-telegram-webhook.mjs",
     "discord:commands": "tsx scripts/register-discord-commands.mjs",
-    "discord:presence": "node scripts/discord-presence.mjs"
+    "discord:presence": "node scripts/discord-presence.mjs",
+    "test:db": "node scripts/test-db.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
