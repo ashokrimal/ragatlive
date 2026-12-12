@@ -133,7 +133,7 @@ export function RequestForm({
   async function verifyOtp() {
     setOtpError(null);
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpError("Enter the 6-digit code.");
+      setOtpError(t.common.otpCodeError);
       return;
     }
     setVerifyingOtp(true);
@@ -145,7 +145,9 @@ export function RequestForm({
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        setOtpError(translateServerMessage(lang, data.error ?? "Verification failed."));
+        setOtpError(
+          translateServerMessage(lang, data.error ?? t.common.verificationFailed),
+        );
         return;
       }
       setPhoneVerified(true);
@@ -434,7 +436,7 @@ export function RequestForm({
               <div className="mt-2 space-y-2">
                 {phoneVerified ? (
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
-                    <Check className="h-3.5 w-3.5" /> Phone verified
+                    <Check className="h-3.5 w-3.5" /> {t.common.phoneVerified}
                   </p>
                 ) : otpSent ? (
                   <div className="flex items-center gap-2">
@@ -443,7 +445,7 @@ export function RequestForm({
                       maxLength={6}
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder="6-digit code"
+                      placeholder={t.common.otpCode}
                       className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
                     />
                     <button
@@ -452,7 +454,7 @@ export function RequestForm({
                       disabled={verifyingOtp}
                       className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
                     >
-                      {verifyingOtp ? "Verifying…" : "Verify"}
+                      {verifyingOtp ? t.common.verifying : t.common.verify}
                     </button>
                     <button
                       type="button"
@@ -460,7 +462,7 @@ export function RequestForm({
                       disabled={sendingOtp}
                       className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                     >
-                      Resend
+                      {t.common.resend}
                     </button>
                   </div>
                 ) : (
@@ -470,7 +472,9 @@ export function RequestForm({
                     disabled={sendingOtp}
                     className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
                   >
-                    {sendingOtp ? "Sending…" : "Verify this phone (optional)"}
+                    {sendingOtp
+                      ? t.common.sending
+                      : t.requestForm.verifyPhoneOptional}
                   </button>
                 )}
                 {otpError && (

@@ -9,6 +9,14 @@ export const ne: Dict = {
     optional: "(ऐच्छिक)",
     unit: "युनिट",
     units: "युनिट",
+    verify: "प्रमाणित गर्नुहोस्",
+    verifying: "प्रमाणित गर्दै…",
+    resend: "फेरि पठाउनुहोस्",
+    sending: "पठाउँदै…",
+    otpCode: "६ अंकको कोड",
+    otpCodeError: "६ अंकको कोड लेख्नुहोस्।",
+    verificationFailed: "प्रमाणीकरण असफल भयो।",
+    phoneVerified: "फोन प्रमाणित भयो",
   },
   devNotice: {
     title: "RagatLive अझै विकासमा छ",
@@ -386,6 +394,7 @@ export const ne: Dict = {
     submitting: "पठाइँदैछ…",
     submit: "अनुरोध पोस्ट गर्नुहोस्",
     noAccount: "लगइन नचाहिने · नम्बरको अन्तिम ४ अंकले बन्द हुने",
+    verifyPhoneOptional: "यो फोन प्रमाणित गर्नुहोस् (वैकल्पिक)",
     whatsappTitle: "ह्वाट्सएपबाट पठाउनुहुन्छ?",
     whatsappBody:
       "रक्त समूह, अस्पताल र नम्बर लेखेर RagatLive ह्वाट्सएप बोटमा सन्देश पठाउनुहोस्।",
@@ -456,6 +465,17 @@ export const ne: Dict = {
       "यो डिप्लोयमेन्टमा इमेल कोड पठाउने सुविधा छैन। कृपया फोन सत्यापित गर्नुहोस्।",
     emailTestNote:
       "इमेल कोड परीक्षण मोडमा छ। यो Resend खाताको मालिकको ठेगानामा मात्र पुग्छ।",
+    verifyPhoneRequired: "यो फोन प्रमाणित गर्नुहोस् (आवश्यक)",
+    publicOffHint:
+      "तपाईंको फोन नम्बर र इमेल गोप्य रहन्छ। बोटमा PUBLIC OFF पठाएर जुनसुकै बेला बन्द गर्न सक्नुहुन्छ।",
+    alertGroupsLabel: "समेट्ने रक्त समूह:",
+    donorIdFileHeader: "RagatLive रक्तदाता ID: {code}",
+    donorIdFileIntro:
+      "यो ID सुरक्षित राख्नुहोस्। बोट जोड्न RagatLive Telegram वा Discord बोटमा यो सन्देश पठाउनुहोस्:",
+    donorIdFileCode:
+      "बोटले तपाईंको फोनमा ६ अंकको कोड पठाउँछ। जोड्ने काम सक्न LINK सँगै ID र कोड पठाउनुहोस्।",
+    donorIdFileManage:
+      "त्यसपछि बोटबाट अलर्ट रोक्न वा सुरु गर्न, रक्तदान रेकर्ड गर्न, र अलर्ट प्राथमिकता बदल्न सक्नुहुन्छ।",
     emailOptInConsent:
       "मेरो जिल्लाका अति जरुरी (Critical र Urgent) रक्त अनुरोधका लागि इमेल सूचना प्राप्त गर्न सहमत छु (एक क्लिकमै रोक्न मिल्ने)।",
     smsOptInLabel:

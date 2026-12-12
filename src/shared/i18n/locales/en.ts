@@ -8,6 +8,14 @@ export const en = {
     optional: "(optional)",
     unit: "unit",
     units: "units",
+    verify: "Verify",
+    verifying: "Verifying…",
+    resend: "Resend",
+    sending: "Sending…",
+    otpCode: "6-digit code",
+    otpCodeError: "Enter the 6-digit code.",
+    verificationFailed: "Verification failed.",
+    phoneVerified: "Phone verified",
   },
   devNotice: {
     title: "RagatLive is still in development",
@@ -386,6 +394,7 @@ export const en = {
     submitting: "Posting…",
     submit: "Post blood request",
     noAccount: "No account needed · closes with your secret link",
+    verifyPhoneOptional: "Verify this phone (optional)",
     whatsappTitle: "Prefer WhatsApp?",
     whatsappBody:
       "Send a single message with the blood group, hospital and number to the RagatLive bot.",
@@ -456,6 +465,17 @@ export const en = {
       "Email codes are not set up on this deployment. Verify your phone instead.",
     emailTestNote:
       "Email codes are in test mode. They only reach the address that owns the Resend account.",
+    verifyPhoneRequired: "Verify this phone (required)",
+    publicOffHint:
+      "Your phone number and email stay private. You can turn this off any time with PUBLIC OFF to the bot.",
+    alertGroupsLabel: "Blood groups to cover:",
+    donorIdFileHeader: "RagatLive donor ID: {code}",
+    donorIdFileIntro:
+      "Keep this ID safe. To link a bot, send this message to the RagatLive Telegram or Discord bot:",
+    donorIdFileCode:
+      "The bot sends a 6-digit code to your phone. Send LINK with the ID and the code to finish the link.",
+    donorIdFileManage:
+      "You can then pause or resume alerts, record a donation, and change your alert preferences from the bot.",
     emailOptInConsent:
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
     smsOptInLabel:

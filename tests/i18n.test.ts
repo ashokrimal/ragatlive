@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -118,6 +120,34 @@ test("server messages are translated for Nepali and passed through otherwise", (
   );
   assert.equal(translateServerMessage("en", message), message);
   assert.equal(translateServerMessage("en", "Unknown error"), "Unknown error");
+});
+
+test("request and donor forms do not embed English OTP text", async () => {
+  const sources = await Promise.all(
+    ["RequestForm.tsx", "DonorForm.tsx"].map((file) =>
+      readFile(join(process.cwd(), "src", "components", file), "utf8"),
+    ),
+  );
+  const banned = [
+    "Phone verified",
+    "Verify this phone (optional)",
+    "Verify this phone (required)",
+    "Enter the 6-digit code.",
+    "Verification failed.",
+    "6-digit code",
+    "Resend",
+    "Verifying…",
+    "Sending…",
+  ];
+  for (const [index, source] of sources.entries()) {
+    for (const phrase of banned) {
+      assert.equal(
+        source.includes(phrase),
+        false,
+        `${["RequestForm", "DonorForm"][index]} still has "${phrase}"`,
+      );
+    }
+  }
 });
 
 test("the dictionary type is exported for new language files", () => {
