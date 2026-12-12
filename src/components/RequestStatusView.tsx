@@ -532,8 +532,12 @@ export function RequestStatusView({
               <h2 className="text-lg font-extrabold leading-snug text-ink sm:text-xl">
                 {request.hospitalName}
                 {request.hospitalVerified && (
-                  <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-safe/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-safe align-middle">
-                    Verified hospital
+                  <span
+                    className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle"
+                    title={t.card.hospitalListedHint}
+                    aria-label={`${t.card.hospitalListed}. ${t.card.hospitalListedHint}`}
+                  >
+                    {t.card.hospitalListed}
                   </span>
                 )}
                 {request.phoneVerified && (

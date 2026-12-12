@@ -333,6 +333,9 @@ export const ne: Dict = {
     copyLink: "लाइभ लिङ्क कपी",
     viewStatus: "अवस्था हेर्नुहोस्",
     contactHidden: "नम्बर लुकाइएको",
+    hospitalListed: "सूचीबद्ध अस्पताल",
+    hospitalListedHint:
+      "यो अस्पताल प्रशासकको सूचीमा छ। अस्पतालका कर्मचारीले यो अनुरोध पुष्टि गरेका छैनन्।",
     shareActive:
       "🚨 {urgency} — {city} ({district}) को {hospital} मा {group} रगत ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
     shareClosed:

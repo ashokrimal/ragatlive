@@ -16,7 +16,8 @@ this without exposing donor contact details or patient information.
   match that list. See `isVerifiedHospital` in
   `src/server/db/repositories/verified-hospitals.ts` and the stamp in
   `src/features/requests/service.ts`.
-- `RequestCard` and `RequestStatusView` show a "Verified hospital" badge.
+- `RequestCard` and `RequestStatusView` show a "Listed hospital" badge. The
+  hint says that hospital staff have not confirmed the request.
 - Donor records hold a self-reported donation count and last donation date.
 - Abuse reports and the moderation queue already exist.
 
