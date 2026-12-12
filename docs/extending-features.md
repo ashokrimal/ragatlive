@@ -103,7 +103,9 @@ Checklist:
 ## Add a database table or column
 
 1. Change `src/server/db/schema.ts` (runtime source of truth).
-2. Add the same SQL to a new file in `migrations/`. A test compares the two.
+2. Add the same SQL to a new file in `migrations/`. `tests/migrations.test.ts`
+   compares the text, and `tests/migrations.db.test.ts` applies every file twice
+   to a fresh database and compares the result with the runtime schema.
 3. If the table uses Prisma, add its model to `prisma/schema.prisma` and run
    `npm run prisma:generate`.
 4. Add a repository in `src/server/db/repositories/` and export it from
