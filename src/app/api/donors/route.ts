@@ -12,6 +12,7 @@ import {
   updateDonorAlertPreferences,
 } from "@/server/db";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
+import { validateSchedule, type AvailabilitySchedule } from "@/shared/availability";
 import {
   BLOOD_GROUPS,
   type AlertChannel,
@@ -277,6 +278,21 @@ export async function PATCH(request: Request) {
     );
   }
 
+  let normalizedSchedule: AvailabilitySchedule | undefined;
+  if (body.availabilitySchedule !== undefined) {
+    const parsedSchedule = validateSchedule(body.availabilitySchedule);
+    if (parsedSchedule === null) {
+      return NextResponse.json(
+        {
+          error: "Choose valid weekly schedule windows.",
+          field: "availabilitySchedule",
+        },
+        { status: 400 },
+      );
+    }
+    normalizedSchedule = parsedSchedule;
+  }
+
   if (body.publicListed === true && !existing.phoneVerified && !existing.emailVerified) {
     return NextResponse.json(
       {
@@ -361,6 +377,9 @@ export async function PATCH(request: Request) {
     ...(typeof body.publicListed === "boolean"
       ? { publicListed: body.publicListed }
       : {}),
+    ...(normalizedSchedule !== undefined
+      ? { availabilitySchedule: normalizedSchedule }
+      : {}),
   });
 
   if (!donor) {
@@ -378,6 +397,8 @@ export async function PATCH(request: Request) {
       district: donor.district,
       city: donor.city,
       isAvailable: donor.isAvailable,
+      availabilitySchedule: donor.availabilitySchedule ?? [],
+      availabilityUpdatedAt: donor.availabilityUpdatedAt ?? null,
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
       smsOptIn: donor.smsOptIn ?? false,

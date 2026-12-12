@@ -52,6 +52,7 @@ const HELP_EN = [
   "• `/donor` — register as a donor (phone, blood group, district)",
   "• `/link donor_id:` — connect this Discord account to an existing donor (a phone code confirms it)",
   "• `/available` / `/pause` — toggle matching (linked donors only)",
+  "• `/schedule value:` - weekly schedule, e.g. `Mon-Fri 09:00-17:00`; `CLEAR`, `SHOW`, or blank",
   "• `/donated` — start the 90-day cooldown and add a certificate donation",
   "• `/public on|off` — appear in the donor directory",
 ].join("\n");
@@ -65,6 +66,7 @@ const HELP_NE = [
   "• `/donor` — रक्तदाताको रूपमा दर्ता हुन (फोन, रक्त समूह, जिल्ला)",
   "• `/link donor_id:` — यो Discord खातालाई पहिल्यै भएको रक्तदातासँग जोड्न (फोन कोडले पुष्टि गर्छ)",
   "• `/available` / `/pause` — मिलान खोल्न/बन्द गर्न (जोडिएका रक्तदाताका लागि)",
+  "• `/schedule value:` - साप्ताहिक समय, जस्तै `Mon-Fri 09:00-17:00`; `CLEAR`, `SHOW`, वा खाली",
   "• `/donated` — ९० दिनको कुलडाउन सुरु गर्न र प्रमाणपत्र थप्न",
   "• `/public on|off` — सार्वजनिक रक्तदाता सूचीमा देखिन/नदेखिन",
 ].join("\n");
@@ -128,6 +130,16 @@ export async function handleDiscordInteraction(
     const result = await handleIncomingMessage(
       discordSenderId(userId),
       message,
+      origin,
+    );
+    return truncate(result.replies.join("\n\n"));
+  }
+
+  if (name === "schedule") {
+    const value = (args.value ?? "").trim();
+    const result = await handleIncomingMessage(
+      discordSenderId(userId),
+      value ? `SCHEDULE ${value}` : "SCHEDULE SHOW",
       origin,
     );
     return truncate(result.replies.join("\n\n"));
@@ -355,6 +367,18 @@ export const DISCORD_COMMANDS = [
       {
         name: "code",
         description: "The 6-digit code sent to your phone",
+        type: 3,
+        required: false,
+      },
+    ],
+  },
+  {
+    name: "schedule",
+    description: "Set your weekly availability schedule",
+    options: [
+      {
+        name: "value",
+        description: "Mon-Fri 09:00-17:00, CLEAR, SHOW, ...",
         type: 3,
         required: false,
       },

@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { normalizeSchedule } from "@/shared/availability";
 import { resolveRequestStatus } from "@/shared/request-filters";
 import type {
   BloodGroup,
@@ -174,6 +175,8 @@ export interface DonorRow {
   city: string;
   district: string;
   is_available: boolean;
+  availability_schedule?: unknown;
+  availability_updated_at?: Date | null;
   last_donated_at: Date | null;
   created_at: Date;
   location_consent?: boolean;
@@ -260,6 +263,10 @@ export function mapDonor(row: DonorRow): Donor {
     city: row.city,
     district: row.district,
     isAvailable: row.is_available,
+    availabilitySchedule: normalizeSchedule(row.availability_schedule ?? []),
+    availabilityUpdatedAt: row.availability_updated_at
+      ? iso(row.availability_updated_at)
+      : null,
     lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
     createdAt: iso(row.created_at),
     locationConsent: Boolean(row.location_consent),

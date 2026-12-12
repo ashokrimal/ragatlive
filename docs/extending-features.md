@@ -72,7 +72,7 @@ Checklist:
 - [ ] Unsigned or unauthenticated calls are rejected.
 - [ ] A retried delivery cannot create a second request.
 - [ ] The `/bots` card shows "Not configured" when the env is missing.
-- [ ] Commands match the other channels (`DONE`, `PAUSE`, `AVAILABLE`).
+- [ ] Commands match the other channels (`DONE`, `PAUSE`, `AVAILABLE`, `SCHEDULE`).
 
 ## Add a chat language to the parser
 

@@ -1,4 +1,8 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import {
+  applyScheduleFilter,
+  normalizeSchedule,
+} from "@/shared/availability";
 import { normalizePhone } from "@/shared/utils";
 import {
   COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
@@ -505,6 +509,8 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     city: input.city,
     district: input.district,
     isAvailable: true,
+    availabilitySchedule: [],
+    availabilityUpdatedAt: null,
     lastDonatedAt: input.lastDonatedAt ?? null,
     alertDistricts: [],
     alertBloodGroups: [],
@@ -633,6 +639,10 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.alertBloodGroups !== undefined) {
     found.alertBloodGroups = prefs.alertBloodGroups;
   }
+  if (prefs.availabilitySchedule !== undefined) {
+    found.availabilitySchedule = normalizeSchedule(prefs.availabilitySchedule);
+    found.availabilityUpdatedAt = new Date().toISOString();
+  }
   return { ...found };
 }
 
@@ -665,6 +675,10 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.alertBloodGroups !== undefined) {
     found.alertBloodGroups = prefs.alertBloodGroups;
+  }
+  if (prefs.availabilitySchedule !== undefined) {
+    found.availabilitySchedule = normalizeSchedule(prefs.availabilitySchedule);
+    found.availabilityUpdatedAt = new Date().toISOString();
   }
   return { ...found };
 }
@@ -990,7 +1004,17 @@ export function memListAlertCandidates(
     return { donor: d, distance };
   });
 
-  withDistance.sort((a, b) => {
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    withDistance,
+    (item) => item.donor.availabilitySchedule ?? [],
+    scheduleAt,
+  );
+
+  scheduleFiltered.sort((a, b) => {
     const aHas = a.distance !== null;
     const bHas = b.distance !== null;
     if (aHas && !bHas) return -1;
@@ -1009,7 +1033,7 @@ export function memListAlertCandidates(
 
   // Limit donors, not transports, so a multi-platform donor is reached on
   // every linked platform.
-  const selectedDonors = withDistance.slice(0, limit);
+  const selectedDonors = scheduleFiltered.slice(0, limit);
 
   const candidates: AlertCandidate[] = [];
   for (const { donor: d } of selectedDonors) {
@@ -1124,7 +1148,7 @@ export function memListEmailAlertCandidates(
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
 
-  return getStore()
+  const matching = getStore()
     .donors.filter((d) => {
       const districts = d.alertDistricts ?? [];
       const districtOk =
@@ -1156,14 +1180,24 @@ export function memListEmailAlertCandidates(
         if (diff !== 0) return diff;
       }
       return a.createdAt.localeCompare(b.createdAt);
-    })
-    .slice(0, limit)
-    .map((d) => ({
-      phone: d.phone,
-      email: d.email as string,
-      bloodGroup: d.bloodGroup,
-      district: d.district,
-    }));
+    });
+
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    matching,
+    (d) => d.availabilitySchedule ?? [],
+    scheduleAt,
+  );
+
+  return scheduleFiltered.slice(0, limit).map((d) => ({
+    phone: d.phone,
+    email: d.email as string,
+    bloodGroup: d.bloodGroup,
+    district: d.district,
+  }));
 }
 
 export function memClaimDonorEmailAlerts(

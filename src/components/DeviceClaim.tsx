@@ -11,7 +11,17 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import type { AvailabilitySchedule } from "@/shared/availability";
 import type { BloodGroup } from "@/shared/types";
+import {
+  AvailabilityScheduleEditor,
+  emptyWeek,
+  rowsToSchedule,
+  scheduleRowsValid,
+  scheduleToRows,
+  type DayScheduleRow,
+} from "./AvailabilityScheduleEditor";
+import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
 
 interface ClaimedDonor {
@@ -21,6 +31,8 @@ interface ClaimedDonor {
   city: string;
   district: string;
   isAvailable: boolean;
+  availabilitySchedule?: AvailabilitySchedule;
+  availabilityUpdatedAt?: string | null;
   publicListed: boolean;
   donationCount: number;
   lastDonatedAt: string | null;
@@ -41,7 +53,10 @@ export function DeviceClaim() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleRows, setScheduleRows] = useState<DayScheduleRow[]>(emptyWeek());
   const { showToast } = useToast();
+  const { t } = useLang();
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +65,10 @@ export function DeviceClaim() {
         const res = await fetch("/api/donors/claim", { cache: "no-store" });
         if (!res.ok) return;
         const data = (await res.json()) as { donor?: ClaimedDonor | null };
-        if (!cancelled && data.donor) setDonor(data.donor);
+        if (!cancelled && data.donor) {
+          setDonor(data.donor);
+          setScheduleRows(scheduleToRows(data.donor.availabilitySchedule));
+        }
       } catch {
         // Offline or no claim: the form stays available.
       } finally {
@@ -112,6 +130,7 @@ export function DeviceClaim() {
         return;
       }
       setDonor(data.donor);
+      setScheduleRows(scheduleToRows(data.donor.availabilitySchedule));
       setCode("");
       window.dispatchEvent(new Event("ragat:donor-claimed"));
       showToast({
@@ -126,7 +145,7 @@ export function DeviceClaim() {
     }
   }
 
-  async function update(patch: Record<string, boolean>) {
+  async function update(patch: Record<string, unknown>) {
     setBusy(true);
     setError(null);
     try {
@@ -144,9 +163,79 @@ export function DeviceClaim() {
         return;
       }
       setDonor((current) => (current ? { ...current, ...data.donor } : current));
+      if (data.donor.availabilitySchedule !== undefined) {
+        setScheduleRows(scheduleToRows(data.donor.availabilitySchedule));
+      }
       showToast({ title: "Profile updated", variant: "success" });
     } catch {
       setError("Network error. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSchedule() {
+    if (!scheduleRowsValid(scheduleRows)) {
+      setError(t.donorForm.schedule.invalid);
+      return;
+    }
+    const availabilitySchedule = rowsToSchedule(scheduleRows);
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ availabilitySchedule }),
+      });
+      const data = (await res.json()) as {
+        donor?: Partial<ClaimedDonor>;
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setError(data.error ?? t.donorForm.schedule.error);
+        return;
+      }
+      setDonor((current) => (current ? { ...current, ...data.donor } : current));
+      if (data.donor.availabilitySchedule !== undefined) {
+        setScheduleRows(scheduleToRows(data.donor.availabilitySchedule));
+      }
+      showToast({
+        title:
+          availabilitySchedule.length === 0
+            ? t.donorForm.schedule.cleared
+            : t.donorForm.schedule.saved,
+        variant: "success",
+      });
+    } catch {
+      setError(t.donorForm.schedule.network);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function clearSchedule() {
+    setScheduleRows(emptyWeek());
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ availabilitySchedule: [] }),
+      });
+      const data = (await res.json()) as {
+        donor?: Partial<ClaimedDonor>;
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setError(data.error ?? t.donorForm.schedule.error);
+        return;
+      }
+      setDonor((current) => (current ? { ...current, ...data.donor } : current));
+      showToast({ title: t.donorForm.schedule.cleared, variant: "success" });
+    } catch {
+      setError(t.donorForm.schedule.network);
     } finally {
       setBusy(false);
     }
@@ -283,6 +372,50 @@ export function DeviceClaim() {
                 ? "Hide from donor directory"
                 : "Show in donor directory"}
             </button>
+          </div>
+
+          <div className="rounded-xl border border-line bg-paper px-4 py-3">
+            <button
+              type="button"
+              onClick={() => setScheduleOpen((prev) => !prev)}
+              className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[13px] font-bold text-ink"
+              aria-expanded={scheduleOpen}
+            >
+              {t.donorForm.schedule.title}
+              <span className="text-[11px] font-semibold text-blood">
+                {scheduleOpen ? "−" : "+"}
+              </span>
+            </button>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+              {t.donorForm.schedule.hint}
+            </p>
+            {scheduleOpen && (
+              <div className="mt-3 space-y-3">
+                <AvailabilityScheduleEditor
+                  value={scheduleRows}
+                  onChange={setScheduleRows}
+                  disabled={busy}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={saveSchedule}
+                    disabled={busy}
+                    className="btn btn-blood min-h-10 px-4 text-[12px] disabled:opacity-50"
+                  >
+                    {t.donorForm.schedule.save}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearSchedule}
+                    disabled={busy}
+                    className="btn btn-outline min-h-10 px-4 text-[12px] disabled:opacity-50"
+                  >
+                    {t.donorForm.schedule.clear}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-3">

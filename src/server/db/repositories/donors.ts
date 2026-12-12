@@ -1,5 +1,6 @@
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import { DONOR_FRESHNESS } from "@/server/donor-freshness";
+import type { AvailabilitySchedule } from "@/shared/availability";
 import type {
   BloodGroup,
   BloodRequest,
@@ -404,6 +405,7 @@ export interface UpdateDonorAlertPreferencesInput {
   alertDistricts?: string[];
   alertBloodGroups?: string[];
   publicListed?: boolean;
+  availabilitySchedule?: AvailabilitySchedule;
 }
 
 export async function updateDonorAlertPreferences(
@@ -419,6 +421,7 @@ export async function updateDonorAlertPreferences(
   const hasAlertDistricts = prefs.alertDistricts !== undefined;
   const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
   const hasPublicListed = prefs.publicListed !== undefined;
+  const hasSchedule = prefs.availabilitySchedule !== undefined;
   const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
 
   const { rows } = await getPool().query<DonorRow>(
@@ -431,6 +434,8 @@ export async function updateDonorAlertPreferences(
             alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
             alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
             public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
+            availability_schedule = CASE WHEN $18 THEN $19::jsonb ELSE availability_schedule END,
+            availability_updated_at = CASE WHEN $18 THEN now() ELSE availability_updated_at END,
             last_confirmed_at = now()
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
@@ -452,6 +457,8 @@ export async function updateDonorAlertPreferences(
       prefs.alertBloodGroups ?? [],
       hasPublicListed,
       Boolean(prefs.publicListed),
+      hasSchedule,
+      JSON.stringify(prefs.availabilitySchedule ?? []),
     ],
   );
   if (prefs.smsOptIn !== undefined) {
@@ -478,6 +485,7 @@ export async function updateDonorAlertPreferencesById(
   const hasAlertDistricts = prefs.alertDistricts !== undefined;
   const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
   const hasPublicListed = prefs.publicListed !== undefined;
+  const hasSchedule = prefs.availabilitySchedule !== undefined;
   const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
 
   const { rows } = await getPool().query<DonorRow>(
@@ -490,6 +498,8 @@ export async function updateDonorAlertPreferencesById(
             alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
             alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
             public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
+            availability_schedule = CASE WHEN $18 THEN $19::jsonb ELSE availability_schedule END,
+            availability_updated_at = CASE WHEN $18 THEN now() ELSE availability_updated_at END,
             last_confirmed_at = now()
       WHERE id = $1::uuid
       RETURNING *`,
@@ -511,6 +521,8 @@ export async function updateDonorAlertPreferencesById(
       prefs.alertBloodGroups ?? [],
       hasPublicListed,
       Boolean(prefs.publicListed),
+      hasSchedule,
+      JSON.stringify(prefs.availabilitySchedule ?? []),
     ],
   );
   if (prefs.smsOptIn !== undefined) {
