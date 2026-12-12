@@ -43,16 +43,6 @@ async function applyAll(client: Client, run: string): Promise<void> {
   }
 }
 
-async function createDatabase(admin: Client, name: string): Promise<void> {
-  try {
-    await admin.query(`CREATE DATABASE "${name}"`);
-  } catch (error) {
-    throw new Error(
-      `Could not create the temporary database "${name}". The role in TEST_DATABASE_URL needs the CREATEDB right; the CI and docker-compose roles have it. ${(error as Error).message}`,
-    );
-  }
-}
-
 /** The parts of the schema an operator depends on, in a stable order. */
 async function snapshot(client: Client) {
   const columns = await client.query(`
@@ -98,17 +88,15 @@ test(
     const tag = randomUUID().replaceAll("-", "").slice(0, 10);
     const migratedName = `ragatlive_mig_${tag}`;
     const runtimeName = `ragatlive_schema_${tag}`;
-    const adminUrl = new URL(url!);
-    adminUrl.pathname = "/postgres";
+    const names = [migratedName, runtimeName];
 
-    const admin = new Client({ connectionString: adminUrl.toString() });
+    const admin = new Client({ connectionString: url! });
     let migrated: Client | undefined;
     let runtime: Client | undefined;
 
     try {
       await admin.connect();
-      await createDatabase(admin, migratedName);
-      await createDatabase(admin, runtimeName);
+      for (const name of names) await admin.query(`CREATE DATABASE "${name}"`);
 
       migrated = new Client({ connectionString: urlFor(migratedName) });
       runtime = new Client({ connectionString: urlFor(runtimeName) });
@@ -133,12 +121,14 @@ test(
     } finally {
       await migrated?.end().catch(() => {});
       await runtime?.end().catch(() => {});
-      try {
-        await admin.query(`DROP DATABASE IF EXISTS "${migratedName}"`);
-      } catch {}
-      try {
-        await admin.query(`DROP DATABASE IF EXISTS "${runtimeName}"`);
-      } catch {}
+      for (const name of names) {
+        try {
+          await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
+        } catch (error) {
+          // Keep the first error. Leave a trace when a database is left behind.
+          console.warn(`[migrations] could not drop the temporary database ${name}:`, error);
+        }
+      }
       try {
         await admin.end();
       } catch {}
