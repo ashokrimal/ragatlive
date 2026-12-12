@@ -11,6 +11,7 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import { translateServerMessage } from "@/shared/i18n";
 import type { AvailabilitySchedule } from "@/shared/availability";
 import type { BloodGroup } from "@/shared/types";
 import {
@@ -56,7 +57,7 @@ export function DeviceClaim() {
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleRows, setScheduleRows] = useState<DayScheduleRow[]>(emptyWeek());
   const { showToast } = useToast();
-  const { t } = useLang();
+  const { lang, t } = useLang();
 
   useEffect(() => {
     let cancelled = false;
@@ -193,7 +194,7 @@ export function DeviceClaim() {
         error?: string;
       };
       if (!res.ok || !data.donor) {
-        setError(data.error ?? t.donorForm.schedule.error);
+        setError(translateServerMessage(lang, data.error ?? t.donorForm.schedule.error));
         return;
       }
       setDonor((current) => (current ? { ...current, ...data.donor } : current));
@@ -229,7 +230,7 @@ export function DeviceClaim() {
         error?: string;
       };
       if (!res.ok || !data.donor) {
-        setError(data.error ?? t.donorForm.schedule.error);
+        setError(translateServerMessage(lang, data.error ?? t.donorForm.schedule.error));
         return;
       }
       setDonor((current) => (current ? { ...current, ...data.donor } : current));
