@@ -39,6 +39,10 @@ const SERVER_TRANSLATIONS: Partial<Record<Lang, Array<[RegExp, string]>>> = {
   [/valid Nepali mobile number/i, "मान्य नेपाली मोबाइल नम्बर लेख्नुहोस्।"],
   [/valid email address/i, "मान्य इमेल ठेगाना लेख्नुहोस्।"],
   [/Units must be between/i, "युनिट १ देखि १० बीचमा हुनुपर्छ।"],
+  [
+    /Choose valid weekly schedule windows/i,
+    "मान्य साप्ताहिक समय तालिका छान्नुहोस्।",
+  ],
   [/Please fix the highlighted fields/i, "चिन्ह लगाइएका विवरण सच्याउनुहोस्।"],
   [/already has 3 active requests/i, "यो नम्बरबाट पहिले नै ३ सक्रिय अनुरोध छन्।"],
   [

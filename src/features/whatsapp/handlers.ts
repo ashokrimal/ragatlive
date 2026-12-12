@@ -267,7 +267,10 @@ export async function handleIncomingMessage(
     const lowerArgs = args.toLowerCase();
 
     if (lowerArgs === "" || lowerArgs === "show" || lowerArgs === "list") {
-      const current = formatSchedule(linked.availabilitySchedule ?? []);
+      const current = formatSchedule(
+        linked.availabilitySchedule ?? [],
+        isNe ? "ne" : "en",
+      );
       return {
         replies: [
           isNe ? `हालको समय तालिका: ${current}` : `Current schedule: ${current}`,
@@ -306,8 +309,8 @@ export async function handleIncomingMessage(
             ? "समय सीमा हटाइयो। जुनसुकै समय मिलान। रोक्न *PAUSE* पठाउनुहोस्।"
             : "Schedule cleared. Matching any time. Reply *PAUSE* to stop alerts."
           : isNe
-            ? `समय तालिका सुरक्षित: ${formatSchedule(saved)}`
-            : `Schedule saved: ${formatSchedule(saved)}`,
+            ? `समय तालिका सुरक्षित: ${formatSchedule(saved, "ne")}`
+            : `Schedule saved: ${formatSchedule(saved, "en")}`,
       ],
     };
   }

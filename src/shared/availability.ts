@@ -1,3 +1,5 @@
+import { DEFAULT_LANG, dictionaries, type Lang } from "./i18n";
+
 export interface AvailabilityWindow {
   /** 0 = Sunday, 1 = Monday, ... 6 = Saturday (local time in SCHEDULE_TIMEZONE). */
   day: number;
@@ -282,13 +284,17 @@ export function parseScheduleText(input: string): AvailabilitySchedule | null {
 }
 
 /** Human-readable schedule summary; empty means no restriction. */
-export function formatSchedule(schedule: AvailabilitySchedule | null | undefined): string {
+export function formatSchedule(
+  schedule: AvailabilitySchedule | null | undefined,
+  lang: Lang = DEFAULT_LANG,
+): string {
   const windows = normalizeSchedule(schedule);
-  if (windows.length === 0) return "No schedule set; matching any time.";
+  const labels = dictionaries[lang].donorForm.schedule;
+  if (windows.length === 0) return labels.none;
   return windows
     .map(
       (window) =>
-        `${SCHEDULE_DAY_SHORT[window.day]} ${window.start}-${window.end}`,
+        `${labels.daysShort[window.day]} ${window.start}-${window.end}`,
     )
     .join(", ");
 }

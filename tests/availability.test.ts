@@ -184,6 +184,14 @@ test("formatSchedule renders a readable summary", () => {
   assert.equal(formatSchedule(MONDAY_9_TO_17), "Mon 09:00-17:00");
 });
 
+test("formatSchedule localizes the summary for Nepali", () => {
+  assert.equal(
+    formatSchedule([], "ne"),
+    "कुनै समय तालिका सेट छैन; जुनसुकै समय मिलान।",
+  );
+  assert.equal(formatSchedule(MONDAY_9_TO_17, "ne"), "सोम 09:00-17:00");
+});
+
 // --- Donor matching ---------------------------------------------------------
 
 function makeRequest(overrides: Partial<BloodRequest> = {}): BloodRequest {

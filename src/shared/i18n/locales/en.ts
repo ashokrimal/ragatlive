@@ -500,6 +500,8 @@ export const en = {
         "Friday",
         "Saturday",
       ],
+      daysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      none: "No schedule set; matching any time.",
       start: "Start",
       end: "End",
       to: "to",
