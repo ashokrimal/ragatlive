@@ -14,6 +14,7 @@ import {
 } from "@/shared/utils";
 import type { BloodGroup } from "@/shared/types";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
+import { recordCommand } from "@/server/metrics";
 
 /**
  * Discord slash commands.
@@ -105,6 +106,7 @@ export async function handleDiscordInteraction(
   const data = interaction.data;
   const name = data?.name ?? "";
   const args = options(data);
+  if (name) recordCommand("DISCORD", name);
   const ne = isNepaliDiscordInteraction(interaction);
   const say = (en: string, nepali: string) => (ne ? nepali : en);
 

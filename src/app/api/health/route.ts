@@ -7,6 +7,7 @@ import {
   poolStats,
 } from "@/server/db";
 import { emailAlertConfig } from "@/server/email/client";
+import { getBotMetrics } from "@/server/metrics";
 
 /**
  * Liveness + readiness probe.
@@ -131,6 +132,7 @@ export async function GET() {
           webhookSecretConfigured: Boolean(telegramWebhookSecret),
           ...(telegramWebhook ?? {}),
         },
+        bot: getBotMetrics(),
       },
       version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
       uptimeSeconds: Math.round(process.uptime()),

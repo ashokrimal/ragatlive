@@ -13,6 +13,7 @@ import {
   timestampIsFresh,
   verifyDiscordSignature,
 } from "@/features/discord/verify";
+import { recordWebhookError } from "@/server/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,16 @@ export async function POST(request: Request) {
     const content = await handleDiscordInteraction(interaction, origin);
     return NextResponse.json({ type: 4, data: { content } });
   } catch (error) {
-    console.error("[ragatlive] Discord interaction failed", error);
+    recordWebhookError("DISCORD", {
+      reference: interaction.id,
+      command: interaction.data?.name ?? null,
+      error: error as Error,
+    });
+    console.error("[ragatlive] Discord interaction failed", {
+      interactionId: interaction.id,
+      command: interaction.data?.name,
+      error: (error as Error).message,
+    });
     return NextResponse.json({
       type: 4,
       data: {

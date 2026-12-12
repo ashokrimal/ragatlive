@@ -13,6 +13,7 @@ import {
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
+import { recordCommand, recordVerificationComplete } from "@/server/metrics";
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -184,6 +185,8 @@ async function handleTelegramContact(
     return;
   }
 
+  recordVerificationComplete("TELEGRAM");
+
   await markPhoneVerifiedFromChannel(phone);
   await setDonorTelegramId(phone, String(senderId));
   await sendTelegramMessage(
@@ -210,6 +213,7 @@ export async function handleTelegramUpdate(
     const data = callback.data?.trim();
     if (chatId === undefined || senderId === undefined || !data) return false;
 
+    recordCommand("TELEGRAM", data);
     await reply(chatId, senderId, data, origin);
     return true;
   }
@@ -229,6 +233,7 @@ export async function handleTelegramUpdate(
   // Check this before the shared bot brain: the token is not a chat command.
   const verifyStart = text?.match(/^\/start(?:@\w+)?\s+verify_([A-Za-z0-9_-]{16,})$/);
   if (verifyStart) {
+    recordCommand("TELEGRAM", "start");
     await beginTelegramVerification(chatId, verifyStart[1]);
     return true;
   }
@@ -241,6 +246,7 @@ export async function handleTelegramUpdate(
     return true;
   }
 
+  recordCommand("TELEGRAM", commandText(text).split(/\s+/)[0]);
   await reply(chatId, senderId, commandText(text), origin);
   return true;
 }
