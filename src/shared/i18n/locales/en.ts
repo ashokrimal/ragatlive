@@ -651,6 +651,16 @@ export const en = {
     footnote:
       "The QR opens the form without an account. This page has no tracking script.",
   },
+  predictiveAlert: {
+    demand:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} requests forecast).",
+    demandOne:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} request forecast).",
+    checkAvailability:
+      "If you can donate this week, please check your availability: {url}",
+    replyPrompt:
+      "Reply YES if you can be ready, or NO if not. You opted in to these occasional forecasts; update your donor preferences to stop them.",
+  },
   accessibility: {
     title: "Accessibility settings",
     reduceMotion: "Reduce motion",

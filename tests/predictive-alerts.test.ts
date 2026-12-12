@@ -20,6 +20,9 @@ import {
   type SavedDemandForecast,
 } from "../src/server/db";
 import {
+  predictiveConfig,
+  predictiveLang,
+  predictiveMessage,
   runDemandForecastJob,
   type PredictiveSenders,
 } from "../src/server/alerts/predictive";
@@ -460,6 +463,55 @@ test("the forecast job pre-alerts opted-in donors once and measures responses", 
   assert.equal(metrics.sent, 1);
   assert.equal(metrics.offered, 1);
   assert.equal(metrics.conversionRate, 1);
+});
+
+test("predictive Telegram/Discord message comes from the dictionaries in the config language", () => {
+  const forecast = forecastFixture();
+  const origin = "https://ragat.live";
+
+  // Default (English) keeps the original wording, singular included.
+  assert.match(
+    predictiveMessage(forecast, origin),
+    /RagatLive heads-up: high demand for O\+ blood is expected in Kathmandu this week \(about 5 requests forecast\)\./,
+  );
+  assert.match(
+    predictiveMessage(
+      forecastFixture({ predictedRequests: 1 }),
+      origin,
+      "en",
+    ),
+    /about 1 request forecast/,
+  );
+  assert.equal(predictiveLang("en_US"), "en");
+  assert.equal(predictiveLang("xx"), "en");
+
+  // Nepali, selected from the existing predictive config language.
+  const saved = process.env.WHATSAPP_PREDICTIVE_TEMPLATE_LANG;
+  process.env.WHATSAPP_PREDICTIVE_TEMPLATE_LANG = "ne";
+  try {
+    const config = predictiveConfig();
+    assert.equal(config.language, "ne");
+    assert.equal(predictiveLang(config.language), "ne");
+    assert.equal(predictiveLang("ne-NP"), "ne");
+
+    const nepali = predictiveMessage(forecast, origin, config.language);
+    assert.match(nepali, /RagatLive सूचना:/);
+    assert.match(nepali, /Kathmandu/);
+    assert.match(nepali, /O\+/);
+    assert.match(nepali, /५|5/);
+    // The availability link and the YES/NO reply prompt stay actionable.
+    assert.match(nepali, /https:\/\/ragat\.live\/donors/);
+    assert.match(nepali, /YES/);
+    assert.match(nepali, /NO/);
+    assert.doesNotMatch(nepali, /heads-up|high demand|check your availability/);
+    assert.doesNotMatch(nepali, /\{\w+\}/);
+  } finally {
+    if (saved !== undefined) {
+      process.env.WHATSAPP_PREDICTIVE_TEMPLATE_LANG = saved;
+    } else {
+      delete process.env.WHATSAPP_PREDICTIVE_TEMPLATE_LANG;
+    }
+  }
 });
 
 test("the predictive cron fails closed without CRON_SECRET", async () => {

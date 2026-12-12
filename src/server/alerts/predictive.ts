@@ -21,6 +21,7 @@ import { sendTelegramMessage } from "@/features/telegram/client";
 import { telegramChatId } from "@/features/telegram/alerts";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
+import { dictionaries, fill, isLang, type Lang } from "@/shared/i18n";
 
 /**
  * Predictive shortage alerts.
@@ -115,14 +116,35 @@ export function buildPredictiveParams(
   return [forecast.district, forecast.bloodGroup, `${origin}/donors`];
 }
 
+/**
+ * The predictive config language is a WhatsApp template language such as
+ * "en_US" or "ne"; Telegram/Discord messages use the matching dictionary,
+ * falling back to English for any language without one.
+ */
+export function predictiveLang(language: string): Lang {
+  const code = language.trim().toLowerCase().split(/[-_]/)[0] ?? "";
+  return isLang(code) ? code : "en";
+}
+
 export function predictiveMessage(
   forecast: SavedDemandForecast,
   origin: string,
+  language: string = DEFAULT_PREDICTIVE_LANGUAGE,
 ): string {
+  const dict = dictionaries[predictiveLang(language)].predictiveAlert;
+  const vars = {
+    bloodGroup: forecast.bloodGroup,
+    district: forecast.district,
+    count: forecast.predictedRequests,
+    url: `${origin}/donors`,
+  };
   return [
-    `RagatLive heads-up: high demand for ${forecast.bloodGroup} blood is expected in ${forecast.district} this week (about ${forecast.predictedRequests} request${forecast.predictedRequests === 1 ? "" : "s"} forecast).`,
-    `If you can donate this week, please check your availability: ${origin}/donors`,
-    "Reply YES if you can be ready, or NO if not. You opted in to these occasional forecasts; update your donor preferences to stop them.",
+    fill(
+      forecast.predictedRequests === 1 ? dict.demandOne : dict.demand,
+      vars,
+    ),
+    fill(dict.checkAvailability, vars),
+    dict.replyPrompt,
   ].join("\n");
 }
 
@@ -151,10 +173,16 @@ export function defaultPredictiveSenders(
     sendTelegram: async (candidate, forecast, origin) => {
       const chatId = telegramChatId(candidate.waId);
       if (chatId === null) return false;
-      return sendTelegramMessage(chatId, predictiveMessage(forecast, origin));
+      return sendTelegramMessage(
+        chatId,
+        predictiveMessage(forecast, origin, config.language),
+      );
     },
     sendDiscord: async (candidate, forecast, origin) =>
-      sendDiscordMessage(candidate.discordUserId, predictiveMessage(forecast, origin)),
+      sendDiscordMessage(
+        candidate.discordUserId,
+        predictiveMessage(forecast, origin, config.language),
+      ),
     sendWhatsApp: async (candidate, forecast, origin) => {
       if (!config.whatsappReady || !config.template) return false;
       const to = candidate.waId ?? candidate.phone;
