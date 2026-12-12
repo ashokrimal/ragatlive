@@ -333,6 +333,9 @@ export const en = {
     copyLink: "Copy live link",
     viewStatus: "View status",
     contactHidden: "Contact hidden",
+    hospitalListed: "Listed hospital",
+    hospitalListedHint:
+      "This hospital is on the admin list. Hospital staff have not confirmed this request.",
     shareActive:
       "🚨 {urgency} — {group} blood needed at {hospital}, {city} ({district}). {units} needed.\nLive status & contact: {url}",
     shareClosed:
