@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowRight,
   Droplet,
+  Map as MapIcon,
   Plus,
   RefreshCw,
   Search,
@@ -38,6 +40,21 @@ type BoardResponse = {
 };
 
 const PAGE_SIZE = 60;
+
+// The map is optional and lazy-loaded, so a low-bandwidth visitor can use the
+// board without downloading the map code until they ask for it.
+const RequestMap = dynamic(
+  () => import("./RequestMap").then((module) => module.RequestMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="mt-4 h-56 animate-pulse rounded-xl border border-line bg-paper"
+        aria-hidden
+      />
+    ),
+  },
+);
 
 function boardQuery(
   tab: BoardTab,
@@ -73,6 +90,7 @@ export function LiveBoard({
   const [bloodGroup, setBloodGroup] = useState("all");
   const [urgency, setUrgency] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showMap, setShowMap] = useState(false);
   const [tab, setTab] = useState<BoardTab>(
     initialStats.activeRequests > 0 ? "active" : "all",
   );
@@ -408,6 +426,25 @@ export function LiveBoard({
           </AnimatePresence>
         </div>
       </motion.div>
+
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setShowMap((open) => !open)}
+          aria-expanded={showMap}
+          aria-controls="request-map-panel"
+          className="btn btn-outline min-h-11 px-3.5 text-[13px]"
+        >
+          <MapIcon className="h-3.5 w-3.5" aria-hidden />
+          {showMap ? t.board.hideMap : t.board.showMap}
+        </button>
+      </div>
+
+      {showMap && (
+        <div id="request-map-panel">
+          <RequestMap requests={visibleRequests} />
+        </div>
+      )}
 
       <div className="mt-4 flex items-center justify-between text-xs text-ink-soft">
         <p className="flex items-center gap-1 tabular">
