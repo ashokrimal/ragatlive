@@ -1700,6 +1700,98 @@ export function memGetStats() {
   };
 }
 
+export function memGetAnalytics() {
+  const store = getStore();
+  const requests = store.requests.map(normalizeRequest);
+  const fulfilled = requests.filter(
+    (r) => r.status === "FULFILLED" && r.fulfilledAt,
+  );
+  const durations = fulfilled.map((r) =>
+    Math.max(0, Date.parse(r.fulfilledAt as string) - Date.parse(r.createdAt)),
+  );
+  const averageMinutes =
+    durations.length > 0
+      ? Math.round(
+          durations.reduce((sum, value) => sum + value, 0) /
+            durations.length /
+            60_000,
+        )
+      : null;
+  const now = Date.now();
+  const active = requests.filter(
+    (r) => r.status === "ACTIVE" && Date.parse(r.expiresAt) > now,
+  ).length;
+  const expired = requests.filter(
+    (r) =>
+      r.status === "EXPIRED" ||
+      (r.status === "ACTIVE" && Date.parse(r.expiresAt) <= now),
+  ).length;
+
+  return {
+    requests: {
+      total: requests.length,
+      active,
+      fulfilled: fulfilled.length,
+      expired,
+      cancelled: requests.filter((r) => r.status === "CANCELLED").length,
+    },
+    donors: {
+      total: store.donors.length,
+      available: store.donors.filter((d) => d.isAvailable).length,
+      donations: store.donors.reduce((sum, d) => sum + (d.donationCount ?? 0), 0),
+    },
+    averageFulfillmentMinutes: averageMinutes,
+  };
+}
+
+function memBreakdown(
+  requests: BloodRequest[],
+  key: "district" | "bloodGroup" | "urgency",
+): Array<{ name: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const request of requests) {
+    const name = request[key];
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 20);
+}
+
+export function memGetAnalyticsBreakdowns() {
+  const requests = getStore().requests.map(normalizeRequest);
+  return {
+    byDistrict: memBreakdown(requests, "district"),
+    byBloodGroup: memBreakdown(requests, "bloodGroup"),
+    byUrgency: memBreakdown(requests, "urgency"),
+  };
+}
+
+export function memGetDonorRegistrationTrend(
+  days = 30,
+): Array<{ date: string; count: number }> {
+  const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
+  const counts = new Map<string, number>();
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  for (let i = safeDays - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setUTCDate(today.getUTCDate() - i);
+    counts.set(d.toISOString().slice(0, 10), 0);
+  }
+
+  for (const donor of getStore().donors) {
+    const dayKey = donor.createdAt.slice(0, 10);
+    if (counts.has(dayKey)) {
+      counts.set(dayKey, (counts.get(dayKey) ?? 0) + 1);
+    }
+  }
+
+  return Array.from(counts.entries()).map(([date, count]) => ({ date, count }));
+}
+
 export function memGetFulfilledTrend(days = 30): Array<{ date: string; count: number }> {
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
   const counts = new Map<string, number>();
