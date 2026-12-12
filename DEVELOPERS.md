@@ -358,11 +358,12 @@ They are not linked from the public site.
 The site runs on Vercel with a PostgreSQL database. Scheduled jobs are defined
 in `vercel.json`. Set every secret in the deployment settings, never in a file.
 
-The app reads the client address from `x-vercel-forwarded-for`, then
+The app reads the client address from `x-vercel-forwarded-for` on Vercel, then
 `x-real-ip`, then the last `x-forwarded-for` value. It does this only on a
 trusted deployment: Vercel is trusted automatically, and another host sets
-`TRUST_PROXY=1`. The first `x-forwarded-for` value is ignored because a caller
-can set it. A reverse proxy must set `x-real-ip` (nginx:
+`TRUST_PROXY=1`. On another host the app ignores `x-vercel-forwarded-for`,
+because a reverse proxy passes a caller's copy of it through. The first
+`x-forwarded-for` value is ignored because a caller can set it. A reverse proxy must set `x-real-ip` (nginx:
 `proxy_set_header X-Real-IP $remote_addr`) or append the client address to
 `x-forwarded-for`. Without a trusted proxy the app ignores these headers and
 every caller shares one rate-limit bucket.

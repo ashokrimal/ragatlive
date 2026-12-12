@@ -167,12 +167,15 @@ export function trustsProxyHeaders(): boolean {
  *
  * A proxy in front of the app may append to `x-forwarded-for`, so only its
  * last value is the address that proxy saw; the first value is the caller's
- * and changes per request. Without a trusted proxy every address header is
- * ignored, so all callers share one bucket.
+ * and changes per request. The Vercel header counts only on Vercel, because a
+ * proxy passes a caller's copy of it through. Without a trusted proxy every
+ * address header is ignored, so all callers share one bucket.
  */
 export function clientIp(request: Request): string {
   if (!trustsProxyHeaders()) return "unknown";
-  const vercel = request.headers.get("x-vercel-forwarded-for")?.trim();
+  const vercel = process.env.VERCEL
+    ? request.headers.get("x-vercel-forwarded-for")?.trim()
+    : undefined;
   if (vercel) return vercel;
   const real = request.headers.get("x-real-ip")?.trim();
   if (real) return real;

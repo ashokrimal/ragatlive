@@ -11,20 +11,40 @@ function request(headers: Record<string, string>): Request {
 }
 
 test("the platform address wins over a caller header", () => {
-  assert.equal(
-    clientIp(
-      request({
-        "x-vercel-forwarded-for": "203.0.113.8",
-        "x-real-ip": "203.0.113.9",
-        "x-forwarded-for": "198.51.100.1",
-      }),
-    ),
-    "203.0.113.8",
-  );
+  const saved = process.env.VERCEL;
+  process.env.VERCEL = "1";
+  try {
+    assert.equal(
+      clientIp(
+        request({
+          "x-vercel-forwarded-for": "203.0.113.8",
+          "x-real-ip": "203.0.113.9",
+          "x-forwarded-for": "198.51.100.1",
+        }),
+      ),
+      "203.0.113.8",
+    );
+  } finally {
+    if (saved === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = saved;
+  }
   assert.equal(
     clientIp(request({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.1" })),
     "203.0.113.7",
   );
+});
+
+test("a trusted proxy ignores the caller's Vercel header", () => {
+  assert.equal(
+    clientIp(
+      request({
+        "x-vercel-forwarded-for": "198.51.100.9",
+        "x-real-ip": "203.0.113.60",
+      }),
+    ),
+    "203.0.113.60",
+  );
+  assert.equal(clientIp(request({ "x-vercel-forwarded-for": "198.51.100.9" })), "unknown");
 });
 
 test("only the last x-forwarded-for value is used", () => {
