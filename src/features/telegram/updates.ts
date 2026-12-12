@@ -13,6 +13,11 @@ import {
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
+import {
+  recordCommand,
+  recordVerificationComplete,
+  sanitizeBotCommand,
+} from "@/server/metrics";
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -83,6 +88,19 @@ export function commandText(raw: string): string {
     .trim();
 }
 
+/**
+ * Metrics key for an incoming Telegram text message.
+ *
+ * Only known command names (see `KNOWN_BOT_COMMANDS` in the metrics module)
+ * are counted under their own name. Ordinary text — a free-form blood
+ * request, a phone number, anything a user types first — folds into the
+ * fixed `"other"` bucket, so user text can never become a metrics key and
+ * the command map stays bounded however varied the input is.
+ */
+export function telegramMetricCommand(raw: string): string {
+  return sanitizeBotCommand(commandText(raw).split(/\s+/)[0] ?? "");
+}
+
 function inlineKeyboard(
   buttons: Array<{ id: string; title: string }> | undefined,
 ): TelegramButton[][] | undefined {
@@ -101,6 +119,7 @@ async function reply(
     text,
     origin,
     null,
+    "TELEGRAM",
   );
 
   for (let index = 0; index < result.replies.length; index++) {
@@ -184,6 +203,8 @@ async function handleTelegramContact(
     return;
   }
 
+  recordVerificationComplete("TELEGRAM");
+
   await markPhoneVerifiedFromChannel(phone);
   await setDonorTelegramId(phone, String(senderId));
   await sendTelegramMessage(
@@ -210,6 +231,7 @@ export async function handleTelegramUpdate(
     const data = callback.data?.trim();
     if (chatId === undefined || senderId === undefined || !data) return false;
 
+    recordCommand("TELEGRAM", sanitizeBotCommand(data));
     await reply(chatId, senderId, data, origin);
     return true;
   }
@@ -229,6 +251,7 @@ export async function handleTelegramUpdate(
   // Check this before the shared bot brain: the token is not a chat command.
   const verifyStart = text?.match(/^\/start(?:@\w+)?\s+verify_([A-Za-z0-9_-]{16,})$/);
   if (verifyStart) {
+    recordCommand("TELEGRAM", "start");
     await beginTelegramVerification(chatId, verifyStart[1]);
     return true;
   }
@@ -241,6 +264,7 @@ export async function handleTelegramUpdate(
     return true;
   }
 
+  recordCommand("TELEGRAM", telegramMetricCommand(text));
   await reply(chatId, senderId, commandText(text), origin);
   return true;
 }
