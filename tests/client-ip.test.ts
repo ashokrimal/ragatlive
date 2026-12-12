@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { clientIp, rateLimit, resetRateLimitClient } from "../src/server/rate-limit";
+
+function request(headers: Record<string, string>): Request {
+  return new Request("http://localhost/api/requests", { method: "POST", headers });
+}
+
+test("the platform address wins over a caller header", () => {
+  assert.equal(
+    clientIp(
+      request({
+        "x-vercel-forwarded-for": "203.0.113.8",
+        "x-real-ip": "203.0.113.9",
+        "x-forwarded-for": "198.51.100.1",
+      }),
+    ),
+    "203.0.113.8",
+  );
+  assert.equal(
+    clientIp(request({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.1" })),
+    "203.0.113.7",
+  );
+});
+
+test("only the last x-forwarded-for value is used", () => {
+  assert.equal(
+    clientIp(request({ "x-forwarded-for": "198.51.100.1, 203.0.113.10" })),
+    "203.0.113.10",
+  );
+  assert.equal(clientIp(request({ "x-forwarded-for": "198.51.100.1" })), "198.51.100.1");
+  assert.equal(clientIp(request({})), "unknown");
+});
+
+test("a forged first x-forwarded-for value does not create a new bucket", async () => {
+  resetRateLimitClient();
+  // A fresh prefix keeps this run apart from any shared limiter state.
+  const prefix = `forged-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const limit = { limit: 3, windowMs: 60_000 };
+
+  // A proxy appends the address it saw. Each request puts a new forged value
+  // first, as a caller can, and keeps the same address last.
+  for (let i = 0; i < 4; i++) {
+    const ip = clientIp(request({ "x-forwarded-for": `198.51.100.${i}, 203.0.113.20` }));
+    const result = await rateLimit(`${prefix}:${ip}`, limit);
+    assert.equal(result.allowed, i < 3, `request ${i + 1} used ${ip}`);
+  }
+});
