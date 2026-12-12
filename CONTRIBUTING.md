@@ -12,7 +12,9 @@ workflow and the coding rules.
 2. Install dependencies from the lockfile: `npm ci` (npm is the only supported package manager; `package-lock.json` is the source of truth)
 3. Copy `.env.example` to `.env.local` and fill in the values you need. Never commit `.env.local` or any secret.
 4. Start the development server: `npm run dev`
-5. (Optional) Start a local PostgreSQL instance: `docker compose up -d` and set `TEST_DATABASE_URL`.
+5. (Optional) Run the database tests: `npm run test:db`. It starts the
+   PostgreSQL service in `docker-compose.yml`, sets `TEST_DATABASE_URL` and runs
+   the `*.db.test.ts` files.
 
 ## Joining the team
 
