@@ -6,6 +6,7 @@ import {
   listAbuseReports,
   recordAbuseReport,
 } from "@/server/db";
+import { bearerMatches } from "@/server/auth/cron";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import {
   ABUSE_REASONS,
@@ -128,8 +129,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
 
-  const auth = request.headers.get("authorization");
-  if (auth !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { alertConfig, buildAlertParams } from "@/server/alerts";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
+import { bearerMatches } from "@/server/auth/cron";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ function authorized(request: Request): boolean {
   const secret =
     process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
   if (!secret) return false;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  return bearerMatches(request.headers.get("authorization"), secret);
 }
 
 export async function POST(request: Request) {
