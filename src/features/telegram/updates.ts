@@ -7,6 +7,7 @@ import {
   setDonorTelegramId,
 } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
+import { isLang, type Lang } from "@/shared/i18n";
 import {
   answerTelegramCallback,
   sendTelegramContactRequest,
@@ -27,6 +28,20 @@ export interface TelegramUser {
   id: number;
   first_name?: string;
   username?: string;
+  /** Telegram reports the account language, e.g. "ne" or "en". */
+  language_code?: string;
+}
+
+/**
+ * Map a Telegram account language onto a dictionary language. Command
+ * tokens like "SCHEDULE SHOW" carry no script to detect from, so a Nepali
+ * Telegram account would otherwise always get the English summary.
+ */
+export function telegramPreferredLang(
+  user?: TelegramUser | null,
+): Lang | undefined {
+  const primary = user?.language_code?.trim().toLowerCase().split("-")[0];
+  return primary && isLang(primary) ? primary : undefined;
 }
 
 export interface TelegramChat {
@@ -95,12 +110,15 @@ async function reply(
   senderId: number,
   text: string,
   origin: string,
+  preferredLang?: Lang,
 ): Promise<void> {
   const result = await handleIncomingMessage(
     telegramSenderId(senderId),
     text,
     origin,
     null,
+    "WHATSAPP",
+    preferredLang,
   );
 
   for (let index = 0; index < result.replies.length; index++) {
@@ -210,7 +228,13 @@ export async function handleTelegramUpdate(
     const data = callback.data?.trim();
     if (chatId === undefined || senderId === undefined || !data) return false;
 
-    await reply(chatId, senderId, data, origin);
+    await reply(
+      chatId,
+      senderId,
+      data,
+      origin,
+      telegramPreferredLang(callback.from),
+    );
     return true;
   }
 
@@ -241,6 +265,12 @@ export async function handleTelegramUpdate(
     return true;
   }
 
-  await reply(chatId, senderId, commandText(text), origin);
+  await reply(
+    chatId,
+    senderId,
+    commandText(text),
+    origin,
+    telegramPreferredLang(message?.from),
+  );
   return true;
 }

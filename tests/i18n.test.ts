@@ -118,6 +118,10 @@ test("server messages are translated for Nepali and passed through otherwise", (
     translateServerMessage("ne", message),
     "मान्य रक्त समूह छान्नुहोस्।",
   );
+  assert.equal(
+    translateServerMessage("ne", "Choose valid weekly schedule windows."),
+    "मान्य साप्ताहिक समय तालिका छान्नुहोस्।",
+  );
   assert.equal(translateServerMessage("en", message), message);
   assert.equal(translateServerMessage("en", "Unknown error"), "Unknown error");
 });

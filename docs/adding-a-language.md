@@ -56,7 +56,7 @@ thing at runtime.
 - Keep placeholders such as `{n}`, `{name}` and `{district}` exactly as they
   are. You may move them inside the sentence.
 - Keep command words in English: `DONE`, `PAUSE`, `AVAILABLE`, `DONATED`,
-  `PUBLIC ON`. Users type these to the bots.
+  `PUBLIC ON`, `SCHEDULE`. Users type these to the bots.
 - Keep brand names: RagatLive, WhatsApp, Telegram, Discord.
 - Keep numbers in the script the readers expect. Nepali uses Devanagari digits
   in some places; follow the existing `ne.ts` style.
@@ -159,4 +159,4 @@ If a language has no table, the English message is shown. That is safe.
 
 ---
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-12

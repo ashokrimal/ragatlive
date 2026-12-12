@@ -47,6 +47,12 @@ import { sendWhatsAppText } from "./client";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
+import {
+  formatSchedule,
+  parseScheduleText,
+  type AvailabilitySchedule,
+} from "@/shared/availability";
+import type { Lang } from "@/shared/i18n";
 import { buildShareMessage } from "@/shared/share";
 import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
@@ -72,6 +78,7 @@ const HELP = [
   "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
   "• _Register donor A+ Kathmandu_",
   "• _PAUSE_ / _AVAILABLE_ — toggle donor matching",
+  "• _SCHEDULE Mon-Fri 09:00-17:00_ - set weekly hours; _SCHEDULE CLEAR_ matches any time",
   "• _DONATED_ — start your 90-day cooldown",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — appear in the donor directory",
   "• _LINK RL-XXXXXX_ — connect this chat to your donor account (a phone code confirms it)",
@@ -86,6 +93,7 @@ const HELP_NE = [
   "• _O+ ragat chahiyo Lumbini Hospital Butwal urgent 98XXXXXXXX_",
   "• _Register donor A+ Kathmandu_",
   "• _PAUSE_ / _AVAILABLE_ — मिलान बन्द/खोल्न",
+  "• _SCHEDULE Mon-Fri 09:00-17:00_ - साप्ताहिक समय; _SCHEDULE CLEAR_ जुनसुकै समय",
   "• _DONATED_ — ९० दिन कुलडाउन सुरु",
   "• _PUBLIC ON_ / _PUBLIC OFF_ — सार्वजनिक सूचीमा देखिन/नदेखिन",
   "• _LINK RL-XXXXXX_ — यो च्याटलाई आफ्नो रक्तदाता खातासँग जोड्न (फोन कोड चाहिन्छ)",
@@ -109,12 +117,16 @@ export async function handleIncomingMessage(
   origin = "",
   contextMessageId?: string | null,
   channel: CreateRequestChannel = "WHATSAPP",
+  // Callers that know the reader's language (Discord locale, web UI language)
+  // pass it here; command tokens like "SCHEDULE SHOW" carry no script to
+  // detect from, so text-only detection would always answer in English.
+  preferredLang?: Lang,
 ): Promise<BotResult> {
   // Phone-based senders normalise to E.164; other channels (Telegram) pass a
   // namespaced id such as "tg:123", which must stay intact.
   const waId = normalizePhone(waIdRaw) ?? waIdRaw.trim();
   const text = textRaw.trim();
-  const isNe = /[\u0900-\u097F]/.test(text);
+  const isNe = preferredLang ? preferredLang === "ne" : /[\u0900-\u097F]/.test(text);
   const HELP_TEXT = isNe ? HELP_NE : HELP;
   if (!text)
     return {
@@ -224,6 +236,86 @@ export async function handleIncomingMessage(
       replies: [
         `✅ Linked to donor ${linked.donorCode ?? code} (${linked.bloodGroup}, ${linked.district}).`,
         "You can now use PAUSE, AVAILABLE, DONATED, PUBLIC ON/OFF, DISTRICTS, GROUPS, and PLATFORM from this chat.",
+      ],
+    };
+  }
+
+  // Weekly availability schedule for donors.
+  const scheduleMatch = text.match(/^schedule(?:\s+([\s\S]*))?$/i);
+  if (scheduleMatch) {
+    const scheduleUsage = isNe
+      ? [
+          "ढाँचा: *SCHEDULE Mon-Fri 09:00-17:00*",
+          "वा *SCHEDULE Mon 09:00-12:00, Wed 10:00-14:00*।",
+          "दिन: Sun, Mon, Tue, Wed, Thu, Fri, Sat; समय: 24-hour HH:MM।",
+          "*SCHEDULE CLEAR* - समय सीमा हटाउनुहोस् (जुनसुकै समय मिलान)।",
+          "*SCHEDULE SHOW* - हालको समय तालिका।",
+        ].join("\n")
+      : [
+          "Send *SCHEDULE Mon-Fri 09:00-17:00*",
+          "or *SCHEDULE Mon 09:00-12:00, Wed 10:00-14:00*.",
+          "Days: Sun, Mon, Tue, Wed, Thu, Fri, Sat; times are 24-hour HH:MM.",
+          "*SCHEDULE CLEAR* removes the schedule (matching any time).",
+          "*SCHEDULE SHOW* shows your current schedule.",
+        ].join("\n");
+
+    const linked = await getDonorForWaId(waId);
+    if (!linked) {
+      return {
+        replies: isNe
+          ? ["यो नम्बरमा रक्तदाता भेटिएन।", "पहिले दर्ता गर्नुहोस्: _Register donor A+ Butwal_"]
+          : ["No donor found for this number.", "Register first: _Register donor A+ Butwal_"],
+      };
+    }
+
+    const args = (scheduleMatch[1] ?? "").trim();
+    const lowerArgs = args.toLowerCase();
+
+    if (lowerArgs === "" || lowerArgs === "show" || lowerArgs === "list") {
+      const current = formatSchedule(
+        linked.availabilitySchedule ?? [],
+        isNe ? "ne" : "en",
+      );
+      return {
+        replies: [
+          isNe ? `हालको समय तालिका: ${current}` : `Current schedule: ${current}`,
+          scheduleUsage,
+        ],
+      };
+    }
+
+    let schedule: AvailabilitySchedule;
+    if (["clear", "none", "off", "reset", "any", "always", "all"].includes(lowerArgs)) {
+      schedule = [];
+    } else {
+      const parsed = parseScheduleText(args);
+      if (parsed === null) {
+        return {
+          replies: [
+            isNe
+              ? "समय तालिका पढ्न सकिएन।"
+              : "Could not read that schedule.",
+            scheduleUsage,
+          ],
+        };
+      }
+      schedule = parsed;
+    }
+
+    const updated = await updateDonorAlertPreferencesById(linked.id, {
+      availabilitySchedule: schedule,
+    });
+    const saved = updated?.availabilitySchedule ?? schedule;
+    await logMessage(waId, "OUT", schedule.length === 0 ? "schedule-cleared" : "schedule-set");
+    return {
+      replies: [
+        schedule.length === 0
+          ? isNe
+            ? "समय सीमा हटाइयो। जुनसुकै समय मिलान। रोक्न *PAUSE* पठाउनुहोस्।"
+            : "Schedule cleared. Matching any time. Reply *PAUSE* to stop alerts."
+          : isNe
+            ? `समय तालिका सुरक्षित: ${formatSchedule(saved, "ne")}`
+            : `Schedule saved: ${formatSchedule(saved, "en")}`,
       ],
     };
   }

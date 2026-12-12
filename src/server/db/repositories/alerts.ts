@@ -1,4 +1,8 @@
 import {
+  applyScheduleFilter,
+  type AvailabilitySchedule,
+} from "@/shared/availability";
+import {
   COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
   compatibleRecipientGroups,
 } from "@/shared/blood-logic";
@@ -129,11 +133,12 @@ export async function listAlertCandidates(
     location_lng: number | null;
     whatsapp_opt_in: boolean;
     sms_opt_in: boolean;
+    availability_schedule: unknown;
   }>(
     `SELECT phone, wa_id, discord_user_id, telegram_user_id, alert_platform,
             blood_group, district,
             last_donated_at, created_at, location_consent, location_lat, location_lng,
-            whatsapp_opt_in, sms_opt_in
+            whatsapp_opt_in, sms_opt_in, availability_schedule
        FROM donors
       WHERE (
               (cardinality(alert_districts) = 0 AND district = $1)
@@ -166,7 +171,18 @@ export async function listAlertCandidates(
     return { row, distance };
   });
 
-  withDistance.sort((a, b) => {
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    withDistance,
+    (item) =>
+      (item.row.availability_schedule as AvailabilitySchedule | null) ?? [],
+    scheduleAt,
+  );
+
+  scheduleFiltered.sort((a, b) => {
     const aHas = a.distance !== null;
     const bHas = b.distance !== null;
     if (aHas && !bHas) return -1;
@@ -187,7 +203,7 @@ export async function listAlertCandidates(
 
   // Limit the number of donors, not the number of transports: a donor who is
   // linked on several platforms should still be reached on all of them.
-  const selectedDonors = withDistance.slice(0, limit);
+  const selectedDonors = scheduleFiltered.slice(0, limit);
 
   const candidates: Array<{
     phone: string;
@@ -328,8 +344,12 @@ export async function listEmailAlertCandidates(
     email: string;
     blood_group: BloodGroup;
     district: string;
+    availability_schedule: unknown;
+    created_at: Date;
+    last_donated_at: Date | null;
   }>(
-    `SELECT phone, email, blood_group, district
+    `SELECT phone, email, blood_group, district, availability_schedule,
+            created_at, last_donated_at
        FROM donors
       WHERE (
               (cardinality(alert_districts) = 0 AND district = $1)
@@ -343,12 +363,27 @@ export async function listEmailAlertCandidates(
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
-        AND (cardinality(alert_blood_groups) = 0 OR $5 = ANY(alert_blood_groups))
+        AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))
       ORDER BY last_donated_at NULLS FIRST, created_at ASC
-      LIMIT $4`,
-    [request.district, groups, request.contactPhone, limit, request.bloodGroup],
+      LIMIT $5 * 10`,
+    [request.district, groups, request.contactPhone, request.bloodGroup, limit],
   );
-  return rows.map((row) => ({
+  // The SQL limit oversamples (10x) because the in-memory schedule filter
+  // below may drop rows; without it a district with thousands of donors
+  // would load every compatible donor for a single email alert.
+
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    rows,
+    (row) =>
+      (row.availability_schedule as AvailabilitySchedule | null) ?? [],
+    scheduleAt,
+  );
+
+  return scheduleFiltered.slice(0, limit).map((row) => ({
     phone: row.phone,
     email: row.email,
     bloodGroup: row.blood_group,

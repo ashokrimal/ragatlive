@@ -98,7 +98,7 @@ TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... \
 
 Telegram delivers only over HTTPS. Commands work with or without a slash:
 `/start`, `/help`, `need …`, `status`, `done`, `pause`, `available`, `donated`,
-plus the free-text Nepali, Roman Nepali and English messages.
+`schedule`, plus the free-text Nepali, Roman Nepali and English messages.
 
 ### Discord bot
 
@@ -306,14 +306,14 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/chat` | Web chat message; uses the same bot brain as WhatsApp, Telegram and Discord |
+| `POST` | `/api/chat` | Web chat message (optional `lang`: `en`/`ne` UI language); uses the same bot brain as WhatsApp, Telegram and Discord |
 | `GET` | `/api/requests` | List filtered, paginated requests |
 | `POST` | `/api/requests` | Create a request |
 | `GET` | `/api/requests/[code]` | Read one request |
 | `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
 | `GET` | `/api/donors` | Donor aggregates |
 | `POST` | `/api/donors` | Register a donor |
-| `PATCH` | `/api/donors` | Update availability |
+| `PATCH` | `/api/donors` | Update availability, weekly schedule, preferences |
 | `POST` | `/api/reports` | Report a request |
 | `GET` | `/api/reports` | Moderator report list |
 | `GET` | `/api/health` | Application and configuration health |

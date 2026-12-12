@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
+import { isLang } from "@/shared/i18n";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,9 @@ const chatSchema = z.object({
   // 24 hex characters keep "web:" + id inside the varchar(30) wa_id columns.
   sessionId: z.string().regex(/^[A-Za-z0-9-]{8,24}$/),
   message: z.string().trim().min(1).max(1000),
+  // UI language chosen in the site header; lets SCHEDULE replies use the
+  // same language as the page instead of guessing from the message text.
+  lang: z.string().trim().max(8).optional(),
 });
 
 /**
@@ -51,7 +55,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { sessionId, message } = parsed.data;
+  const { sessionId, message, lang } = parsed.data;
   const perSession = await rateLimit(
     `chat-session:${sessionId}`,
     LIMITS.webChatPerSession,
@@ -82,6 +86,7 @@ export async function POST(request: Request) {
       origin,
       null,
       "WEB",
+      lang && isLang(lang) ? lang : undefined,
     );
 
     return NextResponse.json(
