@@ -104,12 +104,16 @@ Checklist:
 
 1. Change `src/server/db/schema.ts` (runtime source of truth).
 2. Add the same SQL to a new file in `migrations/`. A test compares the two.
-3. If the table uses Prisma, add its model to `prisma/schema.prisma` and run
+3. Use the next free number, in the form `00NN_short_name.sql`. No two files may
+   share a number, because the files run in name order. Two pull requests that
+   both add `0020` clash after merge, so one of them must renumber. A test fails
+   on a duplicate number.
+4. If the table uses Prisma, add its model to `prisma/schema.prisma` and run
    `npm run prisma:generate`.
-4. Add a repository in `src/server/db/repositories/` and export it from
+5. Add a repository in `src/server/db/repositories/` and export it from
    `src/server/db/index.ts`.
-5. Add a `.db.test.ts` test when the query has rules worth checking.
-6. Update the data model section in [reference.md](reference.md) if the shape
+6. Add a `.db.test.ts` test when the query has rules worth checking.
+7. Update the data model section in [reference.md](reference.md) if the shape
    changed.
 
 ## Add an environment variable
