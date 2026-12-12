@@ -7,7 +7,7 @@ import {
   poolStats,
 } from "@/server/db";
 import { emailAlertConfig } from "@/server/email/client";
-import { getBotMetrics } from "@/server/metrics";
+import { getBotMetrics, safeErrorName } from "@/server/metrics";
 import { bearerMatches } from "@/server/auth/cron";
 
 /**
@@ -92,7 +92,7 @@ export async function GET(request?: Request) {
         telegramWebhook = { error: json.description ?? "Telegram request failed." };
       }
     } catch (error) {
-      telegramWebhook = { error: (error as Error).message };
+      telegramWebhook = { error: safeErrorName(error as Error) };
     }
   }
 

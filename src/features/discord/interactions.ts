@@ -14,7 +14,10 @@ import {
 } from "@/shared/utils";
 import type { BloodGroup } from "@/shared/types";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
-import { recordCommand } from "@/server/metrics";
+import {
+  recordCommand,
+  recordVerificationComplete,
+} from "@/server/metrics";
 
 /**
  * Discord slash commands.
@@ -164,6 +167,7 @@ export async function handleDiscordInteraction(
       undefined,
       "DISCORD",
     );
+    recordVerificationComplete("DISCORD");
     return truncate(result.replies.join("\n\n"));
   }
 
