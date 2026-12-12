@@ -29,9 +29,8 @@ const ORIGIN = "https://ragatlive.test";
 // see the reply. The fake fetch below never leaves the process.
 process.env.TELEGRAM_BOT_TOKEN = "123456:conversation-test-token";
 
-type Channel = "whatsapp" | "telegram" | "discord";
-
-const CHANNELS: Channel[] = ["whatsapp", "telegram", "discord"];
+const CHANNELS = ["whatsapp", "telegram", "discord"] as const;
+type Channel = (typeof CHANNELS)[number];
 
 interface DiscordCommand {
   command: string;
@@ -43,8 +42,8 @@ interface Turn {
   text: string;
   /** Every reply from this turn must match every pattern. */
   expect: RegExp[];
-  /** Discord has no free text, so each row names its slash command. */
-  discord: DiscordCommand;
+  /** Discord has no free text. Required when the row runs on Discord. */
+  discord?: DiscordCommand;
 }
 
 interface Conversation {
@@ -62,7 +61,7 @@ const CONVERSATIONS: Conversation[] = [
     turns: [
       {
         text: "help",
-        expect: [/RagatLive/, /need|donor/i],
+        expect: [/RagatLive/, /donor/i, /pause/i, /done/i],
         discord: { command: "help" },
       },
     ],
@@ -74,7 +73,6 @@ const CONVERSATIONS: Conversation[] = [
       {
         text: "please water my plants",
         expect: [/didn't catch that/i],
-        discord: { command: "help" },
       },
     ],
   },
@@ -172,10 +170,10 @@ const CONVERSATIONS: Conversation[] = [
     ],
     async verify(phone) {
       const donor = await getDonorByPhone(`+977${phone}`);
+      assert.equal(donor?.phone, `+977${phone}`, "the phone is stored in E.164");
       assert.equal(donor?.isAvailable, true, "donor is available again");
       assert.equal(donor?.donationCount, 1, "the donation was recorded");
       assert.equal(donor?.publicListed, false, "the donor is hidden again");
-      assert.match(donor?.phone ?? "", /^\+9779/, "the phone stays private but stored");
     },
   },
   {
@@ -185,7 +183,6 @@ const CONVERSATIONS: Conversation[] = [
       {
         text: "नमस्ते",
         expect: [/रगत अनुरोध/],
-        discord: { command: "help" },
       },
     ],
   },
@@ -196,17 +193,16 @@ function fill(text: string, phone: string): string {
 }
 
 /**
- * A unique 10-digit test number per conversation and channel. Unique numbers
- * keep the donors, requests, sessions and rate limits of one channel out of
- * another channel's test.
+ * A unique 10-digit phone and numeric bot id per conversation and channel.
+ * Unique numbers keep donors, requests, sessions and rate limits of one
+ * channel out of another channel's test.
  */
-function phoneFor(conversationIndex: number, channelIndex: number): string {
-  return String(9800000000 + conversationIndex * 100 + channelIndex * 10);
-}
-
-/** Telegram and Discord ids: numbers, never a phone number. */
-function numericIdFor(conversationIndex: number, channelIndex: number): string {
-  return String(9000000000 + conversationIndex * 100 + channelIndex * 10);
+function slotFor(conversationIndex: number, channelIndex: number): {
+  phone: string;
+  id: string;
+} {
+  const slot = conversationIndex * 100 + channelIndex * 10;
+  return { phone: String(9800000000 + slot), id: String(9000000000 + slot) };
 }
 
 function discordInteraction(
@@ -229,20 +225,11 @@ function discordInteraction(
   };
 }
 
-/** Send one WhatsApp message through the shared brain. */
-async function whatsappReply(sender: string, text: string): Promise<string> {
-  const result = await handleIncomingMessage(sender, text, ORIGIN);
-  return result.replies.join("\n");
-}
-
 /**
  * Send one Telegram update with a fake Bot API, and return the text the bot
  * tried to send back. No network call leaves the process.
  */
-async function telegramReply(
-  senderId: string,
-  text: string,
-): Promise<string> {
+async function telegramReply(senderId: string, text: string): Promise<string> {
   const calls: string[] = [];
   const original = globalThis.fetch;
   globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
@@ -251,12 +238,13 @@ async function telegramReply(
     return new Response(JSON.stringify({ ok: true, result: {} }), { status: 200 });
   }) as typeof fetch;
 
+  const stamp = Number(String(Date.now()).slice(-6));
   try {
     await handleTelegramUpdate(
       {
-        update_id: Number(`${Date.now()}`.slice(-6)),
+        update_id: stamp,
         message: {
-          message_id: Number(`${Date.now()}`.slice(-6)),
+          message_id: stamp,
           from: { id: Number(senderId) },
           chat: { id: Number(senderId) },
           text,
@@ -271,28 +259,26 @@ async function telegramReply(
   return calls.join("\n");
 }
 
+/** Send one message through a channel and return the reply text. */
 async function replyFor(
   channel: Channel,
-  conversationIndex: number,
-  channelIndex: number,
+  phone: string,
+  id: string,
   turn: Turn,
 ): Promise<string> {
-  const phone = phoneFor(conversationIndex, channelIndex);
   const text = fill(turn.text, phone);
 
   if (channel === "whatsapp") {
-    return whatsappReply(`+977${phone}`, text);
+    const result = await handleIncomingMessage(`+977${phone}`, text, ORIGIN);
+    return result.replies.join("\n");
   }
   if (channel === "telegram") {
-    return telegramReply(numericIdFor(conversationIndex, channelIndex), text);
+    return telegramReply(id, text);
   }
 
+  assert.ok(turn.discord, `"${text}" needs a Discord command`);
   return handleDiscordInteraction(
-    discordInteraction(
-      numericIdFor(conversationIndex, channelIndex),
-      turn.discord,
-      phone,
-    ),
+    discordInteraction(id, turn.discord, phone),
     ORIGIN,
   );
 }
@@ -301,34 +287,23 @@ for (const [conversationIndex, conversation] of CONVERSATIONS.entries()) {
   const channels = conversation.channels ?? CHANNELS;
 
   for (const channel of channels) {
-    const channelIndex = CHANNELS.indexOf(channel);
+    const { phone, id } = slotFor(conversationIndex, CHANNELS.indexOf(channel));
 
     test(`${channel}: ${conversation.name}`, async () => {
       for (const turn of conversation.turns) {
-        const reply = await replyFor(
-          channel,
-          conversationIndex,
-          channelIndex,
-          turn,
-        );
-
-        assert.ok(
-          reply.trim().length > 0,
-          `${channel} sent no reply to "${fill(turn.text, phoneFor(conversationIndex, channelIndex))}"`,
-        );
+        const reply = await replyFor(channel, phone, id, turn);
+        const input = fill(turn.text, phone);
 
         for (const pattern of turn.expect) {
           assert.match(
             reply,
             pattern,
-            `${channel} answered "${fill(turn.text, phoneFor(conversationIndex, channelIndex))}" with:\n${reply}`,
+            `${channel} answered "${input}" with:\n${reply}`,
           );
         }
       }
 
-      if (conversation.verify) {
-        await conversation.verify(phoneFor(conversationIndex, channelIndex));
-      }
+      await conversation.verify?.(phone);
     });
   }
 }
@@ -336,12 +311,11 @@ for (const [conversationIndex, conversation] of CONVERSATIONS.entries()) {
 /** The issue asks for a short coverage summary per channel. */
 after(() => {
   for (const channel of CHANNELS) {
-    const total = CONVERSATIONS.length;
     const covered = CONVERSATIONS.filter((conversation) =>
       (conversation.channels ?? CHANNELS).includes(channel),
     ).length;
     console.log(
-      `bot conversations · ${channel}: ${covered}/${total} shared conversations`,
+      `bot conversations · ${channel}: ${covered}/${CONVERSATIONS.length} shared conversations`,
     );
   }
 });
