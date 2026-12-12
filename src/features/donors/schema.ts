@@ -25,6 +25,7 @@ const donorBaseSchema = z.object({
   alertDistricts: z.array(z.string()).optional(),
   alertBloodGroups: z.array(z.string()).optional(),
   publicListed: z.boolean().optional(),
+  predictiveOptIn: z.boolean().optional(),
 });
 
 export const donorRegistrationSchema = donorBaseSchema.refine(

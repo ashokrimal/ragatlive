@@ -79,6 +79,8 @@ export interface Donor {
   alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | null;
   /** Opt-in flag for SMS donor alerts. */
   smsOptIn?: boolean;
+  /** Opt-in flag for predictive shortage alerts. Off by default. */
+  predictiveOptIn?: boolean;
   city: string;
   district: string;
   isAvailable: boolean;

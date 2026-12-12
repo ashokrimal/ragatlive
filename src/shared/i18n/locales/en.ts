@@ -460,6 +460,8 @@ export const en = {
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
     smsOptInLabel:
       "Also send SMS alerts to my phone for matching requests in my district.",
+    predictiveOptInLabel:
+      "Also warn me when high demand is expected this week for a blood group I can donate to in my district. At most one such warning every two weeks.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",

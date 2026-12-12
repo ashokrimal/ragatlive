@@ -32,6 +32,7 @@ import {
   logMessage,
   markDonorDonated,
   recordDonorResponse,
+  recordPredictiveResponse,
   registerDonor,
   saveSession,
   setDonorAvailability,
@@ -490,6 +491,25 @@ export async function handleIncomingMessage(
       : await getLatestActiveAlertForDonor(waId);
 
     if (!target) {
+      // A YES/NO reply to a predictive forecast heads-up has no single
+      // request to attach to. Record it against the donor's latest
+      // predictive alert so alert-to-response conversion can be measured.
+      const predictiveDonor = await getDonorForWaId(waId);
+      if (
+        predictiveDonor &&
+        (await recordPredictiveResponse(
+          predictiveDonor.phone,
+          isOffer ? "OFFERED" : "DECLINED",
+        ))
+      ) {
+        return {
+          replies: [
+            isOffer
+              ? "Thank you. We will alert you first when a matching request opens in your district."
+              : "Thanks for letting us know. We will only send the next forecast when it matters.",
+          ],
+        };
+      }
       return {
         replies: isNe
           ? [

@@ -50,6 +50,7 @@ Production refuses to use the memory store and reports the database as down.
 | Rate limiting | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` |
 | WhatsApp | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_BOT_NUMBER` |
 | WhatsApp alerts | `WHATSAPP_ALERT_TEMPLATE` and `WHATSAPP_ALERT_TEMPLATE_LANG` |
+| Predictive alerts | `WHATSAPP_PREDICTIVE_TEMPLATE`, `WHATSAPP_PREDICTIVE_TEMPLATE_LANG`, `PREDICTIVE_ALERT_MAX_PER_FORECAST`, `PREDICTIVE_ALERT_MIN_INTERVAL_DAYS`, `PREDICTIVE_ALERT_MAX_PER_WINDOW` |
 | Renewal reminders | `WHATSAPP_RENEWAL_TEMPLATE` and `WHATSAPP_RENEWAL_TEMPLATE_LANG` |
 | Telegram | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` |
 | Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
@@ -294,7 +295,12 @@ personal data must keep this rule.
 
 **Donor alerts.** `src/server/alerts/` matches donors and prevents duplicate
 alerts. New features must respect availability, compatibility, cooldowns and
-approved WhatsApp templates.
+approved WhatsApp templates. Predictive shortage alerts (`src/server/alerts/predictive.ts`,
+`src/shared/demand-forecast.ts`) are stricter: the weekly forecast job only
+messages donors with `predictive_opt_in`, caps each donor to one predictive
+alert every 14 days and at most 2 per 30 days (env-tunable), and records every
+send in `predictive_alerts` so alert-to-response conversion can be measured
+with `getPredictiveAlertMetrics()`.
 
 **Webhook integrity.** Inbound WhatsApp deliveries must carry a valid
 `X-Hub-Signature-256` built with `WHATSAPP_APP_SECRET`; the site compares it in
@@ -322,6 +328,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
 | `GET`/`POST` | `/api/cron/donor-refresh` | Refresh donor state |
 | `GET`/`POST` | `/api/cron/renew-reminders` | Send pre-expiry renew links |
+| `GET`/`POST` | `/api/cron/predictive-alerts` | Weekly demand forecast by district/blood group; pre-alert opted-in donors in spiking cells |
 | `GET`/`POST` | `/api/webhooks/whatsapp` | WhatsApp verification and messages |
 | `POST` | `/api/webhooks/telegram` | Telegram updates |
 | `POST` | `/api/webhooks/discord` | Discord interactions |

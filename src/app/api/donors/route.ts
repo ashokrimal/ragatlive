@@ -119,6 +119,7 @@ export async function POST(request: Request) {
   const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
   const smsOptIn = body.smsOptIn === true;
+  const predictiveOptIn = body.predictiveOptIn === true;
   if (smsOptIn && !isSmsConfigured()) {
     return NextResponse.json(
       {
@@ -198,6 +199,7 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     smsOptIn,
+    predictiveOptIn,
     lastDonatedAt,
     publicListed,
     phoneVerified,
@@ -219,6 +221,7 @@ export async function POST(request: Request) {
         emailOptIn: donor.emailOptIn,
         whatsappOptIn: donor.whatsappOptIn,
         smsOptIn: donor.smsOptIn ?? false,
+        predictiveOptIn: donor.predictiveOptIn ?? false,
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         publicListed: Boolean(donor.publicListed),
@@ -349,6 +352,9 @@ export async function PATCH(request: Request) {
     ...(typeof body.smsOptIn === "boolean"
       ? { smsOptIn: body.smsOptIn }
       : {}),
+    ...(typeof body.predictiveOptIn === "boolean"
+      ? { predictiveOptIn: body.predictiveOptIn }
+      : {}),
     ...(Array.isArray(body.alertDistricts)
       ? { alertDistricts: body.alertDistricts as string[] }
       : {}),
@@ -381,6 +387,7 @@ export async function PATCH(request: Request) {
       emailOptIn: donor.emailOptIn,
       whatsappOptIn: donor.whatsappOptIn,
       smsOptIn: donor.smsOptIn ?? false,
+      predictiveOptIn: donor.predictiveOptIn ?? false,
       alertPlatform: donor.alertPlatform ?? null,
       publicListed: Boolean(donor.publicListed),
       phoneVerified: Boolean(donor.phoneVerified),
