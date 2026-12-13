@@ -14,8 +14,8 @@ export const RETENTION_DAYS = {
   completedRequestPii: 90,
   /** Abuse-report text and reporter number. */
   abuseReportPii: 90,
-  /** Inbound/outbound message bodies, which can contain phone numbers. */
-  messageLog: 30,
+  /** Inbound/outbound message bodies, redacted before insert. Kept short: they exist only for short-term debugging. */
+  messageLog: 7,
   /** Masked donor/requester relay codes. */
   contactRelay: 30,
   /** Predictive-alert history, which stores a donor phone number. */
