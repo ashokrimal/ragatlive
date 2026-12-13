@@ -160,3 +160,16 @@ export async function logMessage(
 export async function claimWhatsAppMessage(messageId: string): Promise<boolean> {
   if (!(await ready())) return memClaimWhatsAppMessage(messageId);
   const { rows } = await getPool().query<{ claimed: boolean }>(
+    `WITH claimed AS (
+       INSERT INTO webhook_deliveries (message_id) VALUES ($1)
+       ON CONFLICT (message_id) DO NOTHING
+       RETURNING 1
+     ), pruned AS (
+       DELETE FROM webhook_deliveries
+        WHERE received_at < now() - interval '7 days'
+     )
+     SELECT EXISTS (SELECT 1 FROM claimed) AS claimed`,
+    [messageId.slice(0, 120)],
+  );
+  return rows[0]?.claimed ?? false;
+}
