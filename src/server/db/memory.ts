@@ -167,15 +167,14 @@ interface MemoryStore {
   webhookDeliveries: Map<string, number>;
 }
 
-function getStore(): MemoryStore {
-  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
-  g.__ragatLiveMemoryDb ??= {
-         requests: [],
-     donors: [],
-     verifiedHospitals: [],
-     phoneVerifications: [],
-     emailVerifications: [],
-     bloodBanks: [],
+function emptyStore(): MemoryStore {
+  return {
+    requests: [],
+    donors: [],
+    verifiedHospitals: [],
+    phoneVerifications: [],
+    emailVerifications: [],
+    bloodBanks: [],
     contactRelays: [],
     sessions: new Map(),
     messages: [],
@@ -185,6 +184,21 @@ function getStore(): MemoryStore {
     abuseReports: [],
     webhookDeliveries: new Map(),
   };
+}
+
+/**
+ * Drop every in-memory row. Tests use this between cases; the next store
+ * call builds a fresh one. Never call it in a running app: requests and
+ * donors that live only in memory would be lost.
+ */
+export function memResetStore(): void {
+  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
+  g.__ragatLiveMemoryDb = emptyStore();
+}
+
+function getStore(): MemoryStore {
+  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
+  g.__ragatLiveMemoryDb ??= emptyStore();
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
