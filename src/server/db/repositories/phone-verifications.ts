@@ -3,6 +3,7 @@ import { getPool, ready } from "../client";
 import { normalizePhone } from "@/shared/utils";
 import {
   memIssuePhoneOtp,
+  memVerifyPhoneOtp,
   memIsPhoneVerified,
   memListPhoneVerifications,
   memMarkPhoneVerified,
@@ -49,53 +50,12 @@ export async function issuePhoneOtp(
   return { code, expiresAt: rows[0].expires_at.toISOString() };
 }
 
-type MemPhoneRow = {
-  codeHash: string;
-  expiresAt: string;
-  attempts: number;
-  verifiedAt: string | null;
-  createdAt: string;
-  phone: string;
-};
-
-/**
- * Timing-safe memory fallback (HIGH-05 parity). The memory store lives in
- * globals; read it here so this path compares hashes with timingSafeEqual,
- * exactly like the database path below. Attempts, expiry and the 5-try cap
- * match the database path. Never fall back to plain string comparison.
- */
-function verifyMemPhoneOtp(
-  phone: string,
-  code: string,
-): { ok: boolean; reason?: string } {
-  const g = globalThis as unknown as {
-    __ragatLiveMemoryDb?: { phoneVerifications?: MemPhoneRow[] };
-  };
-  const rows = (g.__ragatLiveMemoryDb?.phoneVerifications ?? [])
-    .filter((r) => r.phone === phone)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const row = rows[0];
-  if (!row) return { ok: false, reason: "no-code" };
-  if (row.attempts >= 5) return { ok: false, reason: "too-many-attempts" };
-  if (new Date(row.expiresAt).getTime() < Date.now()) {
-    return { ok: false, reason: "expired" };
-  }
-  row.attempts += 1;
-  const provided = Buffer.from(hashCode(code.trim(), phone), "hex");
-  const stored = Buffer.from(row.codeHash, "hex");
-  const match =
-    provided.length === stored.length && timingSafeEqual(provided, stored);
-  if (!match) return { ok: false, reason: "invalid-code" };
-  row.verifiedAt = new Date().toISOString();
-  return { ok: true };
-}
-
 export async function verifyPhoneOtp(
   phone: string,
   code: string,
 ): Promise<{ ok: boolean; reason?: string }> {
   const p = normalizePhone(phone) || phone.trim();
-  if (!(await ready())) return verifyMemPhoneOtp(p, code);
+  if (!(await ready())) return memVerifyPhoneOtp(p, code);
   const pool = getPool();
   const { rows } = await pool.query<{
     id: string;
