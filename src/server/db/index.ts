@@ -21,3 +21,4 @@ export * from "./repositories/stats";
 export * from "./repositories/analytics";
 export * from "./repositories/retention";
 export * from "./repositories/donor-offers";
+export * from "./repositories/predictive";

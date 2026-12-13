@@ -18,6 +18,8 @@ export const RETENTION_DAYS = {
   messageLog: 30,
   /** Masked donor/requester relay codes. */
   contactRelay: 30,
+  /** Predictive-alert history, which stores a donor phone number. */
+  predictiveAlert: 90,
   /** Webhook ids exist only to stop a retry. */
   webhookDelivery: 7,
   /** Consumed or abandoned OTP codes. */
@@ -33,5 +35,6 @@ export interface PurgeSummary {
   deletedWebhookDeliveries: number;
   deletedMessageLogs: number;
   deletedContactRelays: number;
+  deletedPredictiveAlerts: number;
   deletedDonors: number;
 }
