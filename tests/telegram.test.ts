@@ -16,8 +16,17 @@ import {
 import {
   commandText,
   handleTelegramUpdate,
+  telegramPreferredLang,
   telegramSenderId,
 } from "../src/features/telegram/updates";
+import { registerDonor } from "../src/server/db";
+import { resetRateLimitClient } from "../src/server/rate-limit";
+
+function clearMemoryStore() {
+  (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
+    undefined;
+  resetRateLimitClient();
+}
 
 /**
  * Telegram is a second transport onto the bot the WhatsApp webhook already
@@ -253,4 +262,67 @@ test("a rejected HTML message is resent as plain text, not dropped", async () =>
   assert.equal(calls[0].body.text, "<b>R123 is live</b>");
   assert.equal(calls[1].body.parse_mode, undefined);
   assert.equal(calls[1].body.text, "R123 is live");
+});
+
+test("telegramPreferredLang maps account language codes to dictionaries", () => {
+  assert.equal(telegramPreferredLang({ id: 1, language_code: "ne" }), "ne");
+  assert.equal(telegramPreferredLang({ id: 1, language_code: "ne-NP" }), "ne");
+  assert.equal(telegramPreferredLang({ id: 1, language_code: "en" }), "en");
+  assert.equal(telegramPreferredLang({ id: 1, language_code: "hi" }), undefined);
+  assert.equal(telegramPreferredLang({ id: 1 }), undefined);
+  assert.equal(telegramPreferredLang(undefined), undefined);
+});
+
+test("a Nepali Telegram account gets Nepali SCHEDULE summaries", async () => {
+  clearMemoryStore();
+  await registerDonor({
+    name: "Nepali Telegram Donor",
+    bloodGroup: "O+",
+    phone: "+9779810009101",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    telegramUserId: "9101",
+  });
+
+  const previous = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = TOKEN;
+  const mocked = mockFetch();
+  const sendUpdate = (updateId: number, text: string) =>
+    handleTelegramUpdate(
+      {
+        update_id: updateId,
+        message: {
+          message_id: updateId,
+          from: { id: 9101, first_name: "Sita", language_code: "ne" },
+          chat: { id: 9101 },
+          text,
+        },
+      },
+      "https://ragatlive.test",
+    );
+  try {
+    // No schedule yet: "SCHEDULE SHOW" has no Devanagari to detect, so the
+    // language must come from the Telegram account language_code.
+    assert.equal(await sendUpdate(20, "SCHEDULE SHOW"), true);
+    let sent = mocked.calls.map((c) => String(c.body.text)).join("\n");
+    assert.match(sent, /कुनै समय तालिका सेट छैन; जुनसुकै समय मिलान।/);
+    assert.doesNotMatch(sent, /No schedule set/);
+
+    mocked.calls.length = 0;
+    assert.equal(await sendUpdate(21, "SCHEDULE Mon-Fri 09:00-17:00"), true);
+    sent = mocked.calls.map((c) => String(c.body.text)).join("\n");
+    assert.match(sent, /समय तालिका सुरक्षित:/);
+    assert.match(sent, /सोम 09:00-17:00/);
+    assert.doesNotMatch(sent, /Mon 09:00-17:00/);
+
+    mocked.calls.length = 0;
+    assert.equal(await sendUpdate(22, "SCHEDULE CLEAR"), true);
+    sent = mocked.calls.map((c) => String(c.body.text)).join("\n");
+    assert.match(sent, /समय सीमा हटाइयो। जुनसुकै समय मिलान।/);
+    assert.doesNotMatch(sent, /Schedule cleared/);
+  } finally {
+    mocked.restore();
+    if (previous === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = previous;
+  }
 });

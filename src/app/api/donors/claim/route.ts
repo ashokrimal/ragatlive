@@ -26,6 +26,8 @@ function profile(donor: Donor) {
     city: donor.city,
     district: donor.district,
     isAvailable: donor.isAvailable,
+    availabilitySchedule: donor.availabilitySchedule ?? [],
+    availabilityUpdatedAt: donor.availabilityUpdatedAt ?? null,
     publicListed: Boolean(donor.publicListed),
     phoneVerified: Boolean(donor.phoneVerified),
     emailVerified: Boolean(donor.emailVerified),
