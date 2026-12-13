@@ -13,7 +13,10 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { CityPicker } from "@/components/CityPicker";
 import {
@@ -21,7 +24,7 @@ import {
   type AlertChannel,
   type BloodGroup,
 } from "@/shared/types";
-import { cn } from "@/shared/utils";
+import { cn, isValidPhoneInput } from "@/shared/utils";
 import { fill, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
@@ -105,7 +108,7 @@ export function DonorForm({
   async function sendOtp() {
     setOtpError(null);
     const normalized = phone.replace(/\s/g, "");
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+    if (!isValidPhoneInput(normalized)) {
       setOtpError(t.donorForm.errPhone);
       return;
     }
@@ -132,7 +135,7 @@ export function DonorForm({
   async function verifyOtp() {
     setOtpError(null);
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpError("Enter the 6-digit code.");
+      setOtpError(t.common.otpCodeError);
       return;
     }
     setVerifyingOtp(true);
@@ -144,7 +147,9 @@ export function DonorForm({
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
-        setOtpError(translateServerMessage(lang, data.error ?? "Verification failed."));
+        setOtpError(
+          translateServerMessage(lang, data.error ?? t.common.verificationFailed),
+        );
         return;
       }
       setPhoneVerified(true);
@@ -207,7 +212,7 @@ export function DonorForm({
   async function startChannelVerify(channel: "telegram" | "whatsapp") {
     setVerifyError(null);
     const normalized = phone.replace(/\s/g, "");
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+    if (!isValidPhoneInput(normalized)) {
       setVerifyError(t.donorForm.errPhone);
       return;
     }
@@ -304,7 +309,7 @@ export function DonorForm({
     const next: Record<string, string> = {};
     if (!bloodGroup) next.bloodGroup = t.donorForm.errBloodGroup;
     if (!district) next.district = t.donorForm.errDistrict;
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, "")))
+    if (!isValidPhoneInput(phone))
       next.contactPhone = t.donorForm.errPhone;
     const trimmedEmail = email.trim();
     if (wantsEmail) {
@@ -394,13 +399,13 @@ export function DonorForm({
   function downloadDonorId() {
     if (!result?.donorCode) return;
     const text = [
-      `RagatLive donor ID: ${result.donorCode}`,
+      fill(t.donorForm.donorIdFileHeader, { code: result.donorCode }),
       "",
-      "Keep this ID safe. To link a bot, send this message to the RagatLive Telegram or Discord bot:",
+      t.donorForm.donorIdFileIntro,
       `LINK ${result.donorCode}`,
       "",
-      "The bot sends a 6-digit code to your phone. Send LINK with the ID and the code to finish the link.",
-      "You can then pause or resume alerts, record a donation, and change your alert preferences from the bot.",
+      t.donorForm.donorIdFileCode,
+      t.donorForm.donorIdFileManage,
     ].join("\n");
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -624,7 +629,7 @@ export function DonorForm({
           </label>
           <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
             <span className="flex items-center border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
-              +977
+              +{COUNTRY.phone.callingCode}
             </span>
             <input
               id="donor-phone"
@@ -652,7 +657,7 @@ export function DonorForm({
           <div className="mt-2 space-y-2">
             {phoneVerified ? (
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
-                <Check className="h-3.5 w-3.5" /> Phone verified
+                <Check className="h-3.5 w-3.5" /> {t.common.phoneVerified}
               </p>
             ) : otpSent ? (
               <div className="flex items-center gap-2">
@@ -663,7 +668,7 @@ export function DonorForm({
                   onChange={(e) =>
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
-                  placeholder="6-digit code"
+                  placeholder={t.common.otpCode}
                   className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
                 />
                 <button
@@ -672,7 +677,7 @@ export function DonorForm({
                   disabled={verifyingOtp}
                   className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
                 >
-                  {verifyingOtp ? "Verifying…" : "Verify"}
+                  {verifyingOtp ? t.common.verifying : t.common.verify}
                 </button>
                 <button
                   type="button"
@@ -680,7 +685,7 @@ export function DonorForm({
                   disabled={sendingOtp}
                   className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                 >
-                  Resend
+                  {t.common.resend}
                 </button>
               </div>
             ) : (
@@ -690,7 +695,7 @@ export function DonorForm({
                 disabled={sendingOtp || !phone.trim()}
                 className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
               >
-                {sendingOtp ? "Sending…" : "Verify this phone (required)"}
+                {sendingOtp ? t.common.sending : t.donorForm.verifyPhoneRequired}
               </button>
             )}
             {otpError && (
@@ -939,7 +944,7 @@ export function DonorForm({
                           event.target.value.replace(/\D/g, "").slice(0, 6),
                         )
                       }
-                      placeholder="6-digit code"
+                      placeholder={t.common.otpCode}
                       aria-label={t.donorForm.emailOtpVerified}
                       className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
                     />
@@ -949,7 +954,9 @@ export function DonorForm({
                       disabled={verifyingEmailOtp}
                       className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
                     >
-                      {verifyingEmailOtp ? "Verifying…" : t.donorForm.emailOtpVerify}
+                      {verifyingEmailOtp
+                        ? t.common.verifying
+                        : t.donorForm.emailOtpVerify}
                     </button>
                     <button
                       type="button"
@@ -957,7 +964,7 @@ export function DonorForm({
                       disabled={sendingEmailOtp}
                       className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
                     >
-                      Resend
+                      {t.common.resend}
                     </button>
                   </div>
                 ) : (
@@ -967,7 +974,9 @@ export function DonorForm({
                     disabled={sendingEmailOtp || emailDelivery === "off"}
                     className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
                   >
-                    {sendingEmailOtp ? "Sending…" : t.donorForm.emailOtpSend}
+                    {sendingEmailOtp
+                      ? t.common.sending
+                      : t.donorForm.emailOtpSend}
                   </button>
                 )}
                 {emailOtpError && (
@@ -1019,8 +1028,7 @@ export function DonorForm({
         <span className="text-[12px] leading-relaxed text-ink-soft">
           {t.donorForm.publicListed}
           <span className="mt-1 block text-[11px] text-ink-soft">
-            Your phone number and email stay private. You can turn this off any
-            time with <strong className="text-ink">PUBLIC OFF</strong> to the bot.
+            {t.donorForm.publicOffHint}
           </span>
           {!canList && (
             <span className="mt-1 block text-[11px] font-semibold text-ink">
@@ -1292,7 +1300,9 @@ export function ManageAlerts() {
               </label>
             ))}
           </div>
-          <p className="text-[11px] text-ink-soft">Blood groups to cover:</p>
+          <p className="text-[11px] text-ink-soft">
+            {t.donorForm.alertGroupsLabel}
+          </p>
           <div className="flex flex-wrap gap-2">
             {BLOOD_GROUPS.map((g) => (
               <label key={g} className="flex items-center gap-1 text-[11px]">

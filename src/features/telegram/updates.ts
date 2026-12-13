@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
   attachTelegramVerification,
@@ -13,6 +14,8 @@ import {
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
+
+const COUNTRY = getActiveCountryPack();
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -154,7 +157,7 @@ async function handleTelegramContact(
   if (!phone) {
     await sendTelegramMessage(
       chatId,
-      "That number is not a Nepali mobile number. Use the button and share your own +977 number.",
+      `That number is not a ${COUNTRY.demonym} mobile number. Use the button and share your own +${COUNTRY.phone.callingCode} number.`,
     );
     return;
   }

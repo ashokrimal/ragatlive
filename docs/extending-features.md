@@ -74,6 +74,20 @@ Checklist:
 - [ ] The `/bots` card shows "Not configured" when the env is missing.
 - [ ] Commands match the other channels (`DONE`, `PAUSE`, `AVAILABLE`).
 
+## Add a bot conversation
+
+The three channels run the same conversations from one list in
+[tests/bot-conversations.test.ts](../tests/bot-conversations.test.ts).
+
+1. Add one row to `CONVERSATIONS` with the text a person types and the reply
+   every channel must give.
+2. Add the Discord slash command that carries the same message. Leave the row
+   in `channels` out when a channel cannot express it (free text only).
+3. Run `npm test`. A missing reply or a different answer fails the row.
+
+The transport tests (`telegram.test.ts`, `discord.test.ts`) still cover the
+signature check and message formatting. The shared list covers behaviour.
+
 ## Add a chat language to the parser
 
 The bots understand free text through `src/features/whatsapp/parser/`. This is
@@ -103,7 +117,9 @@ Checklist:
 ## Add a database table or column
 
 1. Change `src/server/db/schema.ts` (runtime source of truth).
-2. Add the same SQL to a new file in `migrations/`. A test compares the two.
+2. Add the same SQL to a new file in `migrations/`. `tests/migrations.test.ts`
+   compares the text, and `tests/migrations.db.test.ts` applies every file twice
+   to a fresh database and compares the result with the runtime schema.
 3. If the table uses Prisma, add its model to `prisma/schema.prisma` and run
    `npm run prisma:generate`.
 4. Add a repository in `src/server/db/repositories/` and export it from
@@ -125,8 +141,12 @@ Checklist:
 
 - Unit tests live in `tests/` and run with `npm test`.
 - Name a test `*.db.test.ts` only when it needs `TEST_DATABASE_URL`.
+- A rule that lives in both `memory.ts` and the SQL repositories goes in
+  `tests/store-parity.scenarios.ts`. One list then checks both stores.
 - Test the rule, not the markup: blood compatibility, privacy, link building,
   parsing, retention.
+- Add bot behaviour to `tests/bot-conversations.test.ts` so every channel is
+  checked by the same row.
 - `tests/a11y.test.ts` starts its own dev server and runs axe on the public
   pages. Add a new public page to its `PAGES` list.
 - Keep tests fast and deterministic. Do not call real external services.

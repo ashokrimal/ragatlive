@@ -1,4 +1,5 @@
 import type { BloodBank } from "@/data/blood-banks";
+import { DEFAULT_COUNTRY_CODE, getActiveCountryPack } from "@/data/countries";
 import { getPool, ready } from "../client";
 import {
   memAddBloodBank,
@@ -18,6 +19,7 @@ interface BloodBankRow {
   lat: number | null;
   lng: number | null;
   status: "PENDING" | "APPROVED";
+  country_code?: string | null;
   submitted_at: Date;
   reviewed_at: Date | null;
 }
@@ -39,6 +41,7 @@ export function mapBloodBank(row: BloodBankRow): BloodBank {
       ? row.reviewed_at.toISOString().slice(0, 7)
       : row.submitted_at.toISOString().slice(0, 7),
     community: true,
+    countryCode: row.country_code ?? DEFAULT_COUNTRY_CODE,
   };
 }
 
@@ -50,6 +53,7 @@ export interface BloodBankInput {
   phone: string;
   phoneAlt?: string | null;
   hours?: string | null;
+  countryCode?: string;
 }
 
 export async function listApprovedBloodBanks(): Promise<BloodBank[]> {
@@ -77,8 +81,8 @@ export async function addPendingBloodBank(
 ): Promise<BloodBank> {
   if (!(await ready())) return mapMemory(memAddBloodBank(input));
   const { rows } = await getPool().query<BloodBankRow>(
-    `INSERT INTO blood_banks (id, name, district, city, address, phone, phone_alt, hours)
-     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO blood_banks (id, name, district, city, address, phone, phone_alt, hours, country_code)
+     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
     [
       input.name.trim(),
@@ -88,6 +92,7 @@ export async function addPendingBloodBank(
       input.phone.trim(),
       input.phoneAlt?.trim() || null,
       input.hours?.trim() || null,
+      input.countryCode ?? getActiveCountryPack().code,
     ],
   );
   return mapBloodBank(rows[0]);
@@ -126,5 +131,6 @@ function mapMemory(bank: MemoryBloodBank): BloodBank {
     source: "Community submission",
     checkedOn: (bank.reviewedAt ?? bank.submittedAt).slice(0, 7),
     community: true,
+    countryCode: bank.countryCode ?? DEFAULT_COUNTRY_CODE,
   };
 }

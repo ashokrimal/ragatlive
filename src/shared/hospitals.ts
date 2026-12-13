@@ -1,5 +1,6 @@
 /**
- * Coarse, public coordinates for hospitals and district centroids in Nepal.
+ * Coarse, public coordinates for hospitals and district centroids.
+ * The data lives in the active country pack (src/data/countries).
  *
  * These are used only to rank donor alerts by proximity to the hospital named
  * on a request. Donor coordinates are never stored at this precision — only a
@@ -12,33 +13,7 @@ export interface Coords {
   lng: number;
 }
 
-/** Major hospitals we already see in requests. Keys are normalized (lowercase). */
-const HOSPITALS: Record<string, Coords> = {
-  "lumbini provincial hospital": { lat: 27.6833, lng: 83.4333 },
-  "bir hospital": { lat: 27.7056, lng: 85.3156 },
-  "tribhuvan university teaching hospital": { lat: 27.7369, lng: 85.3314 },
-  "patan hospital": { lat: 27.6686, lng: 85.3247 },
-  "kathmandu medical college": { lat: 27.7172, lng: 85.324 },
-  "nepal medical college": { lat: 27.722, lng: 85.379 },
-  "b p koirala institute of health sciences": { lat: 26.8167, lng: 87.2833 },
-  "manipal teaching hospital": { lat: 28.2096, lng: 83.9856 },
-  "western regional hospital": { lat: 28.2096, lng: 83.9856 },
-  "dhulikhel hospital": { lat: 27.6211, lng: 85.5544 },
-  "chitwan medical college": { lat: 27.6833, lng: 84.4333 },
-};
-
-/** District centroids as a fallback when the hospital is unknown. */
-const DISTRICTS: Record<string, Coords> = {
-  rupandehi: { lat: 27.6, lng: 83.4 },
-  kathmandu: { lat: 27.7172, lng: 85.324 },
-  lalitpur: { lat: 27.6686, lng: 85.3247 },
-  bhaktapur: { lat: 27.671, lng: 85.4298 },
-  chitwan: { lat: 27.6833, lng: 84.4333 },
-  kaski: { lat: 28.2096, lng: 83.9856 },
-  morang: { lat: 26.4833, lng: 87.5 },
-  sunsari: { lat: 26.8167, lng: 87.2833 },
-  kavrepalanchok: { lat: 27.6211, lng: 85.5544 },
-};
+import { getActiveCountryPack } from "@/data/countries";
 
 function normalize(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -48,14 +23,16 @@ export function hospitalCoordinates(
   hospitalName: string,
   district: string,
 ): Coords | null {
+  const pack = getActiveCountryPack();
+  const hospitals = pack.hospitalCoordinates ?? {};
   const key = normalize(hospitalName);
-  if (HOSPITALS[key]) return HOSPITALS[key];
-  // Try a contains match for partial names.
-  for (const [name, coords] of Object.entries(HOSPITALS)) {
+  if (hospitals[key]) return hospitals[key];
+  for (const [name, coords] of Object.entries(hospitals)) {
     if (key.includes(name) || name.includes(key)) return coords;
   }
   const d = normalize(district);
-  if (DISTRICTS[d]) return DISTRICTS[d];
+  const centroids = pack.districtCentroids ?? {};
+  if (centroids[d]) return centroids[d];
   return null;
 }
 

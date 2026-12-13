@@ -21,6 +21,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import districtMapImg from "@/assets/images/district_hospital_map_1796655875501.jpg";
+import { detectPackForPhone } from "@/data/countries";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
 import { fill } from "@/shared/i18n";
 import type { PublicRequest } from "@/shared/types";
@@ -40,10 +41,13 @@ import { StatusPill, UrgencyPill } from "./StatusPill";
 import { useToast } from "./Toast";
 
 function prettyPhone(phone: string) {
+  const pack = detectPackForPhone(phone);
+  if (!pack) return phone;
   const digits = phone.replace(/\D/g, "");
-  if (digits.length !== 13) return phone;
-  const local = digits.slice(3);
-  return `+977 ${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
+  const { callingCode, nationalLength } = pack.phone;
+  if (digits.length !== callingCode.length + nationalLength) return phone;
+  const local = digits.slice(callingCode.length);
+  return `+${callingCode} ${local.slice(0, 3)}-${local.slice(3, 6)}-${local.slice(6)}`;
 }
 
 export function RequestStatusView({
