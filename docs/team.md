@@ -83,9 +83,32 @@ The project has no sponsor today. Sponsorship can cover:
 RagatLive never sells blood and never pays a person for blood. Sponsorship pays
 for costs, not for blood.
 
+### Ways to give
+
+Card payments from outside Nepal, and small tips: GitHub Sponsors, Ko-fi and Buy
+Me a Coffee. The links are on the [/support](/support) page.
+
+Inside Nepal, the [/support](/support) page also takes payment directly from a
+bank or a wallet:
+
+| Service | Pay to |
+| --- | --- |
+| eSewa (wallet) | `9867597146` |
+| Khalti (wallet) | `9867597146` |
+| Global IME Bank (account) | `24507010099907` |
+
+On a computer the page shows a QR code to scan with the wallet app. On a phone
+it shows the number with a copy button, and eSewa and Khalti links that open the
+app or the wallet website. The QR images live in `public/sponsors/` and the
+cards are built in `src/components/SupportPageClient.tsx`.
+
+Always check the account name in the app before you confirm a payment. RagatLive
+never asks for money to post or close a blood request.
+
 To discuss sponsorship, open an issue with the title "Sponsorship offer" or
 write to the project creator. Do not post bank details, card numbers or private
-company papers in an issue.
+company papers in an issue. The three numbers above are already public on the
+support page; keep any other bank detail private.
 
 ## How contributions are recognised
 
@@ -107,4 +130,4 @@ All team members follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 ---
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-13
