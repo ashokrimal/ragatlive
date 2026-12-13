@@ -3,7 +3,6 @@ import { getPool, ready } from "../client";
 import { normalizeEmail } from "@/shared/utils";
 import {
   memIssueEmailOtp,
-  memVerifyEmailOtp,
   memIsEmailVerified,
 } from "../memory";
 
@@ -40,12 +39,52 @@ export async function issueEmailOtp(
   return { code, expiresAt: rows[0].expires_at.toISOString() };
 }
 
+type MemEmailRow = {
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+  verifiedAt: string | null;
+  createdAt: string;
+  email: string;
+};
+
+/**
+ * Timing-safe memory fallback (HIGH-05 parity). The memory store lives in
+ * globals; read it here so this path compares hashes with timingSafeEqual,
+ * exactly like the database path below. Attempts, expiry and the 5-try cap
+ * match the database path. Never fall back to plain string comparison.
+ */
+function verifyMemEmailOtp(
+  email: string,
+  code: string,
+): { ok: boolean; reason?: string } {
+  const g = globalThis as unknown as {
+    __ragatLiveMemoryDb?: { emailVerifications?: MemEmailRow[] };
+  };
+  const row = (g.__ragatLiveMemoryDb?.emailVerifications ?? [])
+    .filter((r) => r.email === email)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!row) return { ok: false, reason: "no-code" };
+  if (row.attempts >= 5) return { ok: false, reason: "too-many-attempts" };
+  if (new Date(row.expiresAt).getTime() < Date.now()) {
+    return { ok: false, reason: "expired" };
+  }
+  row.attempts += 1;
+  const provided = Buffer.from(hashCode(code.trim(), email), "hex");
+  const stored = Buffer.from(row.codeHash, "hex");
+  const match =
+    provided.length === stored.length && timingSafeEqual(provided, stored);
+  if (!match) return { ok: false, reason: "invalid-code" };
+  row.verifiedAt = new Date().toISOString();
+  return { ok: true };
+}
+
 export async function verifyEmailOtp(
   email: string,
   code: string,
 ): Promise<{ ok: boolean; reason?: string }> {
   const e = normalize(email);
-  if (!(await ready())) return memVerifyEmailOtp(e, code);
+  if (!(await ready())) return verifyMemEmailOtp(e, code);
   const pool = getPool();
   const { rows } = await pool.query<{
     id: string;
@@ -94,7 +133,7 @@ export async function isEmailVerified(email: string): Promise<boolean> {
         WHERE email = $1 AND verified_at IS NOT NULL
           AND verified_at > now() - interval '30 days'
      ) AS exists`,
-    [e],
+    [p],
   );
   return Boolean(rows[0]?.exists);
 }
