@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
   Heart,
   QrCode,
   Share2,
@@ -48,7 +51,24 @@ const DONATION_LINKS = [
  * path in `public/sponsors/` and the card shows it; until then the card shows
  * a clear placeholder instead of a broken image.
  */
-const DIRECT_SPONSORS = [
+type DirectSponsor = {
+  id: string;
+  name: string;
+  kind: "Wallet" | "Bank";
+  qrSrc: string;
+  width: number;
+  height: number;
+  /** Number a phone user can copy when the QR is on their own screen. */
+  payTo: string;
+  /**
+   * Official site. On a phone the wallet app takes over when it handles this
+   * link; otherwise the site opens. No guessed app scheme, because a link the
+   * browser does not know replaces the page with an error.
+   */
+  webUrl?: string;
+};
+
+const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "esewa",
     name: "eSewa",
@@ -56,6 +76,8 @@ const DIRECT_SPONSORS = [
     qrSrc: "/sponsors/esewa.webp",
     width: 720,
     height: 1119,
+    payTo: "9867597146",
+    webUrl: "https://esewa.com.np",
   },
   {
     id: "global-ime",
@@ -64,6 +86,7 @@ const DIRECT_SPONSORS = [
     qrSrc: "/sponsors/global-ime.webp",
     width: 720,
     height: 1043,
+    payTo: "24507010099907",
   },
   {
     id: "khalti",
@@ -72,8 +95,84 @@ const DIRECT_SPONSORS = [
     qrSrc: "/sponsors/khalti.webp",
     width: 424,
     height: 673,
+    payTo: "9867597146",
+    webUrl: "https://khalti.com",
   },
 ];
+
+/**
+ * Phone actions for one sponsor card: copy the number, and open the wallet app.
+ * A phone cannot scan a QR code on its own screen, so this is the main path there.
+ */
+function PayActions({
+  number,
+  numberLabel,
+  webUrl,
+  copyLabel,
+  copiedLabel,
+  copyFailed,
+  openLabel,
+  openHint,
+}: {
+  number: string;
+  numberLabel: string;
+  webUrl?: string;
+  copyLabel: string;
+  copiedLabel: string;
+  copyFailed: string;
+  openLabel: string;
+  openHint: string;
+}) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(number);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-line bg-white p-4">
+      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+        {numberLabel}
+      </p>
+      <p className="tabular mt-1 text-lg font-extrabold tracking-tight text-ink">
+        {number}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="btn min-h-11 border border-line-strong bg-paper px-3 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
+        >
+          {status === "copied" ? (
+            <Check className="h-4 w-4 text-blood" />
+          ) : (
+            <Copy className="h-4 w-4 text-blood" />
+          )}
+          {status === "copied" ? copiedLabel : copyLabel}
+        </button>
+        {webUrl && (
+          <a
+            href={webUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn min-h-11 bg-ink px-3 text-[13px] text-white hover:bg-ink/90"
+          >
+            <ExternalLink className="h-4 w-4 text-red-300" />
+            {openLabel}
+          </a>
+        )}
+      </div>
+      <p className="mt-2 text-[11px] leading-snug text-ink-soft">
+        {status === "failed" ? copyFailed : openHint}
+      </p>
+    </div>
+  );
+}
 
 function SponsorQr({
   src,
@@ -337,16 +436,37 @@ export function SupportPageClient() {
                       {item.kind}
                     </span>
                   </div>
-                  <SponsorQr
-                    src={item.qrSrc}
-                    alt={s.qrAlt.replace("{method}", item.name)}
-                    width={item.width}
-                    height={item.height}
-                    comingSoon={s.qrPlaceholderTitle}
-                    hint={s.qrPlaceholderBody.replace("{method}", item.name)}
+                  <PayActions
+                    number={item.payTo}
+                    numberLabel={
+                      item.kind === "Bank" ? s.accountNumber : s.walletNumber
+                    }
+                    webUrl={item.webUrl}
+                    copyLabel={s.copyNumber}
+                    copiedLabel={s.numberCopied}
+                    copyFailed={s.copyFailed}
+                    openLabel={s.openApp.replace("{method}", item.name)}
+                    openHint={
+                      item.webUrl
+                        ? s.openAppHint.replace("{method}", item.name)
+                        : s.bankNumberHint
+                    }
                   />
-                  <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
-                    {s.scanQr.replace("{method}", item.name)}
+                  <div className="hidden md:block">
+                    <SponsorQr
+                      src={item.qrSrc}
+                      alt={s.qrAlt.replace("{method}", item.name)}
+                      width={item.width}
+                      height={item.height}
+                      comingSoon={s.qrPlaceholderTitle}
+                      hint={s.qrPlaceholderBody.replace("{method}", item.name)}
+                    />
+                    <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+                      {s.scanQr.replace("{method}", item.name)}
+                    </p>
+                  </div>
+                  <p className="mt-3 text-[12px] leading-relaxed text-ink-soft md:hidden">
+                    {s.qrMobileNote}
                   </p>
                 </li>
               ))}
