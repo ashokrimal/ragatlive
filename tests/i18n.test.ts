@@ -6,9 +6,12 @@ import test from "node:test";
 import {
   DEFAULT_LANG,
   LANGUAGES,
+  completeDictionary,
   dictionaries,
   fill,
   isLang,
+  localeSources,
+  pendingTranslationKeys,
   relativeTime,
   translateServerMessage,
   type Dict,
@@ -59,26 +62,50 @@ test("every registered language has a dictionary", () => {
   }
 });
 
-test("every language has the same keys as English", () => {
-  const expected = flattenKeys(dictionaries.en).sort();
+test("a language never adds keys that English does not have", () => {
+  const expected = new Set(flattenKeys(localeSources.en));
   for (const code of codes) {
-    const actual = flattenKeys(dictionaries[code as Lang]).sort();
-    assert.deepEqual(actual, expected, `${code} keys differ from en`);
-  }
-});
-
-test("no translated string is empty", () => {
-  for (const code of codes) {
-    for (const [key, value] of flattenStrings(dictionaries[code as Lang])) {
-      assert.ok(value.trim().length > 0, `${code}.${key} is empty`);
+    if (code === "en") continue;
+    for (const key of flattenKeys(localeSources[code as Lang])) {
+      assert.ok(expected.has(key), `${code}.${key} is not in English`);
     }
   }
 });
 
-test("placeholders match English in every language", () => {
-  const english = new Map(flattenStrings(dictionaries.en));
+test("a partial dictionary fills missing keys from English", () => {
+  const full = completeDictionary({
+    common: { languageLabel: "भाषा" },
+    faq: { items: [{ q: "नेपाली प्रश्न" }] },
+  });
+  assert.equal(full.common.languageLabel, "भाषा");
+  assert.equal(full.common.required, dictionaries.en.common.required);
+  assert.equal(full.donorForm.phone, dictionaries.en.donorForm.phone);
+  assert.equal(full.faq.items.length, dictionaries.en.faq.items.length);
+  assert.equal(full.faq.items[1].q, dictionaries.en.faq.items[1].q);
+});
+
+test("missing translations fall back to English", () => {
   for (const code of codes) {
-    for (const [key, value] of flattenStrings(dictionaries[code as Lang])) {
+    if (code === "en") continue;
+    const english = new Map(flattenStrings(localeSources.en));
+    const merged = new Map(flattenStrings(dictionaries[code as Lang]));
+    for (const key of pendingTranslationKeys(code as Lang)) {
+      assert.equal(merged.get(key), english.get(key), `${code}.${key} did not fall back`);
+    }
+  }
+});
+
+test("empty translated strings are reported as pending", () => {
+  const pending = new Set(pendingTranslationKeys("ne"));
+  for (const [key, value] of flattenStrings(localeSources.ne)) {
+    if (!value.trim()) assert.ok(pending.has(key), `ne.${key} is empty but not pending`);
+  }
+});
+
+test("placeholders match English in every language", () => {
+  const english = new Map(flattenStrings(localeSources.en));
+  for (const code of codes) {
+    for (const [key, value] of flattenStrings(localeSources[code as Lang])) {
       const source = english.get(key);
       if (!source) continue;
       assert.deepEqual(
