@@ -190,6 +190,8 @@ export const en = {
     mechanismTitle: "Built for the hospital gate",
     mechanismLead:
       "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
+    mechanismImageAlt:
+      "Family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
     mechanismWhatsappLink: "See WhatsApp bot instructions",
     step1Num: "01.",
     step1Title: "Post in 30 seconds — web or WhatsApp",
@@ -613,7 +615,8 @@ export const en = {
     afterDonating:
       "Want your name listed below? Mention it in your sponsorship note or open an issue on GitHub.",
     shareSection: "Spread the word",
-    shareBody:
+    spreadWord: "Share with your community",
+    spreadBody:
       "Even sharing RagatLive in one local group helps more donors and families find it before an emergency.",
     supportersSection: "Community",
     peopleFunding: "People funding RagatLive",
