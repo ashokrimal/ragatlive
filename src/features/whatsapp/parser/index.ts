@@ -1,9 +1,18 @@
-import { ALL_HOSPITALS, DISTRICTS, PROVINCES } from "@/data/nepal-locations";
+import {
+  allHospitals,
+  getActiveCountryPack,
+  phonePatternSource,
+} from "@/data/countries";
+
 import type { BloodGroup, Urgency } from "@/shared/types";
 import { normalizePhone } from "@/shared/utils";
 
 import type { ParsedMessage } from "./schema";
 export type { ParsedMessage } from "./schema";
+
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
+const ALL_HOSPITALS = allHospitals(COUNTRY);
 
 export type MessageIntent = ParsedMessage["intent"];
 
@@ -36,25 +45,6 @@ const DEVANAGARI_GROUPS: Array<[RegExp, string]> = [
   [/नेगेटिभ|नेगेटिब|नेगेटिव/g, "-"],
 ];
 
-const DEVANAGARI_PLACES: Array<[string, string]> = [
-  ["काठमाडौं", "Kathmandu"],
-  ["काठमाडौ", "Kathmandu"],
-  ["पोखरा", "Kaski"],
-  ["बुटवल", "Rupandehi"],
-  ["भैरहवा", "Rupandehi"],
-  ["विराटनगर", "Morang"],
-  ["बिराटनगर", "Morang"],
-  ["नेपालगन्ज", "Banke"],
-  ["नेपालगञ्ज", "Banke"],
-  ["धरान", "Sunsari"],
-  ["विरगञ्ज", "Parsa"],
-  ["जनकपुर", "Dhanusha"],
-  ["हेटौंडा", "Makwanpur"],
-  ["भरतपुर", "Chitwan"],
-  ["ललितपुर", "Lalitpur"],
-  ["धनगढी", "Kailali"],
-  ["वीरेन्द्रनगर", "Surkhet"],
-];
 
 const NEPALI_DIGITS = "०१२३४५६७८९";
 
@@ -84,7 +74,11 @@ function extractUnits(text: string): number {
 }
 
 function extractPhone(text: string): string | null {
-  const candidates = text.match(/(?:\+?977[\s-]?)?9[678]\d{8}/g);
+  const pattern = new RegExp(
+    `(?:\\+?${COUNTRY.phone.callingCode}[\\s-]?)?${phonePatternSource(COUNTRY)}`,
+    "g",
+  );
+  const candidates = text.match(pattern);
   if (!candidates) return null;
   for (const candidate of candidates) {
     const normalized = normalizePhone(candidate);
@@ -113,7 +107,7 @@ function extractHospital(text: string): { hospital: string | null; district?: st
 }
 
 function extractLocation(text: string): { district: string | null; city: string | null } {
-  for (const [place, districtName] of DEVANAGARI_PLACES) {
+  for (const [place, districtName] of COUNTRY.placeNames ?? []) {
     if (text.includes(place)) {
       const district = DISTRICTS.find((d) => d.name === districtName);
       return { district: districtName, city: district?.cities[0] ?? null };
@@ -136,20 +130,7 @@ function extractLocation(text: string): { district: string | null; city: string 
     }
   }
 
-  const aliases: Record<string, string> = {
-    ktm: "Kathmandu",
-    pkr: "Kaski",
-    btl: "Rupandehi",
-    brt: "Morang",
-    bhr: "Rupandehi",
-    bhw: "Rupandehi",
-    npr: "Banke",
-    dhn: "Sunsari",
-    het: "Makwanpur",
-    jnk: "Dhanusha",
-    brj: "Parsa",
-    dhi: "Kailali",
-  };
+  const aliases = COUNTRY.aliases;
   for (const [alias, districtName] of Object.entries(aliases)) {
     if (new RegExp(`\\b${alias}\\b`).test(cleaned)) {
       const district = DISTRICTS.find((d) => d.name === districtName);
@@ -260,4 +241,4 @@ export function parseDonorDraft(draft: RequestDraft, parsed: ParsedMessage): Req
   };
 }
 
-export const KNOWN_PROVINCES = PROVINCES;
+export const KNOWN_PROVINCES = COUNTRY.provinces;

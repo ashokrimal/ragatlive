@@ -13,7 +13,10 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "lucide-react";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
+
+const COUNTRY = getActiveCountryPack();
+const DISTRICTS = COUNTRY.districts;
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { CityPicker } from "@/components/CityPicker";
 import {
@@ -21,7 +24,7 @@ import {
   type AlertChannel,
   type BloodGroup,
 } from "@/shared/types";
-import { cn } from "@/shared/utils";
+import { cn, isValidPhoneInput } from "@/shared/utils";
 import { fill, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
@@ -36,6 +39,7 @@ interface DonorResult {
   emailOptIn: boolean;
   whatsappOptIn: boolean;
   smsOptIn: boolean;
+  predictiveOptIn?: boolean;
   emailMasked: string | null;
   eligibleNow: boolean;
 }
@@ -61,6 +65,7 @@ export function DonorForm({
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [predictiveOptIn, setPredictiveOptIn] = useState(false);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [publicListed, setPublicListed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -103,7 +108,7 @@ export function DonorForm({
   async function sendOtp() {
     setOtpError(null);
     const normalized = phone.replace(/\s/g, "");
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+    if (!isValidPhoneInput(normalized)) {
       setOtpError(t.donorForm.errPhone);
       return;
     }
@@ -207,7 +212,7 @@ export function DonorForm({
   async function startChannelVerify(channel: "telegram" | "whatsapp") {
     setVerifyError(null);
     const normalized = phone.replace(/\s/g, "");
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(normalized)) {
+    if (!isValidPhoneInput(normalized)) {
       setVerifyError(t.donorForm.errPhone);
       return;
     }
@@ -304,7 +309,7 @@ export function DonorForm({
     const next: Record<string, string> = {};
     if (!bloodGroup) next.bloodGroup = t.donorForm.errBloodGroup;
     if (!district) next.district = t.donorForm.errDistrict;
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, "")))
+    if (!isValidPhoneInput(phone))
       next.contactPhone = t.donorForm.errPhone;
     const trimmedEmail = email.trim();
     if (wantsEmail) {
@@ -335,6 +340,7 @@ export function DonorForm({
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
           smsOptIn: smsConfigured && smsOptIn,
+          predictiveOptIn,
           donatedRecently,
           publicListed,
         }),
@@ -623,7 +629,7 @@ export function DonorForm({
           </label>
           <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
             <span className="flex items-center border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">
-              +977
+              +{COUNTRY.phone.callingCode}
             </span>
             <input
               id="donor-phone"
@@ -873,6 +879,15 @@ export function DonorForm({
                 <span>{t.donorForm.smsOptInLabel}</span>
               </label>
             )}
+            <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+              <input
+                type="checkbox"
+                checked={predictiveOptIn}
+                onChange={(event) => setPredictiveOptIn(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-blood"
+              />
+              <span>{t.donorForm.predictiveOptInLabel}</span>
+            </label>
             <div>
               <label className="label" htmlFor="donor-email">
                 {wantsEmail

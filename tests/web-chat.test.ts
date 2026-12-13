@@ -105,6 +105,25 @@ test("web registration does not replace an existing WhatsApp sender id", async (
   assert.equal(donor?.phoneVerified, true);
 });
 
+test("web chat replies to SCHEDULE in the UI language sent by the client", async () => {
+  resetRateLimitClient();
+  const session = "web-sched-000001";
+  const register = await post(session, "Register donor A+ Lalitpur 9800000964");
+  assert.equal(register.status, 200);
+
+  const response = await chat(
+    new Request("https://ragatlive.test/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId: session, message: "SCHEDULE SHOW", lang: "ne" }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const text = await replies(response);
+  assert.match(text, /कुनै समय तालिका सेट छैन; जुनसुकै समय मिलान।/);
+  assert.doesNotMatch(text, /No schedule set/);
+});
+
 test("the web chat rejects a malformed session id", async () => {
   const response = await post("short", "hello");
   assert.equal(response.status, 400);

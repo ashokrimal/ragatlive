@@ -480,6 +480,8 @@ export const en = {
       "Opt in to email alerts for Critical & Urgent blood requests in my district (one-click opt-out in every email).",
     smsOptInLabel:
       "Also send SMS alerts to my phone for matching requests in my district.",
+    predictiveOptInLabel:
+      "Also warn me when high demand is expected this week for a blood group I can donate to in my district. At most one such warning every two weeks.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",
@@ -508,6 +510,34 @@ export const en = {
     availableBody: "You can be matched with urgent requests in your district.",
     pausedBody: "Alerts are paused. Toggle back on whenever you are ready.",
     toggleAria: "Toggle donor availability",
+    schedule: {
+      title: "Weekly schedule",
+      hint: "Pick days and time windows when you can donate. Leave every day unchecked to match any time.",
+      days: [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+      ],
+      daysShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      none: "No schedule set; matching any time.",
+      start: "Start",
+      end: "End",
+      to: "to",
+      save: "Save schedule",
+      clear: "Match any time",
+      saved: "Schedule saved.",
+      cleared: "Schedule cleared. Matching any time.",
+      invalid: "Check that each day's end time is after its start time.",
+      addWindow: "Add window",
+      removeWindow: "Remove window",
+      error: "Could not update schedule.",
+      network: "Network error. Try again.",
+      updatedAt: "Last updated {time}",
+    },
     cooldownNotice:
       "You marked a recent donation, so you are held out of matching for the 90-day recovery period.",
     privacy: "Your phone number and email are never shown publicly on the board.",
@@ -669,6 +699,20 @@ export const en = {
     footnote:
       "The QR opens the form without an account. This page has no tracking script.",
   },
+  predictiveAlert: {
+    demand:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} requests forecast).",
+    demandOne:
+      "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} request forecast).",
+    checkAvailability:
+      "If you can donate this week, please check your availability: {url}",
+    replyPrompt:
+      "Reply YES if you can be ready, or NO if not. You opted in to these occasional forecasts; update your donor preferences to stop them.",
+    offeredThanks:
+      "Thank you. We will alert you first when a matching request opens in your district.",
+    declinedThanks:
+      "Thanks for letting us know. We will only send the next forecast when it matters.",
+  },
   accessibility: {
     title: "Accessibility settings",
     reduceMotion: "Reduce motion",
@@ -683,3 +727,14 @@ export const en = {
 };
 
 export type Dict = typeof en;
+
+/** A dictionary where any translated value may still be missing. */
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends (infer U)[]
+    ? DeepPartial<U>[]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K];
+};
+
+export type PartialDict = DeepPartial<Dict>;

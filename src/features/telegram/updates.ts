@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
   attachTelegramVerification,
@@ -7,12 +8,20 @@ import {
   setDonorTelegramId,
 } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
+import { isLang, type Lang } from "@/shared/i18n";
 import {
   answerTelegramCallback,
   sendTelegramContactRequest,
   sendTelegramMessage,
   type TelegramButton,
 } from "./client";
+import {
+  recordCommand,
+  recordVerificationComplete,
+  sanitizeBotCommand,
+} from "@/server/metrics";
+
+const COUNTRY = getActiveCountryPack();
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -27,6 +36,20 @@ export interface TelegramUser {
   id: number;
   first_name?: string;
   username?: string;
+  /** Telegram reports the account language, e.g. "ne" or "en". */
+  language_code?: string;
+}
+
+/**
+ * Map a Telegram account language onto a dictionary language. Command
+ * tokens like "SCHEDULE SHOW" carry no script to detect from, so a Nepali
+ * Telegram account would otherwise always get the English summary.
+ */
+export function telegramPreferredLang(
+  user?: TelegramUser | null,
+): Lang | undefined {
+  const primary = user?.language_code?.trim().toLowerCase().split("-")[0];
+  return primary && isLang(primary) ? primary : undefined;
 }
 
 export interface TelegramChat {
@@ -83,6 +106,19 @@ export function commandText(raw: string): string {
     .trim();
 }
 
+/**
+ * Metrics key for an incoming Telegram text message.
+ *
+ * Only known command names (see `KNOWN_BOT_COMMANDS` in the metrics module)
+ * are counted under their own name. Ordinary text — a free-form blood
+ * request, a phone number, anything a user types first — folds into the
+ * fixed `"other"` bucket, so user text can never become a metrics key and
+ * the command map stays bounded however varied the input is.
+ */
+export function telegramMetricCommand(raw: string): string {
+  return sanitizeBotCommand(commandText(raw).split(/\s+/)[0] ?? "");
+}
+
 function inlineKeyboard(
   buttons: Array<{ id: string; title: string }> | undefined,
 ): TelegramButton[][] | undefined {
@@ -95,12 +131,15 @@ async function reply(
   senderId: number,
   text: string,
   origin: string,
+  preferredLang?: Lang,
 ): Promise<void> {
   const result = await handleIncomingMessage(
     telegramSenderId(senderId),
     text,
     origin,
     null,
+    "TELEGRAM",
+    preferredLang,
   );
 
   for (let index = 0; index < result.replies.length; index++) {
@@ -154,7 +193,7 @@ async function handleTelegramContact(
   if (!phone) {
     await sendTelegramMessage(
       chatId,
-      "That number is not a Nepali mobile number. Use the button and share your own +977 number.",
+      `That number is not a ${COUNTRY.demonym} mobile number. Use the button and share your own +${COUNTRY.phone.callingCode} number.`,
     );
     return;
   }
@@ -184,6 +223,8 @@ async function handleTelegramContact(
     return;
   }
 
+  recordVerificationComplete("TELEGRAM");
+
   await markPhoneVerifiedFromChannel(phone);
   await setDonorTelegramId(phone, String(senderId));
   await sendTelegramMessage(
@@ -210,7 +251,14 @@ export async function handleTelegramUpdate(
     const data = callback.data?.trim();
     if (chatId === undefined || senderId === undefined || !data) return false;
 
-    await reply(chatId, senderId, data, origin);
+    recordCommand("TELEGRAM", sanitizeBotCommand(data));
+    await reply(
+      chatId,
+      senderId,
+      data,
+      origin,
+      telegramPreferredLang(callback.from),
+    );
     return true;
   }
 
@@ -229,6 +277,7 @@ export async function handleTelegramUpdate(
   // Check this before the shared bot brain: the token is not a chat command.
   const verifyStart = text?.match(/^\/start(?:@\w+)?\s+verify_([A-Za-z0-9_-]{16,})$/);
   if (verifyStart) {
+    recordCommand("TELEGRAM", "start");
     await beginTelegramVerification(chatId, verifyStart[1]);
     return true;
   }
@@ -241,6 +290,13 @@ export async function handleTelegramUpdate(
     return true;
   }
 
-  await reply(chatId, senderId, commandText(text), origin);
+  recordCommand("TELEGRAM", telegramMetricCommand(text));
+  await reply(
+    chatId,
+    senderId,
+    commandText(text),
+    origin,
+    telegramPreferredLang(message?.from),
+  );
   return true;
 }

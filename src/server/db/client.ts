@@ -1,4 +1,5 @@
 import { Pool } from "pg";
+import { normalizeSchedule } from "@/shared/availability";
 import { resolveRequestStatus } from "@/shared/request-filters";
 import type {
   BloodGroup,
@@ -10,6 +11,7 @@ import type {
   Urgency,
   WhatsAppSession,
 } from "@/shared/types";
+import { DEFAULT_COUNTRY_CODE } from "@/data/countries";
 import { databaseUrl, isProduction } from "@/config/env";
 import { SCHEMA_SQL } from "./schema";
 
@@ -137,6 +139,7 @@ export interface RequestRow {
   city: string;
   district: string;
   contact_phone: string;
+  country_code?: string | null;
   requester_wa_id: string | null;
   status: RequestStatus;
   source: RequestSource;
@@ -169,11 +172,15 @@ export interface DonorRow {
   email_opt_in: boolean;
   whatsapp_opt_in: boolean;
   sms_opt_in?: boolean;
+  predictive_opt_in?: boolean;
   alert_districts: string[] | null;
   alert_blood_groups: string[] | null;
   city: string;
   district: string;
+  country_code?: string | null;
   is_available: boolean;
+  availability_schedule?: unknown;
+  availability_updated_at?: Date | null;
   last_donated_at: Date | null;
   created_at: Date;
   location_consent?: boolean;
@@ -219,6 +226,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     city: row.city,
     district: row.district,
     contactPhone: row.contact_phone,
+    countryCode: row.country_code ?? DEFAULT_COUNTRY_CODE,
     requesterWaId: row.requester_wa_id,
     status: resolveRequestStatus(row.status, row.expires_at),
     source: row.source,
@@ -254,12 +262,18 @@ export function mapDonor(row: DonorRow): Donor {
     emailOptIn: Boolean(row.email_opt_in),
     whatsappOptIn: row.whatsapp_opt_in ?? true,
     smsOptIn: Boolean(row.sms_opt_in),
+    predictiveOptIn: Boolean(row.predictive_opt_in),
     alertPlatform: (row.alert_platform as Donor["alertPlatform"]) ?? null,
     alertDistricts: row.alert_districts ?? [],
     alertBloodGroups: row.alert_blood_groups ?? [],
     city: row.city,
     district: row.district,
+    countryCode: row.country_code ?? DEFAULT_COUNTRY_CODE,
     isAvailable: row.is_available,
+    availabilitySchedule: normalizeSchedule(row.availability_schedule ?? []),
+    availabilityUpdatedAt: row.availability_updated_at
+      ? iso(row.availability_updated_at)
+      : null,
     lastDonatedAt: row.last_donated_at ? iso(row.last_donated_at) : null,
     createdAt: iso(row.created_at),
     locationConsent: Boolean(row.location_consent),

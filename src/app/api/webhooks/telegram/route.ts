@@ -9,6 +9,7 @@ import {
   TELEGRAM_SECRET_HEADER,
   verifyTelegramSecret,
 } from "@/features/telegram/verify";
+import { recordWebhookError } from "@/server/metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -88,7 +89,14 @@ export async function POST(request: Request) {
     await handleTelegramUpdate(update, origin);
   } catch (error) {
     // A handler failure must not make Telegram retry the update forever.
-    console.error("[ragatlive] Telegram update handler failed", error);
+    recordWebhookError("TELEGRAM", {
+      reference: String(update.update_id),
+      error: error as Error,
+    });
+    console.error("[ragatlive] Telegram update handler failed", {
+      updateId: update.update_id,
+      error: (error as Error).message,
+    });
   }
 
   return NextResponse.json({ ok: true });

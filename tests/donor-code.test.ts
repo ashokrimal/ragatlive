@@ -10,6 +10,7 @@ import {
   issuePhoneOtp,
   registerDonor,
 } from "../src/server/db";
+import { clearBotMetrics, getBotMetrics } from "../src/server/metrics";
 import type { Donor } from "../src/shared/types";
 
 function clearMemoryStore() {
@@ -121,6 +122,7 @@ test("Telegram LINK does not link without the phone code", async () => {
 
 test("Telegram LINK connects a chat after the phone code", async () => {
   clearMemoryStore();
+  clearBotMetrics();
 
   const donor = await registerDonor({
     name: "Telegram Donor",
@@ -140,10 +142,12 @@ test("Telegram LINK connects a chat after the phone code", async () => {
   assert.match(result.replies.join(" "), /Linked to donor/);
   assert.doesNotMatch(result.replies.join(" "), /null/);
   assert.equal((await getDonorByTelegramId("8802"))?.id, donor.id);
+  assert.equal(getBotMetrics().verifications.TELEGRAM, 1);
 });
 
 test("Discord /link connects an account after the phone code", async () => {
   clearMemoryStore();
+  clearBotMetrics();
 
   const donor = await registerDonor({
     name: "Discord Donor",
@@ -172,4 +176,41 @@ test("Discord /link connects an account after the phone code", async () => {
 
   assert.match(reply, /Linked to donor/);
   assert.equal((await getDonorByDiscordId("discord-8803"))?.id, donor.id);
+  // Confirming the phone code completes a Discord verification.
+  assert.equal(getBotMetrics().verifications.DISCORD, 1);
+});
+
+test("Discord /link with a wrong phone code does not count a verification", async () => {
+  clearMemoryStore();
+  clearBotMetrics();
+
+  const donor = await registerDonor({
+    name: "Discord Donor",
+    bloodGroup: "AB+",
+    phone: "+9779800000809",
+    city: "Butwal",
+    district: "Rupandehi",
+  });
+  const { code: otp } = await issuePhoneOtp(donor.phone);
+  const wrong = otp === "000000" ? "111111" : "000000";
+
+  const reply = await handleDiscordInteraction(
+    {
+      id: "interaction-wrong-code",
+      type: 2,
+      data: {
+        name: "link",
+        options: [
+          { name: "donor_id", value: donor.donorCode ?? "" },
+          { name: "code", value: wrong },
+        ],
+      },
+      user: { id: "discord-8809", username: "donor" },
+    },
+    "https://ragat.live",
+  );
+
+  assert.doesNotMatch(reply, /Linked to donor/);
+  assert.equal(await getDonorByDiscordId("discord-8809"), null);
+  assert.equal(getBotMetrics().verifications.DISCORD, 0);
 });

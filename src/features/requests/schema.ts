@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 import { BLOOD_GROUPS, URGENCIES } from "@/shared/types";
-import { DISTRICTS } from "@/data/nepal-locations";
+import { getActiveCountryPack } from "@/data/countries";
 import { normalizePhone } from "@/shared/utils";
 
-const districtNames = DISTRICTS.map((d) => d.name) as [string, ...string[]];
+const COUNTRY = getActiveCountryPack();
+const districtNames = COUNTRY.districts.map((d) => d.name) as [string, ...string[]];
 
 export const requestInputSchema = z.object({
   bloodGroup: z.enum(BLOOD_GROUPS as unknown as [string, ...string[]]),
@@ -15,7 +16,7 @@ export const requestInputSchema = z.object({
   city: z.string().trim().max(100).optional(),
   district: z.enum(districtNames),
   contactPhone: z.string().refine((v) => Boolean(normalizePhone(v)), {
-    message: "Enter a valid Nepali mobile number (98XXXXXXXX).",
+    message: `Enter a valid ${COUNTRY.demonym} mobile number (${COUNTRY.phone.placeholderHint}).`,
   }),
   notes: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
   source: z.enum(["WEB", "WHATSAPP"]).optional(),
