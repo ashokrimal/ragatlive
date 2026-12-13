@@ -1,3 +1,5 @@
+import type { AvailabilitySchedule } from "./availability";
+
 export const BLOOD_GROUPS = [
   "A+",
   "A-",
@@ -54,6 +56,8 @@ export interface BloodRequest {
   notes: string | null;
   hospitalVerified?: boolean;
   phoneVerified?: boolean;
+  /** Lowercase country pack code, e.g. "np". */
+  countryCode?: string;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
@@ -81,7 +85,13 @@ export interface Donor {
   smsOptIn?: boolean;
   city: string;
   district: string;
+  /** Lowercase country pack code, e.g. "np". */
+  countryCode?: string;
   isAvailable: boolean;
+  /** Weekly schedule; empty/undefined means matching any time. */
+  availabilitySchedule?: AvailabilitySchedule;
+  /** When the availability schedule was last updated. */
+  availabilityUpdatedAt?: string | null;
   lastDonatedAt: string | null;
   /** True only when the donor chose to appear in the public directory. */
   publicListed?: boolean;
@@ -111,6 +121,7 @@ export interface PublicDonor {
   bloodGroup: BloodGroup;
   city: string;
   district: string;
+  countryCode?: string;
   province: string | null;
   donationCount: number;
   lastDonatedAt: string | null;
@@ -159,6 +170,7 @@ export interface PublicRequest {
   notes: string | null;
   hospitalVerified: boolean;
   phoneVerified: boolean;
+  countryCode?: string;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
@@ -180,6 +192,7 @@ export interface DonorWebAlert {
   hospitalName: string;
   city: string;
   district: string;
+  countryCode?: string;
   createdAt: string;
   expiresAt: string;
 }

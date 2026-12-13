@@ -4,6 +4,7 @@ import {
   phoneIntelligenceConfig,
   validatePhone,
 } from "@/server/phone-intelligence/client";
+import { bearerMatches } from "@/server/auth/cron";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +12,7 @@ function authorized(request: Request): boolean {
   const secret =
     process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
   if (!secret) return false;
-  const auth = request.headers.get("authorization");
-  return auth === `Bearer ${secret}`;
+  return bearerMatches(request.headers.get("authorization"), secret);
 }
 
 export async function GET(request: Request) {

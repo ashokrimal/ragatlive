@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
   attachTelegramVerification,
@@ -7,6 +8,7 @@ import {
   setDonorTelegramId,
 } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
+import { isLang, type Lang } from "@/shared/i18n";
 import {
   answerTelegramCallback,
   sendTelegramContactRequest,
@@ -18,6 +20,8 @@ import {
   recordVerificationComplete,
   sanitizeBotCommand,
 } from "@/server/metrics";
+
+const COUNTRY = getActiveCountryPack();
 
 /**
  * Telegram transport for the RagatLive bot.
@@ -32,6 +36,20 @@ export interface TelegramUser {
   id: number;
   first_name?: string;
   username?: string;
+  /** Telegram reports the account language, e.g. "ne" or "en". */
+  language_code?: string;
+}
+
+/**
+ * Map a Telegram account language onto a dictionary language. Command
+ * tokens like "SCHEDULE SHOW" carry no script to detect from, so a Nepali
+ * Telegram account would otherwise always get the English summary.
+ */
+export function telegramPreferredLang(
+  user?: TelegramUser | null,
+): Lang | undefined {
+  const primary = user?.language_code?.trim().toLowerCase().split("-")[0];
+  return primary && isLang(primary) ? primary : undefined;
 }
 
 export interface TelegramChat {
@@ -113,6 +131,7 @@ async function reply(
   senderId: number,
   text: string,
   origin: string,
+  preferredLang?: Lang,
 ): Promise<void> {
   const result = await handleIncomingMessage(
     telegramSenderId(senderId),
@@ -120,6 +139,7 @@ async function reply(
     origin,
     null,
     "TELEGRAM",
+    preferredLang,
   );
 
   for (let index = 0; index < result.replies.length; index++) {
@@ -173,7 +193,7 @@ async function handleTelegramContact(
   if (!phone) {
     await sendTelegramMessage(
       chatId,
-      "That number is not a Nepali mobile number. Use the button and share your own +977 number.",
+      `That number is not a ${COUNTRY.demonym} mobile number. Use the button and share your own +${COUNTRY.phone.callingCode} number.`,
     );
     return;
   }
@@ -232,7 +252,13 @@ export async function handleTelegramUpdate(
     if (chatId === undefined || senderId === undefined || !data) return false;
 
     recordCommand("TELEGRAM", sanitizeBotCommand(data));
-    await reply(chatId, senderId, data, origin);
+    await reply(
+      chatId,
+      senderId,
+      data,
+      origin,
+      telegramPreferredLang(callback.from),
+    );
     return true;
   }
 
@@ -265,6 +291,12 @@ export async function handleTelegramUpdate(
   }
 
   recordCommand("TELEGRAM", telegramMetricCommand(text));
-  await reply(chatId, senderId, commandText(text), origin);
+  await reply(
+    chatId,
+    senderId,
+    commandText(text),
+    origin,
+    telegramPreferredLang(message?.from),
+  );
   return true;
 }

@@ -1,0 +1,36 @@
+name: Translation
+description: Translate missing interface text into Nepali or another language
+title: "i18n: translate pending strings"
+labels: ["translation", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template when English text is merged and the Nepali text is
+        still missing. A code pull request must not wait for translation.
+  - type: textarea
+    id: keys
+    attributes:
+      label: Missing keys
+      description: Paste the output of `npm run i18n:pending`, or list the keys that changed.
+      placeholder: |
+        donorForm.schedule.title
+        donorForm.schedule.hint
+    validations:
+      required: true
+  - type: input
+    id: source-pr
+    attributes:
+      label: Source pull request or commit
+      description: Where the English text was added.
+      placeholder: "#259"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Translation checks
+      options:
+        - label: Placeholders such as `{n}` and `{district}` are unchanged.
+          required: true
+        - label: Command words such as DONE, PAUSE and PUBLIC ON stay in English.
+          required: true
+        - label: A native speaker reviewed the text.

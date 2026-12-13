@@ -138,7 +138,7 @@ function safeErrorCommand(command: string | null | undefined): string | null {
  * Error label safe to store: a simple class-like name for `Error` instances,
  * otherwise the fixed `"Error"`. The message is deliberately never used.
  */
-function safeErrorName(error: Error | string): string {
+export function safeErrorName(error: Error | string): string {
   if (!(error instanceof Error)) return "Error";
   const name = error.name?.trim() ?? "";
   return /^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(name) ? name : "Error";

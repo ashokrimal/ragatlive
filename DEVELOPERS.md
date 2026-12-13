@@ -58,6 +58,7 @@ Production refuses to use the memory store and reports the database as down.
 | SMS OTP | `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` |
 | Contributors page | `GITHUB_TOKEN` (optional, avoids API rate limits) |
 | Site URL | `NEXT_PUBLIC_SITE_URL` |
+| Country pack | `NEXT_PUBLIC_COUNTRY_CODE` (default `np`; see `docs/adding-a-country.md`) |
 
 ### Free verification channels
 
@@ -98,7 +99,7 @@ TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... \
 
 Telegram delivers only over HTTPS. Commands work with or without a slash:
 `/start`, `/help`, `need …`, `status`, `done`, `pause`, `available`, `donated`,
-plus the free-text Nepali, Roman Nepali and English messages.
+`schedule`, plus the free-text Nepali, Roman Nepali and English messages.
 
 ### Discord bot
 
@@ -306,14 +307,14 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/chat` | Web chat message; uses the same bot brain as WhatsApp, Telegram and Discord |
+| `POST` | `/api/chat` | Web chat message (optional `lang`: `en`/`ne` UI language); uses the same bot brain as WhatsApp, Telegram and Discord |
 | `GET` | `/api/requests` | List filtered, paginated requests |
 | `POST` | `/api/requests` | Create a request |
 | `GET` | `/api/requests/[code]` | Read one request |
 | `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
 | `GET` | `/api/donors` | Donor aggregates |
 | `POST` | `/api/donors` | Register a donor |
-| `PATCH` | `/api/donors` | Update availability |
+| `PATCH` | `/api/donors` | Update availability, weekly schedule, preferences |
 | `POST` | `/api/reports` | Report a request |
 | `GET` | `/api/reports` | Moderator report list |
 | `GET` | `/api/health` | Application and configuration health. Detailed bot metrics (per-command counts, recent-error names) are included only with the admin secret as `Authorization: Bearer …` (`REPORTS_SECRET` or `CRON_SECRET`); the secret is never accepted via `?token=`, and the public response carries only aggregate verification totals and an error count |
@@ -356,6 +357,13 @@ They are not linked from the public site.
 
 The site runs on Vercel with a PostgreSQL database. Scheduled jobs are defined
 in `vercel.json`. Set every secret in the deployment settings, never in a file.
+
+The app reads the client address from `x-vercel-forwarded-for`, then
+`x-real-ip`, then the last `x-forwarded-for` value. The first
+`x-forwarded-for` value is ignored because a caller can set it. A reverse proxy
+must set `x-real-ip` (nginx: `proxy_set_header X-Real-IP $remote_addr`) or
+append the client address to `x-forwarded-for`. If it sends neither, every
+caller shares one rate-limit bucket.
 
 Known production gaps, each with an issue:
 

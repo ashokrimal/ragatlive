@@ -1,4 +1,8 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import {
+  applyScheduleFilter,
+  normalizeSchedule,
+} from "@/shared/availability";
 import { normalizePhone } from "@/shared/utils";
 import {
   COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
@@ -25,6 +29,7 @@ import {
   isDuplicateRequest,
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
+import { getActiveCountryPack } from "@/data/countries";
 import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
@@ -102,6 +107,7 @@ interface MemoryVerifiedHospital {
   id: string;
   name: string;
   district: string;
+  countryCode?: string;
   createdAt: string;
 }
 
@@ -137,6 +143,7 @@ interface MemoryEmailVerification {
 }
 
 interface MemoryBloodBank {
+  countryCode?: string;
   id: string;
   name: string;
   district: string;
@@ -167,15 +174,14 @@ interface MemoryStore {
   webhookDeliveries: Map<string, number>;
 }
 
-function getStore(): MemoryStore {
-  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
-  g.__ragatLiveMemoryDb ??= {
-         requests: [],
-     donors: [],
-     verifiedHospitals: [],
-     phoneVerifications: [],
-     emailVerifications: [],
-     bloodBanks: [],
+function emptyStore(): MemoryStore {
+  return {
+    requests: [],
+    donors: [],
+    verifiedHospitals: [],
+    phoneVerifications: [],
+    emailVerifications: [],
+    bloodBanks: [],
     contactRelays: [],
     sessions: new Map(),
     messages: [],
@@ -185,6 +191,21 @@ function getStore(): MemoryStore {
     abuseReports: [],
     webhookDeliveries: new Map(),
   };
+}
+
+/**
+ * Drop every in-memory row. Tests use this between cases; the next store
+ * call builds a fresh one. Never call it in a running app: requests and
+ * donors that live only in memory would be lost.
+ */
+export function memResetStore(): void {
+  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
+  g.__ragatLiveMemoryDb = emptyStore();
+}
+
+function getStore(): MemoryStore {
+  const g = globalThis as unknown as { __ragatLiveMemoryDb?: MemoryStore };
+  g.__ragatLiveMemoryDb ??= emptyStore();
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
@@ -335,6 +356,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
           v.phone === (normalizePhone(input.contactPhone) || input.contactPhone.trim()) &&
           v.verifiedAt !== null,
       ),
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
     createdAt: now.toISOString(),
@@ -428,6 +450,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.bloodGroup = input.bloodGroup;
     existing.city = input.city;
     existing.district = input.district;
+    if (input.countryCode !== undefined) existing.countryCode = input.countryCode;
     existing.waId =
       !existing.waId || existing.waId.startsWith("web:")
         ? input.waId ?? existing.waId
@@ -504,7 +527,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     smsOptIn: input.smsOptIn ?? false,
     city: input.city,
     district: input.district,
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     isAvailable: true,
+    availabilitySchedule: [],
+    availabilityUpdatedAt: null,
     lastDonatedAt: input.lastDonatedAt ?? null,
     alertDistricts: [],
     alertBloodGroups: [],
@@ -633,6 +659,10 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.alertBloodGroups !== undefined) {
     found.alertBloodGroups = prefs.alertBloodGroups;
   }
+  if (prefs.availabilitySchedule !== undefined) {
+    found.availabilitySchedule = normalizeSchedule(prefs.availabilitySchedule);
+    found.availabilityUpdatedAt = new Date().toISOString();
+  }
   return { ...found };
 }
 
@@ -665,6 +695,10 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.alertBloodGroups !== undefined) {
     found.alertBloodGroups = prefs.alertBloodGroups;
+  }
+  if (prefs.availabilitySchedule !== undefined) {
+    found.availabilitySchedule = normalizeSchedule(prefs.availabilitySchedule);
+    found.availabilityUpdatedAt = new Date().toISOString();
   }
   return { ...found };
 }
@@ -990,7 +1024,17 @@ export function memListAlertCandidates(
     return { donor: d, distance };
   });
 
-  withDistance.sort((a, b) => {
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    withDistance,
+    (item) => item.donor.availabilitySchedule ?? [],
+    scheduleAt,
+  );
+
+  scheduleFiltered.sort((a, b) => {
     const aHas = a.distance !== null;
     const bHas = b.distance !== null;
     if (aHas && !bHas) return -1;
@@ -1009,7 +1053,7 @@ export function memListAlertCandidates(
 
   // Limit donors, not transports, so a multi-platform donor is reached on
   // every linked platform.
-  const selectedDonors = withDistance.slice(0, limit);
+  const selectedDonors = scheduleFiltered.slice(0, limit);
 
   const candidates: AlertCandidate[] = [];
   for (const { donor: d } of selectedDonors) {
@@ -1124,7 +1168,7 @@ export function memListEmailAlertCandidates(
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
 
-  return getStore()
+  const matching = getStore()
     .donors.filter((d) => {
       const districts = d.alertDistricts ?? [];
       const districtOk =
@@ -1156,14 +1200,24 @@ export function memListEmailAlertCandidates(
         if (diff !== 0) return diff;
       }
       return a.createdAt.localeCompare(b.createdAt);
-    })
-    .slice(0, limit)
-    .map((d) => ({
-      phone: d.phone,
-      email: d.email as string,
-      bloodGroup: d.bloodGroup,
-      district: d.district,
-    }));
+    });
+
+  const scheduleAtMs = Date.parse(request.createdAt);
+  const scheduleAt = Number.isFinite(scheduleAtMs)
+    ? new Date(scheduleAtMs)
+    : new Date();
+  const scheduleFiltered = applyScheduleFilter(
+    matching,
+    (d) => d.availabilitySchedule ?? [],
+    scheduleAt,
+  );
+
+  return scheduleFiltered.slice(0, limit).map((d) => ({
+    phone: d.phone,
+    email: d.email as string,
+    bloodGroup: d.bloodGroup,
+    district: d.district,
+  }));
 }
 
 export function memClaimDonorEmailAlerts(
@@ -1700,9 +1754,28 @@ export function memGetStats() {
   };
 }
 
-export function memGetAnalytics() {
+type MemAnalyticsFilter = { from?: string; to?: string; district?: string };
+
+function inAnalyticsFilter(
+  createdAt: string,
+  district: string,
+  filter: MemAnalyticsFilter,
+): boolean {
+  const day = createdAt.slice(0, 10);
+  if (filter.from && day < filter.from) return false;
+  if (filter.to && day > filter.to) return false;
+  if (filter.district && district !== filter.district) return false;
+  return true;
+}
+
+export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
   const store = getStore();
-  const requests = store.requests.map(normalizeRequest);
+  const requests = store.requests
+    .map(normalizeRequest)
+    .filter((r) => inAnalyticsFilter(r.createdAt, r.district, filter));
+  const donors = store.donors.filter((d) =>
+    inAnalyticsFilter(d.createdAt, d.district, filter),
+  );
   const fulfilled = requests.filter(
     (r) => r.status === "FULFILLED" && r.fulfilledAt,
   );
@@ -1736,9 +1809,9 @@ export function memGetAnalytics() {
       cancelled: requests.filter((r) => r.status === "CANCELLED").length,
     },
     donors: {
-      total: store.donors.length,
-      available: store.donors.filter((d) => d.isAvailable).length,
-      donations: store.donors.reduce((sum, d) => sum + (d.donationCount ?? 0), 0),
+      total: donors.length,
+      available: donors.filter((d) => d.isAvailable).length,
+      donations: donors.reduce((sum, d) => sum + (d.donationCount ?? 0), 0),
     },
     averageFulfillmentMinutes: averageMinutes,
   };
@@ -1759,8 +1832,10 @@ function memBreakdown(
     .slice(0, 20);
 }
 
-export function memGetAnalyticsBreakdowns() {
-  const requests = getStore().requests.map(normalizeRequest);
+export function memGetAnalyticsBreakdowns(filter: MemAnalyticsFilter = {}) {
+  const requests = getStore()
+    .requests.map(normalizeRequest)
+    .filter((r) => inAnalyticsFilter(r.createdAt, r.district, filter));
   return {
     byDistrict: memBreakdown(requests, "district"),
     byBloodGroup: memBreakdown(requests, "bloodGroup"),
@@ -1770,6 +1845,7 @@ export function memGetAnalyticsBreakdowns() {
 
 export function memGetDonorRegistrationTrend(
   days = 30,
+  filter: MemAnalyticsFilter = {},
 ): Array<{ date: string; count: number }> {
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
   const counts = new Map<string, number>();
@@ -1783,6 +1859,7 @@ export function memGetDonorRegistrationTrend(
   }
 
   for (const donor of getStore().donors) {
+    if (!inAnalyticsFilter(donor.createdAt, donor.district, filter)) continue;
     const dayKey = donor.createdAt.slice(0, 10);
     if (counts.has(dayKey)) {
       counts.set(dayKey, (counts.get(dayKey) ?? 0) + 1);
@@ -1792,7 +1869,10 @@ export function memGetDonorRegistrationTrend(
   return Array.from(counts.entries()).map(([date, count]) => ({ date, count }));
 }
 
-export function memGetFulfilledTrend(days = 30): Array<{ date: string; count: number }> {
+export function memGetFulfilledTrend(
+  days = 30,
+  filter: MemAnalyticsFilter = {},
+): Array<{ date: string; count: number }> {
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
   const counts = new Map<string, number>();
 
@@ -1807,6 +1887,7 @@ export function memGetFulfilledTrend(days = 30): Array<{ date: string; count: nu
 
   for (const r of getStore().requests) {
     if (r.status !== "FULFILLED" || !r.fulfilledAt) continue;
+    if (!inAnalyticsFilter(r.createdAt, r.district, filter)) continue;
     const dayKey = r.fulfilledAt.slice(0, 10);
     if (counts.has(dayKey)) {
       counts.set(dayKey, (counts.get(dayKey) ?? 0) + 1);
@@ -1850,6 +1931,7 @@ export function memAddVerifiedHospital(
     id: makeId(),
     name: name.trim(),
     district: district.trim(),
+    countryCode: getActiveCountryPack().code,
     createdAt: new Date().toISOString(),
   };
   store.verifiedHospitals.push(created);
@@ -1953,6 +2035,7 @@ export function memAddBloodBank(input: {
   phone: string;
   phoneAlt?: string | null;
   hours?: string | null;
+  countryCode?: string;
 }): MemoryBloodBank {
   const bank: MemoryBloodBank = {
     id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -1963,6 +2046,7 @@ export function memAddBloodBank(input: {
     phone: input.phone.trim(),
     phoneAlt: input.phoneAlt?.trim() || null,
     hours: input.hours?.trim() || null,
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     status: "PENDING",
     submittedAt: new Date().toISOString(),
     reviewedAt: null,
