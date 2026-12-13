@@ -12,9 +12,13 @@ function merge(base: unknown, override: unknown): unknown {
   if (typeof override === "string") {
     return override.trim() ? override : base;
   }
-  if (Array.isArray(base) || Array.isArray(override)) {
-    return Array.isArray(override) && override.length > 0 ? override : base;
+  if (Array.isArray(base)) {
+    const translated = Array.isArray(override) ? override : [];
+    return Array.from({ length: base.length }, (_, index) =>
+      merge(base[index], translated[index]),
+    );
   }
+  if (Array.isArray(override)) return override;
   if (
     typeof base === "object" &&
     base !== null &&

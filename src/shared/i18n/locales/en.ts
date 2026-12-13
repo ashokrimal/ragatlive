@@ -687,7 +687,7 @@ export type Dict = typeof en;
 /** A dictionary where any translated value may still be missing. */
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends (infer U)[]
-    ? U[]
+    ? DeepPartial<U>[]
     : T[K] extends object
       ? DeepPartial<T[K]>
       : T[K];
