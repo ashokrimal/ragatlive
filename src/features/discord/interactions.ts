@@ -15,10 +15,7 @@ import {
 } from "@/shared/utils";
 import type { BloodGroup } from "@/shared/types";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
-import {
-  recordCommand,
-  recordVerificationComplete,
-} from "@/server/metrics";
+import { recordCommand } from "@/server/metrics";
 
 const COUNTRY = getActiveCountryPack();
 
@@ -185,7 +182,7 @@ export async function handleDiscordInteraction(
       undefined,
       "DISCORD",
     );
-    recordVerificationComplete("DISCORD");
+    // The shared linker records the verification after the phone code succeeds.
     return truncate(result.replies.join("\n\n"));
   }
 
