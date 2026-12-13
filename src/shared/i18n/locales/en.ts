@@ -288,6 +288,7 @@ export const en = {
     mapCritical: "Critical",
     mapUrgent: "Urgent",
     mapNormal: "Normal",
+    mapCredit: "Map data: OpenTechCommunity · CC BY 4.0",
     mapPin: "{group} · {hospital}, {district}",
     allDistricts: "All districts",
     allGroups: "All groups",
@@ -672,13 +673,13 @@ export const en = {
   },
   requestStatus: {
     mapEyebrow: "District orientation",
-    mapTitle: "Hospital area in {district}",
-    mapBadge: "Placeholder map",
+    mapTitle: "{district} district map",
+    mapBadge: "District map",
     mapAreaChip: "General area · {city}",
     mapDisclaimer:
-      "Indicative district map to help donors orient themselves. Call the family to confirm the exact gate or ward.",
+      "Real district map. The pin marks the district centre, not the exact hospital gate. Call the family to confirm the gate or ward.",
     mapAlt:
-      "Static placeholder district map showing the general area of {hospital} in {city}, {district}",
+      "Map of Nepal with {district} highlighted; the marker shows the district centre, not the exact hospital",
   },
   poster: {
     titleRequest: "Need blood?",

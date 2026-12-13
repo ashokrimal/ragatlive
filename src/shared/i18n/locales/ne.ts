@@ -288,6 +288,7 @@ export const ne: PartialDict = {
     mapCritical: "अति जरुरी",
     mapUrgent: "जरुरी",
     mapNormal: "सामान्य",
+    mapCredit: "नक्सा डेटा: OpenTechCommunity · CC BY 4.0",
     mapPin: "{group} · {hospital}, {district}",
     allDistricts: "सबै जिल्ला",
     allGroups: "सबै समूह",
@@ -671,13 +672,13 @@ export const ne: PartialDict = {
   },
   requestStatus: {
     mapEyebrow: "जिल्ला स्थान झलक",
-    mapTitle: "{district} जिल्लाभित्र अस्पताल क्षेत्र",
-    mapBadge: "साङ्केतिक नक्सा",
+    mapTitle: "{district} जिल्ला नक्सा",
+    mapBadge: "जिल्ला नक्सा",
     mapAreaChip: "सामान्य क्षेत्र · {city}",
     mapDisclaimer:
-      "रक्तदातालाई स्थान बुझ्न सजिलो होस् भनी राखिएको साङ्केतिक जिल्ला नक्सा। सही गेट वा वार्डको लागि परिवारलाई फोन गर्नुहोस्।",
+      "वास्तविक जिल्ला नक्सा। पिनले जिल्लाको केन्द्र देखाउँछ, अस्पतालको ठ्याक्कै ढोका होइन। सही गेट वा वार्डको लागि परिवारलाई फोन गर्नुहोस्।",
     mapAlt:
-      "{city}, {district} स्थित {hospital} को सामान्य क्षेत्र देखाउने साङ्केतिक जिल्ला नक्सा",
+      "{district} देखाइएको नेपालको नक्सा; चिन्हले जिल्लाको केन्द्र देखाउँछ, अस्पतालको ठ्याक्कै ढोका होइन",
   },
   poster: {
     titleRequest: "रगत चाहियो?",

@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { DISTRICT_COORDINATES, NEPAL_MAP_BOUNDS } from "../src/data/nepal-district-coordinates";
+import { NP_PACK } from "../src/data/countries/np";
 import { DISTRICTS } from "../src/data/nepal-locations";
 import {
+  mapViewBox,
   nepalOutlinePoints,
   projectNepalPoint,
   requestMapMarkers,
@@ -46,12 +48,27 @@ test("every district has a map coordinate", () => {
   }
 });
 
+test("Nepal uses real district boundaries for every district", () => {
+  const regions = NP_PACK.map?.regions ?? [];
+  assert.equal(regions.length, DISTRICTS.length);
+  assert.deepEqual(
+    regions.map((region) => region.name).sort(),
+    DISTRICTS.map((district) => district.name).sort(),
+  );
+  for (const region of regions) {
+    assert.ok(region.path.split(" ").length >= 4, `short outline for ${region.name}`);
+    assert.match(region.path, /^[\d.,\- ]+$/);
+  }
+});
+
 test("Nepal coordinates project inside the map", () => {
+  const view = mapViewBox("np");
   const northWest = projectNepalPoint(NEPAL_MAP_BOUNDS.maxLat, NEPAL_MAP_BOUNDS.minLng);
   const southEast = projectNepalPoint(NEPAL_MAP_BOUNDS.minLat, NEPAL_MAP_BOUNDS.maxLng);
 
   assert.deepEqual(northWest, { x: 0, y: 0 });
-  assert.deepEqual(southEast, { x: 100, y: 100 });
+  assert.deepEqual(southEast, { x: view.width, y: view.height });
+  assert.ok(view.width > view.height);
   assert.ok(nepalOutlinePoints().split(" ").length >= 3);
 });
 
@@ -68,6 +85,8 @@ test("requests become pins without contact data", () => {
   assert.equal("contactPhone" in markers[0], false);
   assert.ok(markers[0].left >= 0 && markers[0].left <= 100);
   assert.ok(markers[0].top >= 0 && markers[0].top <= 100);
+  assert.ok(markers[0].left > 55, "Kathmandu should sit in the east half");
+  assert.ok(markers[1].left > 35 && markers[1].left < 55, "Kaski should sit near the centre-west");
 });
 
 test("pins in one district spread out and unknown districts are skipped", () => {
