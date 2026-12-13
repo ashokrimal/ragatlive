@@ -1,4 +1,4 @@
-import { createHash, randomInt } from "node:crypto";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { getPool, ready } from "../client";
 import { normalizeEmail } from "@/shared/utils";
 import {
@@ -70,7 +70,12 @@ export async function verifyEmailOtp(
     `UPDATE email_verifications SET attempts = attempts + 1 WHERE id = $1`,
     [row.id],
   );
-  if (hashCode(code.trim(), e) !== row.code_hash) {
+  const providedHash = Buffer.from(hashCode(code.trim(), e), "hex");
+  const storedHash = Buffer.from(row.code_hash, "hex");
+  const match =
+    providedHash.length === storedHash.length &&
+    timingSafeEqual(providedHash, storedHash);
+  if (!match) {
     return { ok: false, reason: "invalid-code" };
   }
   await pool.query(
