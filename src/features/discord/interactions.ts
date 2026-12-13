@@ -15,6 +15,10 @@ import {
 } from "@/shared/utils";
 import type { BloodGroup } from "@/shared/types";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
+import {
+  recordCommand,
+  recordVerificationComplete,
+} from "@/server/metrics";
 
 const COUNTRY = getActiveCountryPack();
 
@@ -110,6 +114,7 @@ export async function handleDiscordInteraction(
   const data = interaction.data;
   const name = data?.name ?? "";
   const args = options(data);
+  if (name) recordCommand("DISCORD", name);
   const ne = isNepaliDiscordInteraction(interaction);
   const say = (en: string, nepali: string) => (ne ? nepali : en);
 
@@ -134,6 +139,8 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       message,
       origin,
+      undefined,
+      "DISCORD",
     );
     return truncate(result.replies.join("\n\n"));
   }
@@ -156,6 +163,8 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       name,
       origin,
+      undefined,
+      "DISCORD",
     );
     return truncate(result.replies.join("\n\n"));
   }
@@ -173,7 +182,10 @@ export async function handleDiscordInteraction(
       discordSenderId(userId),
       otp ? `LINK ${code} ${otp}` : `LINK ${code}`,
       origin,
+      undefined,
+      "DISCORD",
     );
+    recordVerificationComplete("DISCORD");
     return truncate(result.replies.join("\n\n"));
   }
 

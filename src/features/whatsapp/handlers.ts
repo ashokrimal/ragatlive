@@ -59,6 +59,7 @@ import type { BloodGroup } from "@/shared/types";
 import { maskPhone, normalizePhone } from "@/shared/utils";
 import { dictionaries } from "@/shared/i18n";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
+import { recordVerificationComplete } from "@/server/metrics";
 import { sendSms } from "@/server/sms";
 
 export interface WhatsAppButton {
@@ -118,7 +119,7 @@ export async function handleIncomingMessage(
   textRaw: string,
   origin = "",
   contextMessageId?: string | null,
-  channel: CreateRequestChannel = "WHATSAPP",
+  channel: CreateRequestChannel | "TELEGRAM" | "DISCORD" = "WHATSAPP",
   // Callers that know the reader's language (Discord locale, web UI language)
   // pass it here; command tokens like "SCHEDULE SHOW" carry no script to
   // detect from, so text-only detection would always answer in English.
@@ -233,6 +234,16 @@ export async function handleIncomingMessage(
       return { replies: ["Could not link this chat. Try again."] };
     }
 
+    // The phone code has been confirmed and the account linked: this is a
+    // completed verification on that channel (the Discord `/link` flow
+    // reaches this same confirmation, so it is counted here too).
+    recordVerificationComplete(
+      channel === "telegram"
+        ? "TELEGRAM"
+        : channel === "discord"
+          ? "DISCORD"
+          : "WHATSAPP",
+    );
     await logMessage(waId, "OUT", "donor-linked");
     return {
       replies: [
@@ -772,7 +783,11 @@ export async function handleIncomingMessage(
         district: draft.district,
         contactPhone: draft.contactPhone,
       },
-      { channel, origin, requesterWaId: waId },
+      {
+        channel: channel === "WEB" ? "WEB" : "WHATSAPP",
+        origin,
+        requesterWaId: waId,
+      },
     );
 
     if (!outcome.ok) {

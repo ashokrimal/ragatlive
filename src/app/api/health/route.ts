@@ -7,6 +7,8 @@ import {
   poolStats,
 } from "@/server/db";
 import { emailAlertConfig } from "@/server/email/client";
+import { getBotMetrics, safeErrorName } from "@/server/metrics";
+import { bearerMatches } from "@/server/auth/cron";
 
 /**
  * Liveness + readiness probe.
@@ -15,10 +17,30 @@ import { emailAlertConfig } from "@/server/email/client";
  * reported as a boolean or an aggregate so monitoring can alert on
  * configuration drift or failing donor alerts without ever exposing a
  * credential, a phone number or a message body.
+ *
+ * The detailed bot-metrics breakdown (per-command counts and recent-error
+ * entries) is operator data, so it is included only when the caller presents
+ * the admin secret as `Authorization: Bearer <REPORTS_SECRET|CRON_SECRET>`.
+ * Unauthenticated callers get only aggregate verification totals and a
+ * recent-error count. The secret is never accepted via `?token=`: query
+ * strings are logged in server logs, browser history and referer headers, so
+ * a credential must not travel there.
  */
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+function botMetricsAuthorized(request?: Request): boolean {
+  if (!request) return false;
+  const secrets = [
+    process.env.REPORTS_SECRET?.trim(),
+    process.env.CRON_SECRET?.trim(),
+  ].filter((secret): secret is string => Boolean(secret));
+  if (secrets.length === 0) return false;
+
+  const auth = request.headers.get("authorization");
+  return secrets.some((secret) => bearerMatches(auth, secret));
+}
+
+export async function GET(request?: Request) {
   const database = await pingDatabase();
   const alerts = alertConfig();
   const emailAlerts = emailAlertConfig();
@@ -70,7 +92,7 @@ export async function GET() {
         telegramWebhook = { error: json.description ?? "Telegram request failed." };
       }
     } catch (error) {
-      telegramWebhook = { error: (error as Error).message };
+      telegramWebhook = { error: safeErrorName(error as Error) };
     }
   }
 
@@ -96,6 +118,13 @@ export async function GET() {
     : [null, null];
 
   const ok = database.ok;
+  const botMetrics = getBotMetrics();
+  const bot = botMetricsAuthorized(request)
+    ? botMetrics
+    : {
+        verifications: botMetrics.verifications,
+        recentErrorCount: botMetrics.recentErrors.length,
+      };
 
   return NextResponse.json(
     {
@@ -131,6 +160,7 @@ export async function GET() {
           webhookSecretConfigured: Boolean(telegramWebhookSecret),
           ...(telegramWebhook ?? {}),
         },
+        bot,
       },
       version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
       uptimeSeconds: Math.round(process.uptime()),
