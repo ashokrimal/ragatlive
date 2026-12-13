@@ -1,5 +1,9 @@
 import { getPool, ready } from "../client";
-import { memGetAnalytics, memGetAnalyticsBreakdowns, memGetDonorRegistrationTrend } from "../memory";
+import {
+  memGetAnalytics,
+  memGetAnalyticsBreakdowns,
+  memGetDonorRegistrationTrend,
+} from "../memory";
 
 export interface AnalyticsSummary {
   requests: {
@@ -35,9 +39,22 @@ export interface DonorTrendPoint {
   count: number;
 }
 
+/** Optional filters. Dates are YYYY-MM-DD and include the whole day. */
+export interface AnalyticsFilter {
+  from?: string;
+  to?: string;
+  district?: string;
+}
+
+function filterParams(filter: AnalyticsFilter): [string | null, string | null, string | null] {
+  return [filter.from || null, filter.to || null, filter.district || null];
+}
+
 /** Anonymous totals only. No phone number, name, note or message body. */
-export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
-  if (!(await ready())) return memGetAnalytics();
+export async function getAnalyticsSummary(
+  filter: AnalyticsFilter = {},
+): Promise<AnalyticsSummary> {
+  if (!(await ready())) return memGetAnalytics(filter);
 
   const [{ rows: requestRows }, { rows: donorRows }] = await Promise.all([
     getPool().query<{
@@ -60,7 +77,11 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
            avg(EXTRACT(EPOCH FROM (fulfilled_at - created_at)) / 60)
              FILTER (WHERE fulfilled_at IS NOT NULL)
          )::text AS average_minutes
-       FROM blood_requests`,
+       FROM blood_requests
+       WHERE ($1::date IS NULL OR created_at >= $1::date)
+         AND ($2::date IS NULL OR created_at < $2::date + interval '1 day')
+         AND ($3::text IS NULL OR district = $3)`,
+      filterParams(filter),
     ),
     getPool().query<{
       total: string;
@@ -71,7 +92,11 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
          count(*)::text AS total,
          count(*) FILTER (WHERE is_available)::text AS available,
          coalesce(sum(donation_count), 0)::text AS donations
-       FROM donors`,
+       FROM donors
+       WHERE ($1::date IS NULL OR created_at >= $1::date)
+         AND ($2::date IS NULL OR created_at < $2::date + interval '1 day')
+         AND ($3::text IS NULL OR district = $3)`,
+      filterParams(filter),
     ),
   ]);
 
@@ -101,13 +126,18 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
 
 async function groupedCounts(
   column: "district" | "blood_group" | "urgency",
+  filter: AnalyticsFilter,
 ): Promise<AnalyticsBreakdown[]> {
   const { rows } = await getPool().query<{ name: string; count: string }>(
     `SELECT ${column} AS name, count(*)::text AS count
        FROM blood_requests
+      WHERE ($1::date IS NULL OR created_at >= $1::date)
+        AND ($2::date IS NULL OR created_at < $2::date + interval '1 day')
+        AND ($3::text IS NULL OR district = $3)
       GROUP BY ${column}
       ORDER BY count(*) DESC, name ASC
       LIMIT 20`,
+    filterParams(filter),
   );
   return rows.map((row) => ({
     name: row.name,
@@ -115,13 +145,15 @@ async function groupedCounts(
   }));
 }
 
-export async function getAnalyticsBreakdowns(): Promise<AnalyticsBreakdowns> {
-  if (!(await ready())) return memGetAnalyticsBreakdowns();
+export async function getAnalyticsBreakdowns(
+  filter: AnalyticsFilter = {},
+): Promise<AnalyticsBreakdowns> {
+  if (!(await ready())) return memGetAnalyticsBreakdowns(filter);
 
   const [byDistrict, byBloodGroup, byUrgency] = await Promise.all([
-    groupedCounts("district"),
-    groupedCounts("blood_group"),
-    groupedCounts("urgency"),
+    groupedCounts("district", filter),
+    groupedCounts("blood_group", filter),
+    groupedCounts("urgency", filter),
   ]);
 
   return { byDistrict, byBloodGroup, byUrgency };
@@ -130,9 +162,10 @@ export async function getAnalyticsBreakdowns(): Promise<AnalyticsBreakdowns> {
 /** Donor registrations per UTC day, with zero-filled days. */
 export async function getDonorRegistrationTrend(
   days = 30,
+  filter: AnalyticsFilter = {},
 ): Promise<DonorTrendPoint[]> {
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
-  if (!(await ready())) return memGetDonorRegistrationTrend(safeDays);
+  if (!(await ready())) return memGetDonorRegistrationTrend(safeDays, filter);
 
   const { rows } = await getPool().query<{ day: string; count: string }>(
     `WITH series AS (
@@ -147,9 +180,12 @@ export async function getDonorRegistrationTrend(
        FROM series s
        LEFT JOIN donors d
          ON (d.created_at AT TIME ZONE 'UTC')::date = s.day
+        AND ($2::date IS NULL OR d.created_at >= $2::date)
+        AND ($3::date IS NULL OR d.created_at < $3::date + interval '1 day')
+        AND ($4::text IS NULL OR d.district = $4)
       GROUP BY s.day
       ORDER BY s.day ASC`,
-    [safeDays],
+    [safeDays, ...filterParams(filter)],
   );
 
   return rows.map((row) => ({

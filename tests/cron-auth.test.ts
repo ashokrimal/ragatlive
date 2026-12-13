@@ -38,3 +38,10 @@ test("bearer comparison is exact and whitespace-trimmed", () => {
   assert.equal(bearerMatches(null, "s3cret"), false);
   assert.equal(bearerMatches("Bearer s3cret", ""), false);
 });
+
+test("a wrong secret of the wrong length is rejected", () => {
+  assert.equal(bearerMatches("Bearer s3cret", "s3cret-and-more"), false);
+  assert.equal(bearerMatches("Bearer s3cret-and-more", "s3cret"), false);
+  assert.equal(bearerMatches("Bearer ", "s3cret"), false);
+  assert.equal(bearerMatches("Bearer s3cret", "s3cre"), false);
+});

@@ -1,7 +1,10 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { NextResponse } from "next/server";
 import { verifyPhoneOtp } from "@/server/db";
 import { normalizePhone } from "@/shared/utils";
 import { rateLimit, clientIp } from "@/server/rate-limit";
+
+const COUNTRY = getActiveCountryPack();
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +25,7 @@ export async function POST(request: Request) {
   const code = String(body.code ?? "").trim();
   if (!phone) {
     return NextResponse.json(
-      { error: "Enter a valid Nepali mobile number (98XXXXXXXX).", field: "phone" },
+      { error: `Enter a valid ${COUNTRY.demonym} mobile number (${COUNTRY.phone.placeholderHint}).`, field: "phone" },
       { status: 400 },
     );
   }
