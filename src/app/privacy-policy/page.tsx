@@ -86,8 +86,8 @@ export default function PrivacyPolicyPage() {
                 group, units, urgency, hospital, city, district, status, time and
                 the contact number while the request is active. The patient name
                 and notes appear if the requester entered them. When the request
-                is fulfilled, cancelled or expired, the contact number is removed
-                from the public response.
+                is fulfilled, cancelled or expired, the contact number and notes
+                are removed from the public response.
               </p>
               <p>
                 <strong className="text-ink">Live board:</strong> active requests
