@@ -178,6 +178,13 @@ export function rateLimited(result: RateLimitResult, message: string) {
   );
 }
 
+/**
+ * Public read limits. The live board polls the requests endpoint every 10
+ * seconds, so it needs about 6 calls per minute. 120 allows a family, a
+ * hospital desk and a few open tabs, and still stops fast scraping.
+ */
+export const boardListPerIp = { limit: 120, windowMs: 60_000 };
+
 /** Public write limits. Sized so a family in an emergency is never blocked. */
 export const LIMITS = {
   // A family posts one request, and maybe a corrected second one. Three in ten
