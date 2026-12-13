@@ -49,24 +49,44 @@ const DONATION_LINKS = [
  * a clear placeholder instead of a broken image.
  */
 const DIRECT_SPONSORS = [
-  { id: "esewa", name: "eSewa", kind: "Wallet", qrSrc: "/sponsors/esewa.png" },
+  {
+    id: "esewa",
+    name: "eSewa",
+    kind: "Wallet",
+    qrSrc: "/sponsors/esewa.webp",
+    width: 720,
+    height: 1119,
+  },
   {
     id: "global-ime",
     name: "Global IME Bank",
     kind: "Bank",
-    qrSrc: "/sponsors/global-ime.jpg",
+    qrSrc: "/sponsors/global-ime.webp",
+    width: 720,
+    height: 1043,
   },
-  { id: "khalti", name: "Khalti", kind: "Wallet", qrSrc: "/sponsors/khalti.png" },
+  {
+    id: "khalti",
+    name: "Khalti",
+    kind: "Wallet",
+    qrSrc: "/sponsors/khalti.webp",
+    width: 424,
+    height: 673,
+  },
 ];
 
 function SponsorQr({
   src,
   alt,
+  width,
+  height,
   comingSoon,
   hint,
 }: {
   src: string;
   alt: string;
+  width: number;
+  height: number;
   comingSoon: string;
   hint: string;
 }) {
@@ -101,8 +121,8 @@ function SponsorQr({
       <img
         src={src}
         alt={alt}
-        width={220}
-        height={220}
+        width={width}
+        height={height}
         ref={imgRef}
         className={status === "ok" ? "block h-auto w-full" : "hidden"}
         onLoad={() => setStatus("ok")}
@@ -320,6 +340,8 @@ export function SupportPageClient() {
                   <SponsorQr
                     src={item.qrSrc}
                     alt={s.qrAlt.replace("{method}", item.name)}
+                    width={item.width}
+                    height={item.height}
                     comingSoon={s.qrPlaceholderTitle}
                     hint={s.qrPlaceholderBody.replace("{method}", item.name)}
                   />
