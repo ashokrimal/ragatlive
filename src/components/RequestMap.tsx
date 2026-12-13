@@ -5,11 +5,8 @@ import { useMemo } from "react";
 import { MapPin } from "lucide-react";
 import type { PublicRequest } from "@/shared/types";
 import { fill } from "@/shared/i18n";
-import {
-  nepalOutlinePoints,
-  requestMapMarkers,
-  type RequestMapMarker,
-} from "@/shared/request-map";
+import { requestMapMarkers, type RequestMapMarker } from "@/shared/request-map";
+import { CountryMapSvg } from "./CountryMapSvg";
 import { useLang } from "./LanguageProvider";
 
 const URGENCY_COLOR: Record<RequestMapMarker["urgency"], string> = {
@@ -21,7 +18,6 @@ const URGENCY_COLOR: Record<RequestMapMarker["urgency"], string> = {
 export function RequestMap({ requests }: { requests: PublicRequest[] }) {
   const { t } = useLang();
   const markers = useMemo(() => requestMapMarkers(requests), [requests]);
-  const outline = useMemo(() => nepalOutlinePoints(), []);
 
   return (
     <section
@@ -46,27 +42,8 @@ export function RequestMap({ requests }: { requests: PublicRequest[] }) {
         </p>
       </div>
 
-      <div className="relative mt-3 aspect-[16/9] overflow-hidden rounded-lg border border-line bg-[#f3f7f1]">
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="nepal-map-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#e7efe2" />
-              <stop offset="100%" stopColor="#f8faf6" />
-            </linearGradient>
-          </defs>
-          <polygon
-            points={outline}
-            fill="url(#nepal-map-fill)"
-            stroke="#9aae94"
-            strokeWidth="0.7"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
+      <div className="relative mt-3 aspect-[1000/572] overflow-hidden rounded-lg border border-line bg-[#f3f7f1]">
+        <CountryMapSvg />
 
         {markers.map((marker) => {
           const label = fill(t.board.mapPin, {
@@ -113,6 +90,14 @@ export function RequestMap({ requests }: { requests: PublicRequest[] }) {
           {t.board.mapNormal}
         </span>
       </div>
+      <a
+        href="https://github.com/opentechcommunity/map-of-nepal"
+        target="_blank"
+        rel="noreferrer"
+        className="mt-1.5 inline-block text-[11px] text-ink-soft underline decoration-line-strong underline-offset-2 hover:text-ink"
+      >
+        {t.board.mapCredit}
+      </a>
     </section>
   );
 }

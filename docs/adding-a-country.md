@@ -20,7 +20,7 @@ active pack from the registry in `src/data/countries/index.ts`.
 | Calling code, national length, mobile pattern, example | `phone` |
 | Default interface language | `defaultLanguage` |
 | Words for district and province/state in lists | `labels` |
-| Coarse map outline, bounds and district points | `map` (optional) |
+| Map bounds, district centres and optional real boundaries | `map` (optional) |
 | Hospital and district-centroid coordinates for proximity ranking | `hospitalCoordinates`, `districtCentroids` (optional) |
 
 Not covered here: translated interface text (see
@@ -73,9 +73,14 @@ Lowercase two-letter ISO code, for example `lk` for Sri Lanka. Open the new
   one full `example` number.
 - `labels`: the words the UI uses for district and province/state. There are
   no currency or money fields in a pack.
-- `map`, `hospitalCoordinates`, `districtCentroids`: optional coarse data.
-  A pack without a map simply shows no map pins; proximity ranking falls
-  back to no coordinates for unknown hospitals.
+- `map`, `hospitalCoordinates`, `districtCentroids`: optional geographic
+  data. A pack without a map simply shows no map pins; proximity ranking
+  falls back to no coordinates for unknown hospitals.
+- `map.regions` and `map.viewBox`: optional real administrative boundaries
+  already projected into the viewBox units. Nepal reads these from
+  `src/data/countries/np/map-geometry.ts`, built from
+  [map-of-nepal](https://github.com/opentechcommunity/map-of-nepal)
+  (CC BY 4.0). Keep the map attribution link in the UI when you use it.
 
 ### 3. Register the pack
 
@@ -135,6 +140,7 @@ live board. Switch back to `np` and confirm nothing changed there.
 - [ ] Every district's province appears in `provinces`.
 - [ ] Phone pattern accepts your example and rejects a wrong-length number.
 - [ ] Pack imported and added to `COUNTRY_PACKS`.
+- [ ] Map data credited when it comes from an external source.
 - [ ] `defaultLanguage` is a registered interface language.
 - [ ] Cases added to `tests/country-pack.test.ts`.
 - [ ] `npm run typecheck` and `npm test` pass.
@@ -152,4 +158,4 @@ live board. Switch back to `np` and confirm nothing changed there.
 
 ---
 
-Last reviewed: 2026-12-12
+Last reviewed: 2026-12-13

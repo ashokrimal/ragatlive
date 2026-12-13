@@ -29,8 +29,16 @@ export interface MapBounds {
 
 export interface CountryMapData {
   bounds: MapBounds;
+  /** Country outline as [lat, lng] pairs. */
   outline: Array<[number, number]>;
   coordinates: Record<string, { lat: number; lng: number }>;
+  /** The projected coordinate space used by the outline and regions. */
+  viewBox?: { width: number; height: number };
+  /**
+   * Real administrative outlines already projected into `viewBox` units.
+   * `path` is a list of `x,y` points that forms one closed ring.
+   */
+  regions?: Array<{ name: string; path: string }>;
 }
 
 /**

@@ -14,32 +14,52 @@ export interface RequestMapMarker {
   top: number;
 }
 
+export interface RequestMapPoint {
+  x: number;
+  y: number;
+}
+
+/** Offsets as a share of the map, so pins in one district do not cover each other. */
 const JITTER: Array<[number, number]> = [
   [0, 0],
-  [-2.4, 1.6],
-  [2.4, -1.6],
-  [-3.2, -2.2],
-  [3.2, 2.2],
-  [0, -3.2],
-  [0, 3.2],
+  [-0.012, 0.009],
+  [0.012, -0.009],
+  [-0.018, -0.012],
+  [0.018, 0.012],
+  [0, -0.016],
+  [0, 0.016],
 ];
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Project a coordinate into a 0–100 square for the SVG map. */
+/** The projected coordinate space used by the map SVG. */
+export function mapViewBox(packOrCode?: string | CountryPack): {
+  width: number;
+  height: number;
+} {
+  return getCountryPack(packOrCode).map?.viewBox ?? { width: 100, height: 100 };
+}
+
+/**
+ * Project latitude and longitude into the map's viewBox units.
+ * Country packs with real geometry define a viewBox whose aspect ratio
+ * already corrects for latitude, so both axes use a simple linear fit.
+ */
 export function projectPoint(
   lat: number,
   lng: number,
   packOrCode?: string | CountryPack,
-): { x: number; y: number } {
-  const bounds = getCountryPack(packOrCode).map?.bounds;
+): RequestMapPoint {
+  const pack = getCountryPack(packOrCode);
+  const bounds = pack.map?.bounds;
   if (!bounds) return { x: 0, y: 0 };
+  const view = mapViewBox(pack);
   const { minLat, maxLat, minLng, maxLng } = bounds;
   return {
-    x: clamp(((lng - minLng) / (maxLng - minLng)) * 100, 0, 100),
-    y: clamp(((maxLat - lat) / (maxLat - minLat)) * 100, 0, 100),
+    x: clamp(((lng - minLng) / (maxLng - minLng)) * view.width, 0, view.width),
+    y: clamp(((maxLat - lat) / (maxLat - minLat)) * view.height, 0, view.height),
   };
 }
 
@@ -61,7 +81,7 @@ export function projectNepalPoint(
   lat: number,
   lng: number,
   packOrCode?: string | CountryPack,
-): { x: number; y: number } {
+): RequestMapPoint {
   return projectPoint(lat, lng, packOrCode);
 }
 
@@ -69,6 +89,22 @@ export function nepalOutlinePoints(
   packOrCode?: string | CountryPack,
 ): string {
   return outlinePoints(packOrCode);
+}
+
+/** A district's centre as a percentage of the map, for an HTML overlay pin. */
+export function districtMapPosition(
+  district: string,
+  packOrCode?: string | CountryPack,
+): { left: number; top: number } | null {
+  const pack = getCountryPack(packOrCode);
+  const point = pack.map?.coordinates[district];
+  if (!point) return null;
+  const projected = projectPoint(point.lat, point.lng, pack);
+  const view = mapViewBox(pack);
+  return {
+    left: (projected.x / view.width) * 100,
+    top: (projected.y / view.height) * 100,
+  };
 }
 
 /**
@@ -79,15 +115,17 @@ export function nepalOutlinePoints(
 export function requestMapMarkers(requests: PublicRequest[]): RequestMapMarker[] {
   const seenPerDistrict = new Map<string, number>();
   const markers: RequestMapMarker[] = [];
+  const pack = getActiveCountryPack();
+  const view = mapViewBox(pack);
 
   for (const request of requests) {
-    const point = getActiveCountryPack().map?.coordinates[request.district];
+    const point = pack.map?.coordinates[request.district];
     if (!point) continue;
 
     const index = seenPerDistrict.get(request.district) ?? 0;
     seenPerDistrict.set(request.district, index + 1);
     const [dx, dy] = JITTER[index % JITTER.length];
-    const projected = projectPoint(point.lat, point.lng);
+    const projected = projectPoint(point.lat, point.lng, pack);
 
     markers.push({
       shortCode: request.shortCode,
@@ -95,8 +133,12 @@ export function requestMapMarkers(requests: PublicRequest[]): RequestMapMarker[]
       urgency: request.urgency,
       hospitalName: request.hospitalName,
       district: request.district,
-      left: clamp(projected.x + dx, 2, 98),
-      top: clamp(projected.y + dy, 2, 98),
+      left: clamp(
+        (projected.x / view.width) * 100 + dx * 100,
+        2,
+        98,
+      ),
+      top: clamp((projected.y / view.height) * 100 + dy * 100, 2, 98),
     });
   }
 
