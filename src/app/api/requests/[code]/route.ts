@@ -4,7 +4,7 @@ import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
 import crypto from "node:crypto";
-import { lastFour, requestOrigin } from "@/shared/utils";
+import { requestOrigin } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +70,18 @@ export async function PATCH(request: Request, { params }: Context) {
   }
   const isClose = action === "FULFILLED" || action === "CANCELLED";
 
-  // Closing a request is gated on a secret token issued at creation time.
-  // Legacy rows that predate the token (close_token_hash is null) fall back
-  // to the old last-4-digits check so they can still be closed.
-  const hasToken = Boolean(existing.closeTokenHash);
-  if (hasToken) {
+  // Every manage action is gated on the secret token issued at creation
+  // time. Legacy rows that predate the token (close_token_hash is null) have
+  // no secret: their manage actions are refused. The old last-4-digits
+  // fallback is gone. That phone is public on ACTIVE requests, so it was
+  // never a secret. Migration 0023 expires those rows out of ACTIVE.
+  if (!existing.closeTokenHash) {
+    return NextResponse.json(
+      { error: "This request predates manage links." },
+      { status: 403 },
+    );
+  }
+  {
     const attempt = await rateLimit(
       `close:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,
@@ -102,34 +109,6 @@ export async function PATCH(request: Request, { params }: Context) {
         {
           error: "This link is missing the secret close token for the request.",
           field: "closeToken",
-        },
-        { status: 403 },
-      );
-    }
-  } else if (!isClose) {
-    return NextResponse.json(
-      { error: "This request predates manage links." },
-      { status: 403 },
-    );
-  } else if (isClose && action === "FULFILLED") {
-    const attempt = await rateLimit(
-      `verify:${existing.shortCode}:${clientIp(request)}`,
-      LIMITS.fulfilAttemptPerCode,
-    );
-    if (!attempt.allowed) {
-      return rateLimited(
-        attempt,
-        "Too many attempts for this request. Please wait a few minutes.",
-      );
-    }
-
-    const verify = String(body.verifyLast4 ?? "").replace(/\D/g, "");
-    if (!verify || verify !== lastFour(existing.contactPhone)) {
-      return NextResponse.json(
-        {
-          error:
-            "Those digits don't match the contact number used to post this request.",
-          field: "verifyLast4",
         },
         { status: 403 },
       );
