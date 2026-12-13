@@ -17,6 +17,7 @@ import {
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
 import { makeId, makeShortCode } from "@/shared/utils";
+import { redactLogBody } from "@/server/redact";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -130,15 +131,16 @@ export async function logMessage(
   direction: MessageLog["direction"],
   body: string,
 ): Promise<void> {
+  const safeBody = redactLogBody(body);
   if (!(await ready())) {
-    memLogMessage(waId, direction, body);
+    memLogMessage(waId, direction, safeBody);
     return;
   }
   const pool = getPool();
   await pool.query<MessageRow>(
     `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
      VALUES ($1, $2, $3, $4, now())`,
-    [makeId(), waId, direction, body],
+    [makeId(), waId, direction, safeBody],
   );
   // Keep the log small, as the file store did (last 500 messages).
   await pool.query(
@@ -158,17 +160,3 @@ export async function logMessage(
 export async function claimWhatsAppMessage(messageId: string): Promise<boolean> {
   if (!(await ready())) return memClaimWhatsAppMessage(messageId);
   const { rows } = await getPool().query<{ claimed: boolean }>(
-    `WITH claimed AS (
-       INSERT INTO webhook_deliveries (message_id) VALUES ($1)
-       ON CONFLICT (message_id) DO NOTHING
-       RETURNING 1
-     ), pruned AS (
-       DELETE FROM webhook_deliveries
-        WHERE received_at < now() - interval '7 days'
-     )
-     SELECT EXISTS (SELECT 1 FROM claimed) AS claimed`,
-    [messageId.slice(0, 120)],
-  );
-  return rows[0]?.claimed ?? false;
-}
-
