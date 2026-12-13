@@ -184,10 +184,12 @@ export function AvailabilityScheduleEditor({
                 >
                   {schedule.end} {schedule.days[day]}
                 </label>
+                {/* <input type="time"> cannot show 24:00; show 23:59 for
+                    an end-of-day window. The state keeps 24:00 until edited. */}
                 <input
                   id={`schedule-end-${day}-${index}`}
                   type="time"
-                  value={window.end}
+                  value={window.end === "24:00" ? "23:59" : window.end}
                   disabled={disabled}
                   onChange={(event) =>
                     patchWindow(day, index, { end: event.target.value })
