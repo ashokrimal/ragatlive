@@ -56,7 +56,7 @@ English does not have. Missing keys fall back to English at runtime, and
 - Keep placeholders such as `{n}`, `{name}` and `{district}` exactly as they
   are. You may move them inside the sentence.
 - Keep command words in English: `DONE`, `PAUSE`, `AVAILABLE`, `DONATED`,
-  `PUBLIC ON`. Users type these to the bots.
+  `PUBLIC ON`, `SCHEDULE`. Users type these to the bots.
 - Keep brand names: RagatLive, WhatsApp, Telegram, Discord.
 - Keep numbers in the script the readers expect. Nepali uses Devanagari digits
   in some places; follow the existing `ne.ts` style.

@@ -386,4 +386,6 @@ CREATE INDEX IF NOT EXISTS predictive_alerts_forecast_idx
   ON predictive_alerts (forecast_id);
 CREATE UNIQUE INDEX IF NOT EXISTS predictive_alerts_forecast_donor_channel_key
   ON predictive_alerts (forecast_id, donor_phone, channel) WHERE forecast_id IS NOT NULL;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS availability_schedule jsonb NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS availability_updated_at timestamptz;
 `;
