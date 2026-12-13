@@ -695,7 +695,7 @@ export function DonorForm({
                 disabled={sendingOtp || !phone.trim()}
                 className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
               >
-                {sendingOtp ? t.common.sending : t.donorForm.verifyPhoneRequired}
+                {sendingOtp ? t.common.sending : t.donorForm.verifyPhoneOptional}
               </button>
             )}
             {otpError && (

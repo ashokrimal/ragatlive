@@ -465,7 +465,7 @@ export const en = {
       "Email codes are not set up on this deployment. Verify your phone instead.",
     emailTestNote:
       "Email codes are in test mode. They only reach the address that owns the Resend account.",
-    verifyPhoneRequired: "Verify this phone (required)",
+    verifyPhoneOptional: "Verify this phone (optional)",
     publicOffHint:
       "Your phone number and email stay private. You can turn this off any time with PUBLIC OFF to the bot.",
     alertGroupsLabel: "Blood groups to cover:",
