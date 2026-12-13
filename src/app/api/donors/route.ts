@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/shared/blood-logic";
 import { donorInputSchema } from "@/features/donors/schema";
@@ -26,6 +27,8 @@ import {
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
 import { isSmsConfigured } from "@/server/sms";
+
+const COUNTRY = getActiveCountryPack();
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +135,7 @@ export async function POST(request: Request) {
   const errors: Record<string, string> = {};
   if (!isBloodGroup(bloodGroup)) errors.bloodGroup = "Choose your blood group.";
   if (!district) errors.district = "Choose your district.";
-  if (!phone) errors.contactPhone = "Enter a valid Nepali mobile number.";
+  if (!phone) errors.contactPhone = `Enter a valid ${COUNTRY.demonym} mobile number.`;
   if (rawEmail && !email) {
     errors.email = "Enter a valid email address.";
   } else if (emailOptIn && !email) {

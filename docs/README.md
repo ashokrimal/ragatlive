@@ -12,6 +12,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | [healthcare-integration.md](healthcare-integration.md) | Design note for hospital confirmation and blood-bank stock integration; privacy risks and open questions. |
 | [recruitment.md](recruitment.md) | Short posts to find volunteers, partners and sponsors. |
 | [adding-a-language.md](adding-a-language.md) | Add a new interface language: registry, dictionary, picker, tests. |
+| [adding-a-country.md](adding-a-country.md) | Add a new country pack: districts, cities, phone rules, labels, tests. |
 | [extending-features.md](extending-features.md) | Add a page, API route, bot channel, cron job, database table, env var or test. |
 | [../ACCESSIBILITY.md](../ACCESSIBILITY.md) | Accessibility target, current support, known gaps and the rules for UI changes. |
 | [reference.md](reference.md) | The original project blueprint: problem statement, architecture, data model, screens and workflows. Useful background, not a promise of what is implemented today. |
@@ -37,7 +38,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | Bot transports and parsers | `src/features/` |
 | Server logic, database, auth | `src/server/` |
 | Shared rules (blood, donors, contributors) | `src/shared/` |
-| Nepal location data | `src/data/` |
+| Country packs (districts, cities, phone rules) | `src/data/countries/` |
 | SQL migrations | `migrations/` |
 | Tests | `tests/` |
 | Scripts | `scripts/` |

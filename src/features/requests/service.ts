@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import { duplicateRequestMessage } from "@/shared/anti-abuse";
 import { dispatchDonorAlerts, type AlertDispatchResult } from "@/server/alerts";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
@@ -11,6 +12,8 @@ import {
 import type { BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
 import { URGENCIES } from "@/shared/types";
 import { isBloodGroup, normalizePhone } from "@/shared/utils";
+
+const COUNTRY = getActiveCountryPack();
 
 /**
  * Request creation, shared by the web API and the WhatsApp bot.
@@ -110,7 +113,7 @@ export function validateRequestInput(
 
   const phone = normalizePhone(text(input.contactPhone));
   if (!phone) {
-    fieldErrors.contactPhone = "Enter a valid Nepali mobile number (98XXXXXXXX).";
+    fieldErrors.contactPhone = `Enter a valid ${COUNTRY.demonym} mobile number (${COUNTRY.phone.placeholderHint}).`;
   }
 
   const units = Number(input.unitsNeeded ?? 1);

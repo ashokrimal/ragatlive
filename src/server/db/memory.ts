@@ -25,6 +25,7 @@ import {
   isDuplicateRequest,
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
+import { getActiveCountryPack } from "@/data/countries";
 import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
@@ -102,6 +103,7 @@ interface MemoryVerifiedHospital {
   id: string;
   name: string;
   district: string;
+  countryCode?: string;
   createdAt: string;
 }
 
@@ -137,6 +139,7 @@ interface MemoryEmailVerification {
 }
 
 interface MemoryBloodBank {
+  countryCode?: string;
   id: string;
   name: string;
   district: string;
@@ -349,6 +352,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
           v.phone === (normalizePhone(input.contactPhone) || input.contactPhone.trim()) &&
           v.verifiedAt !== null,
       ),
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
     createdAt: now.toISOString(),
@@ -442,6 +446,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     existing.bloodGroup = input.bloodGroup;
     existing.city = input.city;
     existing.district = input.district;
+    if (input.countryCode !== undefined) existing.countryCode = input.countryCode;
     existing.waId =
       !existing.waId || existing.waId.startsWith("web:")
         ? input.waId ?? existing.waId
@@ -518,6 +523,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     smsOptIn: input.smsOptIn ?? false,
     city: input.city,
     district: input.district,
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     isAvailable: true,
     lastDonatedAt: input.lastDonatedAt ?? null,
     alertDistricts: [],
@@ -1891,6 +1897,7 @@ export function memAddVerifiedHospital(
     id: makeId(),
     name: name.trim(),
     district: district.trim(),
+    countryCode: getActiveCountryPack().code,
     createdAt: new Date().toISOString(),
   };
   store.verifiedHospitals.push(created);
@@ -1994,6 +2001,7 @@ export function memAddBloodBank(input: {
   phone: string;
   phoneAlt?: string | null;
   hours?: string | null;
+  countryCode?: string;
 }): MemoryBloodBank {
   const bank: MemoryBloodBank = {
     id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -2004,6 +2012,7 @@ export function memAddBloodBank(input: {
     phone: input.phone.trim(),
     phoneAlt: input.phoneAlt?.trim() || null,
     hours: input.hours?.trim() || null,
+    countryCode: input.countryCode ?? getActiveCountryPack().code,
     status: "PENDING",
     submittedAt: new Date().toISOString(),
     reviewedAt: null,

@@ -11,7 +11,11 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import { getActiveCountryPack } from "@/data/countries";
 import type { BloodGroup } from "@/shared/types";
+import { isValidPhoneInput } from "@/shared/utils";
+
+const COUNTRY = getActiveCountryPack();
 import { useToast } from "./Toast";
 
 interface ClaimedDonor {
@@ -64,8 +68,8 @@ export function DeviceClaim() {
 
   async function sendCode() {
     setError(null);
-    if (!/^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, ""))) {
-      setError("Enter a valid Nepali mobile number.");
+    if (!isValidPhoneInput(phone)) {
+      setError(`Enter a valid ${COUNTRY.demonym} mobile number.`);
       return;
     }
     setBusy(true);

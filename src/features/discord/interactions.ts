@@ -1,3 +1,4 @@
+import { getActiveCountryPack } from "@/data/countries";
 import {
   getDonorByDiscordId,
   getDonorByPhone,
@@ -14,6 +15,8 @@ import {
 } from "@/shared/utils";
 import type { BloodGroup } from "@/shared/types";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
+
+const COUNTRY = getActiveCountryPack();
 
 /**
  * Discord slash commands.
@@ -168,8 +171,8 @@ export async function handleDiscordInteraction(
 
     if (!phone) {
       return say(
-        "Enter a valid Nepali mobile number, for example `+9779812345678`.",
-        "मान्य नेपाली मोबाइल नम्बर लेख्नुहोस्, जस्तै `+9779812345678`।",
+        `Enter a valid ${COUNTRY.demonym} mobile number, for example \`${COUNTRY.phone.example}\`.`,
+        `मान्य नेपाली मोबाइल नम्बर लेख्नुहोस्, जस्तै \`${COUNTRY.phone.example}\`।`,
       );
     }
     if (!isBloodGroup(bloodGroup)) {
@@ -334,7 +337,7 @@ export const DISCORD_COMMANDS = [
     name: "donor",
     description: "Register as a blood donor",
     options: [
-      { name: "phone", description: "Nepali mobile number", type: 3, required: true },
+      { name: "phone", description: `${COUNTRY.demonym} mobile number`, type: 3, required: true },
       { name: "blood_group", description: "A+, O-, AB+, ...", type: 3, required: true },
       { name: "district", description: "Your district", type: 3, required: true },
       { name: "city", description: "Your city", type: 3, required: false },
