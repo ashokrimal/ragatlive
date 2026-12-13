@@ -133,7 +133,7 @@ export async function isEmailVerified(email: string): Promise<boolean> {
         WHERE email = $1 AND verified_at IS NOT NULL
           AND verified_at > now() - interval '30 days'
      ) AS exists`,
-    [p],
+    [e],
   );
   return Boolean(rows[0]?.exists);
 }
