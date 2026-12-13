@@ -199,4 +199,6 @@ export const LIMITS = {
   telegramMessagePerSender: { limit: 30, windowMs: 60_000 },
   relayPerSender: { limit: 20, windowMs: 60_000 },
   linkAttemptPerSender: { limit: 5, windowMs: 10 * 60_000 },
+  updateDonorPerPhone: { limit: 20, windowMs: 10 * 60_000 },
+  updateDonorPerIp: { limit: 30, windowMs: 10 * 60_000 },
 } satisfies Record<string, RateLimitOptions>;
