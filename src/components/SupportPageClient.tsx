@@ -54,7 +54,7 @@ const DIRECT_SPONSORS = [
     id: "global-ime",
     name: "Global IME Bank",
     kind: "Bank",
-    qrSrc: "/sponsors/global-ime.png",
+    qrSrc: "/sponsors/global-ime.jpg",
   },
   { id: "khalti", name: "Khalti", kind: "Wallet", qrSrc: "/sponsors/khalti.png" },
 ];
@@ -84,10 +84,10 @@ function SponsorQr({
   return (
     <div
       className={
-        "mt-4 flex aspect-square w-full max-w-[220px] flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border bg-white p-2 text-center " +
+        "mt-4 flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border bg-white text-center " +
         (status === "ok"
           ? "border-line"
-          : "border-dashed border-line-strong")
+          : "min-h-[220px] border-dashed border-line-strong px-4 py-6")
       }
     >
       {status !== "ok" && (
@@ -104,11 +104,7 @@ function SponsorQr({
         width={220}
         height={220}
         ref={imgRef}
-        className={
-          status === "ok"
-            ? "h-full w-full border-0 object-contain"
-            : "hidden h-full w-full object-contain"
-        }
+        className={status === "ok" ? "block h-auto w-full" : "hidden"}
         onLoad={() => setStatus("ok")}
         onError={() => setStatus("error")}
       />
