@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { beforeEach } from "node:test";
 
 import { logMessage } from "../src/server/db";
+import { resetRateLimitClient } from "@/server/rate-limit";
 import { redactLogBody } from "@/server/redact";
 import { RETENTION_DAYS } from "@/server/retention";
 
