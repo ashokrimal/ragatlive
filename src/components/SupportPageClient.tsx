@@ -2,9 +2,11 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Heart,
+  QrCode,
   Share2,
   Sparkles,
   Users,
@@ -40,6 +42,75 @@ const DONATION_LINKS = [
     primary: false,
   },
 ];
+
+/**
+ * Direct sponsor options paid inside Nepal. Drop the QR image at the given
+ * path in `public/sponsors/` and the card shows it; until then the card shows
+ * a clear placeholder instead of a broken image.
+ */
+const DIRECT_SPONSORS = [
+  { id: "esewa", name: "eSewa", kind: "Wallet", qrSrc: "/sponsors/esewa.png" },
+  {
+    id: "global-ime",
+    name: "Global IME Bank",
+    kind: "Bank",
+    qrSrc: "/sponsors/global-ime.jpg",
+  },
+  { id: "khalti", name: "Khalti", kind: "Wallet", qrSrc: "/sponsors/khalti.png" },
+];
+
+function SponsorQr({
+  src,
+  alt,
+  comingSoon,
+  hint,
+}: {
+  src: string;
+  alt: string;
+  comingSoon: string;
+  hint: string;
+}) {
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  // A server-rendered image can finish loading (or fail) before hydration
+  // attaches onLoad/onError, so check the final state once on mount.
+  useEffect(() => {
+    const el = imgRef.current;
+    if (!el || !el.complete) return;
+    setStatus(el.naturalWidth > 0 ? "ok" : "error");
+  }, []);
+
+  return (
+    <div
+      className={
+        "mt-4 flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border bg-white text-center " +
+        (status === "ok"
+          ? "border-line"
+          : "min-h-[220px] border-dashed border-line-strong px-4 py-6")
+      }
+    >
+      {status !== "ok" && (
+        <>
+          <QrCode className="h-8 w-8 text-ink-soft" aria-hidden="true" />
+          <p className="text-[12px] font-bold text-ink">{comingSoon}</p>
+          <p className="px-2 text-[11px] leading-snug text-ink-soft">{hint}</p>
+        </>
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- static QR image, no optimisation needed */}
+      <img
+        src={src}
+        alt={alt}
+        width={220}
+        height={220}
+        ref={imgRef}
+        className={status === "ok" ? "block h-auto w-full" : "hidden"}
+        onLoad={() => setStatus("ok")}
+        onError={() => setStatus("error")}
+      />
+    </div>
+  );
+}
 
 const SHARE_LINKS = [
   {
@@ -213,6 +284,53 @@ export function SupportPageClient() {
             <p className="mt-6 text-[12px] text-ink-soft">
               {s.afterDonating}
             </p>
+          </div>
+        </section>
+
+        {/* Direct sponsor: Nepal bank and wallets */}
+        <section
+          id="direct-sponsor"
+          className="mx-auto max-w-6xl px-4 pb-4 sm:px-6"
+        >
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+              {s.directSponsorSection}
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+              {s.directSponsorTitle}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+              {s.directSponsorBody}
+            </p>
+
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {DIRECT_SPONSORS.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-xl border border-line-strong bg-paper/70 p-5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[15px] font-bold text-ink">
+                      {item.name}
+                    </h3>
+                    <span className="rounded-full border border-line-strong bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-soft">
+                      {item.kind}
+                    </span>
+                  </div>
+                  <SponsorQr
+                    src={item.qrSrc}
+                    alt={s.qrAlt.replace("{method}", item.name)}
+                    comingSoon={s.qrPlaceholderTitle}
+                    hint={s.qrPlaceholderBody.replace("{method}", item.name)}
+                  />
+                  <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+                    {s.scanQr.replace("{method}", item.name)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mt-6 text-[12px] text-ink-soft">{s.qrSafety}</p>
           </div>
         </section>
 

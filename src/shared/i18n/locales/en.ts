@@ -619,6 +619,17 @@ export const en = {
     beFirstBody: "Opt in after sponsoring to appear here.",
     wantNameHere: "Want to help fund servers and WhatsApp alerts?",
     becomeSupporter: "Become a supporter",
+    directSponsorSection: "Direct sponsor",
+    directSponsorTitle: "Send money from a Nepali bank or wallet",
+    directSponsorBody:
+      "Scan a QR code with your bank or wallet app. This is the easiest way to sponsor from Nepal, and it works without a card.",
+    scanQr: "Open the {method} app, choose Scan, and confirm the amount.",
+    qrAlt: "{method} QR code to sponsor RagatLive",
+    qrPlaceholderTitle: "QR code not added yet",
+    qrPlaceholderBody:
+      "The {method} QR image is missing. Use one of the links above to sponsor now.",
+    qrSafety:
+      "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
   },
   chat: {
     title: "RagatLive Help",
