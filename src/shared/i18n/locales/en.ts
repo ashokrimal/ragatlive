@@ -190,8 +190,6 @@ export const en = {
     mechanismTitle: "Built for the hospital gate",
     mechanismLead:
       "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
-    mechanismImageAlt:
-      "Family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
     mechanismWhatsappLink: "See WhatsApp bot instructions",
     step1Num: "01.",
     step1Title: "Post in 30 seconds — web or WhatsApp",
@@ -547,8 +545,15 @@ export const en = {
     registerAnother: "Register another donor",
     manageTitle: "Already registered?",
     manageBody:
-      "Pause or resume matching, or switch to email alerts for high-urgency requests using your registered mobile number.",
-    pause: "Pause",
+      "Pause or resume matching, or switch to email alerts for high-urgency requests. Enter your number, verify it with the code we text you, then save.",
+    manageVerifyTitle: "Verify your phone number",
+    manageVerifyBody:
+      "We text a 6-digit code to this number. Enter it to prove this is your number before you change your profile.",
+    manageSendCode: "Send code",
+    manageCodeLabel: "6-digit code",
+    manageVerify: "Verify",
+    manageVerified: "Phone verified. You can now change your profile.",
+    manageCodeError: "That code is not correct or has expired.",    pause: "Pause",
     resume: "Resume",
     manageEmailToggle: "Email alerts for high-urgency requests",
     manageEmailPlaceholder: "you@example.com",
@@ -608,8 +613,7 @@ export const en = {
     afterDonating:
       "Want your name listed below? Mention it in your sponsorship note or open an issue on GitHub.",
     shareSection: "Spread the word",
-    spreadWord: "Share with your community",
-    spreadBody:
+    shareBody:
       "Even sharing RagatLive in one local group helps more donors and families find it before an emergency.",
     supportersSection: "Community",
     peopleFunding: "People funding RagatLive",
