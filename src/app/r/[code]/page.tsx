@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DonorVerify } from "@/components/DonorVerify";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -62,6 +63,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
+      {request.status === "ACTIVE" && <DonorVerify />}
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}
