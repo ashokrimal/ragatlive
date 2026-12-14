@@ -109,6 +109,9 @@ on the phone. The QR images live in `public/sponsors/` and the brand marks in
 `public/sponsors/icons/`, each 96 px and under 6 KB. The cards are built in
 `src/components/SupportPageClient.tsx`.
 
+A monthly gift works through GitHub Sponsors only. A personal wallet cannot take
+a repeat payment, so the page tells a wallet donor to set a phone reminder.
+
 A test opens every shown QR image and checks that it pays the number on its card,
 so a wrong image fails before a donor sees it.
 

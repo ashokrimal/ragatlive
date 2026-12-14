@@ -605,6 +605,9 @@ export const en = {
     chooseHowBody:
       "Every contribution helps keep emergency blood coordination free for families across Nepal.",
     recommended: "Recommended",
+    monthlyTitle: "Want to give every month?",
+    monthlyBody:
+      "GitHub Sponsors can charge you each month. eSewa and Khalti cannot: a personal wallet has no repeat payment. If you prefer a wallet, set a reminder in your phone for the same date each month.",
     orgStatusTitle: "Not a registered charity",
     orgStatusBody:
       "RagatLive is run by one person, not a registered charity. You will not get a tax receipt. The money pays for hosting, messages and the domain.",
