@@ -85,22 +85,25 @@ for costs, not for blood.
 
 ### Ways to give
 
-Card payments from outside Nepal, and small tips: GitHub Sponsors, Ko-fi and Buy
-Me a Coffee. The links are on the [/support](/support) page.
+Direct payment inside Nepal is the recommended way to support the project. Card
+payments and small tips also work: GitHub Sponsors and Ko-fi. The links are on
+the [/support](/support) page.
 
-Inside Nepal, the [/support](/support) page also takes payment directly from a
-bank or a wallet:
+Inside Nepal, the [/support](/support) page takes payment directly from a bank
+or a wallet:
 
 | Service | Pay to |
 | --- | --- |
 | eSewa (wallet) | `9867597146` |
 | Khalti (wallet) | `9867597146` |
+| Fonepay | QR code not added yet |
 | Global IME Bank (account) | `24507010099907` |
 
-On a computer the page shows a QR code to scan with the wallet app. On a phone
-it shows the number with a copy button, and eSewa and Khalti links that open the
-app or the wallet website. The QR images live in `public/sponsors/` and the
-cards are built in `src/components/SupportPageClient.tsx`.
+Each service is a card that opens and closes. The QR code shows on a phone and
+on a computer. Tap the code, or press and hold it, to copy the number. eSewa and
+Khalti cards also link to the wallet site, which opens the app when the app is
+on the phone. The QR images live in `public/sponsors/` and the cards are built
+in `src/components/SupportPageClient.tsx`.
 
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.

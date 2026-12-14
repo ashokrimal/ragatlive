@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   Heart,
@@ -30,19 +31,11 @@ const DONATION_LINKS = [
     label: "GitHub Sponsors",
     href: `https://github.com/sponsors/${REPO_OWNER}`,
     description: "Monthly or one-time, through GitHub. Recurring support is the most useful.",
-    primary: true,
   },
   {
     label: "Ko-fi",
     href: "https://ko-fi.com/ashokrimal",
     description: "One-time tip, no account required for the donor.",
-    primary: false,
-  },
-  {
-    label: "Buy Me a Coffee",
-    href: "https://buymeacoffee.com/ashokrimal",
-    description: "Small one-time contribution.",
-    primary: false,
   },
 ];
 
@@ -54,12 +47,15 @@ const DONATION_LINKS = [
 type DirectSponsor = {
   id: string;
   name: string;
-  kind: "Wallet" | "Bank";
+  /** Letter on the colour tile. No copied logo art. */
+  initial: string;
+  tileClass: string;
   qrSrc: string;
   width: number;
   height: number;
-  /** Number a phone user can copy when the QR is on their own screen. */
-  payTo: string;
+  /** What the app needs. Tapping the QR copies this. */
+  payTo?: string;
+  accountNumber?: boolean;
   /**
    * Official site. On a phone the wallet app takes over when it handles this
    * link; otherwise the site opens. No guessed app scheme, because a link the
@@ -72,7 +68,8 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "esewa",
     name: "eSewa",
-    kind: "Wallet",
+    initial: "e",
+    tileClass: "bg-[#60BB46]",
     qrSrc: "/sponsors/esewa.webp",
     width: 720,
     height: 1119,
@@ -80,101 +77,39 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
     webUrl: "https://esewa.com.np",
   },
   {
-    id: "global-ime",
-    name: "Global IME Bank",
-    kind: "Bank",
-    qrSrc: "/sponsors/global-ime.webp",
-    width: 720,
-    height: 1043,
-    payTo: "24507010099907",
-  },
-  {
     id: "khalti",
     name: "Khalti",
-    kind: "Wallet",
+    initial: "K",
+    tileClass: "bg-[#5C2D91]",
     qrSrc: "/sponsors/khalti.webp",
     width: 424,
     height: 673,
     payTo: "9867597146",
     webUrl: "https://khalti.com",
   },
+  {
+    id: "fonepay",
+    name: "Fonepay",
+    initial: "F",
+    tileClass: "bg-[#E31E24]",
+    qrSrc: "/sponsors/fonepay.webp",
+    width: 720,
+    height: 1040,
+  },
+  {
+    id: "global-ime",
+    name: "Global IME Bank",
+    initial: "G",
+    tileClass: "bg-[#1B4F9C]",
+    qrSrc: "/sponsors/global-ime.webp",
+    width: 720,
+    height: 1043,
+    payTo: "24507010099907",
+    accountNumber: true,
+  },
 ];
 
-/**
- * Phone actions for one sponsor card: copy the number, and open the wallet app.
- * A phone cannot scan a QR code on its own screen, so this is the main path there.
- */
-function PayActions({
-  number,
-  numberLabel,
-  webUrl,
-  copyLabel,
-  copiedLabel,
-  copyFailed,
-  openLabel,
-  openHint,
-}: {
-  number: string;
-  numberLabel: string;
-  webUrl?: string;
-  copyLabel: string;
-  copiedLabel: string;
-  copyFailed: string;
-  openLabel: string;
-  openHint: string;
-}) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(number);
-      setStatus("copied");
-    } catch {
-      setStatus("failed");
-    }
-  }
-
-  return (
-    <div className="mt-4 rounded-xl border border-line bg-white p-4">
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-        {numberLabel}
-      </p>
-      <p className="tabular mt-1 text-lg font-extrabold tracking-tight text-ink">
-        {number}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="btn min-h-11 border border-line-strong bg-paper px-3 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
-        >
-          {status === "copied" ? (
-            <Check className="h-4 w-4 text-blood" />
-          ) : (
-            <Copy className="h-4 w-4 text-blood" />
-          )}
-          {status === "copied" ? copiedLabel : copyLabel}
-        </button>
-        {webUrl && (
-          <a
-            href={webUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn min-h-11 bg-ink px-3 text-[13px] text-white hover:bg-ink/90"
-          >
-            <ExternalLink className="h-4 w-4 text-red-300" />
-            {openLabel}
-          </a>
-        )}
-      </div>
-      <p className="mt-2 text-[11px] leading-snug text-ink-soft">
-        {status === "failed" ? copyFailed : openHint}
-      </p>
-    </div>
-  );
-}
-
-function SponsorQr({
+function QrImage({
   src,
   alt,
   width,
@@ -201,20 +136,13 @@ function SponsorQr({
   }, []);
 
   return (
-    <div
-      className={
-        "mt-4 flex w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border bg-white text-center " +
-        (status === "ok"
-          ? "border-line"
-          : "min-h-[220px] border-dashed border-line-strong px-4 py-6")
-      }
-    >
+    <>
       {status !== "ok" && (
-        <>
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-4 py-8 text-center">
           <QrCode className="h-8 w-8 text-ink-soft" aria-hidden="true" />
           <p className="text-[12px] font-bold text-ink">{comingSoon}</p>
-          <p className="px-2 text-[11px] leading-snug text-ink-soft">{hint}</p>
-        </>
+          <p className="text-[11px] leading-snug text-ink-soft">{hint}</p>
+        </div>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element -- static QR image, no optimisation needed */}
       <img
@@ -223,11 +151,14 @@ function SponsorQr({
         width={width}
         height={height}
         ref={imgRef}
-        className={status === "ok" ? "block h-auto w-full" : "hidden"}
+        draggable={false}
+        className={
+          status === "ok" ? "block h-auto w-full select-none" : "hidden"
+        }
         onLoad={() => setStatus("ok")}
         onError={() => setStatus("error")}
       />
-    </div>
+    </>
   );
 }
 
@@ -257,6 +188,22 @@ export function SupportPageClient() {
     (a, b) =>
       TIER_RANK[b.tier] - TIER_RANK[a.tier] || b.date.localeCompare(a.date),
   );
+  const [openCards, setOpenCards] = useState<Record<string, boolean>>({
+    esewa: true,
+  });
+  const [copyStatus, setCopyStatus] = useState<{
+    id: string;
+    state: "copied" | "failed";
+  } | null>(null);
+
+  async function copyNumber(id: string, number: string) {
+    try {
+      await navigator.clipboard.writeText(number);
+      setCopyStatus({ id, state: "copied" });
+    } catch {
+      setCopyStatus({ id, state: "failed" });
+    }
+  }
 
   return (
     <div className="min-h-screen bg-paper hinge-aware">
@@ -367,27 +314,17 @@ export function SupportPageClient() {
               {s.chooseHowBody}
             </p>
 
-            <ul className="mt-6 grid gap-3 md:grid-cols-3">
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
               {DONATION_LINKS.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={
-                      "block rounded-xl border p-5 transition-colors hover:border-ink/30 " +
-                      (link.primary
-                        ? "border-blood/30 bg-blood-soft/40"
-                        : "border-line-strong bg-paper/70")
-                    }
+                    className="block rounded-xl border border-line-strong bg-paper/70 p-5 transition-colors hover:border-ink/30"
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="text-[15px] font-bold text-ink">{link.label}</h3>
-                      {link.primary && (
-                        <span className="rounded-full bg-blood px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                          {s.recommended}
-                        </span>
-                      )}
                     </div>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
                       {link.description}
@@ -412,9 +349,14 @@ export function SupportPageClient() {
           className="mx-auto max-w-6xl px-4 pb-4 sm:px-6"
         >
           <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
-              {s.directSponsorSection}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+                {s.directSponsorSection}
+              </p>
+              <span className="rounded-full bg-blood px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                {s.recommended}
+              </span>
+            </div>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
               {s.directSponsorTitle}
             </h2>
@@ -422,54 +364,144 @@ export function SupportPageClient() {
               {s.directSponsorBody}
             </p>
 
-            <ul className="mt-6 grid gap-4 md:grid-cols-3">
-              {DIRECT_SPONSORS.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-xl border border-line-strong bg-paper/70 p-5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[15px] font-bold text-ink">
-                      {item.name}
+            <ul className="mt-6 space-y-3">
+              {DIRECT_SPONSORS.map((item) => {
+                const isOpen = !!openCards[item.id];
+                const copied =
+                  copyStatus?.id === item.id && copyStatus.state === "copied";
+                const failed =
+                  copyStatus?.id === item.id && copyStatus.state === "failed";
+                const numberLabel = item.accountNumber
+                  ? s.accountNumber
+                  : s.walletNumber;
+
+                return (
+                  <li
+                    key={item.id}
+                    className="overflow-hidden rounded-xl border border-line-strong bg-paper/70"
+                  >
+                    <h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenCards((open) => ({
+                            ...open,
+                            [item.id]: !open[item.id],
+                          }))
+                        }
+                        aria-expanded={isOpen}
+                        aria-controls={`sponsor-${item.id}`}
+                        aria-label={`${item.name} — ${
+                          isOpen ? s.hideQr : s.showQr
+                        }`}
+                        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-white"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={
+                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-extrabold text-white " +
+                            item.tileClass
+                          }
+                        >
+                          {item.initial}
+                        </span>
+                        <span className="flex-1 text-[15px] font-bold text-ink">
+                          {item.name}
+                        </span>
+                        <ChevronDown
+                          aria-hidden="true"
+                          className={
+                            "h-4 w-4 shrink-0 text-ink-soft transition-transform " +
+                            (isOpen ? "rotate-180" : "")
+                          }
+                        />
+                      </button>
                     </h3>
-                    <span className="rounded-full border border-line-strong bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-soft">
-                      {item.kind}
-                    </span>
-                  </div>
-                  <PayActions
-                    number={item.payTo}
-                    numberLabel={
-                      item.kind === "Bank" ? s.accountNumber : s.walletNumber
-                    }
-                    webUrl={item.webUrl}
-                    copyLabel={s.copyNumber}
-                    copiedLabel={s.numberCopied}
-                    copyFailed={s.copyFailed}
-                    openLabel={s.openApp.replace("{method}", item.name)}
-                    openHint={
-                      item.webUrl
-                        ? s.openAppHint.replace("{method}", item.name)
-                        : s.bankNumberHint
-                    }
-                  />
-                  <div className="hidden md:block">
-                    <SponsorQr
-                      src={item.qrSrc}
-                      alt={s.qrAlt.replace("{method}", item.name)}
-                      width={item.width}
-                      height={item.height}
-                      comingSoon={s.qrPlaceholderTitle}
-                      hint={s.qrPlaceholderBody.replace("{method}", item.name)}
-                    />
-                    <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
-                      {s.scanQr.replace("{method}", item.name)}
-                    </p>
-                  </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-ink-soft md:hidden">
-                    {s.qrMobileNote}
-                  </p>
-                </li>
-              ))}
+
+                    <div
+                      id={`sponsor-${item.id}`}
+                      hidden={!isOpen}
+                      className="border-t border-line px-4 pb-4 pt-4"
+                    >
+                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            item.payTo && copyNumber(item.id, item.payTo)
+                          }
+                          onContextMenu={(event) => {
+                            if (!item.payTo) return;
+                            event.preventDefault();
+                            void copyNumber(item.id, item.payTo);
+                          }}
+                          aria-label={
+                            item.payTo
+                              ? s.copyQrAria
+                                  .replace("{method}", item.name)
+                                  .replace("{number}", item.payTo)
+                              : s.qrAlt.replace("{method}", item.name)
+                          }
+                          className="block w-full max-w-[240px] shrink-0 select-none overflow-hidden rounded-xl border border-line bg-white p-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
+                        >
+                          <QrImage
+                            src={item.qrSrc}
+                            alt={s.qrAlt.replace("{method}", item.name)}
+                            width={item.width}
+                            height={item.height}
+                            comingSoon={s.qrPlaceholderTitle}
+                            hint={s.qrPlaceholderBody.replace(
+                              "{method}",
+                              item.name,
+                            )}
+                          />
+                        </button>
+
+                        <div className="min-w-0 flex-1">
+                          {item.payTo && (
+                            <>
+                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                                {numberLabel}
+                              </p>
+                              <p className="tabular mt-1 text-lg font-extrabold tracking-tight text-ink">
+                                {item.payTo}
+                              </p>
+                              <p
+                                aria-live="polite"
+                                className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
+                              >
+                                {copied ? (
+                                  <Check className="h-3.5 w-3.5 text-blood" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                                {failed
+                                  ? s.copyFailed
+                                  : copied
+                                    ? s.numberCopied
+                                    : s.tapQrToCopy}
+                              </p>
+                            </>
+                          )}
+                          <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                            {s.scanQr.replace("{method}", item.name)}
+                          </p>
+                          {item.webUrl && (
+                            <a
+                              href={item.webUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn mt-3 min-h-11 bg-ink px-3 text-[13px] text-white hover:bg-ink/90"
+                            >
+                              <ExternalLink className="h-4 w-4 text-red-300" />
+                              {s.openApp.replace("{method}", item.name)}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
 
             <p className="mt-6 text-[12px] text-ink-soft">{s.qrSafety}</p>
