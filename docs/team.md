@@ -118,6 +118,11 @@ so a wrong image fails before a donor sees it.
 Each card also prints the account name that the code carries, so the name in the
 donor's app matches the name on the page.
 
+A wallet payment carries no name, so the project cannot see who sent it. Ask the
+donor to open the "Sponsorship sent" form (`.github/ISSUE_TEMPLATE/sponsorship.yml`)
+if they want the payment recorded and their name listed. The form is public, so it
+never asks for a payment screenshot, a phone number or an email address.
+
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
 

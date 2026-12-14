@@ -649,6 +649,10 @@ export const en = {
     qrPlaceholderTitle: "QR code not added yet",
     qrPlaceholderBody:
       "The {method} QR image is missing. Use one of the links above to sponsor now.",
+    thanksTitle: "Sent the money? Tell us",
+    thanksBody:
+      "A wallet sends money with no name attached, so we cannot see who paid. Open the short form if you want the payment recorded and your name on the supporters list. Do not post a phone number, an email or a payment screenshot.",
+    thanksCta: "Open the form",
     qrSafety:
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
     walletNumber: "Wallet number",
