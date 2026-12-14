@@ -13,6 +13,11 @@ export type DirectSponsor = {
   /** The card stays out of the page until its QR image is real. */
   hidden?: boolean;
   qrSrc: string;
+  /**
+   * Small copy of the same code for a phone, where the image never shows wider
+   * than 240 px. The browser picks the small file and saves data.
+   */
+  qrSrcSet?: string;
   width: number;
   height: number;
   /** What the app needs. Tapping the QR copies this. */
@@ -37,6 +42,7 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     name: "eSewa",
     iconSrc: "/sponsors/icons/esewa.webp",
     qrSrc: "/sponsors/esewa.webp",
+    qrSrcSet: "/sponsors/esewa-480.webp 480w, /sponsors/esewa.webp 720w",
     width: 720,
     height: 1119,
     payTo: "9867597146",
@@ -70,6 +76,8 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     name: "Global IME Bank",
     iconSrc: "/sponsors/icons/global-ime.webp",
     qrSrc: "/sponsors/global-ime.webp",
+    qrSrcSet:
+      "/sponsors/global-ime-480.webp 480w, /sponsors/global-ime.webp 720w",
     width: 720,
     height: 1043,
     payTo: "24507010099907",

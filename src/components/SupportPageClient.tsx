@@ -44,6 +44,7 @@ const DONATION_LINKS = [
 
 function QrImage({
   src,
+  srcSet,
   alt,
   width,
   height,
@@ -51,6 +52,7 @@ function QrImage({
   hint,
 }: {
   src: string;
+  srcSet?: string;
   alt: string;
   width: number;
   height: number;
@@ -80,6 +82,8 @@ function QrImage({
       {/* eslint-disable-next-line @next/next/no-img-element -- static QR image, no optimisation needed */}
       <img
         src={src}
+        srcSet={srcSet}
+        sizes="240px"
         alt={alt}
         width={width}
         height={height}
@@ -398,6 +402,7 @@ export function SupportPageClient() {
                         >
                           <QrImage
                             src={item.qrSrc}
+                            srcSet={item.qrSrcSet}
                             alt={s.qrAlt.replace("{method}", item.name)}
                             width={item.width}
                             height={item.height}
