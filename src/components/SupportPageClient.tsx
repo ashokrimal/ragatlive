@@ -400,6 +400,14 @@ export function SupportPageClient() {
                               <p className="tabular mt-1 text-lg font-extrabold tracking-tight text-ink">
                                 {item.payTo}
                               </p>
+                              {item.holder && (
+                                <p className="mt-1 text-[12px] leading-snug text-ink-soft">
+                                  {s.accountHolder.replace(
+                                    "{name}",
+                                    item.holder,
+                                  )}
+                                </p>
+                              )}
                               <p
                                 aria-live="polite"
                                 className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"

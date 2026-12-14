@@ -632,6 +632,7 @@ export const en = {
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
     walletNumber: "Wallet number",
     accountNumber: "Account number",
+    accountHolder: "Account name on the code: {name}",
     numberCopied: "Number copied",
     copyFailed: "Could not copy. Select the number and copy it by hand.",
     tapQrToCopy: "Tap the QR code to copy the number",
