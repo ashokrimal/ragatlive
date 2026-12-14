@@ -610,6 +610,21 @@ export const en = {
       "RagatLive is run by one person, not a registered charity. You will not get a tax receipt. The money pays for hosting, messages and the domain.",
     afterDonating:
       "Want your name listed below? Mention it in your sponsorship note or open an issue on GitHub.",
+    waysToHelpSection: "Other ways to help",
+    waysToHelpTitle: "You can help without money",
+    waysToHelpBody:
+      "Not everyone can pay, and that is fine. These three things help just as much.",
+    helpShareTitle: "Share the page",
+    helpShareBody: "One share puts the live board in front of more donors.",
+    helpShareCta: "Share",
+    helpTranslateTitle: "Translate",
+    helpTranslateBody:
+      "Help finish the Nepali text or add your own language. English stays the source.",
+    helpTranslateCta: "How to add a language",
+    helpReportTitle: "Report a wrong detail",
+    helpReportBody:
+      "A wrong hospital, phone number or district costs a family time. Tell us and we fix it.",
+    helpReportCta: "Open an issue",
     shareSection: "Spread the word",
     spreadWord: "Share with your community",
     spreadBody:

@@ -118,6 +118,9 @@ donor's app matches the name on the page.
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
 
+A donor who cannot give money can still share the page, translate the text or
+report a wrong hospital or number. The support page lists these three routes.
+
 To discuss sponsorship, open an issue with the title "Sponsorship offer" or
 write to the project creator. Do not post bank details, card numbers or private
 company papers in an issue. The three numbers above are already public on the
