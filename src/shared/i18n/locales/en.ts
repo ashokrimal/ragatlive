@@ -632,16 +632,13 @@ export const en = {
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
     walletNumber: "Wallet number",
     accountNumber: "Account number",
-    copyNumber: "Copy number",
     numberCopied: "Number copied",
     copyFailed: "Could not copy. Select the number and copy it by hand.",
+    tapQrToCopy: "Tap the QR code to copy the number",
+    copyQrAria: "Copy the {method} number {number}",
+    showQr: "Show QR code",
+    hideQr: "Hide QR code",
     openApp: "Open {method}",
-    openAppHint:
-      "Opens the {method} app when it is on this phone, otherwise the website. Paste the number there to send money.",
-    bankNumberHint:
-      "Paste this number in your bank app to send money, or scan the QR code on a computer.",
-    qrMobileNote:
-      "A phone cannot scan its own screen. Use the number above, or open this page on a computer to scan the QR code.",
   },
   chat: {
     title: "RagatLive Help",
