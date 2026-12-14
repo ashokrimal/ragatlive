@@ -605,6 +605,9 @@ export const en = {
     chooseHowBody:
       "Every contribution helps keep emergency blood coordination free for families across Nepal.",
     recommended: "Recommended",
+    orgStatusTitle: "Not a registered charity",
+    orgStatusBody:
+      "RagatLive is run by one person, not a registered charity. You will not get a tax receipt. The money pays for hosting, messages and the domain.",
     afterDonating:
       "Want your name listed below? Mention it in your sponsorship note or open an issue on GitHub.",
     shareSection: "Spread the word",

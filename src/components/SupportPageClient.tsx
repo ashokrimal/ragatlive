@@ -268,7 +268,16 @@ export function SupportPageClient() {
               ))}
             </ul>
 
-            <p className="mt-6 text-[12px] text-ink-soft">
+            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">
+                {s.orgStatusTitle}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.orgStatusBody}
+              </p>
+            </div>
+
+            <p className="mt-4 text-[12px] text-ink-soft">
               {s.afterDonating}
             </p>
           </div>
