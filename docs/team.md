@@ -83,6 +83,10 @@ The project has no sponsor today. Sponsorship can cover:
 RagatLive never sells blood and never pays a person for blood. Sponsorship pays
 for costs, not for blood.
 
+The [/support](/support) page names the three running costs and their billing
+period: hosting every month, messages every month, and the domain once a year. It
+says how support is spent, and it lists no rupee amounts yet.
+
 ### Ways to give
 
 Direct payment inside Nepal is the recommended way to support the project.
