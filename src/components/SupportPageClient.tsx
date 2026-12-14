@@ -213,20 +213,43 @@ export function SupportPageClient() {
             </h2>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {[
-                { title: s.costHostingTitle, copy: s.costHostingCopy },
-                { title: s.costMessagingTitle, copy: s.costMessagingCopy },
-                { title: s.costDomainTitle, copy: s.costDomainCopy },
+                {
+                  title: s.costHostingTitle,
+                  copy: s.costHostingCopy,
+                  period: s.costHostingPeriod,
+                },
+                {
+                  title: s.costMessagingTitle,
+                  copy: s.costMessagingCopy,
+                  period: s.costMessagingPeriod,
+                },
+                {
+                  title: s.costDomainTitle,
+                  copy: s.costDomainCopy,
+                  period: s.costDomainPeriod,
+                },
               ].map((item) => (
                 <div
                   key={item.title}
                   className="rounded-xl border border-line bg-paper/70 p-5"
                 >
                   <h3 className="text-[15px] font-bold text-ink">{item.title}</h3>
+                  <p className="mt-1 text-[11px] font-semibold text-blood">
+                    {item.period}
+                  </p>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
                     {item.copy}
                   </p>
                 </div>
               ))}
+            </div>
+            <div className="mt-4 rounded-xl border border-line bg-paper/70 p-5">
+              <h3 className="text-[15px] font-bold text-ink">
+                {s.spendingTitle}
+              </h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                {s.spendingBody}
+              </p>
             </div>
             <p className="mt-6 text-[13px] text-ink-soft">
               {s.volunteerNote}{" "}

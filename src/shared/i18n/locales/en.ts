@@ -598,6 +598,12 @@ export const en = {
     costDomainTitle: "Domain & SSL",
     costDomainCopy:
       "Maintains the public domain, certificates, and monitoring probes.",
+    costHostingPeriod: "Paid every month",
+    costMessagingPeriod: "Paid every month, per message",
+    costDomainPeriod: "Paid once a year",
+    spendingTitle: "How support is spent",
+    spendingBody:
+      "Support pays the three running costs above. Hosting and messages are paid every month, and the domain is paid once a year. No part of a payment pays for blood: RagatLive never sells blood and never pays a person for blood.",
     volunteerNote: "Built and maintained by volunteers.",
     contributorsLink: "Meet the contributors",
     donateSection: "Contribute",
