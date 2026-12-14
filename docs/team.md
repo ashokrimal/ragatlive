@@ -85,7 +85,9 @@ for costs, not for blood.
 
 ### Ways to give
 
-Direct payment inside Nepal is the recommended way to support the project. Card
+Direct payment inside Nepal is the recommended way to support the project.
+RagatLive is run by one person and is not a registered charity, so a donation
+brings no tax receipt. Card
 payments and small tips also work: GitHub Sponsors and Ko-fi. The links are on
 the [/support](/support) page.
 
