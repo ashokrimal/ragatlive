@@ -9,7 +9,9 @@ import {
   ChevronDown,
   Copy,
   ExternalLink,
+  Flag,
   Heart,
+  Languages,
   QrCode,
   Share2,
   Sparkles,
@@ -457,6 +459,76 @@ export function SupportPageClient() {
             </ul>
 
             <p className="mt-6 text-[12px] text-ink-soft">{s.qrSafety}</p>
+          </div>
+        </section>
+
+        {/* Ways to help without money */}
+        <section
+          id="ways-to-help"
+          className="mx-auto max-w-6xl px-4 pb-4 sm:px-6"
+        >
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+              {s.waysToHelpSection}
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+              {s.waysToHelpTitle}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+              {s.waysToHelpBody}
+            </p>
+
+            <ul className="mt-6 grid gap-3 md:grid-cols-3">
+              <li className="rounded-xl border border-line-strong bg-paper/70 p-5">
+                <Share2 className="h-5 w-5 text-blood" aria-hidden="true" />
+                <h3 className="mt-3 text-[15px] font-bold text-ink">
+                  {s.helpShareTitle}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  {s.helpShareBody}
+                </p>
+                <Link
+                  href="#share"
+                  className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
+                >
+                  {s.helpShareCta} <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+              <li className="rounded-xl border border-line-strong bg-paper/70 p-5">
+                <Languages className="h-5 w-5 text-blood" aria-hidden="true" />
+                <h3 className="mt-3 text-[15px] font-bold text-ink">
+                  {s.helpTranslateTitle}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  {s.helpTranslateBody}
+                </p>
+                <a
+                  href={`${REPO_URL}/blob/main/docs/adding-a-language.md`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
+                >
+                  {s.helpTranslateCta} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </li>
+              <li className="rounded-xl border border-line-strong bg-paper/70 p-5">
+                <Flag className="h-5 w-5 text-blood" aria-hidden="true" />
+                <h3 className="mt-3 text-[15px] font-bold text-ink">
+                  {s.helpReportTitle}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  {s.helpReportBody}
+                </p>
+                <a
+                  href={`${REPO_URL}/issues/new`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
+                >
+                  {s.helpReportCta} <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </li>
+            </ul>
           </div>
         </section>
 
