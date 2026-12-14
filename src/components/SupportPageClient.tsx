@@ -271,6 +271,13 @@ export function SupportPageClient() {
             </ul>
 
             <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">{s.monthlyTitle}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.monthlyBody}
+              </p>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-line bg-paper/70 p-4">
               <p className="text-[13px] font-bold text-ink">
                 {s.orgStatusTitle}
               </p>
