@@ -54,9 +54,10 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const { new: isNew } = await searchParams;
   const request = await getRequestByCode(code);
   if (!request) notFound();
-  const responded =
+  const responded = (
     (await countDonorResponses(request.id).catch(() => 0)) +
-    (await countDonorOffers(request.id).catch(() => 0));
+    (await countDonorOffers(request.id).catch(() => 0))
+  );
   const whatsapp = whatsappBot();
 
   return (
