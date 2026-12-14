@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DonorVerify } from "@/components/DonorVerify";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -54,16 +54,23 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   const { new: isNew } = await searchParams;
   const request = await getRequestByCode(code);
   if (!request) notFound();
-  const responded = (
+  const responded =
     (await countDonorResponses(request.id).catch(() => 0)) +
-    (await countDonorOffers(request.id).catch(() => 0))
-  );
+    (await countDonorOffers(request.id).catch(() => 0));
   const whatsapp = whatsappBot();
 
   return (
     <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
-      {request.status === "ACTIVE" && <DonorVerify />}
+      {request.status === "ACTIVE" && (
+        <p className="mx-auto mt-4 max-w-4xl px-4 text-[12px] text-ink-soft sm:px-6">
+          Donor? Verify your number at{" "}
+          <Link href="/donor" className="font-semibold text-ink underline">
+            /donor
+          </Link>{" "}
+          first. The offer button below then works on this device.
+        </p>
+      )}
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}
