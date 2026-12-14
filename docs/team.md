@@ -107,6 +107,9 @@ on the phone. The QR images live in `public/sponsors/` and the brand marks in
 `public/sponsors/icons/`, each 96 px and under 6 KB. The cards are built in
 `src/components/SupportPageClient.tsx`.
 
+A test opens every shown QR image and checks that it pays the number on its card,
+so a wrong image fails before a donor sees it.
+
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
 
