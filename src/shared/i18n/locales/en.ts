@@ -746,6 +746,22 @@ export const en = {
     footnote:
       "The QR opens the form without an account. This page has no tracking script.",
   },
+  sponsorPoster: {
+    title: "Support RagatLive",
+    lead:
+      "Scan a code to send money from a Nepali wallet or bank. The money pays for hosting, messages and the domain.",
+    scan: "Scan with eSewa, Khalti or your bank app",
+    wallet: "Wallet number",
+    account: "Account number",
+    holder: "Account name: {name}",
+    note:
+      "Check the account name in the app before you confirm. RagatLive never asks for money to post or close a blood request.",
+    print: "Print",
+    printHint: "Print on A4 and put it up at a camp, a shop or a college.",
+    back: "Back to RagatLive",
+    website: "ragatlive.vercel.app",
+    link: "Print a sponsor poster",
+  },
   predictiveAlert: {
     demand:
       "RagatLive heads-up: high demand for {bloodGroup} blood is expected in {district} this week (about {count} requests forecast).",

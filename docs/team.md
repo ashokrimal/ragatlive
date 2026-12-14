@@ -113,6 +113,9 @@ the eSewa and Global IME codes, about half the bytes of the full image. The card
 A monthly gift works through GitHub Sponsors only. A personal wallet cannot take
 a repeat payment, so the page tells a wallet donor to set a phone reminder.
 
+A print-ready poster lives at `/sponsor-poster`. It carries the same codes and
+numbers, in English and Nepali, for a camp, a shop or a college notice board.
+
 A test opens every shown QR image and checks that it pays the number on its card,
 so a wrong image fails before a donor sees it.
 

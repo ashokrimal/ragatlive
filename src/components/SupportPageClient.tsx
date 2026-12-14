@@ -487,6 +487,12 @@ export function SupportPageClient() {
             </div>
 
             <p className="mt-4 text-[12px] text-ink-soft">{s.qrSafety}</p>
+            <Link
+              href="/sponsor-poster"
+              className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
+            >
+              {t.sponsorPoster.link} <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </section>
 
