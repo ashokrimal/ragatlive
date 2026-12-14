@@ -106,7 +106,8 @@ Each service is a card that opens and closes. The QR code shows on a phone and
 on a computer. Tap the code, or press and hold it, to copy the number. eSewa and
 Khalti cards also link to the wallet site, which opens the app when the app is
 on the phone. The QR images live in `public/sponsors/` and the brand marks in
-`public/sponsors/icons/`, each 96 px and under 6 KB. The cards are built in
+`public/sponsors/icons/`, each 96 px and under 6 KB. A phone gets a 480 px copy of
+the eSewa and Global IME codes, about half the bytes of the full image. The cards are built in
 `src/components/SupportPageClient.tsx`.
 
 A monthly gift works through GitHub Sponsors only. A personal wallet cannot take

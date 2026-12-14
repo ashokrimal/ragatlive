@@ -60,6 +60,24 @@ test("each QR image shows the account name the card prints", async () => {
   }
 });
 
+test("the small copy for phones carries the same number", async () => {
+  for (const item of shown) {
+    if (!item.qrSrcSet) continue;
+    const smallPath = item.qrSrcSet.split(" ")[0];
+    const text = await decodeQr(smallPath);
+    assert.ok(
+      text && text.includes(item.payTo!),
+      `${item.name} small copy does not contain ${item.payTo}`,
+    );
+    const small = await stat(path.join(PUBLIC_DIR, smallPath));
+    const full = await stat(path.join(PUBLIC_DIR, item.qrSrc));
+    assert.ok(
+      small.size < full.size,
+      `${item.name} small copy is not smaller than the full one`,
+    );
+  }
+});
+
 test("QR images stay light for slow phones", async () => {
   for (const item of shown) {
     const file = await stat(path.join(PUBLIC_DIR, item.qrSrc));
