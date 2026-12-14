@@ -96,14 +96,16 @@ or a wallet:
 | --- | --- |
 | eSewa (wallet) | `9867597146` |
 | Khalti (wallet) | `9867597146` |
-| Fonepay | QR code not added yet |
 | Global IME Bank (account) | `24507010099907` |
+
+A Fonepay card is not on the page yet. It appears when its QR image exists.
 
 Each service is a card that opens and closes. The QR code shows on a phone and
 on a computer. Tap the code, or press and hold it, to copy the number. eSewa and
 Khalti cards also link to the wallet site, which opens the app when the app is
-on the phone. The QR images live in `public/sponsors/` and the cards are built
-in `src/components/SupportPageClient.tsx`.
+on the phone. The QR images live in `public/sponsors/` and the brand marks in
+`public/sponsors/icons/`, each 96 px and under 6 KB. The cards are built in
+`src/components/SupportPageClient.tsx`.
 
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
@@ -133,4 +135,4 @@ All team members follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 ---
 
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
