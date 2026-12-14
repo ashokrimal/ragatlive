@@ -396,15 +396,19 @@ export function SupportPageClient() {
                         }`}
                         className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-white"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- small brand mark, no optimisation needed */}
-                        <img
-                          src={item.iconSrc}
-                          alt=""
-                          width={96}
-                          height={96}
-                          aria-hidden="true"
-                          className="h-9 w-9 shrink-0 object-contain"
-                        />
+                        {/* White tile: the eSewa mark and its bar sit on white, so
+                            the bar fades into the tile instead of stopping at an edge. */}
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-line">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- small brand mark, no optimisation needed */}
+                          <img
+                            src={item.iconSrc}
+                            alt=""
+                            width={96}
+                            height={96}
+                            aria-hidden="true"
+                            className="h-8 w-8 object-contain"
+                          />
+                        </span>
                         <span className="flex-1 text-[15px] font-bold text-ink">
                           {item.name}
                         </span>
