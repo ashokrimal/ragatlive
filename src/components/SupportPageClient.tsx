@@ -47,9 +47,10 @@ const DONATION_LINKS = [
 type DirectSponsor = {
   id: string;
   name: string;
-  /** Letter on the colour tile. No copied logo art. */
-  initial: string;
-  tileClass: string;
+  /** Official brand mark, kept at 96 px in `public/sponsors/icons/`. */
+  iconSrc: string;
+  /** The card stays out of the page until its QR image is real. */
+  hidden?: boolean;
   qrSrc: string;
   width: number;
   height: number;
@@ -68,8 +69,7 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "esewa",
     name: "eSewa",
-    initial: "e",
-    tileClass: "bg-[#60BB46]",
+    iconSrc: "/sponsors/icons/esewa.webp",
     qrSrc: "/sponsors/esewa.webp",
     width: 720,
     height: 1119,
@@ -79,8 +79,7 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "khalti",
     name: "Khalti",
-    initial: "K",
-    tileClass: "bg-[#5C2D91]",
+    iconSrc: "/sponsors/icons/khalti.webp",
     qrSrc: "/sponsors/khalti.webp",
     width: 424,
     height: 673,
@@ -90,8 +89,10 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "fonepay",
     name: "Fonepay",
-    initial: "F",
-    tileClass: "bg-[#E31E24]",
+    iconSrc: "/sponsors/icons/fonepay.webp",
+    // No QR image in the repo yet, so nobody can pay with this card. Remove
+    // this flag when `public/sponsors/fonepay.webp` is added.
+    hidden: true,
     qrSrc: "/sponsors/fonepay.webp",
     width: 720,
     height: 1040,
@@ -99,8 +100,7 @@ const DIRECT_SPONSORS: DirectSponsor[] = [
   {
     id: "global-ime",
     name: "Global IME Bank",
-    initial: "G",
-    tileClass: "bg-[#1B4F9C]",
+    iconSrc: "/sponsors/icons/global-ime.webp",
     qrSrc: "/sponsors/global-ime.webp",
     width: 720,
     height: 1043,
@@ -365,7 +365,7 @@ export function SupportPageClient() {
             </p>
 
             <ul className="mt-6 space-y-3">
-              {DIRECT_SPONSORS.map((item) => {
+              {DIRECT_SPONSORS.filter((item) => !item.hidden).map((item) => {
                 const isOpen = !!openCards[item.id];
                 const copied =
                   copyStatus?.id === item.id && copyStatus.state === "copied";
@@ -396,15 +396,15 @@ export function SupportPageClient() {
                         }`}
                         className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-white"
                       >
-                        <span
+                        {/* eslint-disable-next-line @next/next/no-img-element -- small brand mark, no optimisation needed */}
+                        <img
+                          src={item.iconSrc}
+                          alt=""
+                          width={96}
+                          height={96}
                           aria-hidden="true"
-                          className={
-                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[15px] font-extrabold text-white " +
-                            item.tileClass
-                          }
-                        >
-                          {item.initial}
-                        </span>
+                          className="h-9 w-9 shrink-0 object-contain"
+                        />
                         <span className="flex-1 text-[15px] font-bold text-ink">
                           {item.name}
                         </span>
