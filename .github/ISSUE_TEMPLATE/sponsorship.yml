@@ -1,0 +1,70 @@
+name: Sponsorship sent
+description: Tell the project that money was sent, so it can be recorded and thanked. The form is public.
+title: "[Sponsorship] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for supporting RagatLive. This form is **public**.
+
+        Do not put a phone number, an email address, a card number, a bank
+        statement or a screenshot of your payment here. The project only needs
+        to know that a payment arrived, so it can be recorded.
+
+        The amounts are listed in [docs/team.md](https://github.com/ashokrimal/ragatlive/blob/main/docs/team.md).
+
+  - type: dropdown
+    id: method
+    attributes:
+      label: How did you send it?
+      options:
+        - eSewa
+        - Khalti
+        - Global IME Bank
+        - Fonepay
+        - GitHub Sponsors
+        - Ko-fi
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: date
+    attributes:
+      label: What date did you send it?
+      placeholder: "Example: 2026-12-14"
+    validations:
+      required: true
+
+  - type: input
+    id: reference
+    attributes:
+      label: Payment reference (optional)
+      description: The short code the wallet or bank gave you. Do not paste a full statement.
+    validations:
+      required: false
+
+  - type: input
+    id: amount
+    attributes:
+      label: Amount (optional, public)
+      description: Share it only if you are happy for it to be public.
+      placeholder: "Example: Rs 500"
+    validations:
+      required: false
+
+  - type: input
+    id: credit
+    attributes:
+      label: Name to list on the supporters wall (optional)
+      placeholder: "Example: Ramesh K., or leave empty"
+    validations:
+      required: false
+
+  - type: textarea
+    id: message
+    attributes:
+      label: A short message (optional, public)
+      description: One line that may appear next to your name.
+    validations:
+      required: false

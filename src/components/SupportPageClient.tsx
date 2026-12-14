@@ -465,7 +465,23 @@ export function SupportPageClient() {
               })}
             </ul>
 
-            <p className="mt-6 text-[12px] text-ink-soft">{s.qrSafety}</p>
+            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4 sm:p-5">
+              <p className="text-[13px] font-bold text-ink">{s.thanksTitle}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.thanksBody}
+              </p>
+              <a
+                href={`${REPO_URL}/issues/new?template=sponsorship.yml`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn mt-3 min-h-11 bg-ink px-3 text-[13px] text-white hover:bg-ink/90"
+              >
+                <ExternalLink className="h-4 w-4 text-red-300" />
+                {s.thanksCta}
+              </a>
+            </div>
+
+            <p className="mt-4 text-[12px] text-ink-soft">{s.qrSafety}</p>
           </div>
         </section>
 
