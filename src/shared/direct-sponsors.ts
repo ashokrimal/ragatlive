@@ -17,6 +17,11 @@ export type DirectSponsor = {
   height: number;
   /** What the app needs. Tapping the QR copies this. */
   payTo?: string;
+  /**
+   * Name the pay app shows while a donor confirms. The page prints the same
+   * name, so the name in the app and the name on the page agree.
+   */
+  holder?: string;
   accountNumber?: boolean;
   /**
    * Official site. On a phone the wallet app takes over when it handles this
@@ -35,6 +40,7 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     width: 720,
     height: 1119,
     payTo: "9867597146",
+    holder: "Ashok Rimal",
     webUrl: "https://esewa.com.np",
   },
   {
@@ -45,6 +51,7 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     width: 424,
     height: 673,
     payTo: "9867597146",
+    holder: "Ashok Rimal",
     webUrl: "https://khalti.com",
   },
   {
@@ -66,6 +73,7 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     width: 720,
     height: 1043,
     payTo: "24507010099907",
+    holder: "Ashok Rimal",
     accountNumber: true,
   },
 ];

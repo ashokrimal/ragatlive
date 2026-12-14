@@ -110,6 +110,9 @@ on the phone. The QR images live in `public/sponsors/` and the brand marks in
 A test opens every shown QR image and checks that it pays the number on its card,
 so a wrong image fails before a donor sees it.
 
+Each card also prints the account name that the code carries, so the name in the
+donor's app matches the name on the page.
+
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
 

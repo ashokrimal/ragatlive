@@ -48,6 +48,18 @@ test("each QR image pays the number the card shows", async () => {
   }
 });
 
+test("each QR image shows the account name the card prints", async () => {
+  for (const item of shown) {
+    assert.ok(item.holder, `${item.name} has no account name`);
+    const text = await decodeQr(item.qrSrc);
+    // Bank codes often print the name in capitals.
+    assert.ok(
+      text && text.toLowerCase().includes(item.holder!.toLowerCase()),
+      `${item.name} QR image does not contain ${item.holder}: ${text}`,
+    );
+  }
+});
+
 test("QR images stay light for slow phones", async () => {
   for (const item of shown) {
     const file = await stat(path.join(PUBLIC_DIR, item.qrSrc));
