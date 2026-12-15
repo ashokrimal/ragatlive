@@ -725,6 +725,12 @@ export const en = {
     tierFriend: "Friend",
     tierPatron: "Patron",
     tierChampion: "Champion",
+    tiersTitle: "What the badges mean",
+    tierSeedBand: "Rs {max} or less, or no amount given",
+    tierBandRange: "Rs {min} to Rs {max}",
+    tierBandFrom: "Rs {min} or more",
+    tiersNote:
+      "Every amount helps keep RagatLive running. A tier shows the size of the gift, not a rank.",
     ledgerSection: "Money ledger",
     ledgerTitle: "Money in and money out",
     ledgerBody:

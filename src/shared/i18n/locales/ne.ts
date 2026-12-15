@@ -726,6 +726,12 @@ export const ne: PartialDict = {
     tierFriend: "साथी",
     tierPatron: "संरक्षक",
     tierChampion: "अग्रणी",
+    tiersTitle: "स्तरहरूको अर्थ",
+    tierSeedBand: "Rs {max} सम्म वा रकम नदिएको",
+    tierBandRange: "Rs {min} देखि Rs {max} सम्म",
+    tierBandFrom: "Rs {min} वा त्योभन्दा बढी",
+    tiersNote:
+      "हरेक रकमले RagatLive चल्न मद्दत गर्छ। स्तरले दानको आकार देखाउँछ, कसैको ठूलो-सानो हैन।",
     ledgerSection: "पैसाको हिसाब",
     ledgerTitle: "आएको र गएको पैसा",
     ledgerBody:
