@@ -725,6 +725,23 @@ export const en = {
     tierFriend: "Friend",
     tierPatron: "Patron",
     tierChampion: "Champion",
+    ledgerSection: "Money ledger",
+    ledgerTitle: "Money in and money out",
+    ledgerBody:
+      "Every payment the owner confirmed is listed here, with the bills it paid. A donor name shows only when the donor chose to be listed.",
+    ledgerYearIncome: "Money in ({year})",
+    ledgerYearExpense: "Money out ({year})",
+    ledgerBalance: "Balance",
+    ledgerBalanceHint: "Balance is all money in minus all money out.",
+    ledgerEmpty:
+      "No money is recorded in the ledger yet. Each confirmed payment and each paid bill will appear here.",
+    ledgerInHeading: "Money in",
+    ledgerOutHeading: "Money out",
+    ledgerAnonymous: "Anonymous",
+    ledgerCostOther: "Other",
+    ledgerPaid: "Paid from support: {amount}",
+    ledgerSeeLines: "See the bills paid",
+    ledgerNoBills: "No paid bill recorded yet.",
     monthsShort: [
       "Jan",
       "Feb",

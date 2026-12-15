@@ -23,6 +23,12 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SponsorReportForm } from "@/components/SponsorReportForm";
 import { useLang } from "@/components/LanguageProvider";
 import {
+  LEDGER_COST_KINDS,
+  LEDGER_METHOD_KEYS,
+  type LedgerCostKind,
+  type LedgerSummary,
+} from "@/data/ledger";
+import {
   SUPPORTER_TIERS,
   TIER_RANK,
   type Supporter,
@@ -108,10 +114,26 @@ function formatAmount(amount: string) {
   return amount === "1000" ? "1,000" : amount;
 }
 
+// Rupees with thousands separators. A negative balance carries a minus sign.
+function formatRupees(amount: number) {
+  const text = Math.abs(amount).toLocaleString("en-IN");
+  return amount < 0 ? `-Rs ${text}` : `Rs ${text}`;
+}
+
+// The date is a plain YYYY-MM-DD day, so read it in UTC and never let the
+// browser timezone shift it to the day before.
+function formatLedgerDate(date: string, months: readonly string[]) {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return date;
+  return `${day.getUTCDate()} ${months[day.getUTCMonth()]} ${day.getUTCFullYear()}`;
+}
+
 export function SupportPageClient({
   supporters: approvedSupporters,
+  ledger,
 }: {
   supporters: Supporter[];
+  ledger: LedgerSummary;
 }) {
   const { t } = useLang();
   const s = t.support;
@@ -252,34 +274,59 @@ export function SupportPageClient({
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {[
                 {
+                  kind: "hosting" as const,
                   title: s.costHostingTitle,
                   copy: s.costHostingCopy,
                   period: s.costHostingPeriod,
                 },
                 {
+                  kind: "messaging" as const,
                   title: s.costMessagingTitle,
                   copy: s.costMessagingCopy,
                   period: s.costMessagingPeriod,
                 },
                 {
+                  kind: "domain" as const,
                   title: s.costDomainTitle,
                   copy: s.costDomainCopy,
                   period: s.costDomainPeriod,
                 },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="rounded-xl border border-line bg-paper/70 p-5"
-                >
-                  <h3 className="text-[15px] font-bold text-ink">{item.title}</h3>
-                  <p className="mt-1 text-[11px] font-semibold text-blood">
-                    {item.period}
-                  </p>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
-                    {item.copy}
-                  </p>
-                </div>
-              ))}
+              ].map((item) => {
+                const paid = ledger.paidByKind[item.kind];
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-line bg-paper/70 p-5"
+                  >
+                    <h3 className="text-[15px] font-bold text-ink">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-[11px] font-semibold text-blood">
+                      {item.period}
+                    </p>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                      {item.copy}
+                    </p>
+                    <p className="mt-3 text-[12px] font-semibold text-ink">
+                      {paid > 0
+                        ? s.ledgerPaid.replace(
+                            "{amount}",
+                            formatRupees(paid),
+                          )
+                        : s.ledgerNoBills}
+                    </p>
+                    {paid > 0 && (
+                      <a
+                        href={`#ledger-${item.kind}`}
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold text-blood hover:underline"
+                      >
+                        {s.ledgerSeeLines}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <div className="mt-4 rounded-xl border border-line bg-paper/70 p-5">
               <h3 className="text-[15px] font-bold text-ink">
@@ -296,6 +343,172 @@ export function SupportPageClient({
               </Link>
               .
             </p>
+          </div>
+        </section>
+
+        {/* Money ledger: confirmed payments in, paid bills out */}
+        <section
+          id="ledger"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-4 sm:px-6"
+        >
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+              {s.ledgerSection}
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+              {s.ledgerTitle}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+              {s.ledgerBody}
+            </p>
+
+            <dl className="mt-6 grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  label: s.ledgerYearIncome.replace(
+                    "{year}",
+                    String(ledger.year),
+                  ),
+                  value: formatRupees(ledger.yearIncome),
+                },
+                {
+                  label: s.ledgerYearExpense.replace(
+                    "{year}",
+                    String(ledger.year),
+                  ),
+                  value: formatRupees(ledger.yearExpense),
+                },
+                {
+                  label: s.ledgerBalance,
+                  value: formatRupees(ledger.balance),
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-line bg-paper/70 px-4 py-3"
+                >
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                    {item.label}
+                  </dt>
+                  <dd className="tabular mt-1 text-lg font-extrabold text-ink">
+                    {item.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-[11px] text-ink-soft">
+              {s.ledgerBalanceHint}
+            </p>
+
+            {ledger.isEmpty ? (
+              <div className="mt-6 rounded-xl border border-dashed border-line bg-paper/60 p-6 text-center">
+                <p className="text-[13px] leading-relaxed text-ink-soft">
+                  {s.ledgerEmpty}
+                </p>
+              </div>
+            ) : (
+              <>
+                {ledger.incomeRows.length > 0 && (
+                  <div id="ledger-in" className="mt-8 scroll-mt-24">
+                    <h3 className="text-[15px] font-bold text-ink">
+                      {s.ledgerInHeading}
+                    </h3>
+                    <ul className="mt-3 space-y-2">
+                      {ledger.incomeRows.map((row) => {
+                        const methodKey =
+                          LEDGER_METHOD_KEYS[
+                            row.method as keyof typeof LEDGER_METHOD_KEYS
+                          ];
+                        const methodLabel = methodKey
+                          ? s[methodKey]
+                          : s.reportMethodOther;
+                        return (
+                          <li
+                            key={row.id}
+                            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-paper/70 px-4 py-3"
+                          >
+                            <div className="min-w-0">
+                              {row.name && row.url ? (
+                                <a
+                                  href={row.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="break-words text-[13px] font-bold text-ink hover:text-blood hover:underline"
+                                >
+                                  {row.name}
+                                </a>
+                              ) : (
+                                <p className="text-[13px] font-bold text-ink">
+                                  {row.name ?? s.ledgerAnonymous}
+                                </p>
+                              )}
+                              <p className="mt-0.5 text-[11px] text-ink-soft">
+                                {methodLabel} ·{" "}
+                                {formatLedgerDate(row.date, s.monthsShort)}
+                              </p>
+                            </div>
+                            <span className="tabular shrink-0 text-[14px] font-extrabold text-ink">
+                              {formatRupees(row.amount)}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {ledger.expenseRows.length > 0 && (
+                  <div id="ledger-out" className="mt-8 scroll-mt-24">
+                    <h3 className="text-[15px] font-bold text-ink">
+                      {s.ledgerOutHeading}
+                    </h3>
+                    {LEDGER_COST_KINDS.filter((kind) =>
+                      ledger.expenseRows.some((row) => row.kind === kind),
+                    ).map((kind) => {
+                      const kindLabels: Record<LedgerCostKind, string> = {
+                        hosting: s.costHostingTitle,
+                        messaging: s.costMessagingTitle,
+                        domain: s.costDomainTitle,
+                        other: s.ledgerCostOther,
+                      };
+                      return (
+                        <div
+                          key={kind}
+                          id={`ledger-${kind}`}
+                          className="mt-4 scroll-mt-24"
+                        >
+                          <h4 className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+                            {kindLabels[kind]}
+                          </h4>
+                          <ul className="mt-2 space-y-2">
+                            {ledger.expenseRows
+                              .filter((row) => row.kind === kind)
+                              .map((row) => (
+                                <li
+                                  key={row.id}
+                                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-paper/70 px-4 py-3"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="break-words text-[13px] font-bold text-ink">
+                                      {row.note ?? kindLabels[kind]}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] text-ink-soft">
+                                      {formatLedgerDate(row.date, s.monthsShort)}
+                                    </p>
+                                  </div>
+                                  <span className="tabular shrink-0 text-[14px] font-extrabold text-ink">
+                                    {formatRupees(row.amount)}
+                                  </span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </section>
 

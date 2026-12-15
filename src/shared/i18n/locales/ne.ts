@@ -726,6 +726,24 @@ export const ne: PartialDict = {
     tierFriend: "साथी",
     tierPatron: "संरक्षक",
     tierChampion: "अग्रणी",
+    ledgerSection: "पैसाको हिसाब",
+    ledgerTitle: "आएको र गएको पैसा",
+    ledgerBody:
+      "मालिकले पुष्टि गरेको हरेक भुक्तानी र त्यसले तिरेको बिल यहाँ देखिन्छ। सहयोगीले नाम देखाउन चाहेको भए मात्र नाम देखिन्छ।",
+    ledgerYearIncome: "आएको पैसा ({year})",
+    ledgerYearExpense: "गएको पैसा ({year})",
+    ledgerBalance: "बाँकी रकम",
+    ledgerBalanceHint:
+      "बाँकी रकम भनेको जम्मा आएको पैसाबाट जम्मा गएको पैसा घटाउँदा बाँकी रहेको हो।",
+    ledgerEmpty:
+      "हिसाबमा अहिलेसम्म कुनै रकम लेखिएको छैन। पुष्टि भएको हरेक भुक्तानी र तिरेको हरेक बिल यहाँ देखिनेछ।",
+    ledgerInHeading: "आएको पैसा",
+    ledgerOutHeading: "गएको पैसा",
+    ledgerAnonymous: "अज्ञात",
+    ledgerCostOther: "अन्य",
+    ledgerPaid: "सहयोगबाट तिरिएको: {amount}",
+    ledgerSeeLines: "तिरेका बिल हेर्नुहोस्",
+    ledgerNoBills: "अहिलेसम्म तिरेको बिल रेकर्ड छैन।",
     monthsShort: [
       "जनवरी",
       "फेब्रुअरी",
