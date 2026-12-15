@@ -703,6 +703,8 @@ export const en = {
     reportTooLong: "That text is too long. Shorten it and try again.",
     qrSafety:
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
+    accountCheck: "Your app must show {name} before you confirm.",
+    qrSafetyLink: "Why check the name?",
     walletNumber: "Wallet number",
     accountNumber: "Account number",
     mobileNumber: "Mobile number",
@@ -852,6 +854,7 @@ export const en = {
     account: "Account number",
     mobile: "Mobile number",
     holder: "Account name: {name}",
+    accountCheck: "Your app must show {name} before you confirm.",
     note:
       "Check the account name in the app before you confirm. RagatLive never asks for money to post or close a blood request.",
     print: "Print",

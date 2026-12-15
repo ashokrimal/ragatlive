@@ -14,6 +14,7 @@ import {
   Languages,
   QrCode,
   Share2,
+  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -766,6 +767,28 @@ export function SupportPageClient({
                                   )}
                                 </p>
                               )}
+                              {item.holder && (
+                                <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
+                                  <p className="flex items-start gap-1.5 text-[12px] font-semibold leading-snug text-ink">
+                                    <ShieldCheck
+                                      className="mt-0.5 h-4 w-4 shrink-0 text-blood"
+                                      aria-hidden="true"
+                                    />
+                                    <span>
+                                      {s.accountCheck.replace(
+                                        "{name}",
+                                        item.holder,
+                                      )}
+                                    </span>
+                                  </p>
+                                  <a
+                                    href="#qr-safety"
+                                    className="mt-1 inline-flex min-h-11 items-center text-[12px] font-semibold text-blood hover:underline"
+                                  >
+                                    {s.qrSafetyLink}
+                                  </a>
+                                </div>
+                              )}
                               <p
                                 aria-live="polite"
                                 className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
@@ -822,7 +845,18 @@ export function SupportPageClient({
               </a>
             </div>
 
-            <p className="mt-4 text-[12px] text-ink-soft">{s.qrSafety}</p>
+            <p
+              id="qr-safety"
+              className="mt-4 scroll-mt-24 text-[12px] text-ink-soft"
+            >
+              {s.qrSafety}{" "}
+              <a
+                href="#direct-sponsor"
+                className="font-semibold text-blood hover:underline"
+              >
+                {s.directSponsorSection}
+              </a>
+            </p>
             <Link
               href="/sponsor-poster"
               className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
