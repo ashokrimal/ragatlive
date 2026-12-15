@@ -154,6 +154,32 @@ amount is Seed, Rs 500 to Rs 1,999 is Friend, Rs 2,000 to Rs 4,999 is Patron and
 Rs 5,000 or more is Champion. The code lives in
 `src/server/db/repositories/sponsors.ts` and `src/data/supporters.ts`.
 
+### Money ledger
+
+The [/support](/support) page shows a short money ledger under the three cost
+cards: money in, money out, the totals for the current year and the balance (all
+money in minus all money out).
+
+- **Money in** comes from approved payment reports that carry an amount. A
+  report with no amount is not counted. A payment that never went through the
+  report form, for example a GitHub Sponsors payout, goes in `LEDGER_INCOME` in
+  `src/data/ledger.ts`.
+- **Money out** is `LEDGER_EXPENSES` in `src/data/ledger.ts`. Add one line for
+  each paid bill: `id`, the date the money left the account (`YYYY-MM-DD`),
+  `kind` (`hosting`, `messaging`, `domain` or `other`), the `amount` in rupees
+  and, for `other`, a short `note` that says what it paid for. Add the line only
+  after the bill is paid, with the amount on the receipt. Send it as a pull
+  request so someone else can check it.
+- Each cost card shows the total paid from recorded bills and links to the ledger
+  lines that paid it.
+- A donor name shows only when the donor chose to be listed in the report. A
+  line with no name shows "Anonymous" and has no link.
+- An empty ledger still shows the totals as Rs 0 and a short note.
+
+The code lives in `src/data/ledger.ts` and the ledger section of
+`src/components/SupportPageClient.tsx`. Never add an example amount or a plan as
+a ledger line.
+
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
 

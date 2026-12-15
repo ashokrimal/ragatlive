@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { SupportPageClient } from "@/components/SupportPageClient";
-import { listApprovedSupporters } from "@/server/db";
+import {
+  buildLedger,
+  incomeFromReports,
+  LEDGER_EXPENSES,
+  LEDGER_INCOME,
+} from "@/data/ledger";
+import { listApprovedSupporters, listSponsorReports } from "@/server/db";
 
-// The supporter wall changes when a payment report is approved.
+// The supporter wall and the ledger change when a payment report is approved.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -19,6 +25,14 @@ export const metadata: Metadata = {
 };
 
 export default async function SupportPage() {
-  const supporters = await listApprovedSupporters();
-  return <SupportPageClient supporters={supporters} />;
+  const [supporters, approved] = await Promise.all([
+    listApprovedSupporters(),
+    listSponsorReports("APPROVED"),
+  ]);
+  const ledger = buildLedger(
+    [...LEDGER_INCOME, ...incomeFromReports(approved)],
+    LEDGER_EXPENSES,
+    new Date().getFullYear(),
+  );
+  return <SupportPageClient supporters={supporters} ledger={ledger} />;
 }
