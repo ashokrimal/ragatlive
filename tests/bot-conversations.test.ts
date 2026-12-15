@@ -186,6 +186,21 @@ const CONVERSATIONS: Conversation[] = [
       },
     ],
   },
+  {
+    name: "a bare blood group asks A+ or A-",
+    channels: ["whatsapp"],
+    turns: [
+      {
+        text: "O ragat chahiyo Bir Hospital Kathmandu {phone}",
+        expect: [/Blood group: \*O\+ or O-\?/],
+      },
+      {
+        // A button tap sends the button id back as the next text.
+        text: "O+ blood needed",
+        expect: [/is live/, /O\+/],
+      },
+    ],
+  },
 ];
 
 function fill(text: string, phone: string): string {
@@ -307,6 +322,25 @@ for (const [conversationIndex, conversation] of CONVERSATIONS.entries()) {
     });
   }
 }
+
+test("whatsapp: a bare blood group reply carries A+/A- buttons", async () => {
+  const waId = "+9779811112222";
+  const first = await handleIncomingMessage(
+    waId,
+    "O ragat chahiyo Lumbini Hospital Butwal 9841234567",
+    ORIGIN,
+  );
+  const buttons = first.buttons?.buttons ?? [];
+  assert.deepEqual(
+    buttons.map((button) => button.title),
+    ["O+", "O-"],
+  );
+  // A WhatsApp button tap sends the button id back as the next text.
+  const tapped = await handleIncomingMessage(waId, buttons[0].id, ORIGIN);
+  const reply = tapped.replies.join("\n");
+  assert.match(reply, /is live/);
+  assert.match(reply, /O\+/);
+});
 
 /** The issue asks for a short coverage summary per channel. */
 after(() => {

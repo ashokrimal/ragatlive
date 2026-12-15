@@ -748,10 +748,15 @@ export async function handleIncomingMessage(
     const draft = mergeDraft(base, parsed);
     draft.contactPhone ??= normalizePhone(waId);
 
-    const missing = draftMissing(draft);
+    // A bare group ("O ragat chahiyo") has no sign yet. Ask A+ or A- with
+    // one-tap buttons instead of dropping the group.
+    const signUnknown = draft.bloodGroup ? null : draft.bloodGroupSignUnknown ?? null;
+    const missing = draftMissing(draft).filter(
+      (field) => !(signUnknown && field.startsWith("blood group (")),
+    );
     if (!draft.hospitalName) missing.push("hospital name");
 
-    if (missing.length > 0) {
+    if (missing.length > 0 || signUnknown) {
       await saveSession(waId, "CREATE_REQUEST", draft as Record<string, unknown>);
       const known = [
         draft.bloodGroup ? `Blood group: ${draft.bloodGroup}` : null,
@@ -760,13 +765,31 @@ export async function handleIncomingMessage(
       ]
         .filter(Boolean)
         .join("\n");
+      const ask = signUnknown
+        ? `Blood group: *${signUnknown}+ or ${signUnknown}-?*${
+            missing.length > 0 ? `\nAlso send: *${missing.join(", ")}*.` : ""
+          }`
+        : `Please send: *${missing.join(", ")}*.`;
 
       return {
         replies: [
           `I have:${known ? `\n${known}` : " nothing yet"}`,
-          `Please send: *${missing.join(", ")}*.`,
+          ask,
           "Example: _O+ 2 units Lumbini Provincial Hospital Butwal 98XXXXXXXX_",
         ],
+        ...(signUnknown
+          ? {
+              buttons: {
+                replyIndex: 1,
+                buttons: [
+                  // A tap sends the id back as text, so keep the request
+                  // trigger in the id to continue the draft.
+                  { id: `${signUnknown}+ blood needed`, title: `${signUnknown}+` },
+                  { id: `${signUnknown}- blood needed`, title: `${signUnknown}-` },
+                ],
+              },
+            }
+          : {}),
       };
     }
 

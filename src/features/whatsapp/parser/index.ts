@@ -35,6 +35,14 @@ const ROUTINE_TRIGGERS = /(normal|planned|plan|routine|scheduled|bholi|tomorrow|
 const GROUP_SIGN =
   /(?:^|[^a-z])(ab|a|b|o)\s*(\+|plus|pos(?:itive)?|negative|neg|-)(?![a-z])/i;
 
+/** A bare group token, e.g. "O ragat chahiyo" or "A blood needed". */
+const BARE_GROUP = /(?:^|[^a-z])(ab|a|b|o)(?![a-z])/gi;
+const GROUP_SIGN_AFTER = /^\s*(\+|plus|pos(?:itive)?|negative|neg|-)/i;
+const UNIT_WORD_AFTER = /^\s*(units?|pints?|bags?|packs?)\b/i;
+const BLOOD_WORD = /(blood|ragat|रगत|रक्त)/i;
+
+type BareBloodGroup = "A" | "B" | "AB" | "O";
+
 /** Devanagari group names, e.g. ओ नेगेटिभ -> O negative. */
 const DEVANAGARI_GROUPS: Array<[RegExp, string]> = [
   [/एबी/g, "AB"],
@@ -52,17 +60,58 @@ function toLatinDigits(text: string): string {
   return text.replace(/[०-९]/g, (d) => String(NEPALI_DIGITS.indexOf(d)));
 }
 
-function extractBloodGroup(text: string): BloodGroup | null {
+/** True when a request trigger or a blood word sits close to the match. */
+function nearBloodTrigger(text: string, start: number, end: number): boolean {
+  const window = text.slice(Math.max(0, start - 24), end + 24);
+  return REQUEST_TRIGGERS.test(window) || BLOOD_WORD.test(window);
+}
+
+/** A bare `0` typed for `O`, but only next to a sign or a blood trigger. */
+function normalizeZeroGroup(text: string): string {
+  return text.replace(/\b0\b/g, (match, offset: number) => {
+    const after = text.slice(offset + 1, offset + 3);
+    if (/^\s*[+-]/.test(after) || nearBloodTrigger(text, offset, offset + 1)) {
+      return "O";
+    }
+    return match;
+  });
+}
+
+function extractBloodGroup(text: string): {
+  group: BloodGroup | null;
+  signUnknown: BareBloodGroup | null;
+} {
   let normalized = text;
   for (const [pattern, replacement] of DEVANAGARI_GROUPS) {
     normalized = normalized.replace(pattern, replacement);
   }
+  normalized = normalizeZeroGroup(normalized);
+
   const match = normalized.match(GROUP_SIGN);
-  if (!match) return null;
-  const letters = match[1].toUpperCase();
-  const sign = match[2].toLowerCase();
-  const negative = sign === "-" || sign.startsWith("neg");
-  return `${letters}${negative ? "-" : "+"}` as BloodGroup;
+  if (match) {
+    const letters = match[1].toUpperCase();
+    const sign = match[2].toLowerCase();
+    const negative = sign === "-" || sign.startsWith("neg");
+    return {
+      group: `${letters}${negative ? "-" : "+"}` as BloodGroup,
+      signUnknown: null,
+    };
+  }
+
+  // No sign: keep the bare group so the bot can ask A+ or A-.
+  for (const bare of normalized.matchAll(BARE_GROUP)) {
+    const token = bare[1].toUpperCase() as BareBloodGroup;
+    const start = (bare.index ?? 0) + bare[0].length - bare[1].length;
+    const end = start + bare[1].length;
+    const rest = normalized.slice(end);
+    if (GROUP_SIGN_AFTER.test(rest)) continue;
+    // "a pint" / "a unit" uses the article, not the group A.
+    if (token === "A" && UNIT_WORD_AFTER.test(rest)) continue;
+    if (!nearBloodTrigger(normalized, start, end)) continue;
+    return { group: null, signUnknown: token };
+  }
+
+  return { group: null, signUnknown: null };
 }
 
 function extractUnits(text: string): number {
@@ -166,7 +215,9 @@ export function parseMessage(rawInput: string): ParsedMessage {
   else if (hasFulfilled) intent = "MARK_FULFILLED";
   else if (hasStatus) intent = "STATUS_CHECK";
 
-  const bloodGroup = extractBloodGroup(text);
+  const blood = extractBloodGroup(text);
+  const bloodGroup = blood.group;
+  const bloodGroupSignUnknown = blood.signUnknown;
   const hospital = extractHospital(text);
   const location = extractLocation(text);
 
@@ -187,6 +238,7 @@ export function parseMessage(rawInput: string): ParsedMessage {
   return {
     intent,
     bloodGroup,
+    bloodGroupSignUnknown,
     unitsNeeded: extractUnits(text),
     urgency,
     hospitalName: hospital.hospital,
@@ -202,6 +254,8 @@ export function parseMessage(rawInput: string): ParsedMessage {
 /** Parsed fields shared by the bot's multi-turn draft state. */
 export interface RequestDraft {
   bloodGroup?: BloodGroup | null;
+  /** Bare group with no sign yet, e.g. "O". */
+  bloodGroupSignUnknown?: "A" | "B" | "AB" | "O" | null;
   unitsNeeded?: number;
   urgency?: Urgency;
   hospitalName?: string | null;
@@ -214,6 +268,8 @@ export interface RequestDraft {
 export function mergeDraft(draft: RequestDraft, parsed: ParsedMessage): RequestDraft {
   return {
     bloodGroup: parsed.bloodGroup ?? draft.bloodGroup ?? null,
+    bloodGroupSignUnknown:
+      parsed.bloodGroupSignUnknown ?? draft.bloodGroupSignUnknown ?? null,
     unitsNeeded: parsed.unitsNeeded ?? draft.unitsNeeded ?? 1,
     urgency: parsed.urgency ?? draft.urgency ?? "URGENT",
     hospitalName: parsed.hospitalName ?? draft.hospitalName ?? null,
@@ -226,7 +282,13 @@ export function mergeDraft(draft: RequestDraft, parsed: ParsedMessage): RequestD
 
 export function draftMissing(draft: RequestDraft): string[] {
   const missing: string[] = [];
-  if (!draft.bloodGroup) missing.push("blood group");
+  if (!draft.bloodGroup) {
+    missing.push(
+      draft.bloodGroupSignUnknown
+        ? `blood group (${draft.bloodGroupSignUnknown}+ or ${draft.bloodGroupSignUnknown}-)`
+        : "blood group",
+    );
+  }
   if (!draft.district && !draft.hospitalName) missing.push("hospital or district");
   if (!draft.contactPhone) missing.push("contact number");
   return missing;
