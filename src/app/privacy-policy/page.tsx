@@ -59,7 +59,8 @@ export default function PrivacyPolicyPage() {
                 (stored as a hash), abuse reports, donor alert delivery status,
                 and short-lived message ids that stop a webhook retry from
                 creating a duplicate. Message text sent to the bot is stored in
-                a message log for a short time.
+                a message log for a short time, with phone numbers and email
+                addresses removed before it is stored.
               </p>
             </>
           ),
@@ -135,7 +136,7 @@ export default function PrivacyPolicyPage() {
                 id: removed after 90 days.
               </li>
               <li>Abuse-report text and reporter number: removed after 90 days.</li>
-              <li>Message logs and contact relay codes: deleted after 30 days.</li>
+              <li>Message logs: deleted after 7 days. Contact relay codes: deleted after 30 days.</li>
               <li>SMS codes and webhook ids: deleted after 7 days.</li>
               <li>
                 Donors who switched availability off: removed 2 years after
