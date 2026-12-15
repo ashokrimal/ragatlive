@@ -758,27 +758,33 @@ export function RequestStatusView({
                   I can donate
                 </button>
               ) : (
-                <form onSubmit={submitOffer} className="mt-2 space-y-2">
+                <form onSubmit={submitOffer} className="mt-3 space-y-3">
                   <input
                     type="text"
                     value={offerName}
                     onChange={(e) => setOfferName(e.target.value)}
                     placeholder="Your name"
-                    className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
+                    aria-label="Your name"
+                    autoComplete="name"
+                    className="field"
                     required
                   />
-                  <input
-                    type="tel"
-                    value={offerPhone}
-                    onChange={(e) => setOfferPhone(e.target.value)}
-                    placeholder="Phone number you verified at /donor"
-                    autoComplete="tel"
-                    className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
-                  />
-                  <p className="text-[11px] leading-relaxed text-ink-soft">
-                    Use the number you verified at /donor. Leave it empty on the
-                    device you claimed.
-                  </p>
+                  <div>
+                    <input
+                      type="tel"
+                      value={offerPhone}
+                      onChange={(e) => setOfferPhone(e.target.value)}
+                      placeholder="Phone number"
+                      aria-label="Phone number"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      className="field"
+                    />
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-ink-soft">
+                      Use the number you verified at /donor. Leave it empty on
+                      the device you claimed.
+                    </p>
+                  </div>
                   <label className="flex items-center gap-2 text-[12px] text-ink-soft">
                     ETA (minutes)
                     <input
@@ -787,7 +793,7 @@ export function RequestStatusView({
                       max={1440}
                       value={offerEta}
                       onChange={(e) => setOfferEta(Number(e.target.value))}
-                      className="w-24 rounded-lg border border-line px-2 py-1 text-[13px]"
+                      className="field w-24 shrink-0"
                     />
                   </label>
                   {offerError && (
