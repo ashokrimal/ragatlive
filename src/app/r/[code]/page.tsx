@@ -69,7 +69,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
           <Link href="/donor" className="font-semibold text-ink underline">
             /donor
           </Link>{" "}
-          first. The offer button below then works on this device.
+          first.
         </p>
       )}
       <RequestStatusView

@@ -67,7 +67,6 @@ export async function POST(request: Request, { params }: Context) {
       {
         error:
           "Register and verify your number at /donor first, then come back to this page.",
-        field: "phone",
       },
       { status: 403 },
     );
