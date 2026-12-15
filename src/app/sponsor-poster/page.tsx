@@ -114,6 +114,16 @@ export default function SponsorPosterPage() {
                 <p className="text-[11px] leading-snug text-ink-soft">
                   {ne.holder.replace("{name}", item.holder ?? "")}
                 </p>
+                {item.holder && (
+                  <>
+                    <p className="mt-1 text-[11px] font-bold leading-snug text-blood">
+                      {en.accountCheck.replace("{name}", item.holder)}
+                    </p>
+                    <p className="text-[11px] font-bold leading-snug text-blood">
+                      {ne.accountCheck.replace("{name}", item.holder)}
+                    </p>
+                  </>
+                )}
               </li>
             ))}
           </ul>

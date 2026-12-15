@@ -134,7 +134,11 @@ A test opens every shown QR image and checks that it pays the number on its card
 so a wrong image fails before a donor sees it.
 
 Each card also prints the account name that the code carries, so the name in the
-donor's app matches the name on the page.
+donor's app matches the name on the page. Next to every number a short check
+says "Your app must show Ashok Rimal before you confirm." and links to the
+safety line below the cards. The name comes from `holder` in
+`src/shared/direct-sponsors.ts`. The `/sponsor-poster` page prints the same
+check on each code.
 
 A wallet payment carries no name, so the project cannot see who sent it. The
 "Sent the money? Tell us" box on the [/support](/support) page has a short form

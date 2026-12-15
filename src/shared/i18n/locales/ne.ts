@@ -703,6 +703,8 @@ export const ne: PartialDict = {
     reportTooLong: "धेरै लामो भयो। छोटो बनाएर फेरि प्रयास गर्नुहोस्।",
     qrSafety:
       "पुष्टि गर्नुअघि एपमा देखिने खाताको नाम जाँच्नुहोस्। रगत अनुरोध राख्न वा बन्द गर्न RagatLive ले कहिल्यै पैसा माग्दैन।",
+    accountCheck: "पुष्टि गर्नुअघि तपाईंको एपमा {name} देखिनुपर्छ।",
+    qrSafetyLink: "नाम किन जाँच्ने?",
     walletNumber: "वालेट नम्बर",
     accountNumber: "खाता नम्बर",
     mobileNumber: "मोबाइल नम्बर",
@@ -854,6 +856,7 @@ export const ne: PartialDict = {
     account: "खाता नम्बर",
     mobile: "मोबाइल नम्बर",
     holder: "खाता नाम: {name}",
+    accountCheck: "पुष्टि गर्नुअघि तपाईंको एपमा {name} देखिनुपर्छ।",
     note:
       "पुष्टि गर्नुअघि एपमा खाता नाम जाँच्नुहोस्। रक्त अनुरोध पोस्ट वा बन्द गर्न RagatLive ले कहिल्यै पैसा माग्दैन।",
     print: "प्रिन्ट",
