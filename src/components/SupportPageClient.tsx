@@ -99,6 +99,14 @@ function QrImage({
   );
 }
 
+// Example gift amounts, not cost figures. Tapping a chip copies the plain
+// number so a donor can paste it in the wallet app.
+const SUGGESTED_AMOUNTS = ["100", "500", "1000"];
+
+function formatAmount(amount: string) {
+  return amount === "1000" ? "1,000" : amount;
+}
+
 export function SupportPageClient() {
   const { t } = useLang();
   const s = t.support;
@@ -132,12 +140,26 @@ export function SupportPageClient() {
     state: "copied" | "failed";
   } | null>(null);
 
+  const [amountStatus, setAmountStatus] = useState<{
+    amount: string;
+    state: "copied" | "failed";
+  } | null>(null);
+
   async function copyNumber(id: string, number: string) {
     try {
       await navigator.clipboard.writeText(number);
       setCopyStatus({ id, state: "copied" });
     } catch {
       setCopyStatus({ id, state: "failed" });
+    }
+  }
+
+  async function copyAmount(amount: string) {
+    try {
+      await navigator.clipboard.writeText(amount);
+      setAmountStatus({ amount, state: "copied" });
+    } catch {
+      setAmountStatus({ amount, state: "failed" });
     }
   }
 
@@ -338,6 +360,47 @@ export function SupportPageClient() {
             <p className="mt-2 max-w-2xl text-sm text-ink-soft">
               {s.directSponsorBody}
             </p>
+
+            <div className="mt-4 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">
+                {s.suggestedTitle}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.suggestedBody}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {SUGGESTED_AMOUNTS.map((amount) => (
+                  <button
+                    key={amount}
+                    type="button"
+                    onClick={() => copyAmount(amount)}
+                    aria-label={s.amountAria.replace(
+                      "{amount}",
+                      formatAmount(amount),
+                    )}
+                    className="tabular inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-[14px] font-bold text-ink hover:border-ink/30 hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
+                  >
+                    Rs {formatAmount(amount)}
+                  </button>
+                ))}
+              </div>
+              <p
+                aria-live="polite"
+                className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
+              >
+                {amountStatus?.state === "copied" && (
+                  <Check className="h-3.5 w-3.5 text-blood" aria-hidden="true" />
+                )}
+                {!amountStatus
+                  ? s.tapAmountToCopy
+                  : amountStatus.state === "copied"
+                    ? s.amountCopied.replace(
+                        "{amount}",
+                        formatAmount(amountStatus.amount),
+                      )
+                    : s.amountCopyFailed}
+              </p>
+            </div>
 
             <ul className="mt-6 space-y-3">
               {DIRECT_SPONSORS.filter((item) => !item.hidden).map((item) => {
