@@ -20,11 +20,12 @@ import {
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SponsorReportForm } from "@/components/SponsorReportForm";
 import { useLang } from "@/components/LanguageProvider";
 import {
-  SUPPORTERS,
   SUPPORTER_TIERS,
   TIER_RANK,
+  type Supporter,
 } from "@/data/supporters";
 import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
 import { DIRECT_SPONSORS } from "@/shared/direct-sponsors";
@@ -107,7 +108,11 @@ function formatAmount(amount: string) {
   return amount === "1000" ? "1,000" : amount;
 }
 
-export function SupportPageClient() {
+export function SupportPageClient({
+  supporters: approvedSupporters,
+}: {
+  supporters: Supporter[];
+}) {
   const { t } = useLang();
   const s = t.support;
   const tierLabels = {
@@ -140,7 +145,7 @@ export function SupportPageClient() {
       )}&text=${encodeURIComponent(s.shareTextPlain)}`,
     },
   ];
-  const supporters = [...SUPPORTERS].sort(
+  const supporters = [...approvedSupporters].sort(
     (a, b) =>
       TIER_RANK[b.tier] - TIER_RANK[a.tier] || b.date.localeCompare(a.date),
   );
@@ -574,13 +579,14 @@ export function SupportPageClient() {
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                 {s.thanksBody}
               </p>
+              <SponsorReportForm />
               <a
                 href={`${REPO_URL}/issues/new?template=sponsorship.yml`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn mt-3 min-h-11 bg-ink px-3 text-[13px] text-white hover:bg-ink/90"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-blood hover:underline"
               >
-                <ExternalLink className="h-4 w-4 text-red-300" />
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 {s.thanksCta}
               </a>
             </div>
