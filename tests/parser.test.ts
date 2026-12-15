@@ -115,6 +115,17 @@ const cases: Array<{
     signUnknown: "O",
   },
   {
+    message: "need a pint at Bir Hospital",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: null,
+  },
+  {
+    message: "O+ blood needed",
+    intent: "CREATE_REQUEST",
+    group: "O+",
+  },
+  {
     message: "done",
     intent: "MARK_FULFILLED",
   },
