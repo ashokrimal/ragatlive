@@ -199,4 +199,8 @@ export const LIMITS = {
   telegramMessagePerSender: { limit: 30, windowMs: 60_000 },
   relayPerSender: { limit: 20, windowMs: 60_000 },
   linkAttemptPerSender: { limit: 5, windowMs: 10 * 60_000 },
+  // SSE status streams: the status page opens one per viewer and
+  // EventSource reconnects after drops. Allow a few reconnects, stop a flood.
+  requestStreamPerIp: { limit: 10, windowMs: 10 * 60_000 },
+  requestStreamPerCode: { limit: 60, windowMs: 10 * 60_000 },
 } satisfies Record<string, RateLimitOptions>;
