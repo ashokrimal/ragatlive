@@ -175,6 +175,26 @@ export async function POST(request: Request) {
   // way into the public directory; an unchecked donor can still get alerts.
   const phoneVerified = await isPhoneVerified(phone as string);
   const emailVerified = email ? await isEmailVerified(email) : false;
+  // Overwriting an existing number needs the same proof as PATCH. A new
+  // number registers freely (existing behaviour); a known number being
+  // re-registered by someone who cannot prove it is rejected, so a second
+  // person cannot wipe or redirect the first person's profile by phone alone.
+  const existingByPhone = await getDonorByPhone(phone as string);
+  if (
+    existingByPhone &&
+    !donorFromRequest(request) &&
+    !phoneVerified &&
+    !(email && emailVerified)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "This number is already registered. Verify your phone number or email address to update it.",
+        field: "contactPhone",
+      },
+      { status: 403 },
+    );
+  }
   const publicListed = body.publicListed === true;
   if (publicListed && !phoneVerified && !emailVerified) {
     return NextResponse.json(
@@ -256,6 +276,24 @@ export async function PATCH(request: Request) {
       { status: 403 },
     );
   }
+  // Proof of ownership. A signed device claim counts. Without one, the
+  // phone itself is not proof: numbers are public identifiers. A caller
+  // without a claim must have a verified phone (30-day window) before any
+  // write.
+  let verified = false;
+  if (!claim && supplied) {
+    verified = await isPhoneVerified(supplied);
+  }
+  if (!claim && !verified && supplied) {
+    return NextResponse.json(
+      {
+        error: "Verify your phone number before changing your donor profile.",
+        field: "contactPhone",
+      },
+      { status: 403 },
+    );
+  }
+
   const phone = claim?.phone ?? supplied;
   if (!phone) {
     return NextResponse.json(
@@ -264,9 +302,39 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // Rate-limit profile writes per phone and per connection. This runs
+  // before the ownership check below, so guessing is throttled either way.
+  const perPhonePatch = await rateLimit(
+    `donor-update:${phone}`,
+    LIMITS.updateDonorPerPhone,
+  );
+  if (!perPhonePatch.allowed) {
+    return rateLimited(
+      perPhonePatch,
+      "Too many donor updates from this number. Please try again shortly.",
+    );
+  }
+  const perIpPatch = await rateLimit(
+    `donor-update-ip:${clientIp(request)}`,
+    LIMITS.updateDonorPerIp,
+  );
+  if (!perIpPatch.allowed) {
+    return rateLimited(
+      perIpPatch,
+      "Too many donor updates from this connection. Please try again shortly.",
+    );
+  }
+
   const existing = claim
     ? await getDonorById(claim.donorId)
     : await getDonorByPhone(phone);
+  // Defence in depth: the claim must still name this donor and number.
+  if (claim && existing && existing.phone !== claim.phone) {
+    return NextResponse.json(
+      { error: "That number does not belong to this device claim." },
+      { status: 403 },
+    );
+  }
   if (!existing) {
     return NextResponse.json(
       { error: "No donor found with that number. Register below first." },

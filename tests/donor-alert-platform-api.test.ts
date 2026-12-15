@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { PATCH, POST } from "../src/app/api/donors/route";
+import { issuePhoneOtp, verifyPhoneOtp } from "../src/server/db";
 import { resetRateLimitClient } from "../src/server/rate-limit";
 
 function clearMemoryStore() {
@@ -27,6 +28,10 @@ async function createDonor(phone: string, ip: string) {
     }),
   );
   assert.equal(res.status, 201);
+  // PATCH now requires proof of ownership (CRIT-02): verify as the owner.
+  const { code } = await issuePhoneOtp(phone);
+  const verified = await verifyPhoneOtp(phone, code);
+  assert.equal(verified.ok, true);
 }
 
 test("PATCH accepts a valid alert platform", async () => {

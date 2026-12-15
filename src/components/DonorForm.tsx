@@ -417,6 +417,7 @@ export function DonorForm({
   }
 
   async function toggleAvailability() {
+    if (!phoneVerified || verifiedPhone !== phone.trim()) return;
     setToggling(true);
     try {
       const res = await fetch("/api/donors", {
@@ -506,7 +507,7 @@ export function DonorForm({
               aria-checked={available}
               aria-label={t.donorForm.toggleAria}
               onClick={toggleAvailability}
-              disabled={toggling}
+              disabled={toggling || !phoneVerified}
               className={cn(
                 "relative h-7 w-12 shrink-0 rounded-full transition",
                 available ? "bg-safe" : "bg-line-strong",
@@ -1073,9 +1074,17 @@ function FieldError({ message }: { message: string }) {
   );
 }
 
+// ManageAlerts: verify the phone before any PATCH. The server now
+// rejects phone-only writes (CRIT-02), and a device claim cookie also
+// works when present. We verify with the SMS code and then retry.
 export function ManageAlerts() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [verifyBusy, setVerifyBusy] = useState<"send" | "check" | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [showEmailPrefs, setShowEmailPrefs] = useState(false);
   const [showDistrictPrefs, setShowDistrictPrefs] = useState(false);
   const [prefDistricts, setPrefDistricts] = useState<string[]>([]);
@@ -1085,6 +1094,63 @@ export function ManageAlerts() {
     "pause" | "resume" | "email-on" | "email-off" | null
   >(null);
   const { lang, t } = useLang();
+
+  const phoneOk = /^(?:\+?977)?[\s-]?9[678]\d{8}$/.test(phone.replace(/\s/g, ""));
+  const verified = Boolean(verifiedPhone) && verifiedPhone === phone.trim();
+
+  async function sendCode() {
+    setVerifyError(null);
+    if (!phoneOk) {
+      setVerifyError(t.donorForm.errPhone);
+      return;
+    }
+    setVerifyBusy("send");
+    try {
+      const res = await fetch("/api/verify/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setVerifyError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      setCodeSent(true);
+    } catch {
+      setVerifyError(t.donorForm.manageNetwork);
+    } finally {
+      setVerifyBusy(null);
+    }
+  }
+
+  async function checkCode() {
+    setVerifyError(null);
+    if (!/^\d{6}$/.test(code.trim())) {
+      setVerifyError(t.donorForm.manageCodeError);
+      return;
+    }
+    setVerifyBusy("check");
+    try {
+      const res = await fetch("/api/verify/phone/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: code.trim() }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setVerifyError(t.donorForm.manageCodeError);
+        return;
+      }
+      setVerifiedPhone(phone.trim());
+    } catch {
+      setVerifyError(t.donorForm.manageNetwork);
+    } finally {
+      setVerifyBusy(null);
+    }
+  }
 
   async function update(isAvailable: boolean) {
     setBusy(isAvailable ? "resume" : "pause");
@@ -1202,11 +1268,63 @@ export function ManageAlerts() {
         placeholder="98XXXXXXXX"
         className="field mt-2.5 h-11 text-[13px]"
       />
+      {!verified && (
+        <div className="mt-2.5 space-y-2 rounded-lg border border-line bg-paper p-2.5">
+          <p className="text-[11px] font-bold text-ink">{t.donorForm.manageVerifyTitle}</p>
+          <p className="text-[11px] leading-relaxed text-ink-soft">{t.donorForm.manageVerifyBody}</p>
+          {codeSent ? (
+            <div className="flex items-center gap-2">
+              <input
+                inputMode="numeric"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                aria-label={t.donorForm.manageCodeLabel}
+                className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+              />
+              <button
+                type="button"
+                onClick={checkCode}
+                disabled={verifyBusy !== null}
+                className="h-11 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
+              >
+                {verifyBusy === "check" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {t.donorForm.manageVerify}
+              </button>
+              <button
+                type="button"
+                onClick={sendCode}
+                disabled={verifyBusy !== null}
+                className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
+              >
+                {t.donorForm.manageSendCode}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={sendCode}
+              disabled={!phoneOk || verifyBusy !== null}
+              className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
+            >
+              {verifyBusy === "send" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {t.donorForm.manageSendCode}
+            </button>
+          )}
+          {verifyError && <p className="text-[11px] font-medium text-blood">{verifyError}</p>}
+        </div>
+      )}
+      {verified && (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-safe">
+          <Check className="h-3.5 w-3.5" /> {t.donorForm.manageVerified}
+        </p>
+      )}
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={() => update(false)}
-          disabled={!phone || busy !== null}
+          disabled={!verified || busy !== null}
           className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
@@ -1215,7 +1333,7 @@ export function ManageAlerts() {
         <button
           type="button"
           onClick={() => update(true)}
-          disabled={!phone || busy !== null}
+          disabled={!verified || busy !== null}
           className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
         >
           {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
@@ -1256,7 +1374,7 @@ export function ManageAlerts() {
             <button
               type="button"
               onClick={() => updateEmail(false)}
-              disabled={!phone || busy !== null}
+              disabled={!verified || busy !== null}
               className="btn btn-outline min-h-8 px-2.5 text-[11px] disabled:opacity-50"
             >
               {busy === "email-off" ? (
@@ -1324,7 +1442,7 @@ export function ManageAlerts() {
           <button
             type="button"
             onClick={updatePreferences}
-            disabled={!phone || busy !== null}
+            disabled={!verified || busy !== null}
             className="btn btn-blood min-h-8 w-full px-2 text-[11px] disabled:opacity-50"
           >
             Save preferences

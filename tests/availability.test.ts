@@ -501,6 +501,9 @@ test("web PATCH accepts availabilitySchedule and rejects invalid windows", async
     }),
   );
   assert.equal(createRes.status, 201);
+  const db = await import("../src/server/db");
+  const { code } = await db.issuePhoneOtp(phone);
+  assert.equal((await db.verifyPhoneOtp(phone, code)).ok, true);
 
   const patchRes = await PATCH(
     new Request("http://localhost:3000/api/donors", {
