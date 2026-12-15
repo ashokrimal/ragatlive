@@ -594,6 +594,8 @@ export const ne: PartialDict = {
       "RagatLive — नेपालका लागि निःशुल्क, खुला स्रोत रगत समन्वय। अनुरोध राख्नुहोस् वा रक्तदाता बन्नुहोस्: {url}",
     shareTextShort:
       "RagatLive — नेपालका लागि निःशुल्क, खुला स्रोत रगत समन्वय। {url}",
+    shareTextPlain:
+      "RagatLive — नेपालका लागि निःशुल्क, खुला स्रोत रगत समन्वय।",
     copyLink: "लिङ्क कपी गर्नुहोस्",
     linkCopied: "लिङ्क कपी भयो",
     copyLinkAria: "यो पृष्ठको लिङ्क कपी गर्नुहोस्",

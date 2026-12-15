@@ -133,6 +133,12 @@ export function SupportPageClient() {
       label: "Facebook",
       href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}`,
     },
+    {
+      label: "Telegram",
+      href: `https://t.me/share/url?url=${encodeURIComponent(
+        REPO_URL,
+      )}&text=${encodeURIComponent(s.shareTextPlain)}`,
+    },
   ];
   const supporters = [...SUPPORTERS].sort(
     (a, b) =>
