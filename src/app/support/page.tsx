@@ -22,6 +22,12 @@ export const metadata: Metadata = {
       "Fund the servers, messaging and domain that keep RagatLive free for everyone in Nepal.",
     url: "/support",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Support RagatLive",
+    description:
+      "Fund the servers, messaging and domain that keep RagatLive free for everyone in Nepal.",
+  },
 };
 
 export default async function SupportPage() {
