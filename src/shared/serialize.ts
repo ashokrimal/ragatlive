@@ -1,7 +1,11 @@
 import type { BloodRequest, PublicRequest } from "@/shared/types";
 import { maskPhone } from "@/shared/utils";
 
-/** Strip private fields and hide the contact number once a request is no longer ACTIVE. */
+/**
+ * Strip private fields. Hide the contact number and the family note once a
+ * request is no longer ACTIVE: closed history stays public for statistics,
+ * but free-text notes often repeat a phone number.
+ */
 export function toPublicRequest(
   request: BloodRequest,
   respondedDonors = 0,
@@ -21,7 +25,7 @@ export function toPublicRequest(
     respondedDonors,
     status: request.status,
     source: request.source,
-    notes: request.notes,
+    notes: request.status === "ACTIVE" ? request.notes : null,
     hospitalVerified: request.hospitalVerified ?? false,
     phoneVerified: request.phoneVerified ?? false,
     createdAt: request.createdAt,

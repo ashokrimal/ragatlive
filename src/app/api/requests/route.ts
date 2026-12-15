@@ -4,7 +4,7 @@ import { getStats, listRequests } from "@/server/db";
 import { parseRequestFilters } from "@/shared/request-filters";
 import { toPublicRequest } from "@/shared/serialize";
 import { buildShareMessage } from "@/shared/share";
-import { clientIp } from "@/server/rate-limit";
+import { boardListPerIp, clientIp, rateLimit, rateLimited } from "@/server/rate-limit";
 import { createBloodRequest } from "@/features/requests/service";
 import { requestInputSchema } from "@/features/requests/schema";
 import { z } from "zod";
@@ -18,6 +18,10 @@ export const dynamic = "force-dynamic";
  * 10 seconds, so it must never scan or serialise the whole table.
  */
 export async function GET(request: Request) {
+  const attempt = await rateLimit(`board:${clientIp(request)}`, boardListPerIp);
+  if (!attempt.allowed) {
+    return rateLimited(attempt, "Too many lookups. Please wait a minute.");
+  }
   const url = new URL(request.url);
   const filters = parseRequestFilters(url.searchParams);
   const [page, stats] = await Promise.all([

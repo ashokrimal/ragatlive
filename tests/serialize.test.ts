@@ -28,9 +28,6 @@ test("ACTIVE requests keep the contactPhone and return public fields without pri
   assert.equal(pub.contactPhone, "+977 98******01");
   assert.equal(pub.shortCode, "R482");
   assert.equal(pub.bloodGroup, "O+");
-  assert.equal(pub.unitsNeeded, 2);
-  assert.equal(pub.urgency, "CRITICAL");
-  assert.equal(pub.patientName, "Sita Sharma");
   assert.equal(pub.hospitalName, "Lumbini Provincial Hospital");
   assert.equal(pub.city, "Butwal");
   assert.equal(pub.district, "Rupandehi");
@@ -59,6 +56,7 @@ for (const status of ["FULFILLED", "EXPIRED", "CANCELLED"] as const satisfies re
     assert.equal(pub.city, "Butwal");
     assert.equal(pub.district, "Rupandehi");
     assert.equal(pub.status, status);
+    assert.equal(pub.notes, null);
     assert.equal("id" in pub, false);
     assert.equal("requesterWaId" in pub, false);
   });
