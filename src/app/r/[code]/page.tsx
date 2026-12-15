@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RequestStatusView } from "@/components/RequestStatusView";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -62,6 +63,15 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
+      {request.status === "ACTIVE" && (
+        <p className="mx-auto mt-4 max-w-4xl px-4 text-[12px] text-ink-soft sm:px-6">
+          Donor? Verify your number at{" "}
+          <Link href="/donor" className="font-semibold text-ink underline">
+            /donor
+          </Link>{" "}
+          first.
+        </p>
+      )}
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}
         justCreated={isNew === "1"}

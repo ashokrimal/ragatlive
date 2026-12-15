@@ -74,6 +74,7 @@ export function RequestStatusView({
   const [manageMessage, setManageMessage] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState(false);
   const [offerName, setOfferName] = useState("");
+  const [offerPhone, setOfferPhone] = useState("");
   const [offerEta, setOfferEta] = useState(60);
   const [offerStatus, setOfferStatus] = useState<"idle" | "submitting" | "done" | "error">("idle");
   const [offerError, setOfferError] = useState<string | null>(null);
@@ -107,7 +108,11 @@ export function RequestStatusView({
       const res = await fetch(`/api/requests/${request.shortCode}/offers`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ donorName: offerName, etaMinutes: offerEta }),
+        body: JSON.stringify({
+          donorName: offerName,
+          phone: offerPhone.trim(),
+          etaMinutes: offerEta,
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -762,6 +767,18 @@ export function RequestStatusView({
                     className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
                     required
                   />
+                  <input
+                    type="tel"
+                    value={offerPhone}
+                    onChange={(e) => setOfferPhone(e.target.value)}
+                    placeholder="Phone number you verified at /donor"
+                    autoComplete="tel"
+                    className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
+                  />
+                  <p className="text-[11px] leading-relaxed text-ink-soft">
+                    Use the number you verified at /donor. Leave it empty on the
+                    device you claimed.
+                  </p>
                   <label className="flex items-center gap-2 text-[12px] text-ink-soft">
                     ETA (minutes)
                     <input
