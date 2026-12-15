@@ -30,8 +30,10 @@ import {
 } from "@/data/ledger";
 import {
   SUPPORTER_TIERS,
+  TIER_BANDS,
   TIER_RANK,
   type Supporter,
+  type TierBand,
 } from "@/data/supporters";
 import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
 import { DIRECT_SPONSORS } from "@/shared/direct-sponsors";
@@ -114,6 +116,10 @@ function formatAmount(amount: string) {
   return amount === "1000" ? "1,000" : amount;
 }
 
+function formatTierNumber(value: number) {
+  return value.toLocaleString("en-IN");
+}
+
 // Rupees with thousands separators. A negative balance carries a minus sign.
 function formatRupees(amount: number) {
   const text = Math.abs(amount).toLocaleString("en-IN");
@@ -142,6 +148,18 @@ export function SupportPageClient({
     friend: s.tierFriend,
     patron: s.tierPatron,
     champion: s.tierChampion,
+  };
+  // The band text comes from TIER_BANDS, so it always matches tierForAmount.
+  const tierBandLabel = (band: TierBand) => {
+    if (band.max === null) {
+      return s.tierBandFrom.replace("{min}", formatTierNumber(band.min));
+    }
+    if (band.min === 0) {
+      return s.tierSeedBand.replace("{max}", formatTierNumber(band.max));
+    }
+    return s.tierBandRange
+      .replace("{min}", formatTierNumber(band.min))
+      .replace("{max}", formatTierNumber(band.max));
   };
   const shareLinks = [
     {
@@ -931,6 +949,35 @@ export function SupportPageClient({
                 {supporters.length === 1
                   ? s.optInOne
                   : s.optInMany.replace("{n}", String(supporters.length))}
+              </p>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-line bg-paper/70 p-4 sm:p-5">
+              <p className="text-[12px] font-bold text-ink">{s.tiersTitle}</p>
+              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                {TIER_BANDS.map((band) => (
+                  <div
+                    key={band.tier}
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-line bg-white px-3 py-2"
+                  >
+                    <dt>
+                      <span
+                        className={
+                          "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide " +
+                          SUPPORTER_TIERS[band.tier].color
+                        }
+                      >
+                        {tierLabels[band.tier]}
+                      </span>
+                    </dt>
+                    <dd className="tabular text-[12px] font-semibold text-ink">
+                      {tierBandLabel(band)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+                {s.tiersNote}
               </p>
             </div>
 

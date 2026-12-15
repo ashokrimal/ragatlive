@@ -51,6 +51,31 @@ export const TIER_MINIMUMS: { tier: SupporterTier; min: number }[] = [
   { tier: "friend", min: 500 },
 ];
 
+export interface TierBand {
+  tier: SupporterTier;
+  /** Lowest amount in the band. Seed starts at 0 and also covers no amount. */
+  min: number;
+  /** Highest amount in the band, or null for the top band. */
+  max: number | null;
+}
+
+/**
+ * The amount band for each tier, lowest first, for the explanation on
+ * /support. Built from `TIER_MINIMUMS`, so the text on the page always matches
+ * the rule in `tierForAmount`.
+ */
+export const TIER_BANDS: TierBand[] = (() => {
+  const ascending = [...TIER_MINIMUMS].sort((a, b) => a.min - b.min);
+  return [
+    { tier: "seed" as const, min: 0, max: ascending[0].min - 1 },
+    ...ascending.map((band, index) => ({
+      tier: band.tier,
+      min: band.min,
+      max: index + 1 < ascending.length ? ascending[index + 1].min - 1 : null,
+    })),
+  ];
+})();
+
 /** Pick the badge for an amount a donor reported. No amount means seed. */
 export function tierForAmount(amount: number | null | undefined): SupporterTier {
   const value = amount ?? 0;

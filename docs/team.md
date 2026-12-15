@@ -154,6 +154,12 @@ amount is Seed, Rs 500 to Rs 1,999 is Friend, Rs 2,000 to Rs 4,999 is Patron and
 Rs 5,000 or more is Champion. The code lives in
 `src/server/db/repositories/sponsors.ts` and `src/data/supporters.ts`.
 
+The `/support` page explains each badge in a short list under the supporter
+heading, with the amount band for Seed, Friend, Patron and Champion. The bands
+come from `TIER_MINIMUMS` through `TIER_BANDS`, so the text and the badge rule
+cannot drift apart. The list also says that every amount helps and that a tier
+shows the size of the gift, not a rank.
+
 ### Money ledger
 
 The [/support](/support) page shows a short money ledger under the three cost
