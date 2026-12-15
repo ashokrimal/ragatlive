@@ -681,6 +681,14 @@ export const ne: PartialDict = {
     showQr: "QR कोड देखाउनुहोस्",
     hideQr: "QR कोड लुकाउनुहोस्",
     openApp: "{method} खोल्नुहोस्",
+    suggestedTitle: "सुझाइएको रकम",
+    suggestedBody:
+      "तपाईं जति पनि रकम दिन सक्नुहुन्छ। यी केवल उदाहरण हुन्, न्यूनतम होइनन्।",
+    tapAmountToCopy:
+      "रकम कपी गर्न त्यसमा थिच्नुहोस्, त्यसपछि एपमा पेस्ट गर्नुहोस्।",
+    amountAria: "Rs {amount} कपी गर्नुहोस्",
+    amountCopied: "Rs {amount} कपी भयो",
+    amountCopyFailed: "कपी हुन सकेन। एपमै रकम टाइप गर्नुहोस्।",
   },
   chat: {
     title: "RagatLive सहायता",

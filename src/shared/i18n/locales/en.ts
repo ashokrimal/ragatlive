@@ -681,6 +681,13 @@ export const en = {
     showQr: "Show QR code",
     hideQr: "Hide QR code",
     openApp: "Open {method}",
+    suggestedTitle: "Suggested amounts",
+    suggestedBody:
+      "You can give any amount. These are only examples, not a minimum.",
+    tapAmountToCopy: "Tap an amount to copy it, then paste it in your app.",
+    amountAria: "Copy Rs {amount}",
+    amountCopied: "Rs {amount} copied",
+    amountCopyFailed: "Could not copy. Type the amount in your app.",
   },
   chat: {
     title: "RagatLive Help",
