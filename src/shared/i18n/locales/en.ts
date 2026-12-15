@@ -594,6 +594,9 @@ export const en = {
       "RagatLive — free, open-source blood coordination for Nepal. Post a request or register as a donor: {url}",
     shareTextShort:
       "RagatLive — free, open-source blood coordination for Nepal. {url}",
+    copyLink: "Copy link",
+    linkCopied: "Copied",
+    copyLinkAria: "Copy link to this page",
     whereMoneyGoes: "Where support goes",
     realCosts: "Real infrastructure costs",
     costHostingTitle: "Servers & database",
