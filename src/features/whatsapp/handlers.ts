@@ -750,7 +750,7 @@ export async function handleIncomingMessage(
 
     // A bare group ("O ragat chahiyo") has no sign yet. Ask A+ or A- with
     // one-tap buttons instead of dropping the group.
-    const signUnknown = draft.bloodGroup ? null : parsed.bloodGroupSignUnknown;
+    const signUnknown = draft.bloodGroup ? null : draft.bloodGroupSignUnknown ?? null;
     const missing = draftMissing(draft).filter(
       (field) => !(signUnknown && field.startsWith("blood group (")),
     );
@@ -782,8 +782,10 @@ export async function handleIncomingMessage(
               buttons: {
                 replyIndex: 1,
                 buttons: [
-                  { id: `${signUnknown}+`, title: `${signUnknown}+` },
-                  { id: `${signUnknown}-`, title: `${signUnknown}-` },
+                  // A tap sends the id back as text, so keep the request
+                  // trigger in the id to continue the draft.
+                  { id: `${signUnknown}+ blood needed`, title: `${signUnknown}+` },
+                  { id: `${signUnknown}- blood needed`, title: `${signUnknown}-` },
                 ],
               },
             }
