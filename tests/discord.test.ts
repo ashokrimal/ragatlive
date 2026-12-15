@@ -270,5 +270,7 @@ test("unlinked Discord donor commands ask for registration", async () => {
     interaction("available", "discord-unlinked") as any,
     "https://ragatlive.test",
   );
-  assert.match(result, /register first with `\/donor`/);
+  assert.match(result, /not linked to a donor yet/);
+  assert.match(result, /\/donor/);
+  assert.match(result, /\/link donor_id:/);
 });

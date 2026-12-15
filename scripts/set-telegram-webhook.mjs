@@ -27,6 +27,12 @@ if (secret.length < 16) {
   process.exit(1);
 }
 
+const {
+  TELEGRAM_COMMANDS,
+  TELEGRAM_DESCRIPTION,
+  TELEGRAM_SHORT_DESCRIPTION,
+} = await import("../src/features/telegram/commands.ts");
+
 async function call(method, body) {
   const response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
@@ -44,27 +50,14 @@ async function call(method, body) {
 const me = await call("getMe");
 console.log(`Bot: @${me.username} (${me.first_name})`);
 
-await call("setMyCommands", {
-  commands: [
-    { command: "start", description: "Welcome and command list" },
-    { command: "help", description: "Show what the bot can do" },
-    { command: "status", description: "Check your live request" },
-    { command: "done", description: "Close your active request" },
-    { command: "pause", description: "Pause donor matching" },
-    { command: "available", description: "Resume donor matching" },
-    { command: "donated", description: "Record a donation" },
-    { command: "public", description: "Show or hide your donor profile" },
-    { command: "platform", description: "Set your alert platform" },
-  ],
-});
+await call("setMyCommands", { commands: TELEGRAM_COMMANDS });
 
 await call("setMyDescription", {
-  description:
-    "RagatLive coordinates emergency blood requests in Nepal. Post a request, register as a donor, or reply to alerts.",
+  description: TELEGRAM_DESCRIPTION,
 });
 
 await call("setMyShortDescription", {
-  short_description: "Emergency blood coordination for Nepal.",
+  short_description: TELEGRAM_SHORT_DESCRIPTION,
 });
 
 const url = `${origin}/api/webhooks/telegram`;

@@ -19,7 +19,7 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:studio": "prisma studio",
-    "telegram:webhook": "node scripts/set-telegram-webhook.mjs",
+    "telegram:webhook": "tsx scripts/set-telegram-webhook.mjs",
     "discord:commands": "tsx scripts/register-discord-commands.mjs",
     "discord:presence": "node scripts/discord-presence.mjs",
     "test:db": "node scripts/test-db.mjs"

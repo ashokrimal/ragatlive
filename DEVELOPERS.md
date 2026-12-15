@@ -99,13 +99,27 @@ TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... \
 ```
 
 Telegram delivers only over HTTPS. Commands work with or without a slash:
-`/start`, `/help`, `need …`, `status`, `done`, `pause`, `available`, `donated`,
-`schedule`, plus the free-text Nepali, Roman Nepali and English messages.
+`/start`, `/help`, `need …`, `status`, `done`, `/donor …`, `/link RL-XXXXXX`,
+`/schedule …`, `pause`, `available`, `donated`, `/public on|off`,
+`/platform telegram`, `/board [district]`, `/support`, `/contributors`,
+`/contribute`, `/site`, plus the free-text Nepali, Roman Nepali and English
+messages. The Telegram command menu is `TELEGRAM_COMMANDS` in
+`src/features/telegram/commands.ts`; `npm run telegram:webhook` sends it to
+Telegram together with the bot description.
 
 ### Discord bot
 
-`npm run discord:commands` registers the slash commands. The deployment must
-also have the Discord variables above. See issue #89 for the current status.
+`npm run discord:commands` registers the slash commands from
+`DISCORD_COMMANDS` in `src/features/discord/interactions.ts`: `/help`, `/need`,
+`/status`, `/done`, `/donor`, `/link`, `/schedule`, `/available`, `/pause`,
+`/donated`, `/public`, `/platform`, `/board`, `/support`, `/contributors`,
+`/contribute` and `/site`. The deployment must also have the Discord variables
+above. See issue #89 for the current status.
+
+The website questions (`/board`, `/support`, `/contributors`, `/contribute`,
+`/site`) are answered by `src/features/site-commands.ts`, the same module the
+Telegram and WhatsApp bots use, so every channel gives the same reply and the
+same links.
 
 The slash commands and the interactions endpoint need no other host: Discord
 posts to `/api/webhooks/discord` on the same deployment as the web app.

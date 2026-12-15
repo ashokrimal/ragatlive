@@ -186,6 +186,36 @@ const CONVERSATIONS: Conversation[] = [
       },
     ],
   },
+  {
+    name: "the bot answers website questions",
+    turns: [
+      {
+        text: "contributors",
+        expect: [/\/contributors/, /built RagatLive/i],
+        discord: { command: "contributors" },
+      },
+      {
+        text: "contribute",
+        expect: [/\/contributors/, /good first issue/i],
+        discord: { command: "contribute" },
+      },
+      {
+        text: "support",
+        expect: [/\/support/, /eSewa/],
+        discord: { command: "support" },
+      },
+      {
+        text: "site",
+        expect: [/\/donor/, /\/blood-banks/],
+        discord: { command: "site" },
+      },
+      {
+        text: "board",
+        expect: [/ragatlive\.test\//],
+        discord: { command: "board" },
+      },
+    ],
+  },
 ];
 
 function fill(text: string, phone: string): string {
