@@ -29,6 +29,11 @@ export type DirectSponsor = {
   holder?: string;
   accountNumber?: boolean;
   /**
+   * connectIPS pays a mobile number that is linked to a bank account, so the
+   * card says "Mobile number" instead of "Wallet number" or "Account number".
+   */
+  mobileNumber?: boolean;
+  /**
    * Official site. On a phone the wallet app takes over when it handles this
    * link; otherwise the site opens. No guessed app scheme, because a link the
    * browser does not know replaces the page with an error.
@@ -61,15 +66,18 @@ export const DIRECT_SPONSORS: DirectSponsor[] = [
     webUrl: "https://khalti.com",
   },
   {
-    id: "fonepay",
-    name: "Fonepay",
-    iconSrc: "/sponsors/icons/fonepay.webp",
-    // No QR image in the repo yet, so nobody can pay with this card. Remove
-    // this flag when `public/sponsors/fonepay.webp` is added.
-    hidden: true,
-    qrSrc: "/sponsors/fonepay.webp",
+    id: "connectips",
+    name: "connectIPS",
+    iconSrc: "/sponsors/icons/connectips.webp",
+    qrSrc: "/sponsors/connectips.webp",
+    qrSrcSet:
+      "/sponsors/connectips-480.webp 480w, /sponsors/connectips.webp 720w",
     width: 720,
-    height: 1040,
+    height: 788,
+    payTo: "9867597146",
+    holder: "Ashok Rimal",
+    mobileNumber: true,
+    webUrl: "https://connectips.com",
   },
   {
     id: "global-ime",

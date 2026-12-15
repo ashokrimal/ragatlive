@@ -8,7 +8,7 @@ import { PrintPosterButton } from "@/components/PrintPosterButton";
 export const metadata: Metadata = {
   title: "Sponsor poster",
   description:
-    "Print a poster with the eSewa, Khalti and Global IME codes, so a shop, a camp or a college can scan and support RagatLive.",
+    "Print a poster with the eSewa, Khalti, connectIPS and Global IME codes, so a shop, a camp or a college can scan and support RagatLive.",
 };
 
 export default function SponsorPosterPage() {
@@ -97,7 +97,11 @@ export default function SponsorPosterPage() {
                   className="mx-auto mt-3 block h-auto w-full max-w-[220px]"
                 />
                 <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-                  {item.accountNumber ? en.account : en.wallet}
+                  {item.accountNumber
+                    ? en.account
+                    : item.mobileNumber
+                      ? en.mobile
+                      : en.wallet}
                 </p>
                 <p className="tabular text-base font-extrabold tracking-tight text-ink">
                   {item.payTo}
