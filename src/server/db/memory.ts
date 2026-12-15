@@ -184,6 +184,18 @@ interface MemoryPredictiveAlert {
   createdAt: string;
 }
 
+interface MemorySponsorReport {
+  id: string;
+  method: string;
+  amount: number | null;
+  donorName: string | null;
+  message: string | null;
+  reportedOn: string;
+  status: "PENDING" | "APPROVED" | "HIDDEN";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -200,6 +212,7 @@ interface MemoryStore {
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
   abuseReports: MemoryAbuseReport[];
+  sponsorReports: MemorySponsorReport[];
   webhookDeliveries: Map<string, number>;
 }
 
@@ -218,6 +231,7 @@ function emptyStore(): MemoryStore {
     donorEmailAlerts: [],
     donorOffers: [],
     abuseReports: [],
+    sponsorReports: [],
     webhookDeliveries: new Map(),
     demandForecasts: [],
     predictiveAlerts: [],
@@ -2105,6 +2119,56 @@ export function memApproveBloodBank(id: string): boolean {
   if (!bank) return false;
   bank.status = "APPROVED";
   bank.reviewedAt = new Date().toISOString();
+  return true;
+}
+
+export function memAddSponsorReport(input: {
+  method: string;
+  amount?: number | null;
+  donorName?: string | null;
+  message?: string | null;
+  reportedOn: string;
+}): MemorySponsorReport {
+  const report: MemorySponsorReport = {
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    method: input.method,
+    amount: input.amount ?? null,
+    donorName: input.donorName?.trim() || null,
+    message: input.message?.trim() || null,
+    reportedOn: input.reportedOn,
+    status: "PENDING",
+    createdAt: new Date().toISOString(),
+    reviewedAt: null,
+  };
+  getStore().sponsorReports.push(report);
+  return { ...report };
+}
+
+export function memListSponsorReports(
+  status?: MemorySponsorReport["status"],
+): MemorySponsorReport[] {
+  const all = [...getStore().sponsorReports];
+  const filtered = status ? all.filter((r) => r.status === status) : all;
+  return filtered.sort((a, b) => b.reportedOn.localeCompare(a.reportedOn));
+}
+
+export function memApproveSponsorReport(id: string): boolean {
+  const report = getStore().sponsorReports.find(
+    (r) => r.id === id && r.status === "PENDING",
+  );
+  if (!report) return false;
+  report.status = "APPROVED";
+  report.reviewedAt = new Date().toISOString();
+  return true;
+}
+
+export function memHideSponsorReport(id: string): boolean {
+  const report = getStore().sponsorReports.find(
+    (r) => r.id === id && r.status !== "HIDDEN",
+  );
+  if (!report) return false;
+  report.status = "HIDDEN";
+  report.reviewedAt = new Date().toISOString();
   return true;
 }
 

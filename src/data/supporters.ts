@@ -1,9 +1,10 @@
 /**
  * Supporters of RagatLive.
  *
- * People who have contributed money to fund the project. A supporter appears
- * here only if they chose to be listed publicly when donating. Keep this list
- * sorted by date (newest first) and never include a name without consent.
+ * People who have contributed money to fund the project. The list is built from
+ * approved payment reports in the database (see
+ * `src/server/db/repositories/sponsors.ts`), not edited by hand. A supporter
+ * appears here only if they chose to be listed publicly when they reported.
  *
  * Tiers reflect the donation band, not a public ranking — every amount helps
  * keep the servers, SMS/WhatsApp costs and domain running.
@@ -40,7 +41,21 @@ export const TIER_RANK: Record<SupporterTier, number> = {
   champion: 3,
 };
 
-export const SUPPORTERS: Supporter[] = [
-  // Add entries as donations are confirmed. Example:
-  // { name: "Ashok Rimal", url: "https://github.com/ashokrimal", tier: "champion", message: "For Nepal.", date: "2026-12-07" },
+/**
+ * Lowest rupee amount that reaches each tier, highest band first. A donor who
+ * gives no amount, or a smaller gift, gets the seed badge.
+ */
+export const TIER_MINIMUMS: { tier: SupporterTier; min: number }[] = [
+  { tier: "champion", min: 5000 },
+  { tier: "patron", min: 2000 },
+  { tier: "friend", min: 500 },
 ];
+
+/** Pick the badge for an amount a donor reported. No amount means seed. */
+export function tierForAmount(amount: number | null | undefined): SupporterTier {
+  const value = amount ?? 0;
+  for (const band of TIER_MINIMUMS) {
+    if (value >= band.min) return band.tier;
+  }
+  return "seed";
+}

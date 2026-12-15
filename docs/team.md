@@ -131,10 +131,28 @@ so a wrong image fails before a donor sees it.
 Each card also prints the account name that the code carries, so the name in the
 donor's app matches the name on the page.
 
-A wallet payment carries no name, so the project cannot see who sent it. Ask the
-donor to open the "Sponsorship sent" form (`.github/ISSUE_TEMPLATE/sponsorship.yml`)
-if they want the payment recorded and their name listed. The form is public, so it
-never asks for a payment screenshot, a phone number or an email address.
+A wallet payment carries no name, so the project cannot see who sent it. The
+"Sent the money? Tell us" box on the [/support](/support) page has a short form
+for a donor to report a payment with no GitHub account. The form asks for the
+method, the date, an optional amount, an optional public name and an optional
+short message. It never asks for a phone number, an email, a card number or a
+payment screenshot. The "Sponsorship sent" form
+(`.github/ISSUE_TEMPLATE/sponsorship.yml`) still works for donors who prefer
+GitHub.
+
+Each report is saved as `PENDING` in the `sponsor_reports` table and stays off
+the page until the owner confirms the money arrived. The owner reviews the queue
+with `GET /api/admin/sponsors` and approves or hides a report with
+`PATCH /api/admin/sponsors` (`{"id": "…", "action": "approve" | "hide"}`), using
+`REPORTS_SECRET` or `CRON_SECRET` as a Bearer token. Nothing is public until
+approved.
+
+The supporter wall on [/support](/support) is built from approved reports that
+carry a public name, not from a hand-edited file. A report with no public name is
+never listed. The badge comes from the reported amount: under Rs 500 or no
+amount is Seed, Rs 500 to Rs 1,999 is Friend, Rs 2,000 to Rs 4,999 is Patron and
+Rs 5,000 or more is Champion. The code lives in
+`src/server/db/repositories/sponsors.ts` and `src/data/supporters.ts`.
 
 Always check the account name in the app before you confirm a payment. RagatLive
 never asks for money to post or close a blood request.
