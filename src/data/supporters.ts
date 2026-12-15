@@ -24,14 +24,12 @@ export interface Supporter {
   date: string;
 }
 
-export const SUPPORTER_TIERS: Record<
-  SupporterTier,
-  { label: string; color: string }
-> = {
-  seed: { label: "Seed", color: "border border-line bg-paper text-ink-soft" },
-  friend: { label: "Friend", color: "bg-blue-50 text-blue-800" },
-  patron: { label: "Patron", color: "bg-amber-50 text-urgent" },
-  champion: { label: "Champion", color: "bg-blood-soft text-blood" },
+// Badge text lives in the locale files (`support.tierSeed` and so on).
+export const SUPPORTER_TIERS: Record<SupporterTier, { color: string }> = {
+  seed: { color: "border border-line bg-paper text-ink-soft" },
+  friend: { color: "bg-blue-50 text-blue-800" },
+  patron: { color: "bg-amber-50 text-urgent" },
+  champion: { color: "bg-blood-soft text-blood" },
 };
 
 /** Sort rank for tiers (higher = more prominent). */

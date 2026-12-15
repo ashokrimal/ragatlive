@@ -110,6 +110,12 @@ function formatAmount(amount: string) {
 export function SupportPageClient() {
   const { t } = useLang();
   const s = t.support;
+  const tierLabels = {
+    seed: s.tierSeed,
+    friend: s.tierFriend,
+    patron: s.tierPatron,
+    champion: s.tierChampion,
+  };
   const shareLinks = [
     {
       label: "WhatsApp",
@@ -748,14 +754,12 @@ export function SupportPageClient() {
                             tier.color
                           }
                         >
-                          {tier.label}
+                          {tierLabels[s2.tier]}
                         </span>
                       </div>
                       <p className="mt-2 text-[11px] text-ink-soft">
-                        {new Date(s2.date).toLocaleDateString("en-GB", {
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {s.monthsShort[new Date(s2.date).getMonth()]}{" "}
+                        {new Date(s2.date).getFullYear()}
                       </p>
                     </li>
                   );
