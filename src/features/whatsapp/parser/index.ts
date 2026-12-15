@@ -38,6 +38,7 @@ const GROUP_SIGN =
 /** A bare group token, e.g. "O ragat chahiyo" or "A blood needed". */
 const BARE_GROUP = /(?:^|[^a-z])(ab|a|b|o)(?![a-z])/gi;
 const GROUP_SIGN_AFTER = /^\s*(\+|plus|pos(?:itive)?|negative|neg|-)/i;
+const UNIT_WORD_AFTER = /^\s*(units?|pints?|bags?|packs?)\b/i;
 const BLOOD_WORD = /(blood|ragat|रगत|रक्त)/i;
 
 type BareBloodGroup = "A" | "B" | "AB" | "O";
@@ -102,7 +103,10 @@ function extractBloodGroup(text: string): {
     const token = bare[1].toUpperCase() as BareBloodGroup;
     const start = (bare.index ?? 0) + bare[0].length - bare[1].length;
     const end = start + bare[1].length;
-    if (GROUP_SIGN_AFTER.test(normalized.slice(end))) continue;
+    const rest = normalized.slice(end);
+    if (GROUP_SIGN_AFTER.test(rest)) continue;
+    // "a pint" / "a unit" uses the article, not the group A.
+    if (token === "A" && UNIT_WORD_AFTER.test(rest)) continue;
     if (!nearBloodTrigger(normalized, start, end)) continue;
     return { group: null, signUnknown: token };
   }
