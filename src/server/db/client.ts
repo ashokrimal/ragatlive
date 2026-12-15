@@ -25,20 +25,48 @@ const state: GlobalState = ((
   globalThis as unknown as { __ragatLiveDb?: GlobalState }
 ).__ragatLiveDb ??= {});
 
-function sslFor(url: string): boolean | { rejectUnauthorized: boolean } | undefined {
+type SslConfig = false | { rejectUnauthorized: boolean; ca?: string };
+
+let insecureTlsWarned = false;
+
+/** CA bundle from PG_SSL_CA, when the operator supplies one. */
+function caFromEnv(): string | undefined {
+  const pem = process.env.PG_SSL_CA?.trim();
+  return pem ? pem : undefined;
+}
+
+/**
+ * TLS settings for the pool. The server certificate is verified by default.
+ * A managed host that cannot present a trusted certificate needs `PG_SSL_CA`
+ * with its CA, or the explicit `PG_TLS_INSECURE=1` opt-in.
+ *
+ * `verify-ca` and `require` also verify here: node checks the certificate
+ * chain and the host name together, so a provider with a private CA must set
+ * `PG_SSL_CA` instead of turning verification off.
+ */
+export function sslFor(url: string): SslConfig {
   let mode: string | null = null;
   try {
     mode = new URL(url).searchParams.get("sslmode");
   } catch {
     mode = null;
   }
-  // Prisma Postgres requires TLS (sslmode=require); local Postgres does not.
   if (mode === "disable") return false;
-  if (mode === "verify-full") return { rejectUnauthorized: true };
-  if (mode) return { rejectUnauthorized: false };
-  if (/@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(url)) return false;
-  // Managed Postgres (Prisma, Neon, Supabase, Vercel) presents a CA we do not ship.
-  return { rejectUnauthorized: false };
+  // Local Postgres does not need TLS unless the URL asks for it.
+  if (!mode && /@(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(url)) {
+    return false;
+  }
+  if (process.env.PG_TLS_INSECURE === "1") {
+    if (!insecureTlsWarned) {
+      insecureTlsWarned = true;
+      console.warn(
+        "[ragatlive] PG_TLS_INSECURE=1 — the Postgres TLS certificate is not verified.",
+      );
+    }
+    return { rejectUnauthorized: false };
+  }
+  const ca = caFromEnv();
+  return ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
 }
 
 export function getPool(): Pool {
@@ -288,4 +316,3 @@ export function mapDonor(row: DonorRow): Donor {
     emailVerified: Boolean(row.email_verified_at),
   };
 }
-
