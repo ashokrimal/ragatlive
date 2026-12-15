@@ -586,7 +586,14 @@ export const ne: PartialDict = {
     statRepo: "रिपोजिटरी",
     statLicense: "लाइसेन्स",
     donateCta: "प्रोजेक्टलाई सहयोग",
+    githubSponsorDesc:
+      "GitHub बाट हरेक महिना वा एक पटक दिन सकिन्छ। हरेक महिना दिइरहनु सबैभन्दा धेरै मद्दत गर्छ।",
+    kofiDesc: "एक पटकको सानो सहयोग। दिने व्यक्तिलाई खाता बनाउनु पर्दैन।",
     shareCta: "RagatLive सेयर",
+    shareText:
+      "RagatLive — नेपालका लागि निःशुल्क, खुला स्रोत रगत समन्वय। अनुरोध राख्नुहोस् वा रक्तदाता बन्नुहोस्: {url}",
+    shareTextShort:
+      "RagatLive — नेपालका लागि निःशुल्क, खुला स्रोत रगत समन्वय। {url}",
     whereMoneyGoes: "सहयोग कहाँ जान्छ",
     realCosts: "वास्तविक सञ्चालन खर्च",
     costHostingTitle: "सर्भर र डाटाबेस",

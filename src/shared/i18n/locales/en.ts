@@ -586,7 +586,14 @@ export const en = {
     statRepo: "Repo",
     statLicense: "License",
     donateCta: "Sponsor the project",
+    githubSponsorDesc:
+      "Monthly or one-time, through GitHub. Recurring support is the most useful.",
+    kofiDesc: "One-time tip, no account required for the donor.",
     shareCta: "Share RagatLive",
+    shareText:
+      "RagatLive — free, open-source blood coordination for Nepal. Post a request or register as a donor: {url}",
+    shareTextShort:
+      "RagatLive — free, open-source blood coordination for Nepal. {url}",
     whereMoneyGoes: "Where support goes",
     realCosts: "Real infrastructure costs",
     costHostingTitle: "Servers & database",
