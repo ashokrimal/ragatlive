@@ -58,7 +58,14 @@ const HELP_EN = [
   "• `/available` / `/pause` — toggle matching (linked donors only)",
   "• `/schedule value:` - weekly schedule, e.g. `Mon-Fri 09:00-17:00`; `CLEAR`, `SHOW`, or blank",
   "• `/donated` — start the 90-day cooldown and add a certificate donation",
-  "• `/public on|off` — appear in the donor directory",
+  "• `/public state:` — show or hide your name in the donor directory",
+  "• `/platform platform:` — choose the channel for donor alerts",
+  "• `/board district:` — see live blood requests on the website",
+  "• `/support` — sponsor RagatLive (eSewa, Khalti, connectIPS, bank)",
+  "• `/contributors` — the people who built RagatLive",
+  "• `/contribute` — how to help without money",
+  "• `/site` — RagatLive website links",
+  "• `/help` — show this list",
 ].join("\n");
 
 const HELP_NE = [
@@ -72,7 +79,14 @@ const HELP_NE = [
   "• `/available` / `/pause` — मिलान खोल्न/बन्द गर्न (जोडिएका रक्तदाताका लागि)",
   "• `/schedule value:` - साप्ताहिक समय, जस्तै `Mon-Fri 09:00-17:00`; `CLEAR`, `SHOW`, वा खाली",
   "• `/donated` — ९० दिनको कुलडाउन सुरु गर्न र प्रमाणपत्र थप्न",
-  "• `/public on|off` — सार्वजनिक रक्तदाता सूचीमा देखिन/नदेखिन",
+  "• `/public state:` — सार्वजनिक रक्तदाता सूचीमा देखिन/नदेखिन",
+  "• `/platform platform:` — अलर्ट पाउने च्यानल छान्न",
+  "• `/board district:` — वेबसाइटमा लाइभ रगत अनुरोध हेर्न",
+  "• `/support` — RagatLive लाई सहयोग (eSewa, Khalti, connectIPS, बैंक)",
+  "• `/contributors` — RagatLive बनाउने मान्छेहरू",
+  "• `/contribute` — पैसा बिना कसरी सहयोग गर्ने",
+  "• `/site` — RagatLive वेबसाइट लिंकहरू",
+  "• `/help` — यो सूची देखाउन",
 ].join("\n");
 
 /** Use the Discord locale only; English stays the default. */
@@ -166,6 +180,26 @@ export async function handleDiscordInteraction(
     return truncate(result.replies.join("\n\n"));
   }
 
+  if (
+    name === "contributors" ||
+    name === "contribute" ||
+    name === "support" ||
+    name === "site" ||
+    name === "board"
+  ) {
+    const message =
+      name === "board" && args.district ? `board ${args.district}` : name;
+    const result = await handleIncomingMessage(
+      discordSenderId(userId),
+      message,
+      origin,
+      undefined,
+      "DISCORD",
+      ne ? "ne" : "en",
+    );
+    return truncate(result.replies.join("\n\n"));
+  }
+
   if (name === "link") {
     const code = (args.donor_id ?? "").trim().toUpperCase();
     if (!code) {
@@ -230,7 +264,7 @@ export async function handleDiscordInteraction(
             "तपाईंको फोन नम्बर निजी रहन्छ र साइटमा कहिल्यै देखिँदैन।",
             donor.publicListed
               ? `तपाईं सार्वजनिक रक्तदाता सूचीमा हुनुहुन्छ: ${origin}/donors`
-              : `सार्वजनिक प्रोफाइल र प्रमाणपत्र चाहनुहुन्छ? \`/public\` प्रयोग गर्नुहोस्, वा ${origin}/donor मा दर्ता गर्नुहोस्।`,
+              : `सार्वजनिक प्रोफाइल र प्रमाणपत्र चाहनुहुन्छ? \`/public state: on\` प्रयोग गर्नुहोस्, वा ${origin}/donor मा दर्ता गर्नुहोस्।`,
           ].join("\n\n")
         : [
             `Thank you, ${donor.name}. You are registered as an **${donor.bloodGroup}** donor in ${donor.city}, ${donor.district}.`,
@@ -238,7 +272,7 @@ export async function handleDiscordInteraction(
             "Your phone number stays private and is never shown on the site.",
             donor.publicListed
               ? `You are in the public donor directory: ${origin}/donors`
-              : `Want a public profile and certificate? Use \`/public\` with your phone, or register at ${origin}/donor`,
+              : `Want a public profile and certificate? Use \`/public state: on\`, or register at ${origin}/donor`,
           ].join("\n\n"),
     );
   }
@@ -248,8 +282,8 @@ export async function handleDiscordInteraction(
     const donor = linked;
     if (!donor) {
       return say(
-        "register first with `/donor` to link your account. Your phone number is never needed in a public channel.",
-        "पहिले `/donor` ले दर्ता गर्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
+        "This Discord account is not linked to a donor yet. Register with `/donor`, or connect an existing donor with `/link donor_id:`. Your phone number is never needed in a public channel.",
+        "यो Discord खाता अझै रक्तदातासँग जोडिएको छैन। `/donor` ले दर्ता गर्नुहोस्, वा `/link donor_id:` ले पहिल्यैको रक्तदाता जोड्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
       );
     }
 
@@ -293,8 +327,8 @@ export async function handleDiscordInteraction(
     const donor = linked;
     if (!donor) {
       return say(
-        "register first with `/donor` to link your account. Your phone number is never needed in a public channel.",
-        "पहिले `/donor` ले दर्ता गर्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
+        "This Discord account is not linked to a donor yet. Register with `/donor`, or connect an existing donor with `/link donor_id:`. Your phone number is never needed in a public channel.",
+        "यो Discord खाता अझै रक्तदातासँग जोडिएको छैन। `/donor` ले दर्ता गर्नुहोस्, वा `/link donor_id:` ले पहिल्यैको रक्तदाता जोड्नुहोस्। सार्वजनिक च्यानलमा तपाईंको फोन नम्बर आवश्यक पर्दैन।",
       );
     }
 
@@ -445,4 +479,20 @@ export const DISCORD_COMMANDS = [
       },
     ],
   },
+  {
+    name: "board",
+    description: "See live blood requests from the website",
+    options: [
+      {
+        name: "district",
+        description: "Filter by district, for example Kathmandu",
+        type: 3,
+        required: false,
+      },
+    ],
+  },
+  { name: "support", description: "Sponsor RagatLive" },
+  { name: "contributors", description: "See the people who built RagatLive" },
+  { name: "contribute", description: "How to help without money" },
+  { name: "site", description: "RagatLive website links" },
 ];

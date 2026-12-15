@@ -47,11 +47,21 @@ export default function TelegramPage() {
             command: "/link RL-XXXXXX",
             what: "Connect this Telegram chat to an existing donor account. The bot sends a 6-digit code to the phone on the account, so the ID alone is not enough.",
           },
+          {
+            command: "/schedule Mon-Fri 09:00-17:00",
+            what: "Set your weekly availability hours. Use /schedule CLEAR for any time and /schedule SHOW to see the current hours.",
+          },
           { command: "/available", what: "Resume donor alerts after a pause." },
           { command: "/pause", what: "Pause donor alerts. You stay registered." },
           { command: "/donated", what: "Record a donation and start the 90-day gap." },
           { command: "/public on", what: "Show your name in the public donor directory." },
           { command: "/public off", what: "Hide your name from the directory. Alerts stay on." },
+          { command: "/platform telegram", what: "Choose the channel for donor alerts: whatsapp, telegram, discord, or all." },
+          { command: "/board", what: "See the live blood requests on the website. Add a district, for example /board Kathmandu, to filter." },
+          { command: "/support", what: "See how to sponsor RagatLive inside Nepal and with a card." },
+          { command: "/contributors", what: "See the people who built RagatLive." },
+          { command: "/contribute", what: "See how to help without money: code, translations, docs or sharing." },
+          { command: "/site", what: "Get the main website links in one reply." },
         ]}
         examples={[
           "/need O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
@@ -60,6 +70,8 @@ export default function TelegramPage() {
           "/link RL-7K2M9Q 123456",
           "/status",
           "/done",
+          "/board Kathmandu",
+          "/support",
         ]}
         notes={[
           "The bot does not get your phone number from Telegram. Type it when you post or register.",

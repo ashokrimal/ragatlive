@@ -61,6 +61,7 @@ import { dictionaries } from "@/shared/i18n";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { recordVerificationComplete } from "@/server/metrics";
 import { sendSms } from "@/server/sms";
+import { answerSiteCommand } from "@/features/site-commands";
 
 export interface WhatsAppButton {
   id: string;
@@ -87,6 +88,10 @@ const HELP = [
   "• _LINK RL-XXXXXX_ — connect this chat to your donor account (a phone code confirms it)",
   "• _DONE_ — to close your active request",
   "• _STATUS_ — to check your live request",
+  "• _BOARD_ or _BOARD Kathmandu_ — see live requests on the website",
+  "• _SUPPORT_ — sponsor the project (eSewa, Khalti, connectIPS, bank)",
+  "• _CONTRIBUTORS_ — the people who built RagatLive",
+  "• _CONTRIBUTE_ — how to help without money",
 ].join("\n");
 
 const HELP_NE = [
@@ -102,6 +107,10 @@ const HELP_NE = [
   "• _LINK RL-XXXXXX_ — यो च्याटलाई आफ्नो रक्तदाता खातासँग जोड्न (फोन कोड चाहिन्छ)",
   "• _DONE_ — आफ्नो अनुरोध बन्द गर्न",
   "• _STATUS_ — लाइभ अनुरोध हेर्न",
+  "• _BOARD_ वा _BOARD Kathmandu_ — वेबसाइटमा लाइभ अनुरोध हेर्न",
+  "• _SUPPORT_ — परियोजनामा सहयोग (eSewa, Khalti, connectIPS, बैंक)",
+  "• _CONTRIBUTORS_ — RagatLive बनाउने मान्छेहरू",
+  "• _CONTRIBUTE_ — पैसा बिना कसरी सहयोग गर्ने",
 ].join("\n");
 
 function link(origin: string, code: string) {
@@ -143,6 +152,15 @@ export async function handleIncomingMessage(
   await logMessage(waId, "IN", text);
   const parsed = parseMessage(text);
   const session = await getSession(waId);
+
+  // Website questions (live board, supporters, contributors, links). Handled
+  // before the request and donor intents so a word like SUPPORT or BOARD is
+  // never read as a blood request.
+  const siteReply = await answerSiteCommand(text, isNe, origin);
+  if (siteReply) {
+    await logMessage(waId, "OUT", "site-info");
+    return { replies: siteReply };
+  }
 
   // Link a bot account to an existing donor by the short donor ID. The sender
   // must also prove the donor's phone with a one-time code, so knowing an ID

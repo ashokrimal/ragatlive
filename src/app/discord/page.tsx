@@ -49,21 +49,39 @@ export default function DiscordPage() {
             command: "/link donor_id:",
             what: "Connect this Discord account to an existing donor. The bot sends a 6-digit code to the phone on the account; run the command again with code: to finish.",
           },
-          { command: "/available phone:", what: "Resume donor alerts." },
-          { command: "/pause phone:", what: "Pause donor alerts." },
-          { command: "/donated phone:", what: "Record a donation and start the 90-day gap." },
           {
-            command: "/public phone: state:",
+            command: "/schedule value:",
+            what: "Set your weekly availability hours, for example Mon-Fri 09:00-17:00. Use CLEAR for any time and SHOW to see the current hours.",
+          },
+          { command: "/available", what: "Resume donor alerts. Works once this Discord account is linked to a donor." },
+          { command: "/pause", what: "Pause donor alerts. Works once this Discord account is linked to a donor." },
+          { command: "/donated", what: "Record a donation and start the 90-day gap. Works once this Discord account is linked to a donor." },
+          {
+            command: "/public state:",
             what: "Show or hide your public donor profile. Use state on or off.",
           },
+          {
+            command: "/platform platform:",
+            what: "Choose the channel for donor alerts: whatsapp, telegram, discord, or all.",
+          },
+          {
+            command: "/board district:",
+            what: "See the live blood requests on the website. Add a district, for example Kathmandu, to filter.",
+          },
+          { command: "/support", what: "See how to sponsor RagatLive inside Nepal and with a card." },
+          { command: "/contributors", what: "See the people who built RagatLive." },
+          { command: "/contribute", what: "See how to help without money: code, translations, docs or sharing." },
+          { command: "/site", what: "Get the main website links in one reply." },
         ]}
         examples={[
           "/need message: O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
           "/donor phone: 98XXXXXXXX blood_group: O+ district: Kathmandu",
           "/link donor_id: RL-7K2M9Q",
           "/link donor_id: RL-7K2M9Q code: 123456",
-          "/public phone: 98XXXXXXXX state: on",
+          "/public state: on",
           "/done",
+          "/board district: Kathmandu",
+          "/support",
         ]}
         notes={[
           "Discord does not give the bot your phone number, so type it when you post or register.",
