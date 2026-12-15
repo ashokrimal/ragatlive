@@ -186,6 +186,16 @@ const CONVERSATIONS: Conversation[] = [
       },
     ],
   },
+  {
+    name: "a bare blood group asks A+ or A-",
+    channels: ["whatsapp"],
+    turns: [
+      {
+        text: "O ragat chahiyo",
+        expect: [/Blood group: \*O\+ or O-\?/],
+      },
+    ],
+  },
 ];
 
 function fill(text: string, phone: string): string {
@@ -307,6 +317,16 @@ for (const [conversationIndex, conversation] of CONVERSATIONS.entries()) {
     });
   }
 }
+
+test("whatsapp: a bare blood group reply carries A+/A- buttons", async () => {
+  const result = await handleIncomingMessage(
+    "+9779811112222",
+    "O ragat chahiyo Lumbini Hospital Butwal 9841234567",
+    ORIGIN,
+  );
+  const titles = result.buttons?.buttons.map((button) => button.title);
+  assert.deepEqual(titles, ["O+", "O-"]);
+});
 
 /** The issue asks for a short coverage summary per channel. */
 after(() => {
