@@ -124,6 +124,23 @@ same links.
 The slash commands and the interactions endpoint need no other host: Discord
 posts to `/api/webhooks/discord` on the same deployment as the web app.
 
+### Run the bot setup on each push
+
+`.github/workflows/bot-commands.yml` runs both setup commands on every push to
+`main`, and on demand from the Actions tab. Add these repository secrets under
+Settings → Secrets and variables → Actions:
+
+- `DISCORD_BOT_TOKEN` and `DISCORD_APPLICATION_ID` — the Discord bot token and
+  application id.
+- `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` — the BotFather token and the
+  webhook secret (at least 16 characters).
+- Optional: `DISCORD_GUILD_ID` to register in one server at once, and the
+  `SITE_URL` variable to point the webhook somewhere other than
+  `https://ragatlive.vercel.app`.
+
+The job stops with a clear error when a required secret is missing. It never
+prints a token value.
+
 #### Optional presence worker
 
 `npm run discord:presence` keeps the bot's activity text live. It opens a
