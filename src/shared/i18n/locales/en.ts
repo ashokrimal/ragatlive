@@ -675,6 +675,7 @@ export const en = {
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
     walletNumber: "Wallet number",
     accountNumber: "Account number",
+    mobileNumber: "Mobile number",
     accountHolder: "Account name on the code: {name}",
     numberCopied: "Number copied",
     copyFailed: "Could not copy. Select the number and copy it by hand.",
@@ -796,6 +797,7 @@ export const en = {
     scan: "Scan with eSewa, Khalti or your bank app",
     wallet: "Wallet number",
     account: "Account number",
+    mobile: "Mobile number",
     holder: "Account name: {name}",
     note:
       "Check the account name in the app before you confirm. RagatLive never asks for money to post or close a blood request.",

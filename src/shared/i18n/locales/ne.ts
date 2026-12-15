@@ -675,6 +675,7 @@ export const ne: PartialDict = {
       "पुष्टि गर्नुअघि एपमा देखिने खाताको नाम जाँच्नुहोस्। रगत अनुरोध राख्न वा बन्द गर्न RagatLive ले कहिल्यै पैसा माग्दैन।",
     walletNumber: "वालेट नम्बर",
     accountNumber: "खाता नम्बर",
+    mobileNumber: "मोबाइल नम्बर",
     accountHolder: "कोडमा देखिने खाता नाम: {name}",
     numberCopied: "नम्बर कपी भयो",
     copyFailed: "कपी हुन सकेन। नम्बर छानेर आफैँ कपी गर्नुहोस्।",
@@ -797,6 +798,7 @@ export const ne: PartialDict = {
     scan: "eSewa, Khalti वा बैंक एपले स्क्यान गर्नुहोस्",
     wallet: "वालेट नम्बर",
     account: "खाता नम्बर",
+    mobile: "मोबाइल नम्बर",
     holder: "खाता नाम: {name}",
     note:
       "पुष्टि गर्नुअघि एपमा खाता नाम जाँच्नुहोस्। रक्त अनुरोध पोस्ट वा बन्द गर्न RagatLive ले कहिल्यै पैसा माग्दैन।",

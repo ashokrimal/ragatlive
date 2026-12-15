@@ -423,7 +423,9 @@ export function SupportPageClient() {
                   copyStatus?.id === item.id && copyStatus.state === "failed";
                 const numberLabel = item.accountNumber
                   ? s.accountNumber
-                  : s.walletNumber;
+                  : item.mobileNumber
+                    ? s.mobileNumber
+                    : s.walletNumber;
 
                 return (
                   <li
