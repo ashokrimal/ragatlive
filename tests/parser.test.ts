@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseMessage } from "../src/features/whatsapp/parser";
+import {
+  draftMissing,
+  mergeDraft,
+  parseMessage,
+} from "../src/features/whatsapp/parser";
 
 const cases: Array<{
   message: string;
   intent: string;
-  group?: string;
+  group?: string | null;
+  signUnknown?: string | null;
   district?: string;
   phone?: string;
   units?: number;
@@ -80,6 +85,36 @@ const cases: Array<{
     phone: "+9779812345678",
   },
   {
+    message: "O ragat chahiyo, Grande Hospital",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: "O",
+  },
+  {
+    message: "A blood needed",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: "A",
+  },
+  {
+    message: "AB chahiyo",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: "AB",
+  },
+  {
+    message: "0 ragat chahiyo",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: "O",
+  },
+  {
+    message: "काठमाडौंमा ओ रगत चाहियो",
+    intent: "CREATE_REQUEST",
+    group: null,
+    signUnknown: "O",
+  },
+  {
     message: "done",
     intent: "MARK_FULFILLED",
   },
@@ -125,6 +160,9 @@ for (const testCase of cases) {
     if (testCase.group !== undefined) {
       assert.equal(parsed.bloodGroup, testCase.group);
     }
+    if (testCase.signUnknown !== undefined) {
+      assert.equal(parsed.bloodGroupSignUnknown, testCase.signUnknown);
+    }
     if (testCase.district !== undefined) {
       assert.equal(parsed.district, testCase.district);
     }
@@ -136,6 +174,18 @@ for (const testCase of cases) {
     }
   });
 }
+
+test("asks A+ or A- for a bare group", () => {
+  const parsed = parseMessage("O ragat chahiyo");
+  const draft = mergeDraft({}, parsed);
+  assert.equal(draftMissing(draft)[0], "blood group (O+ or O-)");
+});
+
+test("normalises a zero typed for O", () => {
+  const parsed = parseMessage("0- blood");
+  assert.equal(parsed.bloodGroup, "O-");
+  assert.equal(parsed.bloodGroupSignUnknown, null);
+});
 
 test("does not crash on messy input", () => {
   const parsed = parseMessage("???");
