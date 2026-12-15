@@ -191,8 +191,13 @@ const CONVERSATIONS: Conversation[] = [
     channels: ["whatsapp"],
     turns: [
       {
-        text: "O ragat chahiyo",
+        text: "O ragat chahiyo Bir Hospital Kathmandu {phone}",
         expect: [/Blood group: \*O\+ or O-\?/],
+      },
+      {
+        // A button tap sends the button id back as the next text.
+        text: "O+ blood needed",
+        expect: [/is live/, /O\+/],
       },
     ],
   },
@@ -319,13 +324,22 @@ for (const [conversationIndex, conversation] of CONVERSATIONS.entries()) {
 }
 
 test("whatsapp: a bare blood group reply carries A+/A- buttons", async () => {
-  const result = await handleIncomingMessage(
-    "+9779811112222",
+  const waId = "+9779811112222";
+  const first = await handleIncomingMessage(
+    waId,
     "O ragat chahiyo Lumbini Hospital Butwal 9841234567",
     ORIGIN,
   );
-  const titles = result.buttons?.buttons.map((button) => button.title);
-  assert.deepEqual(titles, ["O+", "O-"]);
+  const buttons = first.buttons?.buttons ?? [];
+  assert.deepEqual(
+    buttons.map((button) => button.title),
+    ["O+", "O-"],
+  );
+  // A WhatsApp button tap sends the button id back as the next text.
+  const tapped = await handleIncomingMessage(waId, buttons[0].id, ORIGIN);
+  const reply = tapped.replies.join("\n");
+  assert.match(reply, /is live/);
+  assert.match(reply, /O\+/);
 });
 
 /** The issue asks for a short coverage summary per channel. */
