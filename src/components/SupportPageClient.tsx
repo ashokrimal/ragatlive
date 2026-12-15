@@ -38,6 +38,7 @@ import {
 } from "@/data/supporters";
 import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
 import { DIRECT_SPONSORS } from "@/shared/direct-sponsors";
+import { normalizeCustomAmount } from "@/shared/amounts";
 
 const DONATION_LINKS = [
   {
@@ -114,7 +115,7 @@ function QrImage({
 const SUGGESTED_AMOUNTS = ["100", "500", "1000"];
 
 function formatAmount(amount: string) {
-  return amount === "1000" ? "1,000" : amount;
+  return Number(amount).toLocaleString("en-IN");
 }
 
 function formatTierNumber(value: number) {
@@ -200,8 +201,10 @@ export function SupportPageClient({
 
   const [amountStatus, setAmountStatus] = useState<{
     amount: string;
-    state: "copied" | "failed";
+    state: "copied" | "failed" | "invalid";
   } | null>(null);
+  const [otherOpen, setOtherOpen] = useState(false);
+  const [otherAmount, setOtherAmount] = useState("");
 
   async function copyNumber(id: string, number: string) {
     try {
@@ -219,6 +222,15 @@ export function SupportPageClient({
     } catch {
       setAmountStatus({ amount, state: "failed" });
     }
+  }
+
+  async function copyOtherAmount() {
+    const amount = normalizeCustomAmount(otherAmount);
+    if (!amount) {
+      setAmountStatus({ amount: "", state: "invalid" });
+      return;
+    }
+    await copyAmount(amount);
   }
 
   return (
@@ -632,7 +644,63 @@ export function SupportPageClient({
                     Rs {formatAmount(amount)}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtherOpen((open) => !open);
+                    setAmountStatus(null);
+                  }}
+                  aria-expanded={otherOpen}
+                  aria-controls="other-amount"
+                  aria-label={s.otherAmountAria}
+                  className={
+                    "inline-flex min-h-11 items-center rounded-lg border px-4 text-[14px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood " +
+                    (otherOpen
+                      ? "border-blood bg-blood text-white"
+                      : "border-line-strong bg-white text-ink hover:border-ink/30 hover:bg-paper")
+                  }
+                >
+                  {s.otherAmountChip}
+                </button>
               </div>
+              {otherOpen && (
+                <div
+                  id="other-amount"
+                  className="mt-3 rounded-lg border border-line bg-white p-3"
+                >
+                  <label
+                    htmlFor="other-amount-input"
+                    className="block text-[12px] font-semibold text-ink"
+                  >
+                    {s.otherAmountLabel}
+                  </label>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    <input
+                      id="other-amount-input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={otherAmount}
+                      onChange={(event) => setOtherAmount(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void copyOtherAmount();
+                        }
+                      }}
+                      placeholder={s.otherAmountPlaceholder}
+                      className="tabular h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-3 text-[14px] text-ink outline-none placeholder:text-ink-soft focus:border-blood focus:ring-3 focus:ring-blood/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void copyOtherAmount()}
+                      className="btn min-h-11 bg-ink px-4 text-[13px] text-white hover:bg-ink/90"
+                    >
+                      {s.otherAmountCopy}
+                    </button>
+                  </div>
+                </div>
+              )}
               <p
                 aria-live="polite"
                 className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
@@ -647,7 +715,9 @@ export function SupportPageClient({
                         "{amount}",
                         formatAmount(amountStatus.amount),
                       )
-                    : s.amountCopyFailed}
+                    : amountStatus.state === "invalid"
+                      ? s.amountInvalid
+                      : s.amountCopyFailed}
               </p>
             </div>
 

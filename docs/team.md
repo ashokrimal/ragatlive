@@ -86,8 +86,9 @@ for costs, not for blood.
 The [/support](/support) page names the three running costs and their billing
 period: hosting every month, messages every month, and the domain once a year. It
 says how support is spent. It lists no rupee cost figures yet. It does show
-suggested gift amounts (Rs 100, Rs 500 and Rs 1,000) as examples only; a tap
-copies the amount to paste in a wallet app.
+suggested gift amounts (Rs 100, Rs 500 and Rs 1,000) as examples only, plus an
+Other chip to type another amount. A tap copies the plain number to paste in a
+wallet app. An empty or non-numeric entry shows a message and copies nothing.
 
 ### Ways to give
 
