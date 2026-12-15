@@ -33,14 +33,14 @@ const DONATION_LINKS = [
   {
     label: "GitHub Sponsors",
     href: `https://github.com/sponsors/${REPO_OWNER}`,
-    description: "Monthly or one-time, through GitHub. Recurring support is the most useful.",
+    descKey: "githubSponsorDesc",
   },
   {
     label: "Ko-fi",
     href: "https://ko-fi.com/ashokrimal",
-    description: "One-time tip, no account required for the donor.",
+    descKey: "kofiDesc",
   },
-];
+] as const;
 
 function QrImage({
   src,
@@ -99,28 +99,27 @@ function QrImage({
   );
 }
 
-const SHARE_LINKS = [
-  {
-    label: "WhatsApp",
-    href: `https://wa.me/?text=${encodeURIComponent(
-      "RagatLive — free, open-source blood coordination for Nepal. Post a request or register as a donor: " + REPO_URL,
-    )}`,
-  },
-  {
-    label: "X / Twitter",
-    href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      "RagatLive — free, open-source blood coordination for Nepal. " + REPO_URL,
-    )}`,
-  },
-  {
-    label: "Facebook",
-    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}`,
-  },
-];
-
 export function SupportPageClient() {
   const { t } = useLang();
   const s = t.support;
+  const shareLinks = [
+    {
+      label: "WhatsApp",
+      href: `https://wa.me/?text=${encodeURIComponent(
+        s.shareText.replace("{url}", REPO_URL),
+      )}`,
+    },
+    {
+      label: "X / Twitter",
+      href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+        s.shareTextShort.replace("{url}", REPO_URL),
+      )}`,
+    },
+    {
+      label: "Facebook",
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}`,
+    },
+  ];
   const supporters = [...SUPPORTERS].sort(
     (a, b) =>
       TIER_RANK[b.tier] - TIER_RANK[a.tier] || b.date.localeCompare(a.date),
@@ -287,7 +286,7 @@ export function SupportPageClient() {
                       <h3 className="text-[15px] font-bold text-ink">{link.label}</h3>
                     </div>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
-                      {link.description}
+                      {s[link.descKey]}
                     </p>
                     <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-blood">
                       {s.donateCta} <ArrowRight className="h-3.5 w-3.5" />
@@ -603,7 +602,7 @@ export function SupportPageClient() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              {SHARE_LINKS.map((link) => (
+              {shareLinks.map((link) => (
                 <a
                   key={link.label}
                   href={link.href}
