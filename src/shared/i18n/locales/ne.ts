@@ -50,7 +50,9 @@ export const ne: PartialDict = {
     eyebrow: "एउटै बोट, तीन च्यानल",
     title: "तपाईंसँग भएको च्याटमै RagatLive प्रयोग गर्नुहोस्।",
     lead: "तीनै बोटले एउटै दिमाग साझा गर्छन्। WhatsApp, Telegram वा Discord मा पोस्ट गरिएको अनुरोध एउटै लाइभ बोर्डमा देखिन्छ। कुनै पनि च्यानलबाट बन्द गर्दा सम्पर्क नम्बर सबैतिर लुक्छ।",
-    live: "सक्रिय",
+    betaNote:
+      "तीनै च्यानल बिटामा छन्। कुनै डिप्लोयमेन्टमा च्यानल अफलाइन हुन सक्छ र ढिलो जवाफ दिन सक्छ वा नदिन पनि सक्छ।",
+    beta: "बिटा",
     notConfigured: "सेटअप भएको छैन",
     notConnected: "यो च्यानल अहिले यो डिप्लोयमेन्टमा जोडिएको छैन।",
     tryMessage: "एउटा सन्देश प्रयास गर्नुहोस्",
@@ -98,7 +100,7 @@ export const ne: PartialDict = {
     setupLink: "WhatsApp पृष्ठ खोल्नुहोस्",
   },
   whatsappPage: {
-    liveBadge: "WhatsApp मा सक्रिय",
+    liveBadge: "WhatsApp मा बिटा",
     heroTitleLine1: "एउटा सन्देश पठाउनुहोस्।",
     heroTitleLine2: "त्यही लाइभ अनुरोध बन्छ।",
     heroLead:

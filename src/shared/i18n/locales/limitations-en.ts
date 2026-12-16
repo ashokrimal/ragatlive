@@ -3,7 +3,7 @@ import type { LimitationsDict } from "./limitations";
 export const limitationsEn: LimitationsDict = {
   eyebrow: "Transparency",
   title: "What works today, and what does not",
-  updated: "Last updated: 11 December 2026",
+  updated: "Last updated: 16 December 2026",
   intro:
     "RagatLive is a small, open-source project. This page lists what you can trust today, what is still limited, and what is not ready for real use. Each item links to the issue that tracks it.",
   emergencyTitle: "In an emergency, do not wait for this site",
@@ -35,8 +35,8 @@ export const limitationsEn: LimitationsDict = {
       issue: 126,
     },
     {
-      title: "Bots are prototypes",
-      body: "WhatsApp, Telegram and Discord can be offline on a given deployment. A channel may answer late or not at all.",
+      title: "Bots are in beta",
+      body: "WhatsApp, Telegram and Discord work in beta. A channel can be offline on a given deployment and may answer late or not at all.",
       issue: 133,
     },
     {

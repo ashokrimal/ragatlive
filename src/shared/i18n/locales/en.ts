@@ -49,7 +49,9 @@ export const en = {
     eyebrow: "One bot, three channels",
     title: "Use RagatLive in the chat you already have.",
     lead: "All three bots share the same brain. A request posted on WhatsApp, Telegram or Discord appears on the same live board. Close it from any channel and the contact number disappears everywhere.",
-    live: "Live",
+    betaNote:
+      "All three channels are in beta. A channel can be offline on a given deployment and may answer late or not at all.",
+    beta: "Beta",
     notConfigured: "Not configured",
     notConnected: "This channel is not connected on this deployment yet.",
     tryMessage: "Try a message",
@@ -97,7 +99,7 @@ export const en = {
     setupLink: "Open the WhatsApp page",
   },
   whatsappPage: {
-    liveBadge: "Live on WhatsApp",
+    liveBadge: "Beta on WhatsApp",
     heroTitleLine1: "Send one message.",
     heroTitleLine2: "It becomes a live request.",
     heroLead:

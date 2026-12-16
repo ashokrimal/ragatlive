@@ -29,6 +29,9 @@ export function whatsappBot(
 ): { href: string; display: string } | null {
   const digits = (env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "");
   if (digits.length < 10) return null;
+  // A number in the US 555 range is a test number (Meta's test number is
+  // +1 555 141 8907). Never show it as a live contact.
+  if (digits.startsWith("1555")) return null;
   const template = "Blood group: \nHospital: \nContact: ";
   return {
     href: `https://wa.me/${digits}?text=${encodeURIComponent(template)}`,

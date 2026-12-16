@@ -86,8 +86,11 @@ does not trust the caller.
 ## 5. Add the bot number page value
 
 `WHATSAPP_BOT_NUMBER` is the number a person should message, in international
-format with digits only. The `/whatsapp` page and `/bots` page use it to build
-the chat link. If it is wrong, the buttons open the wrong chat.
+format with digits only, for example `9779800000000`. The `/whatsapp` page and
+`/bots` page use it to build the chat link. If it is wrong, the buttons open
+the wrong chat. Use a real number that a donor in Nepal can message. A test
+number in the US `+1 555` range is rejected, and the WhatsApp channel then
+stays hidden and reads as not connected.
 
 ## 6. Donor alert templates
 
@@ -161,4 +164,4 @@ configured, the sweep claims nothing and sends nothing.
 
 ---
 
-Last reviewed: 2026-12-12
+Last reviewed: 2026-12-16
