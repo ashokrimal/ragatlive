@@ -15,6 +15,7 @@ import { BloodBadge } from "./BloodBadge";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import type { PublicRequest } from "@/shared/types";
 import { cn, waShareLink } from "@/shared/utils";
+import { formatPlace } from "@/shared/place";
 import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
@@ -57,13 +58,13 @@ export function RequestCard({
 
   // The message a family forwards to a WhatsApp group — the main way a request
   // travels, so it is written in the reader's language, not the site's.
+  const place = formatPlace(request.city, request.district);
   const shareText = isActive
     ? fill(t.card.shareActive, {
         urgency: urgencyLabel,
         group: request.bloodGroup,
         hospital: request.hospitalName,
-        city: request.city,
-        district: request.district,
+        place,
         units: unitsText,
         url: `${origin}${path}`,
       })
@@ -140,7 +141,7 @@ export function RequestCard({
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-soft">
         <span className="inline-flex items-center gap-1.5 font-medium text-ink">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-soft" aria-hidden />
-          {request.city}, {request.district}
+          {place}
         </span>
         <span aria-hidden="true" className="text-line">
           /

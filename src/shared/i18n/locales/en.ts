@@ -346,7 +346,7 @@ export const en = {
     hospitalListedHint:
       "This hospital is on the admin list. Hospital staff have not confirmed this request.",
     shareActive:
-      "🚨 {urgency} — {group} blood needed at {hospital}, {city} ({district}). {units} needed.\nLive status & contact: {url}",
+      "🚨 {urgency} — {group} blood needed at {hospital}, {place}. {units} needed.\nLive status & contact: {url}",
     shareClosed:
       "✅ {code} — {group} blood request in {city} is now {status}.",
   },
