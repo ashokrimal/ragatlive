@@ -94,9 +94,7 @@ export function LiveBoard({
   const [urgency, setUrgency] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
-  const [tab, setTab] = useState<BoardTab>(
-    initialStats.activeRequests > 0 ? "active" : "all",
-  );
+  const [tab, setTab] = useState<BoardTab>("active");
   const [now, setNow] = useState(Date.now());
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -230,6 +228,7 @@ export function LiveBoard({
   const fulfilledCount = stats.fulfilledTotal;
   const expiredCount = stats.expiredRequests;
   const closedCount = stats.closedRequests;
+  const activeEmpty = tab === "active" && !hasFilters;
 
   function resetFilters() {
     setDistrict("all");
@@ -243,7 +242,9 @@ export function LiveBoard({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-blood">
-            {t.board.liveAcrossNepal}
+            {stats.activeRequests > 0
+              ? t.board.liveAcrossNepal
+              : t.board.quietEyebrow}
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t.board.title}
@@ -295,7 +296,7 @@ export function LiveBoard({
             ["active", fill(t.board.tabActive, { n: activeCount })],
             ["fulfilled", fill(t.board.tabFulfilled, { n: fulfilledCount })],
             ["expired", fill(t.board.tabExpired, { n: expiredCount })],
-            ["all", fill(t.board.tabAll, { n: activeCount + fulfilledCount + expiredCount })],
+            ["all", fill(t.board.tabAll, { n: activeCount + closedCount })],
           ] as const
         ).map(([value, label]) => {
           const active = tab === value;
@@ -488,10 +489,10 @@ export function LiveBoard({
               <Droplet className="h-5 w-5" aria-hidden />
             </span>
             <h3 className="font-display mt-4 text-lg font-bold text-ink">
-              {t.board.emptyTitle}
+              {activeEmpty ? t.board.emptyActiveTitle : t.board.emptyTitle}
             </h3>
             <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
-              {t.board.emptyBody}
+              {activeEmpty ? t.board.emptyActiveBody : t.board.emptyBody}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
               {hasFilters && (
@@ -499,14 +500,20 @@ export function LiveBoard({
                   {t.board.clearFilters}
                 </button>
               )}
-              <Link href="/request" className="btn btn-blood text-[13px]">
+              <Link
+                href="/blood-banks"
+                className={activeEmpty ? "btn btn-blood text-[13px]" : "btn btn-outline text-[13px]"}
+              >
+                {t.board.callBloodBank}
+              </Link>
+              <Link
+                href="/request"
+                className={activeEmpty ? "btn btn-outline text-[13px]" : "btn btn-blood text-[13px]"}
+              >
                 {t.board.postARequest} <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <Link href="/donor" className="btn btn-outline text-[13px]">
-                Become a donor
-              </Link>
-              <Link href="/blood-banks" className="btn btn-outline text-[13px]">
-                Find a blood bank
+                {t.board.becomeDonor}
               </Link>
             </div>
           </motion.div>

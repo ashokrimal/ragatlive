@@ -187,6 +187,7 @@ export const ne: PartialDict = {
     spotlightUnitsPlural: "{n} युनिट",
     spotlightView: "अनुरोध हेर्नुहोस्",
     heroCaption: "काठमाडौं समन्वय डेस्क · ७७ वटै जिल्लामा लाइभ",
+    heroCaptionQuiet: "काठमाडौं समन्वय डेस्क · अहिले कुनै सक्रिय अनुरोध छैन",
     heroCaptionCta: "अनुरोध राख्नुहोस्",
     statActive: "सक्रिय अनुरोध",
     statCritical: "अति जरुरी",
@@ -272,6 +273,7 @@ export const ne: PartialDict = {
   },
   board: {
     liveAcrossNepal: "नेपालभर लाइभ",
+    quietEyebrow: "अहिले कुनै सक्रिय अनुरोध छैन",
     title: "अहिलेका रगत अनुरोधहरू",
     stats: "{active} सक्रिय · {critical} अति जरुरी · {donors} रक्तदाता तयार",
     synced: "अपडेट {time}",
@@ -308,6 +310,11 @@ export const ne: PartialDict = {
     emptyTitle: "मिल्दो रगत अनुरोध भेटिएन",
     emptyBody:
       "तपाईंले छान्नुभएको विवरण अनुसार अनुरोध छैन। नयाँ अनुरोध राख्नुहोस् वा फिल्टर हटाउनुहोस्।",
+    emptyActiveTitle: "अहिले कुनै सक्रिय रगत अनुरोध छैन",
+    emptyActiveBody:
+      "तपाईं वा नजिकै कसैलाई रगत चाहिएमा सिधै ब्लड बैंकमा फोन गर्नुहोस्। तपाईं अनुरोध पनि राख्न सक्नुहुन्छ — नजिकका रक्तदातालाई सेकेन्डभरमै सूचना जान्छ।",
+    callBloodBank: "ब्लड बैंकमा फोन गर्नुहोस्",
+    becomeDonor: "रक्तदाता बन्नुहोस्",
     clearFilters: "फिल्टर हटाउनुहोस्",
     postARequest: "अनुरोध राख्नुहोस्",
     loading: "लोड हुँदैछ…",
