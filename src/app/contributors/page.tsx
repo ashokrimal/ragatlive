@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -29,18 +30,12 @@ import {
 // an hour.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contributors",
   description:
     "Everyone who has built RagatLive, with the features they shipped and their role — read live from the repository's commit history.",
-  alternates: { canonical: "/contributors" },
-  openGraph: {
-    title: "Contributors · RagatLive",
-    description:
-      "Everyone who has built RagatLive, with the features they shipped and their role.",
-    url: "/contributors",
-  },
-};
+  path: "/contributors",
+});
 
 function formatDate(iso: string | null): string | null {
   if (!iso) return null;

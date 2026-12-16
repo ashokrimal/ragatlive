@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -5,10 +6,12 @@ import { UnsubscribeClient } from "@/components/UnsubscribeClient";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Email alert preferences",
-  description: "Opt out of RagatLive high-urgency donor email notifications.",
-};
+  description:
+    "Opt out of RagatLive high-urgency donor email notifications.",
+  path: "/donor/unsubscribe",
+});
 
 export default async function DonorUnsubscribePage({
   searchParams,

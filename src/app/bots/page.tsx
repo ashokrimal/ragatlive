@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 
 import { BotsPageClient } from "@/components/BotsPageClient";
@@ -11,11 +12,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Bot channels",
   description:
     "Use RagatLive on WhatsApp, Telegram or Discord. Post a blood request, close it, register as a donor and manage availability from the chat you already use.",
-};
+  path: "/bots",
+});
 
 export default function BotsPage() {
   return (

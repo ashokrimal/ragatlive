@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 
 import { SiteFooter } from "@/components/SiteFooter";
@@ -22,11 +23,12 @@ import { getAlertDeliverySummary } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "WhatsApp bot",
   description:
     "Post a blood request, register as a donor, or close a request with DONE from WhatsApp. This page shows the live bot number and the messages it understands.",
-};
+  path: "/whatsapp",
+});
 
 export default async function WhatsAppPage() {
   const bot = whatsappBot();

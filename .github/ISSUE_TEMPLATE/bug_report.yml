@@ -52,7 +52,7 @@ body:
     attributes:
       label: Where did you see it?
       options:
-        - The deployed site (rakta.ashokrimal.com.np)
+        - The deployed site (ragatlive.vercel.app)
         - A local checkout (npm run dev)
         - A fork or another deployment
     validations:

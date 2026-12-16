@@ -15,6 +15,7 @@ import { Preloader } from "@/components/Preloader";
 import { PwaInstall } from "@/components/PwaInstall";
 import { SkipLink } from "@/components/SkipLink";
 import { ToastProvider } from "@/components/Toast";
+import { absoluteUrl } from "@/shared/utils";
 import "./globals.css";
 
 const displayFont = Bricolage_Grotesque({
@@ -45,7 +46,7 @@ const nepaliFont = Noto_Sans_Devanagari({
   display: "swap",
 });
 
-const siteUrl = "https://ragatlive.vercel.app";
+const siteUrl = absoluteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

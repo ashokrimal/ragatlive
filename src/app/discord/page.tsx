@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 
 import { BotGuidePage } from "@/components/BotGuidePage";
@@ -7,11 +8,12 @@ import { discordBotInvite } from "@/server/bot-links";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Discord bot",
   description:
     "Learn how to use the RagatLive Discord bot: invite it to a server and use slash commands to post a blood request, register as a donor and manage alerts.",
-};
+  path: "/discord",
+});
 
 export default function DiscordPage() {
   const invite = discordBotInvite();

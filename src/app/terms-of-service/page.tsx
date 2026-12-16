@@ -1,13 +1,15 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms of Service",
   description:
     "The rules for using RagatLive: blood requests, donor registration, the public donor directory, certificates, alerts and moderation.",
-};
+  path: "/terms-of-service",
+});
 
 const UPDATED = "16 December 2026";
 
