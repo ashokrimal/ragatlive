@@ -186,6 +186,7 @@ export const en = {
     spotlightUnitsPlural: "{n} units",
     spotlightView: "View request",
     heroCaption: "Kathmandu coordination desk · Live across all 77 districts",
+    heroCaptionQuiet: "Kathmandu coordination desk · No active requests right now",
     heroCaptionCta: "Post a request",
     statActive: "Active requests",
     statCritical: "Critical now",
@@ -272,6 +273,7 @@ export const en = {
   },
   board: {
     liveAcrossNepal: "Live across Nepal",
+    quietEyebrow: "No active requests now",
     title: "Blood requests right now",
     stats: "{active} active · {critical} critical · {donors} donors ready",
     synced: "synced {time}",
@@ -308,6 +310,11 @@ export const en = {
     emptyTitle: "No active requests right now",
     emptyBody:
       "Know someone who needs blood? Post a request, or become a donor and help the next family.",
+    emptyActiveTitle: "No active blood requests right now",
+    emptyActiveBody:
+      "If you or someone near you needs blood, call a blood bank directly. You can also post a request and nearby donors get an alert within seconds.",
+    callBloodBank: "Call a blood bank",
+    becomeDonor: "Become a donor",
     clearFilters: "Clear filters",
     postARequest: "Post a request",
     loading: "Loading…",

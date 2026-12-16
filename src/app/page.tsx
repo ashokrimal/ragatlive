@@ -22,9 +22,8 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   const stats = await getStats();
   const whatsapp = whatsappBot();
-  const defaultStatus = stats.activeRequests > 0 ? "active" : "all";
   const [page, trend] = await Promise.all([
-    listRequests({ status: defaultStatus, limit: 60, offset: 0 }),
+    listRequests({ status: "active", limit: 60, offset: 0 }),
     getFulfilledTrend(30),
   ]);
   const requests = page.requests;

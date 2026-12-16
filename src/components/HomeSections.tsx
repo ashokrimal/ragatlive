@@ -177,7 +177,9 @@ export function HomeHeroAndStats({
               ) : (
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 p-6 text-white">
                   <p className="text-sm font-medium text-white/90">
-                    {t.home.heroCaption}
+                    {stats.activeRequests > 0
+                      ? t.home.heroCaption
+                      : t.home.heroCaptionQuiet}
                   </p>
                   <Link
                     href="/request"
