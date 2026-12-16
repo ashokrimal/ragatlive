@@ -813,7 +813,11 @@ export function DonorForm({
         </div>
       </div>
 
-      <div className="mt-5 rounded-xl border border-line bg-paper p-4">
+      <details className="mt-5 rounded-xl border border-line bg-paper">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3.5 py-3 text-[13px] font-bold text-ink">
+          {t.donorForm.alertSettings}
+        </summary>
+        <div className="mt-2 rounded-xl border border-line bg-paper p-4">
         <span className="label mb-1">{t.donorForm.alertChannelLabel}</span>
         <p className="text-[12px] leading-relaxed text-ink-soft">
           {t.donorForm.alertChannelHint}
@@ -1040,6 +1044,7 @@ export function DonorForm({
           )}
         </span>
       </label>
+      </details>
 
       {formError && (
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2.5 text-[12px] font-medium text-blood-dark">
