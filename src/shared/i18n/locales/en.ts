@@ -152,7 +152,7 @@ export const en = {
     offlineTitleLine1: "The WhatsApp bot",
     offlineTitleLine2: "has no number yet.",
     offlineLead:
-      "We would rather say this plainly than show a number that does not answer. The web flow works today: post a request, watch it live, and close it with the secret link you get when posting.",
+      "We would rather say this plainly than show a number that does not answer. The web flow works today: post a request, watch it live, and close it with the private close link you get when posting.",
     postRequest: "Post a request on the web",
     seeBoard: "See the live board",
     worksTitle: "What works today",
@@ -212,7 +212,7 @@ export const en = {
     step3Num: "03.",
     step3Title: "Close once, hide the phone number",
     step3Body:
-      "Reply DONE on WhatsApp or tap Mark as fulfilled. Every shared link updates immediately and removes the family's phone number everywhere.",
+      "Reply DONE on WhatsApp, use /done on Telegram or Discord, or tap Mark as fulfilled on your private close link. Every shared link updates immediately and removes the family's phone number everywhere.",
     ctaBandEyebrow: "Emergency? Don't wait for a group reply.",
     ctaBandTitle:
       "Post the request. Share the link. Stop the calls the moment it's done.",
@@ -249,7 +249,7 @@ export const en = {
     items: [
       {
         q: "How do I post or close a request without creating an account?",
-        a: "Fill four short fields on the Request page or send a message on WhatsApp. Every request gets a live link immediately. When blood is arranged, open that link and use the secret close token in it — or reply DONE on WhatsApp — to close it.",
+        a: "Fill four short fields on the Request page or send a message on WhatsApp. Every request gets a live link immediately. Web posts also get a private close link with a secret close token. When blood is arranged, open that private link and tap Mark as fulfilled. If you posted on WhatsApp, reply DONE in that chat. On Telegram or Discord, use /done.",
       },
       {
         q: "Is my family's or donor's phone number kept private?",
@@ -408,7 +408,7 @@ export const en = {
       "Your phone number is shown only while this request is active. Once fulfilled or after 24 hours, it disappears.",
     submitting: "Posting…",
     submit: "Post blood request",
-    noAccount: "No account needed · closes with your secret link",
+    noAccount: "No account needed · closes with your private close link",
     verifyPhoneOptional: "Verify this phone (optional)",
     whatsappTitle: "Prefer WhatsApp?",
     whatsappBody:
@@ -815,7 +815,7 @@ export const en = {
     donorAnswer:
       "Register in under a minute with your blood group, district, and phone number. Your number stays private and a 90-day cooldown protects your health.",
     closeAnswer:
-      "Open your request's live link and click 'Mark as fulfilled' using the secret close token in that link, or reply DONE in WhatsApp.",
+      "Open the private close link you got when posting and tap 'Mark as fulfilled', or reply DONE in WhatsApp. On Telegram or Discord, use /done.",
     phoneAnswer:
       "Family phone numbers are only visible while a request is active. As soon as it is fulfilled or expires after 24 hours, the number is hidden.",
     groupsAnswer:
@@ -825,7 +825,7 @@ export const en = {
     reportAnswer:
       "Every active request has a Report button at the bottom of its status page to flag fake or duplicate posts.",
     howAnswer:
-      "Post a request → share the live link in your groups → close it with the secret close token the moment blood is arranged.",
+      "Post a request → share the live link in your groups → keep the private close link and use it to close the request (or reply DONE) the moment blood is arranged.",
     districtAnswer:
       "RagatLive covers all 77 districts across Nepal, matching donors within the same district.",
     contributorsAnswer:
@@ -852,6 +852,11 @@ export const en = {
       "Real district map. The pin marks the district centre, not the exact hospital gate. Call the family to confirm the gate or ward.",
     mapAlt:
       "Map of Nepal with {district} highlighted; the marker shows the district centre, not the exact hospital",
+    closeUsesToken: "This uses the close token in your private link.",
+    closeNeedsPrivateLink:
+      "To close this request, open the private link you saved when posting. It has the close token in it.",
+    closeWhatsappHint:
+      "Posted from WhatsApp? Reply DONE in that chat instead. On Telegram or Discord, use /done.",
   },
   poster: {
     titleRequest: "Need blood?",

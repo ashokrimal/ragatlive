@@ -730,7 +730,7 @@ export async function handleIncomingMessage(
       return {
         replies: [
           `Only the family who posted ${request.shortCode} can close it from this number.`,
-          `Open ${link(origin, request.shortCode)} and use the secret close token in that link instead.`,
+          `Ask the person who posted it to reply DONE from the chat that posted it, or to open their private close link on the web.`,
         ],
       };
     }
