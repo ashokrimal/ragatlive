@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,11 +11,19 @@ import { getDonorById } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Donation certificate",
-  description:
-    "Preview and download a RagatLive certificate of blood donation. The donor confirms the registered phone number first.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return pageMetadata({
+    title: "Donation certificate",
+    description:
+      "Preview and download a RagatLive certificate of blood donation. The donor confirms the registered phone number first.",
+    path: `/donors/${id}/certificate`,
+  });
+}
 
 type Props = { params: Promise<{ id: string }> };
 

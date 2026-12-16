@@ -1,13 +1,15 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
   description:
     "What RagatLive collects, what is public, who sees contact numbers, how long data is kept, and how to change or remove your information.",
-};
+  path: "/privacy-policy",
+});
 
 const UPDATED = "9 December 2026";
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 
 import { BotGuidePage } from "@/components/BotGuidePage";
@@ -7,11 +8,12 @@ import { telegramBot } from "@/server/bot-links";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Telegram bot",
   description:
     "Learn how to use the RagatLive Telegram bot: post a blood request, check its status, close it, register as a donor and manage availability.",
-};
+  path: "/telegram",
+});
 
 export default function TelegramPage() {
   const bot = telegramBot();

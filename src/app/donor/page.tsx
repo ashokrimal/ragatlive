@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -23,11 +24,12 @@ import { BLOOD_GROUPS } from "@/shared/types";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Become a blood donor",
   description:
     "Register as a voluntary blood donor in Nepal. Choose WhatsApp or opt-in email alerts for high-urgency requests, stay private, and keep the 90-day cooldown.",
-};
+  path: "/donor",
+});
 
 export default async function DonorPage({
   searchParams,

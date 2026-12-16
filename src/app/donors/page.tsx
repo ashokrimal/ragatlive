@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Droplet, MapPin, Trophy, Users } from "lucide-react";
@@ -9,11 +10,12 @@ import { listDonors } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Donor directory and leaderboard",
   description:
     "Voluntary blood donors who chose to be listed, with country, province, district and city leaderboards. Phone numbers are never shown.",
-};
+  path: "/donors",
+});
 
 function DonorRow({
   rank,

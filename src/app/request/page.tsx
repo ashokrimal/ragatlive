@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -6,11 +7,12 @@ import { RequestHero } from "@/components/RequestHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Post a blood request",
   description:
     "Post an emergency blood request in 30 seconds. No account, no app — a live shareable status link is created instantly.",
-};
+  path: "/request",
+});
 
 export default async function RequestPage({
   searchParams,

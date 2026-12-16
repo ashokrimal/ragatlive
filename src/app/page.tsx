@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { FulfilledTrendChart } from "@/components/FulfilledTrendChart";
 import { HomeFaq } from "@/components/HomeFaq";
 import {
@@ -13,6 +14,10 @@ import { whatsappBot } from "@/server/bot-links";
 import { toPublicRequest } from "@/shared/serialize";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const stats = await getStats();

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 
 import { SEED_BLOOD_BANKS } from "@/data/blood-banks";
@@ -8,11 +9,12 @@ import { listApprovedBloodBanks } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Blood banks in Nepal with phone numbers",
   description:
     "Find blood banks and hospital blood units across Nepal. Search by district, sort by distance and call the bank directly. Community numbers are checked by a volunteer first.",
-};
+  path: "/blood-banks",
+});
 
 export default async function BloodBanksPage() {
   const community = await listApprovedBloodBanks();
