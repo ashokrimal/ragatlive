@@ -466,6 +466,7 @@ export const en = {
     emailOtpVerified: "Email verified",
     emailOtpVerify: "Verify",
     errEmailCode: "Enter the 6-digit code sent to your email.",
+    alertSettings: "Alert settings",
     alertChannelLabel: "How should we alert you?",
     alertChannelHint:
       "Email alerts are sent only for Critical & Urgent requests in your district as a low-noise alternative to WhatsApp.",

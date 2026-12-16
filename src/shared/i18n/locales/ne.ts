@@ -466,6 +466,7 @@ export const ne: PartialDict = {
     emailOtpVerified: "इमेल सत्यापित भयो",
     emailOtpVerify: "सत्यापित गर्नुहोस्",
     errEmailCode: "तपाईंको इमेलमा पठाइएको ६ अंकको कोड लेख्नुहोस्।",
+    alertSettings: "सूचना सेटिङ",
     alertChannelLabel: "सूचना कसरी प्राप्त गर्न चाहनुहुन्छ?",
     alertChannelHint:
       "ह्वाट्सएपको विकल्पका रूपमा जिल्लाका अति जरुरी (Critical र Urgent) अनुरोधका लागि मात्र इमेल पठाइन्छ।",
