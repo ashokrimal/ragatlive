@@ -39,6 +39,7 @@ import {
 import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
 import { DIRECT_SPONSORS } from "@/shared/direct-sponsors";
 import { normalizeCustomAmount } from "@/shared/amounts";
+import { absoluteUrl } from "@/shared/utils";
 
 const DONATION_LINKS = [
   {
@@ -163,27 +164,28 @@ export function SupportPageClient({
       .replace("{min}", formatTierNumber(band.min))
       .replace("{max}", formatTierNumber(band.max));
   };
+  const shareUrl = absoluteUrl("/support");
   const shareLinks = [
     {
       label: "WhatsApp",
       href: `https://wa.me/?text=${encodeURIComponent(
-        s.shareText.replace("{url}", REPO_URL),
+        s.shareText.replace("{url}", shareUrl),
       )}`,
     },
     {
       label: "X / Twitter",
       href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-        s.shareTextShort.replace("{url}", REPO_URL),
+        s.shareTextShort.replace("{url}", shareUrl),
       )}`,
     },
     {
       label: "Facebook",
-      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}`,
+      href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
     },
     {
       label: "Telegram",
       href: `https://t.me/share/url?url=${encodeURIComponent(
-        REPO_URL,
+        shareUrl,
       )}&text=${encodeURIComponent(s.shareTextPlain)}`,
     },
   ];
@@ -1032,7 +1034,7 @@ export function SupportPageClient({
                   {link.label}
                 </a>
               ))}
-              <CopyLinkButton url={REPO_URL} />
+              <CopyLinkButton url={shareUrl} />
             </div>
           </div>
         </section>
