@@ -111,7 +111,7 @@ export function inferRole(input: {
   return "Contributor";
 }
 
-function isBotLogin(login: string, type?: string): boolean {
+export function isBotLogin(login: string, type?: string): boolean {
   return type === "Bot" || /\[bot\]$/i.test(login) || /^(github-actions|dependabot)$/i.test(login);
 }
 
@@ -173,9 +173,16 @@ export function buildContributorReport(
     byLogin.set(key, entry);
   }
 
-  const totalCommits = people.reduce((sum, person) => sum + person.contributions, 0) || 1;
+  // Bot accounts (Dependabot, GitHub Actions, ...) are automation, not people:
+  // they are excluded from the contributor list and from the commit totals.
+  const humanPeople = people.filter(
+    (person) => !isBotLogin(person.login, person.type),
+  );
 
-  const contributors = people
+  const totalCommits =
+    humanPeople.reduce((sum, person) => sum + person.contributions, 0) || 1;
+
+  const contributors = humanPeople
     .map((person) => {
       const history = byLogin.get(person.login.toLowerCase()) ?? [];
       const dates = history
@@ -212,9 +219,9 @@ export function buildContributorReport(
     .sort((a, b) => b.commits - a.commits);
 
   return {
-    available: people.length > 0,
+    available: humanPeople.length > 0,
     contributors,
-    totalCommits: people.reduce((sum, person) => sum + person.contributions, 0),
+    totalCommits: humanPeople.reduce((sum, person) => sum + person.contributions, 0),
     fetchedAt: now.toISOString(),
   };
 }
