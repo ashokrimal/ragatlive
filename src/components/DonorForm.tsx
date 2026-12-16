@@ -914,12 +914,13 @@ export function DonorForm({
                 className="field"
               />
               {errors.email && <FieldError message={errors.email} />}
-              <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                {t.donorForm.emailVerifyHint}
-              </p>
-              {emailDelivery === "off" && (
+              {emailDelivery === "off" ? (
                 <p className="mt-1 text-[11px] leading-relaxed font-medium text-urgent">
-                  {t.donorForm.emailOffNote}
+                  {t.donorForm.emailUnavailableNote}
+                </p>
+              ) : (
+                <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
+                  {t.donorForm.emailVerifyHint}
                 </p>
               )}
               {emailDelivery === "test" && (
@@ -928,6 +929,7 @@ export function DonorForm({
                 </p>
               )}
 
+              {emailDelivery !== "off" && (
               <div className="mt-2 space-y-2">
                 {emailVerified ? (
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
@@ -971,7 +973,7 @@ export function DonorForm({
                   <button
                     type="button"
                     onClick={sendEmailOtp}
-                    disabled={sendingEmailOtp || emailDelivery === "off"}
+                    disabled={sendingEmailOtp}
                     className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
                   >
                     {sendingEmailOtp
@@ -983,6 +985,7 @@ export function DonorForm({
                   <p className="text-[11px] font-medium text-blood">{emailOtpError}</p>
                 )}
               </div>
+              )}
             </div>
 
             {wantsEmail && (
