@@ -70,43 +70,43 @@ function QrImage({
   comingSoon: string;
   hint: string;
 }) {
-  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  // Show the QR from the first paint. Switch to the placeholder only when the
+  // file is missing or the image fails to load.
+  const [failed, setFailed] = useState(!src);
   const imgRef = useRef<HTMLImageElement>(null);
 
-  // A server-rendered image can finish loading (or fail) before hydration
-  // attaches onLoad/onError, so check the final state once on mount.
+  // A server-rendered image can fail before hydration attaches onError, so
+  // check the final state once on mount.
   useEffect(() => {
     const el = imgRef.current;
     if (!el || !el.complete) return;
-    setStatus(el.naturalWidth > 0 ? "ok" : "error");
+    if (el.naturalWidth === 0) setFailed(true);
   }, []);
 
+  if (failed) {
+    return (
+      <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+        <QrCode className="h-8 w-8 text-ink-soft" aria-hidden="true" />
+        <p className="text-[12px] font-bold text-ink">{comingSoon}</p>
+        <p className="text-[11px] leading-snug text-ink-soft">{hint}</p>
+      </div>
+    );
+  }
+
   return (
-    <>
-      {status !== "ok" && (
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-          <QrCode className="h-8 w-8 text-ink-soft" aria-hidden="true" />
-          <p className="text-[12px] font-bold text-ink">{comingSoon}</p>
-          <p className="text-[11px] leading-snug text-ink-soft">{hint}</p>
-        </div>
-      )}
-      {/* eslint-disable-next-line @next/next/no-img-element -- static QR image, no optimisation needed */}
-      <img
-        src={src}
-        srcSet={srcSet}
-        sizes="240px"
-        alt={alt}
-        width={width}
-        height={height}
-        ref={imgRef}
-        draggable={false}
-        className={
-          status === "ok" ? "block h-auto w-full select-none" : "hidden"
-        }
-        onLoad={() => setStatus("ok")}
-        onError={() => setStatus("error")}
-      />
-    </>
+    /* eslint-disable-next-line @next/next/no-img-element -- static QR image, no optimisation needed */
+    <img
+      src={src}
+      srcSet={srcSet}
+      sizes="240px"
+      alt={alt}
+      width={width}
+      height={height}
+      ref={imgRef}
+      draggable={false}
+      className="block h-auto w-full select-none"
+      onError={() => setFailed(true)}
+    />
   );
 }
 
