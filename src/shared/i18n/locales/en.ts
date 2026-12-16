@@ -462,10 +462,10 @@ export const en = {
     emailPlaceholder: "you@example.com",
     emailVerifyHint:
       "Optional. A verified email shows a badge and lets you join the donor directory. It is never shown publicly.",
-    emailOffNote:
-      "Email codes are not set up on this deployment. Verify your phone instead.",
+    emailUnavailableNote:
+      "Email verification is not available right now. Verify your phone instead.",
     emailTestNote:
-      "Email codes are in test mode. They only reach the address that owns the Resend account.",
+      "Email codes are being tested and may not arrive. Verify your phone instead.",
     verifyPhoneOptional: "Verify this phone (optional)",
     publicOffHint:
       "Your phone number and email stay private. You can turn this off any time with PUBLIC OFF to the bot.",
