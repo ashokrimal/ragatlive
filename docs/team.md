@@ -130,6 +130,9 @@ A shared link to [/support](/support) shows a preview card in WhatsApp, Telegram
 and X: the RagatLive drop mark, the word Support and the page title. The card
 is a 1200 × 630 PNG made by `src/app/support/opengraph-image.tsx` with
 `next/og`, with flat colours and no photos so it stays small on a slow phone.
+The share buttons and the copy button on the page share the site's `/support`
+URL from `absoluteUrl`, not the GitHub repo. Links to issues and docs still go
+to GitHub.
 
 A test opens every shown QR image and checks that it pays the number on its card,
 so a wrong image fails before a donor sees it.
@@ -227,4 +230,4 @@ All team members follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 ---
 
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-16
