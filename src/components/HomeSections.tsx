@@ -9,7 +9,6 @@ import type { PublicRequest } from "@/shared/types";
 import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { formatPlace } from "@/shared/place";
-import { LanguageToggle } from "./LanguageToggle";
 import { AnimatedNumber, Reveal, Stagger, StaggerItem } from "./Motion";
 import type { BoardStats } from "./LiveBoard";
 
@@ -44,7 +43,6 @@ export function HomeHeroAndStats({
           <p className="text-xs font-medium text-ink-soft sm:text-sm">
             {t.home.eyebrow}
           </p>
-          <LanguageToggle />
         </div>
 
         <div className="mt-8 grid items-stretch gap-10 [&>*]:min-w-0 lg:mt-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
