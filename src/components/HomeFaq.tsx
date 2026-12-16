@@ -69,16 +69,15 @@ export function HomeFaq() {
                     </button>
                   </h3>
 
-                  {isOpen && (
-                    <div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={buttonId}
-                      className="pb-5 pr-6 text-sm leading-[1.68] text-ink-soft sm:text-[15px]"
-                    >
-                      {item.a}
-                    </div>
-                  )}
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={buttonId}
+                    hidden={!isOpen}
+                    className="pb-5 pr-6 text-sm leading-[1.68] text-ink-soft sm:text-[15px]"
+                  >
+                    {item.a}
+                  </div>
                 </div>
               );
             })}
