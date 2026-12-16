@@ -17,7 +17,7 @@ import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { WebAlerts } from "@/components/WebAlerts";
-import { isEligibleToDonate } from "@/shared/blood-logic";
+import { isReadyDonor } from "@/shared/blood-logic";
 import { listDonors } from "@/server/db";
 import { BLOOD_GROUPS } from "@/shared/types";
 
@@ -39,9 +39,7 @@ export default async function DonorPage({
   const emailAlerts = emailAlertConfig();
   const anyAlertsConfigured = alerts.configured || emailAlerts.configured;
   const donors = await listDonors();
-  const available = donors.filter(
-    (d) => d.isAvailable && isEligibleToDonate(d.lastDonatedAt),
-  );
+  const available = donors.filter((d) => isReadyDonor(d));
   const districts = new Set(donors.map((d) => d.district)).size;
   const byGroup = BLOOD_GROUPS.map((group) => ({
     group,

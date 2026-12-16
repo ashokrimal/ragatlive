@@ -1,4 +1,7 @@
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import {
+  COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
+  isReadyDonor,
+} from "@/shared/blood-logic";
 import type {
   BloodGroup,
   BloodRequest,
@@ -115,35 +118,40 @@ export async function pingDatabase(): Promise<{
 
 export async function getStats() {
   if (!(await ready())) return memGetStats();
-  const { rows } = await getPool().query<{
-    active_requests: string;
-    critical_requests: string;
-    closed_requests: string;
-    expired_requests: string;
-    fulfilled_total: string;
-    donors: string;
-    available_donors: string;
-    districts_covered: string;
-  }>(
-    `SELECT
-       count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active_requests,
-       count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
-       count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
-       count(*) FILTER (WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))::text AS expired_requests,
-       count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
-       (SELECT count(*) FROM donors)::text AS donors,
-       (SELECT count(*) FROM donors WHERE is_available)::text AS available_donors,
-       (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
-     FROM blood_requests`,
-  );
+  const [{ rows }, donorResult] = await Promise.all([
+    getPool().query<{
+      active_requests: string;
+      critical_requests: string;
+      closed_requests: string;
+      expired_requests: string;
+      fulfilled_total: string;
+      districts_covered: string;
+    }>(
+      `SELECT
+         count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active_requests,
+         count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
+         count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
+         count(*) FILTER (WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))::text AS expired_requests,
+         count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
+         (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
+       FROM blood_requests`,
+    ),
+    getPool().query<{ is_available: boolean; last_donated_at: Date | null }>(
+      `SELECT is_available, last_donated_at FROM donors`,
+    ),
+  ]);
   const row = rows[0];
+  const donors = donorResult.rows.map((donor) => ({
+    isAvailable: donor.is_available,
+    lastDonatedAt: donor.last_donated_at ? iso(donor.last_donated_at) : null,
+  }));
   return {
     activeRequests: Number(row?.active_requests ?? 0),
     criticalRequests: Number(row?.critical_requests ?? 0),
     closedRequests: Number(row?.closed_requests ?? 0),
     expiredRequests: Number(row?.expired_requests ?? 0),
-    donors: Number(row?.donors ?? 0),
-    availableDonors: Number(row?.available_donors ?? 0),
+    donors: donors.length,
+    availableDonors: donors.filter((donor) => isReadyDonor(donor)).length,
     districtsCovered: Number(row?.districts_covered ?? 0),
     fulfilledTotal: Number(row?.fulfilled_total ?? 0),
   };

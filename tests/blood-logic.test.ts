@@ -6,7 +6,10 @@ import {
   compatibleDonorGroups,
   daysUntilEligible,
   isEligibleToDonate,
+  isReadyDonor,
 } from "../src/shared/blood-logic";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 
 test("O- is the universal red-cell donor", () => {
   for (const recipient of ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const) {
@@ -74,4 +77,30 @@ test("90-day cooldown boundary", () => {
   assert.equal(isEligibleToDonate(exact), true);
   assert.equal(daysUntilEligible(justUnder), 1);
   assert.equal(daysUntilEligible(exact), 0);
+});
+
+test("a donor is ready only when available and past the cooldown", () => {
+  const now = Date.parse("2026-12-16T00:00:00Z");
+  const recent = new Date(now - 10 * 86_400_000).toISOString();
+  const old = new Date(now - 120 * 86_400_000).toISOString();
+  assert.equal(isReadyDonor({ isAvailable: true, lastDonatedAt: null }, now), true);
+  assert.equal(isReadyDonor({ isAvailable: true, lastDonatedAt: old }, now), true);
+  assert.equal(isReadyDonor({ isAvailable: true, lastDonatedAt: recent }, now), false);
+  assert.equal(isReadyDonor({ isAvailable: false, lastDonatedAt: null }, now), false);
+});
+
+test("home stats and donor page count ready donors with the shared rule", async () => {
+  for (const file of [
+    "src/server/db/repositories/stats.ts",
+    "src/server/db/memory.ts",
+    "src/app/donor/page.tsx",
+  ]) {
+    const source = await readFile(path.join(process.cwd(), file), "utf8");
+    assert.match(source, /isReadyDonor\(/, `${file} should use isReadyDonor`);
+    assert.doesNotMatch(
+      source,
+      /isAvailable\s*&&\s*isEligibleToDonate|filter\(\(d\) => d\.isAvailable\)\.length/,
+      `${file} should not keep an older ready-donor check`,
+    );
+  }
 });

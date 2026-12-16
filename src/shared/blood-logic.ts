@@ -45,6 +45,14 @@ export function isEligibleToDonate(lastDonatedAt: string | null, now = Date.now(
   return days >= DONATION_COOLDOWN_DAYS;
 }
 
+/** A donor is ready for alerts only when available and past the 90-day cooldown. */
+export function isReadyDonor(
+  donor: { isAvailable: boolean; lastDonatedAt: string | null },
+  now = Date.now(),
+): boolean {
+  return donor.isAvailable && isEligibleToDonate(donor.lastDonatedAt, now);
+}
+
 export function daysUntilEligible(lastDonatedAt: string | null, now = Date.now()): number {
   const days = daysSince(lastDonatedAt, now);
   if (days === null) return 0;

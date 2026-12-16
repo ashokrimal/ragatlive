@@ -8,6 +8,7 @@ import {
   COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
   canDonateTo,
   compatibleRecipientGroups,
+  isReadyDonor,
 } from "@/shared/blood-logic";
 import {
   PREDICTIVE_ALERT_CAPS,
@@ -1796,7 +1797,7 @@ export function memGetStats() {
     (r) => r.status === "FULFILLED",
   ).length;
   const donors = store.donors.length;
-  const availableDonors = store.donors.filter((d) => d.isAvailable).length;
+  const availableDonors = store.donors.filter((d) => isReadyDonor(d)).length;
   const districtsCovered = new Set(normalized.map((r) => r.district)).size;
 
   return {
@@ -1867,7 +1868,7 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
     },
     donors: {
       total: donors.length,
-      available: donors.filter((d) => d.isAvailable).length,
+      available: donors.filter((d) => isReadyDonor(d)).length,
       donations: donors.reduce((sum, d) => sum + (d.donationCount ?? 0), 0),
     },
     averageFulfillmentMinutes: averageMinutes,
