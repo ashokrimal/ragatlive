@@ -30,9 +30,6 @@ export function LoadingShell({
           className,
         )}
       >
-        <p role="status" className="sr-only">
-          Loading…
-        </p>
         {children}
       </main>
       <SiteFooter />
