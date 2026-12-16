@@ -43,7 +43,7 @@ function Status({ live }: { live: boolean }) {
             : "h-1.5 w-1.5 rounded-full bg-ink-soft/40"
         }
       />
-      {live ? t.bots.live : t.bots.notConfigured}
+      {live ? t.bots.beta : t.bots.notConfigured}
     </span>
   );
 }
@@ -152,6 +152,9 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
         </h1>
         <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-ink-soft">
           {b.lead}
+        </p>
+        <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-ink-soft">
+          {b.betaNote}
         </p>
       </section>
 

@@ -17,11 +17,16 @@ test("WhatsApp link normalises the number and formats a Nepali number", () => {
 });
 
 test("WhatsApp shows a non-Nepali number without broken grouping", () => {
-  const bot = whatsappBot({ WHATSAPP_BOT_NUMBER: "15551418907" });
+  const bot = whatsappBot({ WHATSAPP_BOT_NUMBER: "+1 415 555 0123" });
   assert.deepEqual(bot, {
-    href: "https://wa.me/15551418907?text=Blood%20group%3A%20%0AHospital%3A%20%0AContact%3A%20",
-    display: "+15551418907",
+    href: "https://wa.me/14155550123?text=Blood%20group%3A%20%0AHospital%3A%20%0AContact%3A%20",
+    display: "+14155550123",
   });
+});
+
+test("WhatsApp rejects the Meta test number in the US 555 range", () => {
+  assert.equal(whatsappBot({ WHATSAPP_BOT_NUMBER: "+1 555 141 8907" }), null);
+  assert.equal(whatsappBot({ WHATSAPP_BOT_NUMBER: "15551418907" }), null);
 });
 
 test("WhatsApp is unavailable without a usable number", () => {

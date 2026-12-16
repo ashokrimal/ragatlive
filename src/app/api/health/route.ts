@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { alertConfig } from "@/server/alerts";
+import { whatsappBot } from "@/server/bot-links";
 import {
   getAlertDeliverySummary,
   getEmailAlertDeliverySummary,
@@ -48,8 +49,7 @@ export async function GET(request?: Request) {
     process.env.WHATSAPP_ACCESS_TOKEN?.trim() &&
       process.env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
   );
-  const botNumberConfigured =
-    (process.env.WHATSAPP_BOT_NUMBER ?? "").replace(/\D/g, "").length >= 10;
+  const botNumberConfigured = whatsappBot() !== null;
 
   const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const telegramWebhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
