@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Keyboard } from "lucide-react";
 import { OPEN_SHORTCUTS_EVENT } from "./GlobalShortcuts";
-import { LANGUAGES } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { AccessibilitySettings } from "./AccessibilitySettings";
 import { LanguageToggle } from "./LanguageToggle";
@@ -93,7 +92,6 @@ export function SiteFooter() {
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-soft">
             <li>MIT licensed · Self-hostable</li>
-            <li>{LANGUAGES.map((language) => language.nativeLabel).join(" · ")}</li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/contributors">
                 {t.nav.contributors}
