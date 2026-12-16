@@ -194,7 +194,7 @@ ragatlive/
   * *If Active:* `URGENT: O+ Blood Needed at Lumbini Provincial Hospital, Butwal`
   * *If Fulfilled:* `[FULFILLED] O+ Blood Request in Butwal is Complete`
 * **Realtime Behavior:** Uses Supabase Realtime / polling (`10s`) so if someone opens the link while the family marks it `DONE` on WhatsApp, the red banner flips to green **FULFILLED** live on screen and hides the phone number.
-* **Owner Control:** Includes a **"Mark as Fulfilled"** button. If clicked on the web by someone who didn't originate the session, it triggers a 1-tap WhatsApp confirmation or verifies via the requester's phone code.
+* **Owner Control:** Includes a **"Mark as fulfilled"** button. Closing needs the close token from the private link returned when the request was posted (or `DONE` / `CANCEL` from the bot chat that posted it). A public link has no token and cannot close a request.
 
 ---
 
@@ -229,7 +229,8 @@ ragatlive/
   * Requester taps the **`[ Mark Done / Fulfilled ]`** button or replies `"done"`, `"found"`, `"milisakyo"`, or `"bhayo"`.
   * Webhook matches `requester_wa_id` to their active request, updates `status = 'FULFILLED'`, sets `fulfilled_at = NOW()`, and replies: *"Thank you! Your request R482 is now marked FULFILLED on the website and your phone number has been hidden."*
 * **Path B (Via Web App):**
-  * Requester opens `https://ragat.live/r/R482`, taps **"Mark as Fulfilled"**, and enters the last 4 digits of the contact number (or confirms via WhatsApp deep link).
+  * Requester opens the private close link returned when posting (`https://ragat.live/r/R482?token=...`), taps **"Mark as fulfilled"**, and confirms.
+  * Old rows created before close tokens (`close_token_hash` is null) fall back to entering the last 4 digits of the contact number to mark the request `FULFILLED`.
   * Database updates `status = 'FULFILLED'`, and the bot sends a confirmation message to the requester's WhatsApp.
 
 ### 6.3 Workflow 3: Donor Registration & Smart Matching

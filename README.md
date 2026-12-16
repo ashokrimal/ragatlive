@@ -80,8 +80,10 @@ open. Every known limitation has an issue:
 5. Share the live link with family and friends.
 
 The request appears on the live board. A compatible donor may get an alert.
-When blood is arranged, open the request and mark it as fulfilled. Use the last
-four digits of the contact number to confirm.
+When blood is arranged, open the private close link you got when you posted
+and tap **Mark as fulfilled**. If you posted from WhatsApp, reply **DONE** in
+that chat. On Telegram or Discord, use `/done`. Keep the private close link to
+yourself: the public link you share with groups cannot close the request.
 
 ### I want to donate
 

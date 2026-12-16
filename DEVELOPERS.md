@@ -355,7 +355,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET` | `/api/requests` | List filtered, paginated requests |
 | `POST` | `/api/requests` | Create a request |
 | `GET` | `/api/requests/[code]` | Read one request |
-| `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
+| `PATCH` | `/api/requests/[code]` | Update, fulfil or cancel a request. Closing (`FULFILLED` or `CANCELLED`) needs the private `closeToken` returned when the request was created. Legacy rows created before close tokens (`close_token_hash` is null) fall back to `verifyLast4` (the last 4 digits of the contact phone) for `FULFILLED` only. |
 | `GET` | `/api/donors` | Donor aggregates |
 | `POST` | `/api/donors` | Register a donor |
 | `PATCH` | `/api/donors` | Update availability, weekly schedule and preferences. Needs the signed device cookie from `POST /api/donors/claim`; a phone number alone is rejected with `401`. |

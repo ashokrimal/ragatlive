@@ -1022,7 +1022,7 @@ export function RequestStatusView({
                   className="mt-3"
                 >
                   <p className="text-[11px] leading-relaxed text-ink-soft">
-                    This uses the secret close token saved in your link.
+                    {t.requestStatus.closeUsesToken}
                   </p>
                   <AnimatePresence>
                     {markError && (
@@ -1065,14 +1065,12 @@ export function RequestStatusView({
                 </motion.form>
                 ) : (
                   <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
-                    Open the secret link you saved when posting to close this
-                    request.
+                    {t.requestStatus.closeNeedsPrivateLink}
                   </p>
                 )}
               </AnimatePresence>
               <p className="mt-2 text-[10px] leading-relaxed text-ink-soft">
-                Posted from WhatsApp? Simply reply <strong>DONE</strong> in the
-                chat instead.
+                {t.requestStatus.closeWhatsappHint}
               </p>
             </div>
           ) : (
