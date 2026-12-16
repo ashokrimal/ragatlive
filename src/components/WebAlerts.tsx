@@ -5,18 +5,8 @@ import Link from "next/link";
 import { ArrowRight, BellRing, Loader2, MapPin } from "lucide-react";
 
 import type { DonorWebAlert } from "@/shared/types";
-
-function postedLabel(iso: string): string {
-  const minutes = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(iso).getTime()) / 60_000),
-  );
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  return `${Math.floor(hours / 24)} day ago`;
-}
+import { relativeTime } from "@/shared/i18n";
+import { useLang } from "./LanguageProvider";
 
 type State = "loading" | "ready" | "claim" | "error";
 
@@ -25,6 +15,7 @@ type State = "loading" | "ready" | "claim" | "error";
  * set by /api/donors/claim, so this component never asks for a phone number.
  */
 export function WebAlerts() {
+  const { lang, t } = useLang();
   const [state, setState] = useState<State>("loading");
   const [alerts, setAlerts] = useState<DonorWebAlert[]>([]);
 
@@ -147,7 +138,7 @@ export function WebAlerts() {
                   <span className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-soft">
                     <MapPin className="h-3 w-3 shrink-0" />
                     {alert.city}, {alert.district} ·{" "}
-                    {postedLabel(alert.createdAt)}
+                    {relativeTime(lang, alert.createdAt, Date.now(), t)}
                   </span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-ink-soft transition group-hover:text-blood" />
