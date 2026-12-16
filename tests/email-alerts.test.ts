@@ -8,6 +8,7 @@ import { POST as unsubscribeRoute } from "../src/app/api/donors/unsubscribe/rout
 import { dispatchDonorAlerts } from "@/server/alerts";
 import {
   createRequest,
+  getDonorByPhone,
   listAlertCandidates,
   listEmailAlertCandidates,
   optOutDonorEmail,
@@ -26,8 +27,12 @@ import {
   verifyEmailOptOutToken,
 } from "@/server/email/unsubscribe-token";
 import { resetRateLimitClient } from "@/server/rate-limit";
+import {
+  DONOR_DEVICE_COOKIE,
+  signDonorDeviceToken,
+} from "@/server/donor-device";
 import type { BloodRequest } from "@/shared/types";
-import { maskEmail, normalizeEmail } from "@/shared/utils";
+import { maskEmail, normalizeEmail, normalizePhone } from "@/shared/utils";
 
 function clearMemoryStore() {
   (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
@@ -292,11 +297,19 @@ test("donor API validates email opt-in and signed unsubscribe route opts out don
   assert.equal(okBody.donor.emailMasked, "s***@example.com");
   assert.equal(okBody.donor.email, undefined);
 
-  // PATCH can switch preferences cleanly
+  // PATCH can switch preferences cleanly from a claimed device
+  process.env.ALERT_SIGNING_SECRET = "test-email-device-secret";
+  const donor = await getDonorByPhone(normalizePhone("9841000021") ?? "9841000021");
+  assert.ok(donor);
+  const deviceToken = signDonorDeviceToken(donor.id, donor.phone);
+  assert.ok(deviceToken);
   const patchRes = await patchDonorRoute(
     new Request("http://localhost:3000/api/donors", {
       method: "PATCH",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        cookie: `${DONOR_DEVICE_COOKIE}=${deviceToken}`,
+      },
       body: JSON.stringify({
         contactPhone: "9841000021",
         alertChannel: "BOTH",

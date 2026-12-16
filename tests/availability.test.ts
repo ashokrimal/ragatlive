@@ -12,12 +12,18 @@ import {
   type AvailabilitySchedule,
 } from "../src/shared/availability";
 import {
+  getDonorByPhone,
   listAlertCandidates,
   registerDonor,
   updateDonorAlertPreferences,
 } from "../src/server/db";
+import {
+  DONOR_DEVICE_COOKIE,
+  signDonorDeviceToken,
+} from "../src/server/donor-device";
 import { handleIncomingMessage } from "../src/features/whatsapp/handlers";
 import { translateServerMessage } from "../src/shared/i18n";
+import { normalizePhone } from "../src/shared/utils";
 import {
   rowsToSchedule,
   scheduleRowsValid,
@@ -501,11 +507,21 @@ test("web PATCH accepts availabilitySchedule and rejects invalid windows", async
     }),
   );
   assert.equal(createRes.status, 201);
+  process.env.ALERT_SIGNING_SECRET = "test-availability-device-secret";
+  const donor = await getDonorByPhone(normalizePhone(phone) ?? phone);
+  assert.ok(donor);
+  const token = signDonorDeviceToken(donor.id, donor.phone);
+  assert.ok(token);
+  const cookie = `${DONOR_DEVICE_COOKIE}=${token}`;
 
   const patchRes = await PATCH(
     new Request("http://localhost:3000/api/donors", {
       method: "PATCH",
-      headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.52" },
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.52",
+        cookie,
+      },
       body: JSON.stringify({
         contactPhone: phone,
         availabilitySchedule: [
@@ -528,7 +544,11 @@ test("web PATCH accepts availabilitySchedule and rejects invalid windows", async
   const invalidRes = await PATCH(
     new Request("http://localhost:3000/api/donors", {
       method: "PATCH",
-      headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.53" },
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-for": "198.51.100.53",
+        cookie,
+      },
       body: JSON.stringify({
         contactPhone: phone,
         availabilitySchedule: [{ day: 1, start: "17:00", end: "09:00" }],
