@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "The rules for using RagatLive: blood requests, donor registration, the public donor directory, certificates, alerts and moderation.",
 };
 
-const UPDATED = "9 December 2026";
+const UPDATED = "16 December 2026";
 
 export default function TermsOfServicePage() {
   return (
@@ -51,8 +51,12 @@ export default function TermsOfServicePage() {
                 number and district. One donor record per phone number.
               </p>
               <p>
-                You may use the service without an account. A phone number and
-                the SMS code are the only identity check.
+                You may use the service without an account. A phone number is
+                required to post a request or register as a donor. A phone
+                code is optional: where SMS is set up, it can verify the number
+                or claim this browser for a donor record. A claim is a
+                convenience, not a login, and anyone with the phone and the
+                code can claim a device.
               </p>
             </>
           ),
@@ -128,10 +132,11 @@ export default function TermsOfServicePage() {
           body: (
             <>
               <p>
-                A device claim uses the SMS code and a signed cookie. It is tied
+                A device claim is optional and needs SMS to be set up on this
+                deployment. It uses a phone code and a signed cookie. It is tied
                 to one browser, not to the physical device, and it ends when you
                 clear cookies or choose “Forget this device”. Anyone with your
-                phone and the SMS code can claim a device, so keep the code
+                phone and the code can claim a device, so keep the code
                 private.
               </p>
             </>
