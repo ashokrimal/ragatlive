@@ -1075,6 +1075,10 @@ function FieldError({ message }: { message: string }) {
 
 export function ManageAlerts() {
   const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [verifiedName, setVerifiedName] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
   const [email, setEmail] = useState("");
   const [showEmailPrefs, setShowEmailPrefs] = useState(false);
   const [showDistrictPrefs, setShowDistrictPrefs] = useState(false);
@@ -1082,9 +1086,106 @@ export function ManageAlerts() {
   const [prefGroups, setPrefGroups] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<
-    "pause" | "resume" | "email-on" | "email-off" | null
+    "pause" | "resume" | "email-on" | "email-off" | "send" | "verify" | null
   >(null);
   const { lang, t } = useLang();
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadClaim() {
+      try {
+        const res = await fetch("/api/donors/claim", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          donor?: { name: string } | null;
+        };
+        if (!cancelled) setVerifiedName(data.donor?.name ?? null);
+      } catch {
+        // Offline: keep the verify form.
+      } finally {
+        if (!cancelled) setChecking(false);
+      }
+    }
+    void loadClaim();
+    const onClaimed = () => void loadClaim();
+    const onForgotten = () => {
+      setVerifiedName(null);
+      setOtpSent(false);
+      setCode("");
+      setPhone("");
+    };
+    window.addEventListener("ragat:donor-claimed", onClaimed);
+    window.addEventListener("ragat:donor-forgotten", onForgotten);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("ragat:donor-claimed", onClaimed);
+      window.removeEventListener("ragat:donor-forgotten", onForgotten);
+    };
+  }, []);
+
+  async function sendCode() {
+    setMessage(null);
+    if (!isValidPhoneInput(phone)) {
+      setMessage(t.donorForm.errPhone);
+      return;
+    }
+    setBusy("send");
+    try {
+      const res = await fetch("/api/verify/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageVerifyError),
+        );
+        return;
+      }
+      setOtpSent(true);
+    } catch {
+      setMessage(t.donorForm.manageNetwork);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function verifyPhone(event: React.FormEvent) {
+    event.preventDefault();
+    setMessage(null);
+    if (!/^\d{6}$/.test(code.trim())) {
+      setMessage(t.donorForm.manageCodeLabel);
+      return;
+    }
+    setBusy("verify");
+    try {
+      const res = await fetch("/api/donors/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, code: code.trim() }),
+      });
+      const data = (await res.json()) as {
+        donor?: { name: string };
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageVerifyError),
+        );
+        return;
+      }
+      setVerifiedName(data.donor.name);
+      setOtpSent(false);
+      setCode("");
+      setPhone("");
+      window.dispatchEvent(new Event("ragat:donor-claimed"));
+    } catch {
+      setMessage(t.donorForm.manageNetwork);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function update(isAvailable: boolean) {
     setBusy(isAvailable ? "resume" : "pause");
@@ -1093,7 +1194,7 @@ export function ManageAlerts() {
       const res = await fetch("/api/donors", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contactPhone: phone, isAvailable }),
+        body: JSON.stringify({ isAvailable }),
       });
       const data = (await res.json()) as {
         donor?: { name: string; isAvailable: boolean };
@@ -1131,7 +1232,6 @@ export function ManageAlerts() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contactPhone: phone,
           ...(enable ? { email: trimmedEmail } : {}),
           emailOptIn: enable,
         }),
@@ -1161,7 +1261,7 @@ export function ManageAlerts() {
   }
 
   async function updatePreferences() {
-    if (!phone) return;
+    if (!verifiedName) return;
     setBusy("email-on");
     setMessage(null);
     try {
@@ -1169,7 +1269,6 @@ export function ManageAlerts() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contactPhone: phone,
           alertDistricts: prefDistricts,
           alertBloodGroups: prefGroups,
         }),
@@ -1195,141 +1294,195 @@ export function ManageAlerts() {
       <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
         {t.donorForm.manageBody}
       </p>
-      <input
-        inputMode="numeric"
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-        placeholder="98XXXXXXXX"
-        className="field mt-2.5 h-11 text-[13px]"
-      />
-      <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          onClick={() => update(false)}
-          disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
-        >
-          {busy === "pause" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {t.donorForm.pause}
-        </button>
-        <button
-          type="button"
-          onClick={() => update(true)}
-          disabled={!phone || busy !== null}
-          className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
-        >
-          {busy === "resume" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-          {t.donorForm.resume}
-        </button>
-      </div>
 
-      <button
-        type="button"
-        onClick={() => setShowEmailPrefs((prev) => !prev)}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
-      >
-        <Mail className="h-3 w-3" />
-        {t.donorForm.manageEmailToggle}
-      </button>
-
-      {showEmailPrefs && (
-        <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+      {checking ? null : !verifiedName ? (
+        <div className="mt-2.5 space-y-2">
           <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder={t.donorForm.manageEmailPlaceholder}
-            className="field h-11 text-[12px]"
+            inputMode="numeric"
+            autoComplete="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="98XXXXXXXX"
+            aria-label={t.donorForm.managePhoneLabel}
+            className="field h-11 text-[13px]"
           />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => updateEmail(true)}
-              disabled={!phone || !email.trim() || busy !== null}
-              className="btn btn-blood min-h-8 flex-1 px-2 text-[11px] disabled:opacity-50"
-            >
-              {busy === "email-on" ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : null}
-              {t.donorForm.manageSaveEmail}
-            </button>
-            <button
-              type="button"
-              onClick={() => updateEmail(false)}
-              disabled={!phone || busy !== null}
-              className="btn btn-outline min-h-8 px-2.5 text-[11px] disabled:opacity-50"
-            >
-              {busy === "email-off" ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : null}
-              {t.donorForm.manageEmailOff}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setShowDistrictPrefs((prev) => !prev)}
-        className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
-      >
-        <MapPin className="h-3 w-3" />
-        Cross-district preferences
-      </button>
-
-      {showDistrictPrefs && (
-        <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
-          <p className="text-[11px] text-ink-soft">
-            Leave empty to only receive alerts in your home district.
-          </p>
-          <div className="max-h-32 overflow-auto rounded border border-line p-2">
-            {DISTRICTS.map((d) => (
-              <label key={d.name} className="flex min-h-11 items-center gap-2 text-[11px]">
-                <input
-                  type="checkbox"
-                  checked={prefDistricts.includes(d.name)}
-                  onChange={(e) =>
-                    setPrefDistricts((prev) =>
-                      e.target.checked
-                        ? [...prev, d.name]
-                        : prev.filter((x) => x !== d.name),
-                    )
-                  }
-                />
-                {d.name}
-              </label>
-            ))}
-          </div>
-          <p className="text-[11px] text-ink-soft">
-            {t.donorForm.alertGroupsLabel}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {BLOOD_GROUPS.map((g) => (
-              <label key={g} className="flex items-center gap-1 text-[11px]">
-                <input
-                  type="checkbox"
-                  checked={prefGroups.includes(g)}
-                  onChange={(e) =>
-                    setPrefGroups((prev) =>
-                      e.target.checked
-                        ? [...prev, g]
-                        : prev.filter((x) => x !== g),
-                    )
-                  }
-                />
-                {g}
-              </label>
-            ))}
-          </div>
           <button
             type="button"
-            onClick={updatePreferences}
-            disabled={!phone || busy !== null}
-            className="btn btn-blood min-h-8 w-full px-2 text-[11px] disabled:opacity-50"
+            onClick={() => void sendCode()}
+            disabled={!phone || otpSent || busy !== null}
+            className="btn btn-outline min-h-11 w-full px-2 text-[12px] disabled:opacity-50"
           >
-            Save preferences
+            {busy === "send" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : null}
+            {otpSent ? t.donorForm.manageCodeSent : t.donorForm.manageSendCode}
           </button>
+          {otpSent && (
+            <form onSubmit={verifyPhone} className="space-y-2">
+              <input
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                placeholder={t.donorForm.manageCodeLabel}
+                aria-label={t.donorForm.manageCodeLabel}
+                className="field h-11 text-[13px]"
+              />
+              <button
+                type="submit"
+                disabled={!code.trim() || busy !== null}
+                className="btn btn-blood min-h-11 w-full px-2 text-[12px] disabled:opacity-50"
+              >
+                {busy === "verify" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                )}
+                {t.donorForm.manageVerify}
+              </button>
+            </form>
+          )}
         </div>
+      ) : (
+        <>
+          <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-safe">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {fill(t.donorForm.manageVerified, { name: verifiedName })}
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => update(false)}
+              disabled={busy !== null}
+              className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
+            >
+              {busy === "pause" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              {t.donorForm.pause}
+            </button>
+            <button
+              type="button"
+              onClick={() => update(true)}
+              disabled={busy !== null}
+              className="btn btn-outline min-h-11 flex-1 px-2 text-[12px] disabled:opacity-50"
+            >
+              {busy === "resume" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              {t.donorForm.resume}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowEmailPrefs((prev) => !prev)}
+            className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+          >
+            <Mail className="h-3 w-3" />
+            {t.donorForm.manageEmailToggle}
+          </button>
+
+          {showEmailPrefs && (
+            <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder={t.donorForm.manageEmailPlaceholder}
+                className="field h-11 text-[12px]"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateEmail(true)}
+                  disabled={!email.trim() || busy !== null}
+                  className="btn btn-blood min-h-8 flex-1 px-2 text-[11px] disabled:opacity-50"
+                >
+                  {busy === "email-on" ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : null}
+                  {t.donorForm.manageSaveEmail}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateEmail(false)}
+                  disabled={busy !== null}
+                  className="btn btn-outline min-h-8 px-2.5 text-[11px] disabled:opacity-50"
+                >
+                  {busy === "email-off" ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : null}
+                  {t.donorForm.manageEmailOff}
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowDistrictPrefs((prev) => !prev)}
+            className="mt-3 flex min-h-11 items-center gap-1.5 text-[11px] font-semibold text-blood underline hover:text-blood-dark"
+          >
+            <MapPin className="h-3 w-3" />
+            Cross-district preferences
+          </button>
+
+          {showDistrictPrefs && (
+            <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
+              <p className="text-[11px] text-ink-soft">
+                Leave empty to only receive alerts in your home district.
+              </p>
+              <div className="max-h-32 overflow-auto rounded border border-line p-2">
+                {DISTRICTS.map((d) => (
+                  <label key={d.name} className="flex min-h-11 items-center gap-2 text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={prefDistricts.includes(d.name)}
+                      onChange={(e) =>
+                        setPrefDistricts((prev) =>
+                          e.target.checked
+                            ? [...prev, d.name]
+                            : prev.filter((x) => x !== d.name),
+                        )
+                      }
+                    />
+                    {d.name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-[11px] text-ink-soft">
+                {t.donorForm.alertGroupsLabel}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {BLOOD_GROUPS.map((g) => (
+                  <label key={g} className="flex items-center gap-1 text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={prefGroups.includes(g)}
+                      onChange={(e) =>
+                        setPrefGroups((prev) =>
+                          e.target.checked
+                            ? [...prev, g]
+                            : prev.filter((x) => x !== g),
+                        )
+                      }
+                    />
+                    {g}
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={updatePreferences}
+                disabled={busy !== null}
+                className="btn btn-blood min-h-8 w-full px-2 text-[11px] disabled:opacity-50"
+              >
+                Save preferences
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {message && (

@@ -53,6 +53,16 @@ const SERVER_TRANSLATIONS: Partial<Record<Lang, Array<[RegExp, string]>>> = {
   [/Too many requests|Too many registrations/i, "धेरै प्रयास भयो — कृपया केही समयपछि फेरि प्रयास गर्नुहोस्।"],
   [/No donor found with that number/i, "यो नम्बरबाट दर्ता भएको रक्तदाता भेटिएन।"],
   [/Enter the number you registered with/i, "दर्ता गर्दा प्रयोग गरेको नम्बर लेख्नुहोस्।"],
+  [
+    /Verify your phone before you change/i,
+    "पहिले आफ्नो फोन नम्बर प्रमाणित गर्नुहोस्।",
+  ],
+  [/That code is not correct/i, "त्यो कोड मिलेन।"],
+  [/That code has expired/i, "कोडको म्याद सकियो। नयाँ कोड पठाउनुहोस्।"],
+  [
+    /Too many wrong attempts/i,
+    "धेरै गलत प्रयास भयो। नयाँ कोड पठाउनुहोस्।",
+  ],
 ],
 };
 

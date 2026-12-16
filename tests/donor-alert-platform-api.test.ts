@@ -2,12 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { PATCH, POST } from "../src/app/api/donors/route";
+import { getDonorByPhone } from "../src/server/db";
+import {
+  DONOR_DEVICE_COOKIE,
+  signDonorDeviceToken,
+} from "../src/server/donor-device";
 import { resetRateLimitClient } from "../src/server/rate-limit";
+import { normalizePhone } from "../src/shared/utils";
 
 function clearMemoryStore() {
   (globalThis as unknown as { __ragatLiveMemoryDb?: unknown }).__ragatLiveMemoryDb =
     undefined;
   resetRateLimitClient();
+}
+
+async function claimCookie(phone: string) {
+  process.env.ALERT_SIGNING_SECRET = "test-api-device-secret";
+  const donor = await getDonorByPhone(normalizePhone(phone) ?? phone);
+  assert.ok(donor, `no donor for ${phone}`);
+  const token = signDonorDeviceToken(donor.id, donor.phone);
+  assert.ok(token);
+  return `${DONOR_DEVICE_COOKIE}=${token}`;
 }
 
 async function createDonor(phone: string, ip: string) {
@@ -40,6 +55,7 @@ test("PATCH accepts a valid alert platform", async () => {
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": "198.51.100.102",
+        cookie: await claimCookie(phone),
       },
       body: JSON.stringify({
         contactPhone: phone,
@@ -64,6 +80,7 @@ test("PATCH treats ALL and null as no preference", async () => {
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": "198.51.100.104",
+        cookie: await claimCookie(phone),
       },
       body: JSON.stringify({
         contactPhone: phone,
@@ -81,6 +98,7 @@ test("PATCH treats ALL and null as no preference", async () => {
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": "198.51.100.105",
+        cookie: await claimCookie(phone),
       },
       body: JSON.stringify({
         contactPhone: phone,
@@ -138,6 +156,7 @@ test("PATCH rejects an unknown alert platform", async () => {
       headers: {
         "content-type": "application/json",
         "x-forwarded-for": "198.51.100.107",
+        cookie: await claimCookie(phone),
       },
       body: JSON.stringify({
         contactPhone: phone,

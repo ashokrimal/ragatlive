@@ -358,7 +358,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `PATCH` | `/api/requests/[code]` | Update or fulfil a request |
 | `GET` | `/api/donors` | Donor aggregates |
 | `POST` | `/api/donors` | Register a donor |
-| `PATCH` | `/api/donors` | Update availability, weekly schedule, preferences |
+| `PATCH` | `/api/donors` | Update availability, weekly schedule and preferences. Needs the signed device cookie from `POST /api/donors/claim`; a phone number alone is rejected with `401`. |
 | `POST` | `/api/reports` | Report a request |
 | `GET` | `/api/reports` | Moderator report list |
 | `POST` | `/api/sponsor-reports` | Report a payment from the support page (stored `PENDING`, rate-limited) |
@@ -434,4 +434,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-16

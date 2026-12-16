@@ -5,7 +5,6 @@ import { donorInputSchema } from "@/features/donors/schema";
 import { z } from "zod";
 import {
   getDonorById,
-  getDonorByPhone,
   isEmailVerified,
   isPhoneVerified,
   listDonors,
@@ -246,31 +245,35 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  // A claimed device may manage the profile without sending the number again.
-  // If it does send one, it must be the same number the cookie was signed for.
+  // Only a device claimed with the SMS code may change a donor profile. A
+  // phone number typed in the form is not proof that the caller owns it.
   const claim = donorFromRequest(request);
+  if (!claim) {
+    return NextResponse.json(
+      {
+        error: "Verify your phone before you change your alert settings.",
+        field: "code",
+      },
+      { status: 401 },
+    );
+  }
   const supplied = normalizePhone(String(body.contactPhone ?? body.phone ?? ""));
-  if (claim && supplied && supplied !== claim.phone) {
+  if (supplied && supplied !== claim.phone) {
     return NextResponse.json(
       { error: "That number does not belong to this device claim." },
       { status: 403 },
     );
   }
-  const phone = claim?.phone ?? supplied;
-  if (!phone) {
-    return NextResponse.json(
-      { error: "Enter the number you registered with.", field: "contactPhone" },
-      { status: 400 },
-    );
-  }
+  const phone = claim.phone;
 
-  const existing = claim
-    ? await getDonorById(claim.donorId)
-    : await getDonorByPhone(phone);
-  if (!existing) {
+  const existing = await getDonorById(claim.donorId);
+  if (!existing || existing.phone !== claim.phone) {
     return NextResponse.json(
-      { error: "No donor found with that number. Register below first." },
-      { status: 404 },
+      {
+        error: "Verify your phone before you change your alert settings.",
+        field: "code",
+      },
+      { status: 401 },
     );
   }
 
