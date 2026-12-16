@@ -25,9 +25,14 @@ export const en = {
   },
   time: {
     justNow: "just now",
+    minuteAgo: "{n} min ago",
     minutesAgo: "{n} min ago",
+    hourAgo: "{n} hr ago",
     hoursAgo: "{n} hr ago",
-    daysAgo: "{n} day ago",
+    dayAgo: "{n} day ago",
+    daysAgo: "{n} days ago",
+    checkedLive: "Live · checked {n}s ago",
+    checkedClosed: "Closed · checked {n}s ago",
   },
   nav: {
     liveBoard: "Live board",

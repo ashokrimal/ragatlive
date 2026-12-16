@@ -26,9 +26,14 @@ export const ne: PartialDict = {
   },
   time: {
     justNow: "भर्खरै",
+    minuteAgo: "{n} मिनेट अघि",
     minutesAgo: "{n} मिनेट अघि",
+    hourAgo: "{n} घण्टा अघि",
     hoursAgo: "{n} घण्टा अघि",
+    dayAgo: "{n} दिन अघि",
     daysAgo: "{n} दिन अघि",
+    checkedLive: "लाइभ · {n} सेकेन्ड अघि जाँचियो",
+    checkedClosed: "बन्द · {n} सेकेन्ड अघि जाँचियो",
   },
   nav: {
     liveBoard: "लाइभ बोर्ड",

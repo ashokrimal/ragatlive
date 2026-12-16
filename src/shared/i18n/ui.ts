@@ -24,11 +24,13 @@ export function relativeTime(
   const diff = Math.max(0, now - new Date(iso).getTime());
   const mins = Math.floor(diff / 60_000);
   if (mins < 1) return d.time.justNow;
-  if (mins < 60) return fill(d.time.minutesAgo, { n: mins });
+  if (mins < 60)
+    return fill(mins === 1 ? d.time.minuteAgo : d.time.minutesAgo, { n: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return fill(d.time.hoursAgo, { n: hours });
+  if (hours < 24)
+    return fill(hours === 1 ? d.time.hourAgo : d.time.hoursAgo, { n: hours });
   const days = Math.floor(hours / 24);
-  return fill(d.time.daysAgo, { n: days });
+  return fill(days === 1 ? d.time.dayAgo : d.time.daysAgo, { n: days });
 }
 
 const SERVER_TRANSLATIONS: Partial<Record<Lang, Array<[RegExp, string]>>> = {

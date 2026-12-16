@@ -23,12 +23,11 @@ import {
 } from "lucide-react";
 import { detectPackForPhone } from "@/data/countries";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
-import { fill } from "@/shared/i18n";
+import { fill, relativeTime } from "@/shared/i18n";
 import type { PublicRequest } from "@/shared/types";
 import {
   cn,
   hoursLeft,
-  timeAgo,
   waChatLink,
   waShareLink,
 } from "@/shared/utils";
@@ -388,7 +387,9 @@ export function RequestStatusView({
               isActive ? "text-safe" : "text-ink-soft",
             )}
           />
-          {isActive ? "Live" : "Closed"} · checked {secondsAgo}s ago
+          {fill(isActive ? t.time.checkedLive : t.time.checkedClosed, {
+            n: secondsAgo,
+          })}
           <span className="hidden font-mono text-ink-soft sm:inline">
             /r/{request.shortCode}
           </span>
@@ -564,7 +565,7 @@ export function RequestStatusView({
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   <Clock className="h-3.5 w-3.5" />
-                  {timeAgo(request.createdAt, now)}
+                  {relativeTime(lang, request.createdAt, now, t)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   via {request.source === "WHATSAPP" ? "WhatsApp" : "Web"}
@@ -605,7 +606,7 @@ export function RequestStatusView({
               </dt>
               <dd className="mt-0.5 font-medium text-ink">
                 {fulfilled && request.fulfilledAt
-                  ? timeAgo(request.fulfilledAt, now)
+                  ? relativeTime(lang, request.fulfilledAt, now, t)
                   : isActive
                     ? `${hoursLeft(request.expiresAt, now)}h remaining`
                     : "24h window closed"}
