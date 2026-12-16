@@ -38,17 +38,17 @@ test("the support share image is a 1200x630 PNG under 300 KB", async () => {
 
 test("the support page metadata does not override the share image", async () => {
   const source = await readFile("src/app/support/page.tsx", "utf8");
-  const openGraphStart = source.indexOf("openGraph:");
-  const twitterStart = source.indexOf("twitter:");
-  assert.ok(openGraphStart >= 0, "support page has openGraph metadata");
-  assert.ok(twitterStart > openGraphStart, "support page has twitter metadata");
-  const openGraphBlock = source.slice(openGraphStart, twitterStart);
+  assert.match(source, /pageMetadata\(\{/);
+  assert.match(source, /path:\s*"\/support"/);
   // A page-level openGraph.images would replace the colocated
   // opengraph-image.tsx file. Keep the image in the file convention.
+  const seo = await readFile("src/shared/seo.ts", "utf8");
   assert.ok(
-    !/\bimages\s*:/.test(openGraphBlock),
+    !/\bimages\s*:/.test(seo),
     "openGraph must not set images, or it hides opengraph-image.tsx",
   );
-  assert.match(source, /card:\s*"summary_large_image"/);
-  assert.match(source, /url:\s*"\/support"/);
+  assert.ok(
+    !/\bimages\s*:/.test(source),
+    "support page must not set openGraph images",
+  );
 });
