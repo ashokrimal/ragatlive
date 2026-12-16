@@ -10,20 +10,16 @@ export function SiteHeader() {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
 
+  // Top-level journeys only. Secondary pages (donor directory, blood banks,
+  // contributors) stay reachable from the footer.
   const links = [
     { href: "/", label: t.nav.liveBoard },
     { href: "/donor", label: t.nav.becomeDonor },
-    { href: "/donors", label: t.nav.donors },
-    { href: "/blood-banks", label: t.nav.bloodBanks },
     { href: "/bots", label: t.nav.bots },
-    { href: "/contributors", label: t.nav.contributors },
     { href: "/support", label: t.nav.support },
   ];
 
-  // Keep the mobile menu short: the rest stay reachable from the footer.
-  const mobileLinks = links.filter((link) =>
-    ["/", "/donor", "/bots", "/support"].includes(link.href),
-  );
+  const mobileLinks = links;
 
   // Close the mobile menu on Escape and lock body scroll while open.
   useEffect(() => {
@@ -46,7 +42,7 @@ export function SiteHeader() {
         <Logo />
 
         <nav
-          aria-label="Primary"
+          aria-label={t.nav.primary}
           className="hidden items-center gap-4 md:flex lg:gap-7"
         >
           {links.map((link) => (
@@ -63,7 +59,7 @@ export function SiteHeader() {
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={open}
             aria-controls="mobile-nav"
             onClick={() => setOpen((value) => !value)}
@@ -92,7 +88,7 @@ export function SiteHeader() {
           className="border-t border-line bg-white md:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Primary navigation"
+          aria-label={t.nav.mobileNav}
         >
           <nav className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3 sm:px-6">
             {mobileLinks.map((link) => (

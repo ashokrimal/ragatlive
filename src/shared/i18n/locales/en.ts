@@ -37,13 +37,17 @@ export const en = {
   nav: {
     liveBoard: "Live board",
     becomeDonor: "Become a donor",
-    donors: "Donors",
+    findDonors: "Find donors",
     bloodBanks: "Blood banks",
     whatsapp: "WhatsApp",
     bots: "Bots",
     contributors: "Contributors",
     support: "Support",
     needBlood: "Need blood",
+    primary: "Primary",
+    mobileNav: "Primary navigation",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
   },
   bots: {
     eyebrow: "One bot, three channels",

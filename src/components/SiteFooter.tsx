@@ -65,6 +65,16 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/donors">
+                {t.nav.findDonors}
+              </Link>
+            </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/blood-banks">
+                {t.nav.bloodBanks}
+              </Link>
+            </li>
+            <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/bots">
                 {t.home.footerBots}
               </Link>

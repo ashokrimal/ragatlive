@@ -38,13 +38,17 @@ export const ne: PartialDict = {
   nav: {
     liveBoard: "लाइभ बोर्ड",
     becomeDonor: "रक्तदाता बन्नुहोस्",
-    donors: "रक्तदाता",
+    findDonors: "रक्तदाता खोज्नुहोस्",
     bloodBanks: "ब्लड बैंक",
     whatsapp: "ह्वाट्सएप",
     bots: "बोटहरू",
     contributors: "योगदानकर्ता",
     support: "सहयोग",
     needBlood: "रगत चाहियो",
+    primary: "मुख्य",
+    mobileNav: "मुख्य नेभिगेसन",
+    openMenu: "मेनु खोल्नुहोस्",
+    closeMenu: "मेनु बन्द गर्नुहोस्",
   },
   bots: {
     eyebrow: "एउटै बोट, तीन च्यानल",
