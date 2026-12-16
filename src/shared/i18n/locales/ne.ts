@@ -346,7 +346,7 @@ export const ne: PartialDict = {
     hospitalListedHint:
       "यो अस्पताल प्रशासकको सूचीमा छ। अस्पतालका कर्मचारीले यो अनुरोध पुष्टि गरेका छैनन्।",
     shareActive:
-      "🚨 {urgency} — {city} ({district}) को {hospital} मा {group} रगत ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
+      "🚨 {urgency} — {place} को {hospital} मा {group} रगत ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
     shareClosed:
       "✅ {code} — {city} को {group} रगत अनुरोध {status} भएको छ।",
   },

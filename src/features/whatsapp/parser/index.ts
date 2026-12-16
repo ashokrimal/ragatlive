@@ -99,9 +99,20 @@ function extractHospital(text: string): { hospital: string | null; district?: st
   );
   if (!match) return { hospital: null };
 
-  const raw = match[1]
+  let raw = match[1]
     .replace(/^(at|in|to|from|hospital|the)\s+/i, "")
     .trim();
+  // The words before the name often belong to the request (for example
+  // "Ragat Chahiyo Lumbini Hospital" or "O pos ragat chahiyo Butwal Hospital").
+  // Drop those leading words so the name starts at the real place.
+  const requestWords =
+    /^(?:(?:ab|a|b|o)\s*(?:\+|-|pos|neg|plus|positive|negative)|pos|neg|plus|positive|negative|ragat|blood|need|needed|needs|required?|chahiyo|chahincha|chahinchha|chahiye|chahin|lagyo|lagchha|urgent|emergency|critical|turant|jhatpat|chhito|chito|aaja|today|icu|surgery|operation|accident|platelets?|plasma|whole|units?|pints?|bags?|packs?)(?:\s+|$)/i;
+  let previous = "";
+  while (raw !== previous) {
+    previous = raw;
+    raw = raw.replace(requestWords, "").trim();
+  }
+  if (!raw) return { hospital: null };
   const name = raw.replace(/\b\w/g, (c) => c.toUpperCase());
   return { hospital: `${name} Hospital`.replace(/\s+Hospital\s+Hospital/i, " Hospital") };
 }

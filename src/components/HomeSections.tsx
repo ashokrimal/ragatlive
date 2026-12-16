@@ -8,6 +8,7 @@ import gateMobileImg from "@/assets/images/hospital_gate_mobile_1796654355455.jp
 import type { PublicRequest } from "@/shared/types";
 import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
+import { formatPlace } from "@/shared/place";
 import { LanguageToggle } from "./LanguageToggle";
 import { AnimatedNumber, Reveal, Stagger, StaggerItem } from "./Motion";
 import type { BoardStats } from "./LiveBoard";
@@ -161,7 +162,7 @@ export function HomeHeroAndStats({
                       </p>
                       <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-white/80">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        {spotlight.city}, {spotlight.district}
+                        {formatPlace(spotlight.city, spotlight.district)}
                       </p>
                     </div>
                     <Link

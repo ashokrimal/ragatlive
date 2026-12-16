@@ -142,3 +142,22 @@ test("does not crash on messy input", () => {
   assert.equal(parsed.intent, "UNKNOWN");
   assert.equal(parsed.bloodGroup, null);
 });
+
+test("request words before the hospital name are dropped", () => {
+  const parsed = parseMessage(
+    "O+ ragat chahiyo Lumbini Hospital Butwal urgent 2 pint 9841234567",
+  );
+  assert.equal(parsed.hospitalName, "Lumbini Hospital");
+});
+
+test("a blood group word before the name is dropped", () => {
+  const parsed = parseMessage("O pos ragat chahiyo butwal hospital ma");
+  assert.equal(parsed.hospitalName, "Butwal Hospital");
+});
+
+test("a known hospital name still wins over the raw capture", () => {
+  const parsed = parseMessage(
+    "B+ blood needed at Bir Hospital Kathmandu, 1 unit, 9801122334",
+  );
+  assert.equal(parsed.hospitalName, "Bir Hospital");
+});

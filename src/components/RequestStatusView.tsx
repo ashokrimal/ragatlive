@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatPlace } from "@/shared/place";
 import { useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -292,7 +293,7 @@ export function RequestStatusView({
 
   const shareText = isActive
     ? `🚨 ${request.urgency} — ${request.bloodGroup} blood needed in ${request.city}\n` +
-      `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""} at ${request.hospitalName}, ${request.city} (${request.district})\n` +
+      `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""} at ${request.hospitalName}, ${formatPlace(request.city, request.district)}\n` +
       `Live status & contact: ${shareUrl}\nPlease forward this to your groups.`
     : `✅ ${request.shortCode} — the ${request.bloodGroup} blood request at ${request.hospitalName}, ${request.city} is ${request.status.toLowerCase()}.\n${shareUrl}`;
 
@@ -551,7 +552,7 @@ export function RequestStatusView({
               </h2>
               <p className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-soft">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                {request.city}, {request.district}
+                {formatPlace(request.city, request.district)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 font-semibold text-ink">
@@ -918,7 +919,7 @@ export function RequestStatusView({
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-gradient-to-t from-white/95 to-transparent px-4 pb-2.5 pt-8">
               <p className="truncate text-xs font-semibold text-ink">
-                {request.city}, {request.district}
+                {formatPlace(request.city, request.district)}
               </p>
               <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
                 {request.district}
