@@ -55,6 +55,7 @@ Production refuses to use the memory store and reports the database as down.
 | Telegram | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` |
 | Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
 | Cron and admin | `CRON_SECRET`, `REPORTS_SECRET` |
+| Escalation | `COORDINATOR_WEBHOOK_URL` or `SLACK_WEBHOOK_URL` (optional; receives a message when a request has no donor offer after its urgency time limit) |
 | Email | `RESEND_API_KEY`, `EMAIL_FROM` |
 | SMS OTP | `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` |
 | Contributors page | `GITHUB_TOKEN` (optional, avoids API rate limits) |
@@ -365,7 +366,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `POST` | `/api/sponsor-reports` | Report a payment from the support page (stored `PENDING`, rate-limited) |
 | `GET`/`PATCH` | `/api/admin/sponsors` | Owner queue of payment reports; approve or hide one (`REPORTS_SECRET` or `CRON_SECRET` as Bearer) |
 | `GET` | `/api/health` | Application and configuration health. Detailed bot metrics (per-command counts, recent-error names) are included only with the admin secret as `Authorization: Bearer …` (`REPORTS_SECRET` or `CRON_SECRET`); the secret is never accepted via `?token=`, and the public response carries only aggregate verification totals and an error count |
-| `GET`/`POST` | `/api/cron/expire` | Expire old requests |
+| `GET`/`POST` | `/api/cron/expire` | Expire old requests and escalate unanswered ones |
 | `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
 | `GET`/`POST` | `/api/cron/donor-refresh` | Refresh donor state |
