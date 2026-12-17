@@ -619,64 +619,6 @@ export function SupportPageClient({
           </div>
         </section>
 
-        {/* Donate */}
-        <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
-          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
-              {s.donateSection}
-            </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
-              {s.chooseHow}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-              {s.chooseHowBody}
-            </p>
-
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-              {DONATION_LINKS.map((link) => (
-                <li key={link.label}>
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block rounded-xl border border-line-strong bg-paper/70 p-5 transition-colors hover:border-ink/30"
-                  >
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-[15px] font-bold text-ink">{link.label}</h3>
-                    </div>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
-                      {s[link.descKey]}
-                    </p>
-                    <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-blood">
-                      {s.donateCta} <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-
-            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4">
-              <p className="text-[13px] font-bold text-ink">{s.monthlyTitle}</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                {s.monthlyBody}
-              </p>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-line bg-paper/70 p-4">
-              <p className="text-[13px] font-bold text-ink">
-                {s.orgStatusTitle}
-              </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                {s.orgStatusBody}
-              </p>
-            </div>
-
-            <p className="mt-4 text-[12px] text-ink-soft">
-              {s.afterDonating}
-            </p>
-          </div>
-        </section>
-
         {/* Direct sponsor: Nepal bank and wallets */}
         <section
           id="ways-to-give"
@@ -1052,6 +994,64 @@ export function SupportPageClient({
             >
               {t.sponsorPoster.link} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </section>
+
+        {/* Donate */}
+        <section className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+              {s.donateSection}
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+              {s.chooseHow}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+              {s.chooseHowBody}
+            </p>
+
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              {DONATION_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-xl border border-line-strong bg-paper/70 p-5 transition-colors hover:border-ink/30"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[15px] font-bold text-ink">{link.label}</h3>
+                    </div>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                      {s[link.descKey]}
+                    </p>
+                    <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-blood">
+                      {s.donateCta} <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">{s.monthlyTitle}</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.monthlyBody}
+              </p>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">
+                {s.orgStatusTitle}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.orgStatusBody}
+              </p>
+            </div>
+
+            <p className="mt-4 text-[12px] text-ink-soft">
+              {s.afterDonating}
+            </p>
           </div>
         </section>
 
