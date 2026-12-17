@@ -39,3 +39,21 @@ test("the home spotlight and shared message use formatPlace", async () => {
     assert.match(source, /formatPlace\(/, `${file} should use formatPlace`);
   }
 });
+
+test("a place does not repeat a district that is already in the address", () => {
+  assert.equal(
+    formatPlace("Bharatpur, Chitwan", "Chitwan"),
+    "Bharatpur, Chitwan",
+  );
+  assert.equal(formatPlace("Soalteemode, Kathmandu", "Kathmandu"), "Soalteemode, Kathmandu");
+  assert.equal(formatPlace("Amarpath, Butwal-6", "Rupandehi"), "Amarpath, Butwal-6, Rupandehi");
+});
+
+test("the blood bank card prints the place through formatPlace", async () => {
+  const source = await readFile(
+    path.join(process.cwd(), "src/components/BloodBankDirectory.tsx"),
+    "utf8",
+  );
+  assert.match(source, /formatPlace\(bank\.address, bank\.district\)/);
+  assert.doesNotMatch(source, /\{bank\.address\}, \{bank\.district\}/);
+});
