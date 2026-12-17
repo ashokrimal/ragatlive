@@ -46,6 +46,7 @@ import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
 import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
 import { isSmsConfigured } from "@/server/sms";
+import { isVoiceConfigured } from "@/server/voice";
 import type {
   AbuseReportInput,
   AbuseReportRow,
@@ -567,6 +568,9 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.smsOptIn !== undefined) {
       existing.smsOptIn = input.smsOptIn;
     }
+    if (input.voiceOptIn !== undefined) {
+      existing.voiceOptIn = input.voiceOptIn;
+    }
     if (input.predictiveOptIn !== undefined) {
       existing.predictiveOptIn = input.predictiveOptIn;
     }
@@ -609,6 +613,7 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     emailOptIn: Boolean(input.emailOptIn && emailValue),
     whatsappOptIn: input.whatsappOptIn ?? true,
     smsOptIn: input.smsOptIn ?? false,
+    voiceOptIn: input.voiceOptIn ?? false,
     predictiveOptIn: input.predictiveOptIn ?? false,
     city: input.city,
     district: input.district,
@@ -735,6 +740,9 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
   }
+  if (prefs.voiceOptIn !== undefined) {
+    found.voiceOptIn = prefs.voiceOptIn;
+  }
   if (prefs.predictiveOptIn !== undefined) {
     found.predictiveOptIn = prefs.predictiveOptIn;
   }
@@ -774,6 +782,9 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.smsOptIn !== undefined) {
     found.smsOptIn = prefs.smsOptIn;
+  }
+  if (prefs.voiceOptIn !== undefined) {
+    found.voiceOptIn = prefs.voiceOptIn;
   }
   if (prefs.predictiveOptIn !== undefined) {
     found.predictiveOptIn = prefs.predictiveOptIn;
@@ -1070,6 +1081,7 @@ export function memListAlertCandidates(
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
   const smsConfigured = isSmsConfigured();
+  const voiceConfigured = isVoiceConfigured();
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
 
   const filtered = getStore()
@@ -1082,7 +1094,12 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
-      if (!d.whatsappOptIn && !(smsConfigured && d.smsOptIn)) return false;
+      if (
+        !d.whatsappOptIn &&
+        !(smsConfigured && d.smsOptIn) &&
+        !(voiceConfigured && d.voiceOptIn)
+      )
+        return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
             if (
@@ -1169,6 +1186,9 @@ export function memListAlertCandidates(
     }
     if (include("SMS") && smsConfigured && d.smsOptIn) {
       platforms.push("SMS");
+    }
+    if (include("VOICE") && voiceConfigured && d.voiceOptIn) {
+      platforms.push("VOICE");
     }
     for (const channel of platforms) {
       candidates.push({

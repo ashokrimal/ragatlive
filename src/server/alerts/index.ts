@@ -14,6 +14,7 @@ import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 import { sendTelegramAlert } from "@/features/telegram/alerts";
 import { sendDiscordAlert } from "@/features/discord/alerts";
 import { isSmsConfigured, sendSms } from "@/server/sms";
+import { isVoiceConfigured, sendVoiceCall } from "@/server/voice";
 
 /**
  * Donor alerts.
@@ -249,6 +250,24 @@ export async function dispatchDonorAlerts(
             (caught as Error).message,
           ),
         );
+        return;
+      }
+
+      if (candidate.channel === "VOICE") {
+        const twimlUrl = `${origin}/api/voice/ivr?code=${encodeURIComponent(request.shortCode)}&phone=${encodeURIComponent(candidate.phone)}`;
+        const voice = await sendVoiceCall(candidate.phone, twimlUrl).catch(
+          (caught) => ({ ok: false, error: (caught as Error).message }),
+        );
+        const ok = voice.ok;
+        await markDonorAlert(
+          request.id,
+          candidate.phone,
+          ok,
+          ok ? undefined : voice.error,
+          null,
+          "VOICE",
+        ).catch(() => undefined);
+        if (!ok) failed += 1;
         return;
       }
 

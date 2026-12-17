@@ -49,10 +49,12 @@ const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function DonorForm({
   emailDelivery = "off",
   smsConfigured = false,
+  voiceConfigured = false,
   initialDistrict,
 }: {
   emailDelivery?: "off" | "test" | "live";
   smsConfigured?: boolean;
+  voiceConfigured?: boolean;
   initialDistrict?: string;
 } = {}) {
   const preset = DISTRICTS.find((d) => d.name === initialDistrict);
@@ -65,6 +67,7 @@ export function DonorForm({
   const [email, setEmail] = useState("");
   const [emailConsent, setEmailConsent] = useState(true);
   const [smsOptIn, setSmsOptIn] = useState(false);
+  const [voiceOptIn, setVoiceOptIn] = useState(false);
   const [predictiveOptIn, setPredictiveOptIn] = useState(false);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [publicListed, setPublicListed] = useState(false);
@@ -340,6 +343,7 @@ export function DonorForm({
           emailOptIn: wantsEmail && emailConsent,
           whatsappOptIn: effectiveChannel !== "EMAIL",
           smsOptIn: smsConfigured && smsOptIn,
+          voiceOptIn: voiceConfigured && voiceOptIn,
           predictiveOptIn,
           donatedRecently,
           publicListed,
@@ -881,6 +885,17 @@ export function DonorForm({
                   className="mt-0.5 h-4 w-4 accent-blood"
                 />
                 <span>{t.donorForm.smsOptInLabel}</span>
+              </label>
+            )}
+            {voiceConfigured && (
+              <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={voiceOptIn}
+                  onChange={(event) => setVoiceOptIn(event.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-blood"
+                />
+                <span>{t.donorForm.voiceOptInLabel}</span>
               </label>
             )}
             <label className="flex cursor-pointer items-start gap-2.5 text-[12px] leading-relaxed text-ink-soft">

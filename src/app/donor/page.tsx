@@ -12,6 +12,7 @@ import {
 import { alertConfig } from "@/server/alerts";
 import { emailAlertConfig, emailDeliveryMode } from "@/server/email/client";
 import { isSmsConfigured } from "@/server/sms";
+import { isVoiceConfigured } from "@/server/voice";
 import { DeviceClaim } from "@/components/DeviceClaim";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
 import { DonorHero } from "@/components/DonorHero";
@@ -63,6 +64,7 @@ export default async function DonorPage({
           <DonorForm
             emailDelivery={emailDeliveryMode()}
             smsConfigured={isSmsConfigured()}
+            voiceConfigured={isVoiceConfigured()}
             initialDistrict={initialDistrict}
           />
 

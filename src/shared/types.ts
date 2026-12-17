@@ -89,6 +89,8 @@ export interface Donor {
   alertPlatform?: "WHATSAPP" | "TELEGRAM" | "DISCORD" | "SMS" | null;
   /** Opt-in flag for SMS donor alerts. */
   smsOptIn?: boolean;
+  /** Opt-in flag for voice (IVR) donor alerts. */
+  voiceOptIn?: boolean;
   /** Opt-in flag for predictive shortage alerts. Off by default. */
   predictiveOptIn?: boolean;
   city: string;
@@ -190,7 +192,8 @@ export type DonorAlertChannel =
   | "WHATSAPP"
   | "TELEGRAM"
   | "DISCORD"
-  | "SMS";
+  | "SMS"
+  | "VOICE";
 
 /** One matching request in a donor's web alert inbox. No contact data. */
 export interface DonorWebAlert {
