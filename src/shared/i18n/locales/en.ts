@@ -194,8 +194,10 @@ export const en = {
     spotlightUnits: "{n} unit",
     spotlightUnitsPlural: "{n} units",
     spotlightView: "View request",
-    heroCaption: "Kathmandu coordination desk · Live across all 77 districts",
-    heroCaptionQuiet: "Kathmandu coordination desk · No active requests right now",
+    heroImageAlt:
+      "Illustration of healthcare coordinators reviewing blood requests at a hospital blood desk",
+    heroCaption: "Illustration: coordination desk · Live across all 77 districts",
+    heroCaptionQuiet: "Illustration: coordination desk · No active requests right now",
     heroCaptionCta: "Post a blood request",
     statActive: "Active requests",
     statCritical: "Critical now",
@@ -206,7 +208,7 @@ export const en = {
     mechanismLead:
       "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
     mechanismImageAlt:
-      "Family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
+      "Illustration of a family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
     mechanismWhatsappLink: "See WhatsApp bot instructions",
     step1Num: "01.",
     step1Title: "Post in 30 seconds — web or WhatsApp",
