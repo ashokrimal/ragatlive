@@ -410,6 +410,8 @@ export const en = {
     hospital: "Hospital name",
     hospitalPlaceholder: "Start typing or pick from suggestions",
     hospitalHint: "Include ward or blood bank counter in notes if helpful.",
+    hospitalNoMatches:
+      "No matching hospital. You can type any hospital name.",
     step3: "3. Contact & notes",
     phone: "Family contact number",
     patient: "Patient name",
