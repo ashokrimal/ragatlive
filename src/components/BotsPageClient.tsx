@@ -57,6 +57,7 @@ function ChannelCard({
   examples,
   action,
   accent,
+  note,
 }: {
   title: string;
   tagline: string;
@@ -66,6 +67,7 @@ function ChannelCard({
   examples: string[];
   action: { href: string; label: string } | null;
   accent: string;
+  note?: string;
 }) {
   const { t } = useLang();
   return (
@@ -100,6 +102,12 @@ function ChannelCard({
           </li>
         ))}
       </ol>
+
+      {note && (
+        <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] leading-relaxed text-ink">
+          {note}
+        </p>
+      )}
 
       <div className="mt-4 rounded-xl border border-line bg-paper p-3">
         <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
@@ -204,6 +212,7 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
           status={Boolean(links.discord)}
           accent="bg-[#5865F2]"
           steps={b.discord.steps}
+          note={b.discord.note}
           examples={[
             "/need message: O+ 2 units Bir Hospital 98XXXXXXXX",
             "/status",

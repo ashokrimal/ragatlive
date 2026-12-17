@@ -81,13 +81,14 @@ export const en = {
     },
     discord: {
       name: "Discord",
-      tagline: "Add the bot to your server",
+      tagline: "Needs a server admin",
       steps: [
-        "Add the bot to your server with the button below.",
-        "Members use slash commands in any channel the bot can see.",
+        "If you can manage a Discord server, use the button below to invite the bot.",
+        "If you cannot manage a server, ask a server admin to add the bot. Then use the slash commands in that server.",
         "The bot asks for the minimum permissions and never reads normal chat.",
       ],
-      action: "Add to your server",
+      note: "Discord needs a server admin today. A regular donor can use the bot only after an admin adds it to a server.",
+      action: "Invite bot (server admin)",
     },
     worksTitle: "What works on every channel",
     works: [
@@ -173,10 +174,10 @@ export const en = {
       "If you are helping run RagatLive and want the bot enabled, point Meta's Cloud API at {endpoint} and set {env}.",
     discordTitle: "RagatLive on Discord",
     discordBody:
-      "Add the bot to your own Discord server. Members can post a request, check its status, close it, register as a donor, and manage availability with slash commands. The bot asks for the minimum permissions and never reads normal chat.",
+      "Discord needs a server admin today. If you manage a server, add the bot. Members can then post a request, check its status, close it, register as a donor, and manage availability with slash commands. The bot asks for the minimum permissions and never reads normal chat.",
     discordCommands:
       "Commands: /need · /status · /done · /donor · /available · /pause · /donated · /public",
-    discordAction: "Add to your server",
+    discordAction: "Invite bot (server admin)",
   },
   home: {
     eyebrow: "Nepal emergency blood network · 77 districts",
