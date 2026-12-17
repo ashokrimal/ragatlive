@@ -315,6 +315,7 @@ export function memListRequests(
       const aActive = a.status === "ACTIVE" ? 1 : 0;
       const bActive = b.status === "ACTIVE" ? 1 : 0;
       if (aActive !== bActive) return bActive - aActive;
+      if (a.phoneVerified !== b.phoneVerified) return Number(b.phoneVerified) - Number(a.phoneVerified);
       return b.createdAt.localeCompare(a.createdAt);
     });
 

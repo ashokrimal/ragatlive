@@ -213,6 +213,7 @@ export async function listRequests(
        FROM blood_requests
       WHERE ${conditions.join(" AND ")}
       ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
+               phone_verified DESC,
                created_at DESC
       LIMIT ${limitParam} OFFSET ${offsetParam}`,
     values,

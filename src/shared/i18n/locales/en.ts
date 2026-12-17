@@ -16,6 +16,7 @@ export const en = {
     otpCodeError: "Enter the 6-digit code.",
     verificationFailed: "Verification failed.",
     phoneVerified: "Phone verified",
+    phoneUnverified: "Unverified phone",
   },
   devNotice: {
     title: "RagatLive is still in development",

@@ -122,9 +122,13 @@ export function RequestCard({
                   {t.card.hospitalListed}
                 </span>
               )}
-              {request.phoneVerified && (
+              {request.phoneVerified ? (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-urgent align-middle">
-                  Verified phone
+                  {t.common.phoneVerified}
+                </span>
+              ) : (
+                <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle">
+                  {t.common.phoneUnverified}
                 </span>
               )}
             </h3>
