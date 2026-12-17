@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     siteName: "RagatLive",
     title: "RagatLive — live blood requests across Nepal",
     description:
-      "Real-time blood requests from hospitals across all 77 districts. Post via web or WhatsApp. Status updates live.",
+      "Blood requests from hospitals across all 77 districts. Post via web or WhatsApp. Status updates automatically.",
     url: siteUrl,
   },
   twitter: {

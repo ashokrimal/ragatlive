@@ -1277,8 +1277,8 @@ export function RequestStatusView({
       <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-soft">
         <span className={cn("live-dot", isActive ? "text-safe" : "text-ink-soft")} />
         {isActive
-          ? "This page updates live as the status changes."
-          : "This request is closed and read-only."}
+          ? t.requestStatus.updatesAutomatically
+          : t.requestStatus.closedReadOnly}
       </p>
     </main>
   );
