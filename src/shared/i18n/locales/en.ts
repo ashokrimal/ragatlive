@@ -7,6 +7,8 @@ export const en = {
     email: "Email",
     submit: "Send sign-in link",
     checkEmail: "Check your email for the sign-in link.",
+    sendError: "Could not send the sign-in link.",
+    networkError: "Network error.",
     invalid: "That email is not an admin account.",
     signOut: "Sign out",
   },

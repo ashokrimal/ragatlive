@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { isAdminEmail, createMagicLinkToken } from "@/server/auth/admin";
+import { isAdminEmail, createMagicLinkToken, safeAdminNext } from "@/server/auth/admin";
 import { sendTransactionalEmail } from "@/server/email/client";
 
 export const dynamic = "force-dynamic";
@@ -14,10 +14,7 @@ export async function POST(request: Request) {
   }
 
   const email = String(body.email ?? "").trim().toLowerCase();
-  const next =
-    typeof body.next === "string" && body.next.startsWith("/")
-      ? body.next
-      : "/admin";
+  const next = safeAdminNext(body.next) ?? "/admin";
 
   // Do not reveal whether an address is an admin.
   if (!email || !isAdminEmail(email)) {
