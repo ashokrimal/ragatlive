@@ -36,6 +36,7 @@ import { AbuseReport } from "./AbuseReport";
 import { BloodBadge } from "./BloodBadge";
 import { CountryMapSvg } from "./CountryMapSvg";
 import { useLang } from "./LanguageProvider";
+import { EmergencyFallbackNote } from "./EmergencyFallbackNote";
 import { EASE } from "./Motion";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import { useToast } from "./Toast";
@@ -395,6 +396,8 @@ export function RequestStatusView({
           </span>
         </div>
       </div>
+
+      <EmergencyFallbackNote className="mt-4" />
 
       <AnimatePresence initial={false}>
         {showNewBadge && (

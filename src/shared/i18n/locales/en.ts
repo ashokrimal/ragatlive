@@ -375,6 +375,11 @@ export const en = {
     chipSpeed: "Live in seconds",
     chipHidden: "Number hidden after close",
     chipNoSignup: "No signup required",
+    emergencyTitle: "Emergency reminder",
+    emergencyNote:
+      "This site helps find donors. Call the hospital or a blood bank first.",
+    emergencyCall: "Call 102 for an ambulance",
+    emergencyBloodBanks: "Find a blood bank",
   },
   requestForm: {
     step1: "1. Blood & urgency",

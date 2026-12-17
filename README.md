@@ -74,6 +74,8 @@ open. Every known limitation has an issue:
 ### I need blood
 
 1. Open [ragatlive.vercel.app/request](https://ragatlive.vercel.app/request).
+   The page reminds you to call the hospital or a blood bank first, with a
+   link to call 102 for an ambulance and to the blood bank directory.
 2. Choose the blood group, units and urgency.
 3. Add the hospital, district and a contact number.
 4. Post the request.
