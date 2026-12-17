@@ -88,6 +88,10 @@ import {
   memSaveSession,
   memSetDonorAvailability,
   memSetRequestStatus,
+  memSetRequestOutcome,
+  memMarkRequestOutcome,
+  memRecordRequestOutcome,
+  memUpdateRequestOutcome,
   memUpdateRequestManage,
   memUpdateDonorAlertPreferences,
 } from "../memory";
@@ -455,6 +459,47 @@ export async function markRequestPhoneVerified(
     [code.trim().toUpperCase()],
   );
   return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+
+function normalizeOutcome(value: unknown): "ARRANGED" | "NOT_ARRANGED" | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "boolean") return value ? "ARRANGED" : "NOT_ARRANGED";
+  if (typeof value === "number") return value > 0 ? "ARRANGED" : "NOT_ARRANGED";
+  const v = String(value).trim().toUpperCase().replace(/\s+/g, "_");
+  if (["ARRANGED", "FULFILLED", "YES", "TRUE", "1", "DONE"].includes(v)) return "ARRANGED";
+  if (["NOT_ARRANGED", "NOT-ARRANGED", "CANCELLED", "NO", "FALSE", "0", "FAILED"].includes(v)) return "NOT_ARRANGED";
+  return null;
+}
+
+
+export async function setRequestOutcome(
+  code: string,
+  outcome: unknown,
+): Promise<BloodRequest | null> {
+  const value = normalizeOutcome(outcome);
+  if (!value) return null;
+  if (!(await ready())) return memSetRequestOutcome(code, value);
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET outcome = $2::text,
+            outcome_at = now()
+      WHERE upper(short_code) = $1
+      RETURNING *`,
+    [code.trim().toUpperCase(), value],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export const markRequestOutcome = setRequestOutcome;
+export const recordRequestOutcome = setRequestOutcome;
+export const updateRequestOutcome = setRequestOutcome;
+
+export async function markRequestArranged(
+  code: string,
+  arranged: boolean | number | string = true,
+): Promise<BloodRequest | null> {
+  return setRequestOutcome(code, arranged ? "ARRANGED" : "NOT_ARRANGED");
 }
 
 export async function listEscalationCandidates(

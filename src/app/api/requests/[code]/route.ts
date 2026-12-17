@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, updateRequestManage } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, setRequestOutcome, updateRequestManage } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -47,20 +47,33 @@ export async function PATCH(request: Request, { params }: Context) {
   if (!existing) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
-  if (existing.status !== "ACTIVE") {
+  const action = String(body.action ?? "");
+
+  const outcomeActions = new Set([
+    "SET_OUTCOME",
+    "MARK_ARRANGED",
+    "MARK_NOT_ARRANGED",
+    "OUTCOME",
+    "RECORD_OUTCOME",
+  ]);
+  if (existing.status !== "ACTIVE" && !outcomeActions.has(action)) {
     return NextResponse.json(
       { error: `This request is already ${existing.status.toLowerCase()}.` },
       { status: 409 },
     );
   }
 
-  const action = String(body.action ?? "");
   const manageActions = new Set([
     "FULFILLED",
     "CANCELLED",
     "UPDATE_UNITS",
     "EXTEND",
     "SET_ARRANGED",
+    "SET_OUTCOME",
+    "MARK_ARRANGED",
+    "MARK_NOT_ARRANGED",
+    "OUTCOME",
+    "RECORD_OUTCOME",
   ]);
   if (!manageActions.has(action)) {
     return NextResponse.json(
@@ -170,6 +183,17 @@ export async function PATCH(request: Request, { params }: Context) {
     updated = await updateRequestManage(existing.shortCode, {
       unitsArranged: arranged,
     });
+  } else if (outcomeActions.has(action)) {
+    let outcomeValue: unknown = body.outcome ?? body.arranged ?? body.result ?? body.value;
+    if (action === "MARK_ARRANGED") outcomeValue = "ARRANGED";
+    if (action === "MARK_NOT_ARRANGED") outcomeValue = "NOT_ARRANGED";
+    updated = await setRequestOutcome(existing.shortCode, outcomeValue);
+    if (!updated) {
+      return NextResponse.json(
+        { error: "outcome must be arranged or not_arranged." },
+        { status: 400 },
+      );
+    }
   }
 
   if (!updated) {

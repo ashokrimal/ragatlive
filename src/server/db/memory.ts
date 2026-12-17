@@ -387,6 +387,8 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     component: (input.component ?? "WHOLE_BLOOD") as BloodComponent,
     unitsNeeded,
     unitsArranged: 0,
+    outcome: null,
+    outcomeAt: null,
     urgency: input.urgency ?? "URGENT",
     patientName: input.patientName?.trim() || null,
     hospitalName: input.hospitalName.trim(),
@@ -471,6 +473,53 @@ export function memMarkRequestEscalated(id: string): BloodRequest | null {
   if (!found) return null;
   found.escalatedAt = new Date().toISOString();
   return normalizeRequest(found);
+}
+
+function normalizeOutcome(value: unknown): "ARRANGED" | "NOT_ARRANGED" | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "boolean") return value ? "ARRANGED" : "NOT_ARRANGED";
+  if (typeof value === "number") return value > 0 ? "ARRANGED" : "NOT_ARRANGED";
+  const v = String(value).trim().toUpperCase().replace(/\s+/g, "_");
+  if (["ARRANGED", "FULFILLED", "YES", "TRUE", "1", "DONE"].includes(v)) return "ARRANGED";
+  if (["NOT_ARRANGED", "NOT-ARRANGED", "CANCELLED", "NO", "FALSE", "0", "FAILED"].includes(v)) return "NOT_ARRANGED";
+  return null;
+}
+
+export function memSetRequestOutcome(
+  code: string,
+  outcome: string | boolean | number | null,
+): BloodRequest | null {
+  const normalizedCode = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalizedCode,
+  );
+  if (!found) return null;
+  const value = normalizeOutcome(outcome);
+  if (!value) return null;
+  found.outcome = value as any;
+  found.outcomeAt = new Date().toISOString();
+  return normalizeRequest(found);
+}
+
+export function memMarkRequestOutcome(
+  code: string,
+  outcome: string | boolean | number | null,
+): BloodRequest | null {
+  return memSetRequestOutcome(code, outcome);
+}
+
+export function memRecordRequestOutcome(
+  code: string,
+  outcome: string | boolean | number | null,
+): BloodRequest | null {
+  return memSetRequestOutcome(code, outcome);
+}
+
+export function memUpdateRequestOutcome(
+  code: string,
+  outcome: string | boolean | number | null,
+): BloodRequest | null {
+  return memSetRequestOutcome(code, outcome);
 }
 
 export function memUpdateRequestManage(
@@ -2034,6 +2083,10 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
       fulfilled: fulfilled.length,
       expired,
       cancelled: requests.filter((r) => r.status === "CANCELLED").length,
+    },
+    outcomes: {
+      arranged: requests.filter((r) => r.outcome === "ARRANGED").length,
+      notArranged: requests.filter((r) => r.outcome === "NOT_ARRANGED").length,
     },
     donors: {
       total: donors.length,
