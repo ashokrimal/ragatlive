@@ -52,7 +52,7 @@ export const en = {
   bots: {
     eyebrow: "One bot, three channels",
     title: "Use RagatLive in the chat you already have.",
-    lead: "All three bots share the same brain. A request posted on WhatsApp, Telegram or Discord appears on the same live board. Close it from any channel and the contact number disappears everywhere.",
+    lead: "One bot works on WhatsApp, Telegram and Discord. A request posted on any channel appears on the same live board. Close it from any channel and the contact number disappears everywhere.",
     betaNote:
       "All three channels are in beta. A channel can be offline on a given deployment and may answer late or not at all.",
     beta: "Beta",
