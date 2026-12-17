@@ -16,6 +16,7 @@ const COUNTRY = getActiveCountryPack();
 const DISTRICTS = COUNTRY.districts;
 import type { BloodBank } from "@/data/blood-banks";
 import { cn } from "@/shared/utils";
+import { formatPlace } from "@/shared/place";
 
 function distanceKm(
   a: { lat: number; lng: number },
@@ -245,7 +246,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-bold text-ink">{bank.name}</h2>
                   <p className="mt-0.5 text-[12px] text-ink-soft">
-                    {bank.address}, {bank.district}
+                    {formatPlace(bank.address, bank.district)}
                   </p>
                 </div>
                 {Number.isFinite(away) ? (
