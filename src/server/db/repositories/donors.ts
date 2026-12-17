@@ -19,7 +19,7 @@ import {
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
 import { getActiveCountryPack } from "@/data/countries";
-import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
+import { makeDonorCode, makeId, makeShortCode, normalizePhone } from "@/shared/utils";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -271,10 +271,11 @@ export async function markDonorPhoneVerified(phone: string): Promise<void> {
 }
 
 export async function getDonorByPhone(phone: string): Promise<Donor | null> {
-  if (!(await ready())) return memGetDonorByPhone(phone);
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) return memGetDonorByPhone(normalized);
   const { rows } = await getPool().query<DonorRow>(
     `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
-    [phone],
+    [normalized],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
 }

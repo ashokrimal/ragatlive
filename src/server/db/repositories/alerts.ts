@@ -28,6 +28,7 @@ import {
 import type { RequestFilters } from "@/shared/request-filters";
 import { makeId, makeShortCode } from "@/shared/utils";
 import { isSmsConfigured } from "@/server/sms";
+import { normalizePhone } from "@/shared/utils";
 import { isVoiceConfigured } from "@/server/voice";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
@@ -564,13 +565,14 @@ export async function recordDonorResponse(
   phone: string,
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
-  if (!(await ready())) return memRecordDonorResponse(requestId, phone, response);
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) return memRecordDonorResponse(requestId, normalized, response);
   const { rowCount } = await getPool().query(
     `UPDATE donor_alerts
         SET donor_response = $3::varchar,
             responded_at = now()
       WHERE request_id = $1::uuid AND phone = $2`,
-    [requestId, phone, response],
+    [requestId, normalized, response],
   );
   return (rowCount ?? 0) > 0;
 }
@@ -613,7 +615,8 @@ export async function getLatestActiveAlertForDonor(
   hospitalName: string;
   city: string;
 } | null> {
-  if (!(await ready())) return memGetLatestActiveAlertForDonor(phone);
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) return memGetLatestActiveAlertForDonor(normalized);
   const { rows } = await getPool().query<{
     request_id: string;
     phone: string;
@@ -638,7 +641,7 @@ export async function getLatestActiveAlertForDonor(
         AND br.expires_at > now()
       ORDER BY da.created_at DESC
       LIMIT 1`,
-    [phone],
+    [normalized],
   );
   const row = rows[0];
   if (!row) return null;

@@ -10,6 +10,7 @@ import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
+import { normalizePhone } from "@/shared/utils";
 import { verifyTwilioSignature } from "@/server/twilio/signature";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +70,7 @@ async function handle(request: Request) {
 
   const code = params.get("code")?.trim().toUpperCase() ?? "";
   const phone = params.get("phone")?.trim() ?? "";
-  const donorPhone = phone || params.get("From")?.trim() || "";
+  const donorPhone = normalizePhone(phone || params.get("From") || "") || (phone || params.get("From") || "").trim();
   const digits = params.get("Digits")?.trim() ?? "";
 
   const bloodRequest = code ? await getRequestByCode(code) : null;

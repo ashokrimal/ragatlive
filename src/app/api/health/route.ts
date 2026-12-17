@@ -8,6 +8,7 @@ import {
   poolStats,
 } from "@/server/db";
 import { emailAlertConfig } from "@/server/email/client";
+import { getSmsFailedSendCount, isSmsConfigured } from "@/server/sms";
 import { getBotMetrics, safeErrorName } from "@/server/metrics";
 import { bearerMatches } from "@/server/auth/cron";
 
@@ -153,6 +154,10 @@ export async function GET(request?: Request) {
           fromConfigured: Boolean(emailAlerts.from),
           maxPerRequest: emailAlerts.maxPerRequest,
           ...(emailDelivery ? { delivery: emailDelivery } : {}),
+        },
+        sms: {
+          configured: isSmsConfigured(),
+          failedSends: getSmsFailedSendCount(),
         },
         cronSecretConfigured: Boolean(process.env.CRON_SECRET?.trim()),
         telegram: {
