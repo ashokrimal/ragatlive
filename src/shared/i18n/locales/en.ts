@@ -418,7 +418,6 @@ export const en = {
     submitting: "Posting…",
     submit: "Post blood request",
     noAccount: "No account needed · closes with your private close link",
-    verifyPhoneOptional: "Verify this phone (optional)",
     whatsappTitle: "Prefer WhatsApp?",
     whatsappBody:
       "Send a single message with the blood group, hospital and number to the RagatLive bot.",
@@ -867,6 +866,11 @@ export const en = {
       "To close this request, open the private link you saved when posting. It has the close token in it.",
     closeWhatsappHint:
       "Posted from WhatsApp? Reply DONE in that chat instead. On Telegram or Discord, use /done.",
+    verifyPhoneTitle: "Verify this phone to show a Verified phone badge",
+    verifyPhoneBody:
+      "Optional. We send a 6-digit SMS code to the family contact number. You can skip this.",
+    verifyPhoneSend: "Verify this phone",
+    verifyPhoneSkip: "Not now",
   },
   poster: {
     titleRequest: "Need blood?",

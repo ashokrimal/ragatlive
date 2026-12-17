@@ -418,7 +418,6 @@ export const ne: PartialDict = {
     submitting: "पठाइँदैछ…",
     submit: "अनुरोध पोस्ट गर्नुहोस्",
     noAccount: "लगइन नचाहिने · निजी क्लोज लिङ्कले बन्द हुने",
-    verifyPhoneOptional: "यो फोन प्रमाणित गर्नुहोस् (वैकल्पिक)",
     whatsappTitle: "ह्वाट्सएपबाट पठाउनुहुन्छ?",
     whatsappBody:
       "रक्त समूह, अस्पताल र नम्बर लेखेर RagatLive ह्वाट्सएप बोटमा सन्देश पठाउनुहोस्।",
@@ -869,6 +868,11 @@ export const ne: PartialDict = {
       "यो अनुरोध बन्द गर्न पोस्ट गर्दा सुरक्षित गरेको निजी लिङ्क खोल्नुहोस्। त्यसमा क्लोज टोकन हुन्छ।",
     closeWhatsappHint:
       "WhatsApp बाट पोस्ट गर्नुभयो? त्यही च्याटमा DONE पठाउनुहोस्। Telegram वा Discord मा /done प्रयोग गर्नुहोस्।",
+    verifyPhoneTitle: "सत्यापित फोन चिन्ह देखाउन यो फोन प्रमाणित गर्नुहोस्",
+    verifyPhoneBody:
+      "ऐच्छिक। हामी परिवारको सम्पर्क नम्बरमा ६ अंकको SMS कोड पठाउँछौं। तपाईं यसलाई छोड्न सक्नुहुन्छ।",
+    verifyPhoneSend: "यो फोन प्रमाणित गर्नुहोस्",
+    verifyPhoneSkip: "अहिले होइन",
   },
   poster: {
     titleRequest: "रगत चाहियो?",

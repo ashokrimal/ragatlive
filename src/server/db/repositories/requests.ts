@@ -73,6 +73,7 @@ import {
   memMarkDonorAlert,
   memMarkDonorDonated,
   memMarkDonorEmailAlert,
+  memMarkRequestPhoneVerified,
   memMarkRenewalReminderSent,
   memOptOutDonorEmail,
   memRecordAbuseReport,
@@ -427,6 +428,25 @@ export async function updateRequestManage(
         AND status = 'ACTIVE'
       RETURNING *`,
     params,
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+/**
+ * Stamp an active request as having a verified contact phone. The caller must
+ * first confirm the phone with the OTP API, so this only records the result.
+ */
+export async function markRequestPhoneVerified(
+  code: string,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memMarkRequestPhoneVerified(code);
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET phone_verified = true
+      WHERE upper(short_code) = $1
+        AND status = 'ACTIVE'
+      RETURNING *`,
+    [code.trim().toUpperCase()],
   );
   return rows[0] ? mapRequest(rows[0]) : null;
 }

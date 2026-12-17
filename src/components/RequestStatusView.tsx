@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { detectPackForPhone } from "@/data/countries";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
-import { fill, relativeTime } from "@/shared/i18n";
+import { fill, relativeTime, translateServerMessage } from "@/shared/i18n";
 import type { PublicRequest } from "@/shared/types";
 import {
   cn,
@@ -81,6 +81,12 @@ export function RequestStatusView({
   const [markError, setMarkError] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
   const [justFulfilled, setJustFulfilled] = useState(false);
+  const [verifyOfferHidden, setVerifyOfferHidden] = useState(false);
+  const [verifyPhoneOpen, setVerifyPhoneOpen] = useState(false);
+  const [verifyOtpCode, setVerifyOtpCode] = useState("");
+  const [verifyOtpError, setVerifyOtpError] = useState<string | null>(null);
+  const [verifySending, setVerifySending] = useState(false);
+  const [verifyChecking, setVerifyChecking] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
   const [alerts, setAlerts] = useState<{
     tracked: number;
@@ -340,9 +346,85 @@ export function RequestStatusView({
     }
   }
 
+  async function sendVerifyOtp() {
+    if (!contactPhoneFull) return;
+    setVerifyOtpError(null);
+    setVerifySending(true);
+    try {
+      const res = await fetch("/api/verify/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: contactPhoneFull }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setVerifyOtpError(
+          translateServerMessage(lang, data.error ?? t.common.verificationFailed),
+        );
+        return;
+      }
+      setVerifyPhoneOpen(true);
+    } catch {
+      setVerifyOtpError(t.requestForm.errNetwork);
+    } finally {
+      setVerifySending(false);
+    }
+  }
+
+  async function confirmVerifyOtp() {
+    if (!contactPhoneFull) return;
+    setVerifyOtpError(null);
+    if (!/^\d{6}$/.test(verifyOtpCode.trim())) {
+      setVerifyOtpError(t.common.otpCodeError);
+      return;
+    }
+    setVerifyChecking(true);
+    try {
+      const res = await fetch("/api/verify/phone/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: contactPhoneFull, code: verifyOtpCode }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setVerifyOtpError(
+          translateServerMessage(lang, data.error ?? t.common.verificationFailed),
+        );
+        return;
+      }
+      const stamp = await fetch(`/api/requests/${request.shortCode}/verify-phone`, {
+        method: "POST",
+      });
+      const stamped = (await stamp.json()) as {
+        request?: typeof request;
+        error?: string;
+      };
+      if (!stamp.ok || !stamped.request) {
+        setVerifyOtpError(
+          translateServerMessage(lang, stamped.error ?? t.common.verificationFailed),
+        );
+        return;
+      }
+      setRequest(stamped.request);
+      setVerifyPhoneOpen(false);
+      setVerifyOtpCode("");
+      setVerifyOfferHidden(true);
+    } catch {
+      setVerifyOtpError(t.requestForm.errNetwork);
+    } finally {
+      setVerifyChecking(false);
+    }
+  }
+
   const expired = request.status === "EXPIRED";
   const fulfilled = request.status === "FULFILLED";
   const cancelled = request.status === "CANCELLED";
+  const showVerifyPhoneOffer =
+    isActive &&
+    !request.phoneVerified &&
+    !verifyOfferHidden &&
+    Boolean(contactPhoneFull) &&
+    (justCreated || Boolean(closeToken));
 
   const banner = isActive
     ? {
@@ -447,6 +529,83 @@ export function RequestStatusView({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {showVerifyPhoneOffer && (
+        <section className="mt-4 rounded-xl border border-safe/25 bg-safe-soft p-4">
+          <div className="flex items-start gap-3">
+            <ShieldCheck
+              className="mt-0.5 h-4 w-4 shrink-0 text-safe"
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-ink">
+                {t.requestStatus.verifyPhoneTitle}
+              </p>
+              <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
+                {t.requestStatus.verifyPhoneBody}
+              </p>
+              {verifyPhoneOpen ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={verifyOtpCode}
+                    onChange={(e) =>
+                      setVerifyOtpCode(
+                        e.target.value.replace(/\D/g, "").slice(0, 6),
+                      )
+                    }
+                    placeholder={t.common.otpCode}
+                    aria-label={t.common.otpCode}
+                    className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+                  />
+                  <button
+                    type="button"
+                    onClick={confirmVerifyOtp}
+                    disabled={verifyChecking}
+                    className="btn btn-blood min-h-11 px-4 text-[13px] disabled:opacity-60"
+                  >
+                    {verifyChecking ? t.common.verifying : t.common.verify}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={sendVerifyOtp}
+                    disabled={verifySending}
+                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline disabled:opacity-60"
+                  >
+                    {verifySending ? t.common.sending : t.common.resend}
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={sendVerifyOtp}
+                    disabled={verifySending}
+                    className="btn btn-outline min-h-11 px-4 text-[13px] disabled:opacity-60"
+                  >
+                    {verifySending
+                      ? t.common.sending
+                      : t.requestStatus.verifyPhoneSend}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVerifyOfferHidden(true)}
+                    className="inline-flex min-h-11 items-center px-2 text-[12px] font-semibold text-ink-soft underline"
+                  >
+                    {t.requestStatus.verifyPhoneSkip}
+                  </button>
+                </div>
+              )}
+              {verifyOtpError && (
+                <p className="mt-1.5 text-[11px] font-medium text-blood">
+                  {verifyOtpError}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Status banner */}
       <AnimatePresence mode="wait" initial={false}>
