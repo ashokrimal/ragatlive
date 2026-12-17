@@ -347,7 +347,7 @@ export function LiveBoard({
           />
           <kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-soft sm:inline-flex"
+            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-line bg-paper px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink-soft sm:pointer-fine:inline-flex"
           >
             /
           </kbd>
