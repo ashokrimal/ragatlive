@@ -66,9 +66,6 @@ export function Preloader() {
         <p className="font-display mt-5 text-2xl font-extrabold tracking-tight text-ink">
           Ragat<span className="text-blood">Live</span>
         </p>
-        <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-blood sm:text-[11px]">
-          Donate • Request • Save Lives
-        </p>
         <div className="preloader-track mt-6 h-1 w-44 overflow-hidden rounded-full bg-line">
           <span className="preloader-bar block h-full rounded-full bg-blood" />
         </div>

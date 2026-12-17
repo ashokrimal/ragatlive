@@ -54,12 +54,6 @@ export function HomeHeroAndStats({
             </StaggerItem>
 
             <StaggerItem>
-              <p className="nepali mt-3 text-lg font-semibold text-blood sm:text-xl">
-                {t.home.heroNepali}
-              </p>
-            </StaggerItem>
-
-            <StaggerItem>
               <p className="mt-4 max-w-xl text-[15px] leading-[1.65] text-ink-soft sm:text-base">
                 {t.home.heroBody}
               </p>

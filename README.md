@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://ragatlive.vercel.app"><strong>Open the website</strong></a> ·
-  <a href="https://ragatlive.vercel.app/request">Need blood</a> ·
+  <a href="https://ragatlive.vercel.app/request">Post a blood request</a> ·
   <a href="https://ragatlive.vercel.app/donor">Become a donor</a> ·
   <a href="https://ragatlive.vercel.app/bots">Chat bots</a>
 </p>
