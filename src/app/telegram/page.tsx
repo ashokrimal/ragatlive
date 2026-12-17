@@ -32,7 +32,7 @@ export default function TelegramPage() {
         missing="This deployment has not connected the Telegram bot yet. You can still use the website."
         steps={[
           "Open the bot link and press Start, or send /start.",
-          "Find your Telegram ID in the chat. The bot does not receive your phone number, so type your mobile number when it asks.",
+          "Find your Telegram ID: send /id to the bot and copy the number it replies with. The bot does not receive your phone number, so type your mobile number when it asks.",
           "Send /need with the blood group, hospital, city and a contact number to post a request.",
         ]}
         commands={[
@@ -45,9 +45,10 @@ export default function TelegramPage() {
           { command: "/status", what: "Show your live request and its short code." },
           { command: "/done", what: "Close your active request." },
           { command: "/donor", what: "Register as a blood donor." },
+          { command: "/id", what: "Show your Telegram ID." },
           {
             command: "/link RL-XXXXXX",
-            what: "Connect this Telegram chat to an existing donor account. The bot sends a 6-digit code to the phone on the account, so the ID alone is not enough.",
+            what: "Connect this Telegram chat to an existing donor account. The donor ID (RL-XXXXXX) is in the welcome message after donor registration or on your donor page. The bot sends a 6-digit code to the phone on the account, so the ID alone is not enough.",
           },
           {
             command: "/schedule Mon-Fri 09:00-17:00",
