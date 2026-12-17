@@ -17,6 +17,7 @@ export const ne: PartialDict = {
     otpCodeError: "६ अंकको कोड लेख्नुहोस्।",
     verificationFailed: "प्रमाणीकरण असफल भयो।",
     phoneVerified: "फोन प्रमाणित भयो",
+    phoneUnverified: "फोन प्रमाणित छैन",
   },
   devNotice: {
     title: "RagatLive अझै विकासमा छ",
