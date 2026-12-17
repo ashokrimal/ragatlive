@@ -401,6 +401,9 @@ export function RequestForm({
                 placeholder={t.requestForm.patientPlaceholder}
                 className="field h-11"
               />
+              <p className="mt-1 text-[11px] text-ink-soft">
+                {t.requestForm.patientHint}
+              </p>
             </div>
           </div>
 
@@ -450,6 +453,9 @@ export function RequestForm({
             <p className="mt-2 text-[12px] text-ink-soft">
               {form.city || districtInfo?.cities[0] || t.requestForm.previewCity},{" "}
               {form.district || t.requestForm.previewDistrict}
+            </p>
+            <p className="mt-2 text-[11px] text-ink-soft">
+              {t.requestForm.patientHint}
             </p>
 
             <div className="mt-4 rounded-lg border border-line/70 bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-ink-soft">
