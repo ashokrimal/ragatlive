@@ -93,7 +93,7 @@ export default async function Image({ params }: Props) {
                   color: "#111827",
                 }}
               >
-                {units} unit{units > 1 ? "s" : ""} needed
+                {`${units} unit${units > 1 ? "s" : ""} needed`}
               </div>
               <div
                 style={{
@@ -117,6 +117,7 @@ export default async function Image({ params }: Props) {
           </div>
           <div
             style={{
+              display: "flex",
               fontSize: 26,
               color: "#4b5563",
             }}

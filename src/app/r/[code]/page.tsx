@@ -42,7 +42,7 @@ export async function generateMetadata({
       type: "website",
       siteName: "RagatLive",
     },
-    twitter: { card: "summary", title, description },
+    twitter: { card: "summary_large_image", title, description },
     alternates: { canonical: `/r/${request.shortCode}` },
     robots: active ? undefined : { index: false },
   };
