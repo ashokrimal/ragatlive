@@ -433,6 +433,7 @@ export const en = {
     phone: "Family contact number",
     patient: "Patient name",
     patientPlaceholder: "e.g. Ram Bahadur",
+    patientHint: "Shown on the public card only while the request is active.",
     notes: "Notes",
     notesPlaceholder: "Ward, blood bank desk, replacement donor info…",
     preview: "Live card preview",

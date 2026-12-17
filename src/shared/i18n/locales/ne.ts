@@ -433,6 +433,7 @@ export const ne: PartialDict = {
     phone: "परिवारको मोबाइल नम्बर",
     patient: "बिरामीको नाम",
     patientPlaceholder: "जस्तै: राम बहादुर",
+    patientHint: "अनुरोध सक्रिय भएसम्म मात्र सार्वजनिक कार्डमा देखिन्छ।",
     notes: "थप विवरण",
     notesPlaceholder: "वार्ड, ब्लड बैंक डेस्क वा अन्य जानकारी…",
     preview: "लाइभ कार्ड झलक",
