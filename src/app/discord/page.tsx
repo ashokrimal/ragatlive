@@ -37,7 +37,7 @@ export default function DiscordPage() {
         steps={[
           "You need permission to manage a Discord server to add the bot. If you do not manage a server, ask a server admin.",
           "Open the invite link and choose a server where you can manage the bot.",
-          "Approve the permissions. The bot needs to read and send messages and register slash commands.",
+          "Approve the permissions. The bot needs to send replies and register slash commands. It only reads slash commands and replies to its own messages and support threads, not normal chat.",
           "In any channel, type /help to see the commands. Discord shows them as you type.",
         ]}
         commands={[
