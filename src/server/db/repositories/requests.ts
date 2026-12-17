@@ -65,6 +65,7 @@ import {
   memListAbuseReports,
   memListAlertCandidates,
   memListDonorResponses,
+  memListEscalationCandidates,
   memListDonors,
   memListEmailAlertCandidates,
   memListFailedDonorAlerts,
@@ -74,6 +75,7 @@ import {
   memMarkDonorAlert,
   memMarkDonorDonated,
   memMarkDonorEmailAlert,
+  memMarkRequestEscalated,
   memMarkRequestPhoneVerified,
   memMarkRenewalReminderSent,
   memOptOutDonorEmail,
@@ -451,6 +453,41 @@ export async function markRequestPhoneVerified(
         AND status = 'ACTIVE'
       RETURNING *`,
     [code.trim().toUpperCase()],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export async function listEscalationCandidates(
+  now = Date.now(),
+): Promise<BloodRequest[]> {
+  if (!(await ready())) return memListEscalationCandidates(now);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT br.*
+       FROM blood_requests br
+      WHERE br.status = 'ACTIVE'
+        AND br.escalated_at IS NULL
+        AND (
+          (br.urgency = 'CRITICAL' AND br.created_at <= now() - interval '20 minutes')
+          OR (br.urgency <> 'CRITICAL' AND br.created_at <= now() - interval '60 minutes')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM donor_offers do WHERE do.request_id = br.id
+        )
+      ORDER BY br.created_at ASC`,
+  );
+  return rows.map(mapRequest);
+}
+
+export async function markRequestEscalated(
+  id: string,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memMarkRequestEscalated(id);
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET escalated_at = now()
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [id],
   );
   return rows[0] ? mapRequest(rows[0]) : null;
 }

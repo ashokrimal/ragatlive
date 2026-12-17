@@ -153,6 +153,7 @@ export interface RequestRow {
   phone_verified?: boolean;
   close_token_hash?: string | null;
   renewal_reminder_sent_at?: Date | null;
+  escalated_at?: Date | null;
   renew_token_hash?: string | null;
   renewal_claim_expires_at?: Date | null;
   renewed_at?: Date | null;
@@ -243,6 +244,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     renewalReminderSentAt: row.renewal_reminder_sent_at
       ? iso(row.renewal_reminder_sent_at)
       : null,
+    escalatedAt: row.escalated_at ? iso(row.escalated_at) : null,
     renewTokenHash: row.renew_token_hash ?? null,
     renewalClaimExpiresAt: row.renewal_claim_expires_at
       ? iso(row.renewal_claim_expires_at)
