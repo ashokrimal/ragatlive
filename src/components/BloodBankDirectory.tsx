@@ -230,14 +230,33 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
       </section>
 
       {results.length === 0 ? (
-        <div className="card mt-4 p-8 text-center">
-          <MapPin className="mx-auto h-8 w-8 text-blood" />
-          <h2 className="mt-3 text-lg font-bold text-ink">No match.</h2>
-          <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-soft">
-            Try a different district or a shorter search. You can add a blood
-            bank below.
-          </p>
-        </div>
+        district && !query.trim() ? (
+          <div className="card mt-4 p-8 text-center">
+            <MapPin className="mx-auto h-8 w-8 text-blood" />
+            <h2 className="mt-3 text-lg font-bold text-ink">
+              No blood bank is listed in {district} yet.
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-soft">
+              Call{" "}
+              <a
+                href="tel:102"
+                className="font-semibold text-blood underline underline-offset-4"
+              >
+                102
+              </a>
+              , go to the nearest hospital, or send the bank&apos;s number below.
+            </p>
+          </div>
+        ) : (
+          <div className="card mt-4 p-8 text-center">
+            <MapPin className="mx-auto h-8 w-8 text-blood" />
+            <h2 className="mt-3 text-lg font-bold text-ink">No match.</h2>
+            <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-soft">
+              Try a different district or a shorter search. You can add a blood
+              bank below.
+            </p>
+          </div>
+        )
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {results.map(({ bank, away }) => (
