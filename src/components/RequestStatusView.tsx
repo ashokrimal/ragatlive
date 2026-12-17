@@ -32,6 +32,7 @@ import {
 import type { PublicRequest } from "@/shared/types";
 import {
   cn,
+  formatExpiryTime,
   hoursLeft,
   waChatLink,
   waShareLink,
@@ -442,7 +443,7 @@ export function RequestStatusView({
         wrapper: "border-blood-dark bg-gradient-to-br from-blood to-blood-dark text-white",
         icon: <span className="live-dot text-white" />,
         title: "Blood still needed",
-        subtitle: `${request.urgency === "CRITICAL" ? "Critical case" : "Open request"} · expires in about ${hoursLeft(request.expiresAt, now)}h`,
+        subtitle: `${request.urgency === "CRITICAL" ? "Critical case" : "Open request"} · ${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`,
       }
     : fulfilled
       ? {
@@ -786,7 +787,7 @@ export function RequestStatusView({
                 {fulfilled && request.fulfilledAt
                   ? relativeTime(lang, request.fulfilledAt, now, t)
                   : isActive
-                    ? `${hoursLeft(request.expiresAt, now)}h remaining`
+                    ? `${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`
                     : "24h window closed"}
               </dd>
             </div>
