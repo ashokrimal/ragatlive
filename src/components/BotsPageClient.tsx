@@ -296,6 +296,12 @@ export function BotsPageClient({ links }: { links: BotLinks }) {
           ))}
         </ul>
         <p className="mt-4 text-[12px] leading-relaxed text-ink-soft">
+          {b.commandNote}
+        </p>
+        <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+          {b.replyPrivacy}
+        </p>
+        <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
           {b.phoneNote}
         </p>
         <p className="mt-3 text-[12px] text-ink-soft">

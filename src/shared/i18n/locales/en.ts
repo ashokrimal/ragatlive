@@ -92,16 +92,21 @@ export const en = {
       note: "Discord needs a server admin today. A regular donor can use the bot only after an admin adds it to a server.",
       action: "Invite bot (server admin)",
     },
-    worksTitle: "What works on every channel",
+    worksTitle: "What works on all three channels",
     works: [
       "Post a blood request and get a live link.",
-      "Close a request with DONE; the contact number is hidden.",
+      "Close a request; the contact number is hidden.",
       "Register as a donor with your blood group and district.",
-      "Pause or resume alerts with PAUSE and AVAILABLE.",
-      "Report a donation with DONATED and start the 90-day cooldown.",
-      "Join the public donor directory with PUBLIC ON (opt-in).",
+      "Pause or resume alerts.",
+      "Report a donation and start the 90-day cooldown.",
+      "Join the public donor directory (opt-in).",
     ],
-    phoneNote: "A phone number is still required to post or register, because it is the only way a family can be called. On Discord and Telegram you type it in the message or command.",
+    commandNote:
+      "The command words differ by channel: WhatsApp uses plain words such as DONE, Telegram and Discord use slash commands such as /done.",
+    replyPrivacy:
+      "Replies are private in a chat with the bot. On Discord, commands run in a server channel that everyone in that channel can see, so do not post a phone number there.",
+    phoneNote:
+      "A phone number is still required to post or register, because it is the only way a family can be called. On Discord and Telegram you type it in the message or command. Replies are private on WhatsApp and Telegram; on Discord they are visible in the server channel, so do not post a phone number there.",
     setup: "Need the WhatsApp setup details?",
     setupLink: "Open the WhatsApp page",
   },

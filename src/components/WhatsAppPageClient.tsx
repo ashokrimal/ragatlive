@@ -275,6 +275,15 @@ export function WhatsAppPageClient({
                   </li>
                 ))}
               </ul>
+              <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+                {t.bots.commandNote}
+              </p>
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                {t.bots.replyPrivacy}
+              </p>
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                {t.bots.phoneNote}
+              </p>
             </div>
           </div>
 
