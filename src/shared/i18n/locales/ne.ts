@@ -375,6 +375,11 @@ export const ne: PartialDict = {
     chipSpeed: "क्षणभरमै लाइभ",
     chipHidden: "बन्द भएपछि नम्बर लुक्छ",
     chipNoSignup: "लगइन नचाहिने",
+    emergencyTitle: "आपत्कालीन सम्झना",
+    emergencyNote:
+      "यो साइटले रक्तदाता खोज्न मद्दत गर्छ। पहिले अस्पताल वा रक्त बैंकलाई फोन गर्नुहोस्।",
+    emergencyCall: "एम्बुलेन्सका लागि १०२ मा फोन गर्नुहोस्",
+    emergencyBloodBanks: "रक्त बैंक खोज्नुहोस्",
   },
   requestForm: {
     step1: "१. रक्त समूह र अवस्था",

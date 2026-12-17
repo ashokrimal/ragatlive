@@ -2,10 +2,12 @@
 
 
 import { useLang } from "@/components/LanguageProvider";
+import { EmergencyFallbackNote } from "./EmergencyFallbackNote";
 
 export function RequestHero() {
   const { t } = useLang();
   return (
+    <div>
     <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
         <p className="inline-flex items-center gap-2 rounded-full bg-blood-soft px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
@@ -21,6 +23,8 @@ export function RequestHero() {
       <p className="text-[12px] text-ink-soft">
         {t.requestPage.chipSpeed} · {t.requestPage.chipHidden} · {t.requestPage.chipNoSignup}
       </p>
+    </div>
+    <EmergencyFallbackNote className="mt-4" />
     </div>
   );
 }
