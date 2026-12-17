@@ -354,6 +354,7 @@ export const ne: PartialDict = {
     unitsNeededPlural: "{n} युनिट आवश्यक",
     patient: "बिरामी: {name}",
     callFamily: "परिवारलाई फोन",
+    canDonate: "म दान गर्न सक्छु",
     share: "सेयर",
     shareTitle: "ह्वाट्सएपमा सेयर गर्नुहोस्",
     copied: "कपी भयो!",

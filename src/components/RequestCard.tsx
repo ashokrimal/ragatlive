@@ -7,7 +7,6 @@ import {
   Check,
   Droplet,
   MapPin,
-  MessageCircle,
   Phone,
   Share2,
 } from "lucide-react";
@@ -132,18 +131,7 @@ export function RequestCard({
             <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
               <UrgencyPill urgency={request.urgency} />
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                {request.source === "WHATSAPP" ? (
-                  <MessageCircle className="h-3 w-3 text-safe" aria-hidden />
-                ) : null}
-                {request.source === "WHATSAPP" ? t.card.whatsapp : t.card.web}
-              </span>
-              <span aria-hidden="true">·</span>
               <span>{relativeTime(lang, request.createdAt, now, t)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono tabular text-[11px] text-ink-soft">
-                {request.shortCode}
-              </span>
             </p>
           </div>
         </div>
@@ -191,25 +179,31 @@ export function RequestCard({
         </p>
       )}
 
-      <div className="mt-4 flex items-center gap-2 border-t border-line/70 pt-3.5">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line/70 pt-3.5">
         {isActive ? (
           <>
             <a
               href={`tel:${request.contactPhone ?? ""}`}
-              className="btn btn-blood min-h-11 flex-1 px-3 text-[13px]"
+              className="btn btn-blood min-h-11 flex-1 whitespace-nowrap px-3 text-[13px]"
             >
               <Phone className="h-3.5 w-3.5" aria-hidden />
               {t.card.callFamily}
             </a>
+            <Link
+              href={path}
+              className="btn btn-outline min-h-11 whitespace-nowrap px-3 text-[13px]"
+            >
+              {t.card.canDonate}
+            </Link>
             <a
               href={waShareLink(shareText)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-outline min-h-11 px-3 text-[13px]"
+              className="btn btn-outline min-h-11 whitespace-nowrap px-3 text-[13px]"
               title={t.card.shareTitle}
             >
               <Share2 className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden sm:inline">{t.card.share}</span>
+              <span>{t.card.share}</span>
             </a>
             <button
               type="button"
