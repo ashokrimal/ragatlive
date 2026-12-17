@@ -23,7 +23,12 @@ import {
 } from "lucide-react";
 import { detectPackForPhone } from "@/data/countries";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
-import { fill, relativeTime, translateServerMessage } from "@/shared/i18n";
+import {
+  bloodComponentLabel,
+  fill,
+  relativeTime,
+  translateServerMessage,
+} from "@/shared/i18n";
 import type { PublicRequest } from "@/shared/types";
 import {
   cn,
@@ -297,11 +302,17 @@ export function RequestStatusView({
     };
   }, [request.shortCode]);
 
+  const componentWord =
+    request.component === "PLATELETS"
+      ? "platelets"
+      : request.component === "PLASMA"
+        ? "plasma"
+        : "blood";
   const shareText = isActive
-    ? `🚨 ${request.urgency} — ${request.bloodGroup} blood needed in ${request.city}\n` +
+    ? `🚨 ${request.urgency} — ${request.bloodGroup} ${componentWord} needed in ${request.city}\n` +
       `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""} at ${request.hospitalName}, ${formatPlace(request.city, request.district)}\n` +
       `Live status & contact: ${shareUrl}\nPlease forward this to your groups.`
-    : `✅ ${request.shortCode} — the ${request.bloodGroup} blood request at ${request.hospitalName}, ${request.city} is ${request.status.toLowerCase()}.\n${shareUrl}`;
+    : `✅ ${request.shortCode} — the ${request.bloodGroup} ${componentWord} request at ${request.hospitalName}, ${request.city} is ${request.status.toLowerCase()}.\n${shareUrl}`;
 
   async function copyLink() {
     try {
@@ -725,6 +736,11 @@ export function RequestStatusView({
                     ? ` (${request.unitsArranged} arranged)`
                     : "" }
                 </span>
+                {request.component && request.component !== "WHOLE_BLOOD" && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 font-semibold text-ink">
+                    {bloodComponentLabel(t, request.component)}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
                   <Clock className="h-3.5 w-3.5" />
                   {relativeTime(lang, request.createdAt, now, t)}

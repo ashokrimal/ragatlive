@@ -9,7 +9,8 @@ import {
   isPhoneVerified,
   isVerifiedHospital,
 } from "@/server/db";
-import type { BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
+import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
+import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
 import { URGENCIES } from "@/shared/types";
 import { isBloodGroup, normalizePhone } from "@/shared/utils";
 
@@ -33,6 +34,7 @@ export type CreateRequestChannel = "WEB" | "WHATSAPP";
 /** Raw input, as it arrives from a JSON body or from the bot's draft. */
 export interface CreateRequestInput {
   bloodGroup?: unknown;
+  component?: unknown;
   unitsNeeded?: unknown;
   urgency?: unknown;
   patientName?: unknown;
@@ -45,6 +47,7 @@ export interface CreateRequestInput {
 
 export interface ValidRequestInput {
   bloodGroup: BloodGroup;
+  component: BloodComponent;
   unitsNeeded: number;
   urgency: Urgency;
   patientName: string | null;
@@ -101,6 +104,18 @@ export function validateRequestInput(
     fieldErrors.bloodGroup = "Choose a valid blood group.";
   }
 
+  const component =
+    input.component === undefined ||
+    input.component === null ||
+    input.component === ""
+      ? DEFAULT_BLOOD_COMPONENT
+      : isBloodComponent(input.component)
+        ? input.component
+        : null;
+  if (!component) {
+    fieldErrors.component = "Choose a valid blood component.";
+  }
+
   const hospitalName = text(input.hospitalName);
   if (hospitalName.length < 2) {
     fieldErrors.hospitalName = "Hospital name is required.";
@@ -121,7 +136,7 @@ export function validateRequestInput(
     fieldErrors.unitsNeeded = "Units must be between 1 and 10.";
   }
 
-  if (Object.keys(fieldErrors).length > 0 || !phone) {
+  if (Object.keys(fieldErrors).length > 0 || !phone || !component) {
     return { ok: false, fieldErrors };
   }
 
@@ -136,6 +151,7 @@ export function validateRequestInput(
     ok: true,
     value: {
       bloodGroup: bloodGroup as BloodGroup,
+      component,
       unitsNeeded: Math.round(units),
       urgency,
       patientName: patientName || null,

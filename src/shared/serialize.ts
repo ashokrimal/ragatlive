@@ -9,6 +9,7 @@ export function toPublicRequest(
   return {
     shortCode: request.shortCode,
     bloodGroup: request.bloodGroup,
+    component: request.component ?? "WHOLE_BLOOD",
     unitsNeeded: request.unitsNeeded,
     unitsArranged: request.unitsArranged ?? 0,
     urgency: request.urgency,

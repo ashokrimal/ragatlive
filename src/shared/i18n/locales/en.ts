@@ -365,8 +365,15 @@ export const en = {
       "This hospital is on the admin list. Hospital staff have not confirmed this request.",
     shareActive:
       "🚨 {urgency} — {group} blood needed at {hospital}, {place}. {units} needed.\nLive status & contact: {url}",
+    shareActiveComponent:
+      "🚨 {urgency} — {group} {component} needed at {hospital}, {place}. {units} needed.\nLive status & contact: {url}",
     shareClosed:
       "✅ {code} — {group} blood request in {city} is now {status}.",
+  },
+  bloodComponent: {
+    wholeBlood: "Whole blood",
+    platelets: "Platelets",
+    plasma: "Plasma",
   },
   requestPage: {
     pill: "Takes 30 seconds",
@@ -384,6 +391,7 @@ export const en = {
   requestForm: {
     step1: "1. Blood & urgency",
     bloodGroup: "Blood group needed",
+    componentLabel: "Blood component",
     unitsLabel: "Units needed",
     unitsDecrease: "Decrease units",
     unitsIncrease: "Increase units",
@@ -423,6 +431,7 @@ export const en = {
       "Send a single message with the blood group, hospital and number to the RagatLive bot.",
     whatsappLink: "See WhatsApp instructions",
     errBloodGroup: "Choose the blood group needed.",
+    errComponent: "Choose a valid blood component.",
     errDistrict: "Choose the hospital's district.",
     errHospital: "Enter the hospital name.",
     errPhone: "Enter a valid Nepali mobile number (98XXXXXXXX).",

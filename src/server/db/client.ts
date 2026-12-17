@@ -2,6 +2,7 @@ import { Pool } from "pg";
 import { normalizeSchedule } from "@/shared/availability";
 import { resolveRequestStatus } from "@/shared/request-filters";
 import type {
+  BloodComponent,
   BloodGroup,
   BloodRequest,
   Donor,
@@ -131,6 +132,7 @@ export interface RequestRow {
   id: string;
   short_code: string;
   blood_group: BloodGroup;
+  component?: BloodComponent | null;
   units_needed: number;
   units_arranged: number;
   urgency: Urgency;
@@ -218,6 +220,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     id: row.id,
     shortCode: row.short_code,
     bloodGroup: row.blood_group,
+    component: row.component ?? "WHOLE_BLOOD",
     unitsNeeded: row.units_needed,
     unitsArranged: row.units_arranged ?? 0,
     urgency: row.urgency,

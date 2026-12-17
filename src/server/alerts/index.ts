@@ -4,6 +4,7 @@ import {
   listRetryableDonorAlerts,
   markDonorAlert,
 } from "@/server/db";
+import { bloodComponentWord } from "@/shared/blood-component";
 import type { BloodRequest } from "@/shared/types";
 import {
   dispatchEmailAlerts,
@@ -75,13 +76,36 @@ export function buildAlertParams(
   request: BloodRequest,
   origin: string,
 ): string[] {
-  const units = `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`;
+  const rawUnits = `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`;
+  const units =
+    request.component && request.component !== "WHOLE_BLOOD"
+      ? `${rawUnits} of ${bloodComponentWord(request.component)}`
+      : rawUnits;
   return [
     request.bloodGroup,
     units,
     `${request.hospitalName}, ${request.city}`,
     `${origin}/r/${request.shortCode}`,
   ];
+}
+
+function smsAlertText(
+  request: {
+    bloodGroup: string;
+    component?: string | null;
+    unitsNeeded: number;
+    hospitalName: string;
+    city: string;
+    shortCode: string;
+  },
+  origin: string,
+): string {
+  const what =
+    request.component === "PLATELETS" || request.component === "PLASMA"
+      ? bloodComponentWord(request.component)
+      : "blood";
+  const units = `${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}`;
+  return `RagatLive: ${request.bloodGroup} ${what} needed (${units}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`;
 }
 
 export interface AlertDispatchResult {
@@ -231,7 +255,7 @@ export async function dispatchDonorAlerts(
       if (candidate.channel === "SMS") {
         const sms = await sendSms(
           candidate.phone,
-          `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
+          smsAlertText(request, origin),
         ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
         const ok = sms.ok;
         if (ok) smsFallbackSent += 1;
@@ -306,7 +330,7 @@ export async function dispatchDonorAlerts(
       if (!ok && isSmsConfigured()) {
         const sms = await sendSms(
           candidate.phone,
-          `RagatLive: ${request.bloodGroup} blood needed (${request.unitsNeeded} unit${request.unitsNeeded > 1 ? "s" : ""}) at ${request.hospitalName}, ${request.city}. Live status: ${origin}/r/${request.shortCode}`,
+          smsAlertText(request, origin),
         ).catch((caught) => ({
           ok: false,
           error: (caught as Error).message,
@@ -404,6 +428,7 @@ export async function retryFailedDonorAlerts(): Promise<{
         item.waId,
         {
           bloodGroup: item.bloodGroup,
+          component: item.component,
           unitsNeeded: item.unitsNeeded,
           hospitalName: item.hospitalName,
           city: item.city,
@@ -429,7 +454,7 @@ export async function retryFailedDonorAlerts(): Promise<{
     if (item.channel === "SMS") {
       const sms = await sendSms(
         item.phone,
-        `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,
+        smsAlertText(item, origin),
       ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
       const ok = sms.ok;
       if (ok) sent += 1;
@@ -443,6 +468,7 @@ export async function retryFailedDonorAlerts(): Promise<{
         item.discordUserId,
         {
           bloodGroup: item.bloodGroup,
+          component: item.component,
           unitsNeeded: item.unitsNeeded,
           hospitalName: item.hospitalName,
           city: item.city,
@@ -471,6 +497,7 @@ export async function retryFailedDonorAlerts(): Promise<{
     const params = buildAlertParams(
       {
         bloodGroup: item.bloodGroup as BloodRequest["bloodGroup"],
+        component: item.component as BloodRequest["component"],
         unitsNeeded: item.unitsNeeded,
         hospitalName: item.hospitalName,
         city: item.city,
@@ -498,7 +525,7 @@ export async function retryFailedDonorAlerts(): Promise<{
     if (!ok && isSmsConfigured()) {
       const sms = await sendSms(
         item.phone,
-        `RagatLive: ${item.bloodGroup} blood needed (${item.unitsNeeded} unit${item.unitsNeeded > 1 ? "s" : ""}) at ${item.hospitalName}, ${item.city}. Live status: ${origin}/r/${item.shortCode}`,
+        smsAlertText(item, origin),
       ).catch((caught) => ({ ok: false, error: (caught as Error).message }));
       if (sms.ok) {
         ok = true;

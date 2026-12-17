@@ -2,6 +2,7 @@ export const REQUEST_TTL_HOURS = 24;
 
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
 import type {
+  BloodComponent,
   BloodGroup,
   BloodRequest,
   Database,
@@ -310,6 +311,7 @@ export async function findRecentDuplicateRequest(
 
 export interface CreateRequestInput {
   bloodGroup: BloodGroup;
+  component?: BloodComponent;
   unitsNeeded?: number;
   urgency?: Urgency;
   patientName?: string | null;
@@ -353,8 +355,8 @@ export async function createRequest(
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
            status, source, notes, created_at, fulfilled_at, expires_at,
-           hospital_verified, phone_verified, close_token_hash, country_code
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18,$19)
+           hospital_verified, phone_verified, component, close_token_hash, country_code
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18,$19,$20)
          RETURNING *`,
         [
           makeId(),
@@ -374,6 +376,7 @@ export async function createRequest(
            new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
            input.hospitalVerified ?? false,
            input.phoneVerified ?? false,
+           input.component ?? "WHOLE_BLOOD",
            closeTokenHash,
            input.countryCode ?? getActiveCountryPack().code,
          ],

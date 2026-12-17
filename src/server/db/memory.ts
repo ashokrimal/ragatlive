@@ -25,6 +25,7 @@ import {
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
 import type {
+  BloodComponent,
   BloodGroup,
   BloodRequest,
   Donor,
@@ -263,6 +264,7 @@ function getStore(): MemoryStore {
 function normalizeRequest(r: BloodRequest): BloodRequest {
   return {
     ...r,
+    component: (r.component ?? "WHOLE_BLOOD") as BloodComponent,
     status: resolveRequestStatus(r.status, r.expiresAt),
   };
 }
@@ -379,6 +381,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     id: makeId(),
     shortCode,
     bloodGroup: input.bloodGroup,
+    component: (input.component ?? "WHOLE_BLOOD") as BloodComponent,
     unitsNeeded,
     unitsArranged: 0,
     urgency: input.urgency ?? "URGENT",
@@ -1694,6 +1697,7 @@ export function memListRetryableDonorAlerts(limit = 50) {
     waId: string | null;
     discordUserId: string | null;
     bloodGroup: string;
+    component?: string;
     unitsNeeded: number;
     hospitalName: string;
     city: string;
@@ -1725,6 +1729,7 @@ export function memListRetryableDonorAlerts(limit = 50) {
       waId: donor?.waId ?? null,
       discordUserId: donor?.discordUserId ?? null,
       bloodGroup: req.bloodGroup,
+      component: req.component ?? "WHOLE_BLOOD",
       unitsNeeded: req.unitsNeeded,
       hospitalName: req.hospitalName,
       city: req.city,

@@ -949,6 +949,7 @@ export async function listRetryableDonorAlerts(
   waId: string | null;
   discordUserId: string | null;
   bloodGroup: string;
+  component?: string;
   unitsNeeded: number;
   hospitalName: string;
   city: string;
@@ -964,6 +965,7 @@ export async function listRetryableDonorAlerts(
     wa_id: string | null;
     discord_user_id: string | null;
     blood_group: string;
+    component: string | null;
     units_needed: number;
     hospital_name: string;
     city: string;
@@ -976,6 +978,7 @@ export async function listRetryableDonorAlerts(
             d.wa_id,
             d.discord_user_id,
             br.blood_group,
+            br.component,
             br.units_needed,
             br.hospital_name,
             br.city,
@@ -999,6 +1002,7 @@ export async function listRetryableDonorAlerts(
     waId: row.wa_id,
     discordUserId: row.discord_user_id,
     bloodGroup: row.blood_group,
+    component: row.component ?? "WHOLE_BLOOD",
     unitsNeeded: row.units_needed,
     hospitalName: row.hospital_name,
     city: row.city,
