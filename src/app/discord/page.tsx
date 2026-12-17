@@ -27,10 +27,15 @@ export default function DiscordPage() {
         accent="bg-[#5865F2]"
         badge="Discord bot"
         title="Use RagatLive on Discord."
-        lead="Invite the bot to your server and use slash commands. The bot works in a normal server; you do not need a special channel."
-        action={invite ? { href: invite, label: "Invite the bot" } : null}
-        missing="This deployment has not set DISCORD_APPLICATION_ID yet, so there is no invite link. You can still use the website."
+        lead="Discord needs a server admin today. If you manage a server, invite the bot and use slash commands. If you do not, ask a server admin to add the bot, then use the commands in that server."
+        action={
+          invite
+            ? { href: invite, label: "Invite bot (server admin)" }
+            : null
+        }
+        missing="This deployment has not set DISCORD_APPLICATION_ID yet, so there is no invite link. Discord needs a server admin today. You can still use the website."
         steps={[
+          "You need permission to manage a Discord server to add the bot. If you do not manage a server, ask a server admin.",
           "Open the invite link and choose a server where you can manage the bot.",
           "Approve the permissions. The bot needs to read and send messages and register slash commands.",
           "In any channel, type /help to see the commands. Discord shows them as you type.",
@@ -86,6 +91,7 @@ export default function DiscordPage() {
           "/support",
         ]}
         notes={[
+          "Discord needs a server admin today. A regular donor can use the bot only after an admin adds it to a server.",
           "Discord does not give the bot your phone number, so type it when you post or register.",
           "Only add the bot to a server you manage or trust.",
           "Do not post someone else's phone number.",
