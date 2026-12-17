@@ -452,6 +452,25 @@ export function memMarkRequestPhoneVerified(code: string): BloodRequest | null {
   return normalizeRequest(found);
 }
 
+export function memListEscalationCandidates(now = Date.now()): BloodRequest[] {
+  const out: BloodRequest[] = [];
+  for (const r of getStore().requests) {
+    if (r.status !== "ACTIVE" || r.escalatedAt) continue;
+    const limitMs = r.urgency === "CRITICAL" ? 20 * 60 * 1000 : 60 * 60 * 1000;
+    if (now - new Date(r.createdAt).getTime() < limitMs) continue;
+    if (memCountDonorOffers(r.id) > 0) continue;
+    out.push(normalizeRequest(r));
+  }
+  return out;
+}
+
+export function memMarkRequestEscalated(id: string): BloodRequest | null {
+  const found = getStore().requests.find((r) => r.id === id);
+  if (!found) return null;
+  found.escalatedAt = new Date().toISOString();
+  return normalizeRequest(found);
+}
+
 export function memUpdateRequestManage(
   code: string,
   patch: { unitsNeeded?: number; unitsArranged?: number; extendHours?: number },

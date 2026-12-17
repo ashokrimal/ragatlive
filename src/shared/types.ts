@@ -49,6 +49,8 @@ export interface BloodRequest {
   closeToken?: string;
   /** When the pre-expiry reminder was claimed. Null means it is still due. */
   renewalReminderSentAt?: string | null;
+  /** When the request was escalated because no donor offered in time. */
+  escalatedAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */
   renewTokenHash?: string | null;
   /** Short lease held while the reminder is being sent. */

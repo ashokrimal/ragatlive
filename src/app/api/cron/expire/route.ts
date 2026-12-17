@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { expireStale } from "@/server/db";
+import { escalateUnansweredRequests } from "@/server/alerts/escalation";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { checkCronAuth } from "@/server/auth/cron";
 
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
 
   try {
     const expired = await expireStale();
+    const escalation = await escalateUnansweredRequests();
     let notified = 0;
     for (const item of expired) {
       const to = item.requesterWaId ?? item.contactPhone;
@@ -40,6 +42,9 @@ export async function GET(request: Request) {
         ok: true,
         expired: expired.length,
         notified,
+        escalated: escalation.checked,
+        requesterNotified: escalation.requesterNotified,
+        coordinatorNotified: escalation.coordinatorNotified,
         ranAt: new Date().toISOString(),
         note: "ACTIVE requests older than 24h are marked EXPIRED and their numbers hidden.",
       },
