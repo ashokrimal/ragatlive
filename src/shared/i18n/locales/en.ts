@@ -723,8 +723,14 @@ export const en = {
     directSponsorSection: "Direct sponsor",
     directSponsorTitle: "Send money from a Nepali bank or wallet",
     directSponsorBody:
-      "Scan a QR code with your bank or wallet app. This is the easiest way to sponsor from Nepal, and it works without a card.",
-    scanQr: "Open the {method} app, choose Scan, and confirm the amount.",
+      "Pay from your bank or wallet app. On this phone, copy the number. On a second phone or a printout, scan the QR code. This is the easiest way to sponsor from Nepal, and it works without a card.",
+    samePhoneTitle: "Paying on this phone?",
+    samePhoneBody:
+      "You cannot scan this QR code on the same screen. Copy the number and paste it in your {method} app, or save the QR image and open it in the app from your gallery.",
+    saveQr: "Save QR image",
+    saveQrAria: "Save the {method} QR image",
+    scanQr:
+      "On a second phone or a printout, open the {method} app, choose Scan, and confirm the amount.",
     qrAlt: "{method} QR code to sponsor RagatLive",
     qrPlaceholderTitle: "QR code not added yet",
     qrPlaceholderBody:
@@ -775,7 +781,7 @@ export const en = {
     numberHidden: "The full number is hidden so a screenshot does not show it.",
     numberCopied: "Number copied",
     copyFailed: "Could not copy. Select the number and copy it by hand.",
-    tapQrToCopy: "Tap to copy the number, or scan the QR code.",
+    tapQrToCopy: "You can also tap the QR code to copy the number.",
     copyQrAria: "Copy the {method} number",
     showQr: "Show QR code",
     hideQr: "Hide QR code",

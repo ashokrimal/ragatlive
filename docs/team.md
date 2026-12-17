@@ -112,10 +112,7 @@ connectIPS sends money from a bank account to a mobile number, so its card says
 "Mobile number" and not "Wallet number". The code is a P2P transfer code, and the
 account name on it is Ashok Rimal.
 
-Each service is a card that opens and closes. The QR code shows on a phone and
-on a computer. Tap the code, or press and hold it, to copy the number. eSewa and
-Khalti and connectIPS cards also link to the site, which opens the app when the
-app is on the phone. The QR images live in `public/sponsors/` and the brand marks
+Each service is a card that opens and closes. The card has a "Paying on this phone?" box with a visible Copy number button and a Save QR image link. The QR scan steps are for a second phone or a printout. Tap the code, or press and hold it, to copy the number too. The QR images live in `public/sponsors/` and the brand marks
 in `public/sponsors/icons/`, each 96 px and under 6 KB. A phone gets a 480 px copy
 of the eSewa, connectIPS and Global IME codes, about half the bytes of the full
 image. The cards are built in `src/components/SupportPageClient.tsx`.
