@@ -13,7 +13,7 @@ export const requestInputSchema = z.object({
     .enum(BLOOD_COMPONENTS as unknown as [string, ...string[]])
     .default("WHOLE_BLOOD"),
   unitsNeeded: z.coerce.number().int().min(1).max(10).default(1),
-  urgency: z.enum(URGENCIES as unknown as [string, ...string[]]).default("URGENT"),
+  urgency: z.enum(URGENCIES as unknown as [string, ...string[]]).default("NORMAL"),
   patientName: z.string().trim().max(100).optional().nullable().transform((v) => v || null),
   hospitalName: z.string().trim().min(2).max(120),
   city: z.string().trim().max(100).optional(),

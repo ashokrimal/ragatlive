@@ -74,7 +74,7 @@ export function RequestForm({
     bloodGroup: "",
     component: "WHOLE_BLOOD",
     unitsNeeded: 1,
-    urgency: "URGENT",
+    urgency: "NORMAL",
     district: preset?.name ?? "",
     city: preset?.cities[0] ?? "",
     hospitalName: preset?.hospitals[0] ?? "",
