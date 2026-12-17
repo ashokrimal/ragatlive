@@ -21,6 +21,8 @@ export interface AnalyticsSummary {
   };
   /** Mean minutes from posting to a FULFILLED status. Null when none exist. */
   averageFulfillmentMinutes: number | null;
+  /** Donation outcomes recorded after a request closes. */
+  outcomes: { arranged: number; notArranged: number };
 }
 
 export interface AnalyticsBreakdown {
@@ -63,6 +65,8 @@ export async function getAnalyticsSummary(
       fulfilled: string;
       expired: string;
       cancelled: string;
+      arranged: string;
+      not_arranged: string;
       average_minutes: string | null;
     }>(
       `SELECT
@@ -73,6 +77,8 @@ export async function getAnalyticsSummary(
            WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now())
          )::text AS expired,
          count(*) FILTER (WHERE status = 'CANCELLED')::text AS cancelled,
+         count(*) FILTER (WHERE outcome = 'ARRANGED')::text AS arranged,
+         count(*) FILTER (WHERE outcome = 'NOT_ARRANGED')::text AS not_arranged,
          (
            avg(EXTRACT(EPOCH FROM (fulfilled_at - created_at)) / 60)
              FILTER (WHERE fulfilled_at IS NOT NULL)
@@ -113,6 +119,10 @@ export async function getAnalyticsSummary(
       fulfilled: Number(requests?.fulfilled ?? 0),
       expired: Number(requests?.expired ?? 0),
       cancelled: Number(requests?.cancelled ?? 0),
+    },
+    outcomes: {
+      arranged: Number(requests?.arranged ?? 0),
+      notArranged: Number(requests?.not_arranged ?? 0),
     },
     donors: {
       total: Number(donors?.total ?? 0),

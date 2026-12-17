@@ -135,6 +135,8 @@ export interface RequestRow {
   component?: BloodComponent | null;
   units_needed: number;
   units_arranged: number;
+  outcome: string | null;
+  outcome_at: Date | null;
   urgency: Urgency;
   patient_name: string | null;
   hospital_name: string;
@@ -229,6 +231,8 @@ export function mapRequest(row: RequestRow): BloodRequest {
     component: row.component ?? "WHOLE_BLOOD",
     unitsNeeded: row.units_needed,
     unitsArranged: row.units_arranged ?? 0,
+    outcome: (row.outcome as any) ?? null,
+    outcomeAt: row.outcome_at ? iso(row.outcome_at) : null,
     urgency: row.urgency,
     patientName: row.patient_name,
     hospitalName: row.hospital_name,

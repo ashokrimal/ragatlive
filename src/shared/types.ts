@@ -27,6 +27,8 @@ export const REQUEST_STATUSES = [
 ] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
+export type RequestOutcome = "ARRANGED" | "NOT_ARRANGED";
+
 export type RequestSource = "WEB" | "WHATSAPP";
 
 export interface BloodRequest {
@@ -36,6 +38,8 @@ export interface BloodRequest {
   component?: BloodComponent;
   unitsNeeded: number;
   unitsArranged?: number;
+  outcome?: RequestOutcome | null;
+  outcomeAt?: string | null;
   urgency: Urgency;
   patientName: string | null;
   hospitalName: string;
@@ -177,6 +181,8 @@ export interface PublicRequest {
   component?: BloodComponent;
   unitsNeeded: number;
   unitsArranged?: number;
+  outcome?: RequestOutcome | null;
+  outcomeAt?: string | null;
   urgency: Urgency;
   patientName: string | null;
   hospitalName: string;

@@ -436,4 +436,7 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS alerts_paused boolean NOT NULL DEFAU
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS daily_alert_cap integer;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS quiet_hours_start integer;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS quiet_hours_end integer;
+-- Donation outcome tracking for closed requests.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome varchar(16) CHECK (outcome IS NULL OR outcome IN ('ARRANGED','NOT_ARRANGED'));
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome_at timestamptz;
 `;
