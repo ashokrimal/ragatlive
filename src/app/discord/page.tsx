@@ -94,6 +94,7 @@ export default function DiscordPage() {
           "Discord needs a server admin today. A regular donor can use the bot only after an admin adds it to a server.",
           "Discord does not give the bot your phone number, so type it when you post or register.",
           "Only add the bot to a server you manage or trust.",
+          "Replies in a server channel are visible to everyone in that channel, so do not post a phone number there.",
           "Do not post someone else's phone number.",
           "Contact details are hidden when a request is closed.",
           "For a medical emergency, call the hospital or a blood bank first.",

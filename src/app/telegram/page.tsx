@@ -77,6 +77,7 @@ export default function TelegramPage() {
         ]}
         notes={[
           "The bot does not get your phone number from Telegram. Type it when you post or register.",
+          "Chat with the bot in a private chat; replies there are private. Do not post a phone number in a public group.",
           "Never post a number that does not belong to you.",
           "Phone numbers are hidden when a request is closed.",
           "A verification code may be needed before a number is marked verified.",
