@@ -41,44 +41,23 @@ export default function DiscordPage() {
           "In any channel, type /help to see the commands. Discord shows them as you type.",
         ]}
         commands={[
-          { command: "/help", what: "Show what the bot can do." },
-          {
-            command: "/need message:",
-            what: "Post a request. Put the blood group, units, hospital, city, urgency and contact number in the message.",
-          },
-          { command: "/status", what: "Show your live request." },
-          { command: "/done", what: "Close your active request." },
-          {
-            command: "/donor",
-            what: "Register as a donor. Required: phone, blood_group and district. Optional: city, name and public.",
-          },
-          {
-            command: "/link donor_id:",
-            what: "Connect this Discord account to an existing donor. The bot sends a 6-digit code to the phone on the account; run the command again with code: to finish.",
-          },
-          {
-            command: "/schedule value:",
-            what: "Set your weekly availability hours, for example Mon-Fri 09:00-17:00. Use CLEAR for any time and SHOW to see the current hours.",
-          },
-          { command: "/available", what: "Resume donor alerts. Works once this Discord account is linked to a donor." },
-          { command: "/pause", what: "Pause donor alerts. Works once this Discord account is linked to a donor." },
-          { command: "/donated", what: "Record a donation and start the 90-day gap. Works once this Discord account is linked to a donor." },
-          {
-            command: "/public state:",
-            what: "Show or hide your public donor profile. Use state on or off.",
-          },
-          {
-            command: "/platform platform:",
-            what: "Choose the channel for donor alerts: whatsapp, telegram, discord, or all.",
-          },
-          {
-            command: "/board district:",
-            what: "See the live blood requests on the website. Add a district, for example Kathmandu, to filter.",
-          },
-          { command: "/support", what: "See how to sponsor RagatLive inside Nepal and with a card." },
-          { command: "/contributors", what: "See the people who built RagatLive." },
-          { command: "/contribute", what: "See how to help without money: code, translations, docs or sharing." },
-          { command: "/site", what: "Get the main website links in one reply." },
+          { command: "/need message:", what: "Post a request. Put the blood group, units, hospital, city, urgency and contact number in the message.", group: "Emergency" },
+          { command: "/status", what: "Show your live request.", group: "Emergency" },
+          { command: "/done", what: "Close your active request.", group: "Emergency" },
+          { command: "/available", what: "Resume donor alerts. Works once this Discord account is linked to a donor.", group: "Donor alerts" },
+          { command: "/pause", what: "Pause donor alerts. Works once this Discord account is linked to a donor.", group: "Donor alerts" },
+          { command: "/donated", what: "Record a donation and start the 90-day gap. Works once this Discord account is linked to a donor.", group: "Donor alerts" },
+          { command: "/platform platform:", what: "Choose the channel for donor alerts: whatsapp, telegram, discord, or all.", group: "Donor alerts" },
+          { command: "/board district:", what: "See the live blood requests on the website. Add a district, for example Kathmandu, to filter.", group: "Donor alerts" },
+          { command: "/help", what: "Show what the bot can do.", group: "Account and device" },
+          { command: "/donor", what: "Register as a donor. Required: phone, blood_group and district. Optional: city, name and public.", group: "Account and device" },
+          { command: "/link donor_id:", what: "Connect this Discord account to an existing donor. The bot sends a 6-digit code to the phone on the account; run the command again with code: to finish.", group: "Account and device" },
+          { command: "/schedule value:", what: "Set your weekly availability hours, for example Mon-Fri 09:00-17:00. Use CLEAR for any time and SHOW to see the current hours.", group: "Account and device" },
+          { command: "/public state:", what: "Show or hide your public donor profile. Use state on or off.", group: "Account and device" },
+          { command: "/support", what: "See how to sponsor RagatLive inside Nepal and with a card.", group: "Support and contribute" },
+          { command: "/contributors", what: "See the people who built RagatLive.", group: "Support and contribute" },
+          { command: "/contribute", what: "See how to help without money: code, translations, docs or sharing.", group: "Support and contribute" },
+          { command: "/site", what: "Get the main website links in one reply.", group: "Support and contribute" },
         ]}
         examples={[
           "/need message: O+ 2 units Bir Hospital Kathmandu urgent 98XXXXXXXX",
