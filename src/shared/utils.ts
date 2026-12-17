@@ -85,6 +85,27 @@ export function hoursLeft(iso: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 3600000));
 }
 
+export function formatExpiryTime(iso: string, lang = "en"): string {
+  const date = new Date(iso);
+  const now = new Date();
+  const locale = lang === "ne" ? "ne-NP" : "en-GB";
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+  if (date.toDateString() === now.toDateString()) {
+    return `${lang === "ne" ? "आज" : "today"} ${time}`;
+  }
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
 export function isBloodGroup(value: unknown): value is BloodGroup {
   return typeof value === "string" && (BLOOD_GROUPS as readonly string[]).includes(value);
 }

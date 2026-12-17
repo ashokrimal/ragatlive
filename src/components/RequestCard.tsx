@@ -13,7 +13,7 @@ import {
 import { BloodBadge } from "./BloodBadge";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import type { PublicRequest } from "@/shared/types";
-import { cn, waShareLink } from "@/shared/utils";
+import { cn, formatExpiryTime, hoursLeft, waShareLink } from "@/shared/utils";
 import { formatPlace } from "@/shared/place";
 import { bloodComponentLabel, fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
@@ -132,6 +132,17 @@ export function RequestCard({
               <UrgencyPill urgency={request.urgency} />
               <span aria-hidden="true">·</span>
               <span>{relativeTime(lang, request.createdAt, now, t)}</span>
+              {isActive && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {fill(t.card.expiresIn, {
+                      n: hoursLeft(request.expiresAt, now),
+                    })}{" "}
+                    ({formatExpiryTime(request.expiresAt, lang)})
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
