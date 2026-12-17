@@ -429,4 +429,6 @@ ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS escalated_at timestamptz;
 CREATE INDEX IF NOT EXISTS blood_requests_escalation_due_idx
   ON blood_requests (created_at)
   WHERE status = 'ACTIVE' AND escalated_at IS NULL;
+-- Voice opt-in for IVR donor alerts.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS voice_opt_in boolean NOT NULL DEFAULT false;
 `;

@@ -27,6 +27,7 @@ import {
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
 import { isSmsConfigured } from "@/server/sms";
+import { isVoiceConfigured } from "@/server/voice";
 
 const COUNTRY = getActiveCountryPack();
 
@@ -122,12 +123,22 @@ export async function POST(request: Request) {
   const email = rawEmail ? normalizeEmail(rawEmail) : null;
   const { whatsappOptIn, emailOptIn } = resolveChannelFlags(body);
   const smsOptIn = body.smsOptIn === true;
+  const voiceOptIn = body.voiceOptIn === true;
   const predictiveOptIn = body.predictiveOptIn === true;
   if (smsOptIn && !isSmsConfigured()) {
     return NextResponse.json(
       {
         error: "SMS alerts are not available right now.",
         field: "smsOptIn",
+      },
+      { status: 400 },
+    );
+  }
+  if (voiceOptIn && !isVoiceConfigured()) {
+    return NextResponse.json(
+      {
+        error: "Voice alerts are not available right now.",
+        field: "voiceOptIn",
       },
       { status: 400 },
     );
@@ -202,6 +213,7 @@ export async function POST(request: Request) {
     emailOptIn,
     whatsappOptIn,
     smsOptIn,
+    voiceOptIn,
     predictiveOptIn,
     lastDonatedAt,
     publicListed,
@@ -223,8 +235,9 @@ export async function POST(request: Request) {
         isAvailable: donor.isAvailable,
         emailOptIn: donor.emailOptIn,
         whatsappOptIn: donor.whatsappOptIn,
-        smsOptIn: donor.smsOptIn ?? false,
-        predictiveOptIn: donor.predictiveOptIn ?? false,
+                 smsOptIn: donor.smsOptIn ?? false,
+         voiceOptIn: donor.voiceOptIn ?? false,
+         predictiveOptIn: donor.predictiveOptIn ?? false,
         emailMasked: maskEmail(donor.email),
         lastDonatedAt: donor.lastDonatedAt,
         publicListed: Boolean(donor.publicListed),
@@ -323,6 +336,15 @@ export async function PATCH(request: Request) {
       { status: 400 },
     );
   }
+  if (body.voiceOptIn === true && !isVoiceConfigured()) {
+    return NextResponse.json(
+      {
+        error: "Voice alerts are not available right now.",
+        field: "voiceOptIn",
+      },
+      { status: 400 },
+    );
+  }
 
   let normalizedAlertPlatform: Donor["alertPlatform"] | undefined;
   if (body.alertPlatform !== undefined) {
@@ -373,6 +395,9 @@ export async function PATCH(request: Request) {
       : {}),
     ...(typeof body.smsOptIn === "boolean"
       ? { smsOptIn: body.smsOptIn }
+      : {}),
+    ...(typeof body.voiceOptIn === "boolean"
+      ? { voiceOptIn: body.voiceOptIn }
       : {}),
     ...(typeof body.predictiveOptIn === "boolean"
       ? { predictiveOptIn: body.predictiveOptIn }
