@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Droplet, MapPin, Trophy, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Droplet, MapPin, Users } from "lucide-react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -11,110 +11,15 @@ import { listDonors } from "@/server/db";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Donor directory and leaderboard",
+  title: "Donor directory",
   description:
-    "Voluntary blood donors who chose to be listed, with country, province, district and city leaderboards. Phone numbers are never shown.",
+    "Voluntary blood donors who chose to be listed. Phone numbers are never shown.",
   path: "/donors",
 });
 
-function DonorRow({
-  rank,
-  donor,
-}: {
-  rank: number;
-  donor: {
-    id: string;
-    name: string;
-    bloodGroup: string;
-    city: string;
-    district: string;
-    donationCount: number;
-    phoneVerified?: boolean;
-    emailVerified?: boolean;
-  };
-}) {
-  return (
-    <li>
-      <Link
-        href={`/donors/${donor.id}`}
-        className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-paper"
-      >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas text-[12px] font-extrabold text-ink-soft">
-          {rank}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1 truncate text-[13px] font-bold text-ink">
-            {donor.name}
-            {(donor.phoneVerified || donor.emailVerified) && (
-              <BadgeCheck
-                className="h-3.5 w-3.5 shrink-0 text-blood"
-                aria-label="Verified donor"
-              />
-            )}
-          </span>
-          <span className="block truncate text-[11px] text-ink-soft">
-            {donor.city}, {donor.district}
-          </span>
-        </span>
-        <span className="rounded-md bg-blood-soft px-2 py-1 text-[11px] font-extrabold text-blood">
-          {donor.bloodGroup}
-        </span>
-        <span className="w-14 text-right text-[12px] font-bold text-ink">
-          {donor.donationCount}
-          <span className="block text-[9px] font-medium uppercase tracking-wide text-ink-soft">
-            donations
-          </span>
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-function Board({
-  title,
-  groups,
-}: {
-  title: string;
-  groups: Array<{
-    name: string;
-    entries: Array<{
-      id: string;
-      name: string;
-      bloodGroup: string;
-      city: string;
-      district: string;
-      donationCount: number;
-    }>;
-  }>;
-}) {
-  if (groups.length === 0) return null;
-  return (
-    <section className="mt-8">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-        <Trophy className="h-4 w-4 text-blood" />
-        {title}
-      </h2>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2">
-        {groups.slice(0, 6).map((group) => (
-          <div key={group.name} className="card p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-              {group.name}
-            </p>
-            <ol className="mt-2 space-y-1">
-              {group.entries.slice(0, 5).map((entry, index) => (
-                <DonorRow key={entry.id} rank={index + 1} donor={entry} />
-              ))}
-            </ol>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default async function DonorsPage() {
   const directory = buildDonorDirectory(await listDonors());
-  const { totals, leaderboards, donors } = directory;
+  const { totals, donors } = directory;
 
   return (
     <div className="min-h-screen hinge-aware">
@@ -173,21 +78,6 @@ export default async function DonorsPage() {
           </div>
         ) : (
           <>
-            <section className="mt-8">
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
-                <Trophy className="h-4 w-4 text-blood" /> Nepal leaderboard
-              </h2>
-              <ol className="card mt-3 divide-y divide-line p-2">
-                {leaderboards.country.map((entry, index) => (
-                  <DonorRow key={entry.id} rank={index + 1} donor={entry} />
-                ))}
-              </ol>
-            </section>
-
-            <Board title="Province leaderboards" groups={leaderboards.provinces} />
-            <Board title="District leaderboards" groups={leaderboards.districts} />
-            <Board title="City leaderboards" groups={leaderboards.cities} />
-
             <section className="mt-10">
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
                 <MapPin className="h-4 w-4 text-blood" /> All listed donors
@@ -217,8 +107,8 @@ export default async function DonorsPage() {
                       </div>
                       <div className="mt-3 flex items-center justify-between text-[11px] text-ink-soft">
                         <span className="inline-flex items-center gap-1">
-                          <Droplet className="h-3 w-3 text-blood" />
-                          {donor.donationCount} recorded
+                          <BadgeCheck className="h-3 w-3 text-blood" />
+                          Verified donor
                         </span>
                         <span
                           className={

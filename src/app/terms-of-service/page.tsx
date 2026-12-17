@@ -112,7 +112,7 @@ export default function TermsOfServicePage() {
           ),
         },
         {
-          heading: "Public donor directory and leaderboards",
+          heading: "Public donor directory",
           body: (
             <>
               <p>
