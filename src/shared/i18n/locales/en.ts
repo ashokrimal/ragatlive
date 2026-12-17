@@ -87,7 +87,7 @@ export const en = {
       steps: [
         "If you can manage a Discord server, use the button below to invite the bot.",
         "If you cannot manage a server, ask a server admin to add the bot. Then use the slash commands in that server.",
-        "The bot asks for the minimum permissions and never reads normal chat.",
+        "The bot asks for the minimum permissions and only reads slash commands and replies to its own messages and support threads, not normal chat.",
       ],
       note: "Discord needs a server admin today. A regular donor can use the bot only after an admin adds it to a server.",
       action: "Invite bot (server admin)",
@@ -181,7 +181,7 @@ export const en = {
       "If you are helping run RagatLive and want the bot enabled, point Meta's Cloud API at {endpoint} and set {env}.",
     discordTitle: "RagatLive on Discord",
     discordBody:
-      "Discord needs a server admin today. If you manage a server, add the bot. Members can then post a request, check its status, close it, register as a donor, and manage availability with slash commands. The bot asks for the minimum permissions and never reads normal chat.",
+      "Discord needs a server admin today. If you manage a server, add the bot. Members can then post a request, check its status, close it, register as a donor, and manage availability with slash commands. The bot asks for the minimum permissions and only reads slash commands and replies to its own messages and support threads, not normal chat.",
     discordCommands:
       "Commands: /need · /status · /done · /donor · /available · /pause · /donated · /public",
     discordAction: "Invite bot (server admin)",
