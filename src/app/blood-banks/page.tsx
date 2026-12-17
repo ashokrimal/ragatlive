@@ -41,6 +41,10 @@ export default async function BloodBanksPage() {
               banks. Search by name or district, or share your location to see
               the nearest first. Numbers change, so call before you travel.
             </p>
+            <p className="mt-3 max-w-2xl text-[12px] leading-relaxed text-ink-soft">
+              Most banks do not publish opening hours: call to confirm before
+              you travel. Seed bank numbers were checked in December 2026.
+            </p>
             <p className="mt-3 max-w-2xl rounded-lg border border-line bg-white/70 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
               <strong className="text-ink">Emergency:</strong> call 102 for an
               ambulance, or go to the nearest hospital. This page does not check
