@@ -74,7 +74,7 @@ export default function PrivacyPolicyPage() {
               <li>Send the alert you asked for on WhatsApp, Telegram or email.</li>
               <li>Let a requester close a request and hide the number.</li>
               <li>Stop spam, fake requests and abuse.</li>
-              <li>Show the optional public profile and leaderboard.</li>
+              <li>Show the optional public profile.</li>
               <li>Keep the service working and measure delivery failures.</li>
             </ul>
           ),

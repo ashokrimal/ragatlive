@@ -9,7 +9,7 @@ function clearMemoryStore() {
     undefined;
 }
 
-test("only opted-in donors are listed, ranked by donations", async () => {
+test("only opted-in donors are listed, without ranking", async () => {
   clearMemoryStore();
 
   const privateDonor = await registerDonor({
@@ -64,12 +64,12 @@ test("only opted-in donors are listed, ranked by donations", async () => {
     false,
   );
   assert.equal(directory.donors.some((donor) => donor.id === publicDonor.id), true);
-  assert.equal(directory.leaderboards.country[0].id, topDonor.id);
   assert.equal(directory.totals.donations, 3);
-
-  const provinces = directory.leaderboards.provinces.map((group) => group.name);
-  assert.ok(provinces.includes("Lumbini"));
-  assert.ok(provinces.includes("Gandaki"));
+  assert.equal("leaderboards" in directory, false);
+  assert.deepEqual(
+    directory.donors.map((donor) => donor.name),
+    ["Public Donor", "Top Donor"],
+  );
 
   // The public payload must never carry a phone number or email.
   const serialized = JSON.stringify(directory);
