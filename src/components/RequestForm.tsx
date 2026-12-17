@@ -19,6 +19,7 @@ const COUNTRY = getActiveCountryPack();
 const DISTRICTS = COUNTRY.districts;
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { CityPicker } from "@/components/CityPicker";
+import { HospitalPicker } from "@/components/HospitalPicker";
 import {
   BLOOD_COMPONENTS,
   BLOOD_GROUPS,
@@ -93,7 +94,7 @@ export function RequestForm({
 
   const hospitalOptions = useMemo(() => {
     if (districtInfo) return districtInfo.hospitals;
-    return DISTRICTS.flatMap((d) => d.hospitals).slice(0, 40);
+    return DISTRICTS.flatMap((d) => d.hospitals);
   }, [districtInfo]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -342,20 +343,14 @@ export function RequestForm({
             <label className="label" htmlFor="hospital">
               {t.requestForm.hospital}
             </label>
-            <input
+            <HospitalPicker
               id="hospital"
-              list="hospital-options"
+              hospitals={hospitalOptions}
               value={form.hospitalName}
-              onChange={(event) => update("hospitalName", event.target.value)}
+              onChange={(value) => update("hospitalName", value)}
               placeholder={t.requestForm.hospitalPlaceholder}
-              className="field"
-              autoComplete="off"
+              noMatchesLabel={t.requestForm.hospitalNoMatches}
             />
-            <datalist id="hospital-options">
-              {hospitalOptions.map((hospital) => (
-                <option key={hospital} value={hospital} />
-              ))}
-            </datalist>
             {errors.hospitalName && <FieldError message={errors.hospitalName} />}
             {!errors.hospitalName && (
               <p className="mt-1.5 text-[11px] text-ink-soft">
