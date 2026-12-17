@@ -177,6 +177,10 @@ export interface DonorRow {
   sms_opt_in?: boolean;
   voice_opt_in?: boolean;
   predictive_opt_in?: boolean;
+  alerts_paused?: boolean;
+  daily_alert_cap?: number | null;
+  quiet_hours_start?: number | null;
+  quiet_hours_end?: number | null;
   alert_districts: string[] | null;
   alert_blood_groups: string[] | null;
   city: string;
@@ -270,6 +274,10 @@ export function mapDonor(row: DonorRow): Donor {
     smsOptIn: Boolean(row.sms_opt_in),
     voiceOptIn: Boolean(row.voice_opt_in),
     predictiveOptIn: Boolean(row.predictive_opt_in),
+    alertsPaused: Boolean(row.alerts_paused),
+    dailyAlertCap: row.daily_alert_cap ?? null,
+    quietHoursStart: row.quiet_hours_start ?? null,
+    quietHoursEnd: row.quiet_hours_end ?? null,
     alertPlatform: (row.alert_platform as Donor["alertPlatform"]) ?? null,
     alertDistricts: row.alert_districts ?? [],
     alertBloodGroups: row.alert_blood_groups ?? [],

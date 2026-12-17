@@ -352,12 +352,21 @@ export async function handleIncomingMessage(
   }
 
   // Donor availability management (keeps the matching pool fresh).
-  if (/^(pause|unavailable|not available|stop alerts?|resume|available|ready)$/i.test(text)) {
+  if (/^(pause|unavailable|not available|stop(?:\s+all)?|stop alerts?|resume|available|ready)$/i.test(text)) {
     const available = /^(resume|available|ready)$/i.test(text);
     const linked = await getDonorForWaId(waId);
     const donor = linked
       ? await setDonorAvailabilityById(linked.id, available)
       : await setDonorAvailability(waId, available);
+    if (donor) {
+      if (linked) {
+        await updateDonorAlertPreferencesById(linked.id, {
+          alertsPaused: !available,
+        });
+      } else {
+        await updateDonorAlertPreferences(waId, { alertsPaused: !available });
+      }
+    }
     if (!donor) {
       return {
         replies: isNe

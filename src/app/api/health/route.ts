@@ -54,6 +54,9 @@ export async function GET(request?: Request) {
 
   const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const telegramWebhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  const discordBotToken = process.env.DISCORD_BOT_TOKEN?.trim();
+  const discordPublicKey = process.env.DISCORD_PUBLIC_KEY?.trim();
+  const discordApplicationId = process.env.DISCORD_APPLICATION_ID?.trim();
 
   // Ask Telegram for the current webhook state. This is best-effort: a network
   // failure here must not make a healthy deployment look degraded.
@@ -164,6 +167,11 @@ export async function GET(request?: Request) {
           botTokenConfigured: Boolean(telegramBotToken),
           webhookSecretConfigured: Boolean(telegramWebhookSecret),
           ...(telegramWebhook ?? {}),
+        },
+        discord: {
+          botTokenConfigured: Boolean(discordBotToken),
+          publicKeyConfigured: Boolean(discordPublicKey),
+          applicationIdConfigured: Boolean(discordApplicationId),
         },
         bot,
       },

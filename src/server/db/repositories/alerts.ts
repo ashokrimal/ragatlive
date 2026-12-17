@@ -154,6 +154,17 @@ export async function listAlertCandidates(
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
+        AND COALESCE(alerts_paused, false) = false
+        AND (daily_alert_cap IS NULL OR (SELECT COUNT(*) FROM donor_alerts da2 WHERE da2.phone = donors.phone AND da2.created_at >= date_trunc('day', now())) < daily_alert_cap)
+        AND NOT (
+              quiet_hours_start IS NOT NULL AND quiet_hours_end IS NOT NULL AND
+              CASE WHEN quiet_hours_start < quiet_hours_end
+                   THEN EXTRACT(HOUR FROM now())::int >= quiet_hours_start AND EXTRACT(HOUR FROM now())::int < quiet_hours_end
+                   WHEN quiet_hours_start > quiet_hours_end
+                   THEN EXTRACT(HOUR FROM now())::int >= quiet_hours_start OR EXTRACT(HOUR FROM now())::int < quiet_hours_end
+                   ELSE false
+              END
+            )
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))`,
     [request.district, groups, request.contactPhone, request.bloodGroup, smsConfigured, voiceConfigured],
   );

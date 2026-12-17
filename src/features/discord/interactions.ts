@@ -277,7 +277,7 @@ export async function handleDiscordInteraction(
     );
   }
 
-  if (name === "available" || name === "pause" || name === "donated" || name === "public") {
+  if (name === "available" || name === "pause" || name === "stop" || name === "donated" || name === "public") {
     const linked = await getDonorByDiscordId(userId);
     const donor = linked;
     if (!donor) {
@@ -289,13 +289,15 @@ export async function handleDiscordInteraction(
 
     if (name === "available") {
       await setDonorAvailabilityById(donor.id, true);
+      await updateDonorAlertPreferencesById(donor.id, { alertsPaused: false });
       return say(
         "You are available for matching again. Thank you.",
         "तपाईं फेरि मिलानका लागि उपलब्ध हुनुहुन्छ। धन्यवाद।",
       );
     }
-    if (name === "pause") {
+    if (name === "pause" || name === "stop") {
       await setDonorAvailabilityById(donor.id, false);
+      await updateDonorAlertPreferencesById(donor.id, { alertsPaused: true });
       return say(
         "Matching paused. Use `/available` when you are ready to donate.",
         "मिलान रोकियो। रक्तदान गर्न तयार हुँदा `/available` प्रयोग गर्नुहोस्।",
@@ -440,6 +442,10 @@ export const DISCORD_COMMANDS = [
   {
     name: "pause",
     description: "Pause donor matching",
+  },
+  {
+    name: "stop",
+    description: "Stop all donor alerts",
   },
   {
     name: "donated",

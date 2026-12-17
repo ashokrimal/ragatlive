@@ -571,6 +571,18 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     if (input.voiceOptIn !== undefined) {
       existing.voiceOptIn = input.voiceOptIn;
     }
+    if (input.alertsPaused !== undefined) {
+      existing.alertsPaused = input.alertsPaused;
+    }
+    if (input.dailyAlertCap !== undefined) {
+      existing.dailyAlertCap = input.dailyAlertCap;
+    }
+    if (input.quietHoursStart !== undefined) {
+      existing.quietHoursStart = input.quietHoursStart;
+    }
+    if (input.quietHoursEnd !== undefined) {
+      existing.quietHoursEnd = input.quietHoursEnd;
+    }
     if (input.predictiveOptIn !== undefined) {
       existing.predictiveOptIn = input.predictiveOptIn;
     }
@@ -614,6 +626,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     whatsappOptIn: input.whatsappOptIn ?? true,
     smsOptIn: input.smsOptIn ?? false,
     voiceOptIn: input.voiceOptIn ?? false,
+    alertsPaused: input.alertsPaused ?? false,
+    dailyAlertCap: input.dailyAlertCap ?? null,
+    quietHoursStart: input.quietHoursStart ?? null,
+    quietHoursEnd: input.quietHoursEnd ?? null,
     predictiveOptIn: input.predictiveOptIn ?? false,
     city: input.city,
     district: input.district,
@@ -746,6 +762,18 @@ export function memUpdateDonorAlertPreferences(
   if (prefs.voiceOptIn !== undefined) {
     found.voiceOptIn = prefs.voiceOptIn;
   }
+  if (prefs.alertsPaused !== undefined) {
+    found.alertsPaused = prefs.alertsPaused;
+  }
+  if (prefs.dailyAlertCap !== undefined) {
+    found.dailyAlertCap = prefs.dailyAlertCap;
+  }
+  if (prefs.quietHoursStart !== undefined) {
+    found.quietHoursStart = prefs.quietHoursStart;
+  }
+  if (prefs.quietHoursEnd !== undefined) {
+    found.quietHoursEnd = prefs.quietHoursEnd;
+  }
   if (prefs.predictiveOptIn !== undefined) {
     found.predictiveOptIn = prefs.predictiveOptIn;
   }
@@ -788,6 +816,18 @@ export function memUpdateDonorAlertPreferencesById(
   }
   if (prefs.voiceOptIn !== undefined) {
     found.voiceOptIn = prefs.voiceOptIn;
+  }
+  if (prefs.alertsPaused !== undefined) {
+    found.alertsPaused = prefs.alertsPaused;
+  }
+  if (prefs.dailyAlertCap !== undefined) {
+    found.dailyAlertCap = prefs.dailyAlertCap;
+  }
+  if (prefs.quietHoursStart !== undefined) {
+    found.quietHoursStart = prefs.quietHoursStart;
+  }
+  if (prefs.quietHoursEnd !== undefined) {
+    found.quietHoursEnd = prefs.quietHoursEnd;
   }
   if (prefs.predictiveOptIn !== undefined) {
     found.predictiveOptIn = prefs.predictiveOptIn;
@@ -1076,6 +1116,21 @@ export function memRenewRequestByToken(
   return normalizeRequest(found);
 }
 
+function isQuietHour(
+  donor: { quietHoursStart?: number | null; quietHoursEnd?: number | null },
+  now: Date,
+): boolean {
+  const start = donor.quietHoursStart;
+  const end = donor.quietHoursEnd;
+  if (start === null || start === undefined || end === null || end === undefined) {
+    return false;
+  }
+  const hour = now.getUTCHours();
+  if (start < end) return hour >= start && hour < end;
+  if (start > end) return hour >= start || hour < end;
+  return false;
+}
+
 export function memListAlertCandidates(
   request: BloodRequest,
   limit: number,
@@ -1097,6 +1152,17 @@ export function memListAlertCandidates(
           : d.district === request.district;
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
+      if (d.alertsPaused) return false;
+      const quietHour = isQuietHour(d, new Date());
+      if (quietHour) return false;
+      const alertCap = d.dailyAlertCap ?? 5;
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const sentToday = getStore()
+        .donorAlerts.filter(
+          (a) => a.phone === d.phone && new Date(a.createdAt).getTime() >= todayStart.getTime(),
+        ).length;
+      if (sentToday >= alertCap) return false;
       if (
         !d.whatsappOptIn &&
         !(smsConfigured && d.smsOptIn) &&
