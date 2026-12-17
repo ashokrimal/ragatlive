@@ -2,7 +2,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import {
   ArrowRight,
   Check,
@@ -117,6 +117,27 @@ const SUGGESTED_AMOUNTS = ["100", "500", "1000"];
 
 function formatAmount(amount: string) {
   return Number(amount).toLocaleString("en-IN");
+}
+
+// Show only the last four digits on the page so a screenshot does not expose
+// the full wallet or bank number. The copy button still copies the full number.
+function maskNumber(value: string) {
+  const clean = value.replace(/\s+/g, "");
+  return clean.length > 4 ? `•••• ${clean.slice(-4)}` : "••••";
+}
+
+// Jump links open a collapsed section before they scroll to it.
+function openDetailsAndScroll(
+  event: ReactMouseEvent<HTMLAnchorElement>,
+  id: string,
+) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  const details = target.closest("details");
+  if (details) details.open = true;
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.replaceState(null, "", `#${id}`);
 }
 
 function formatTierNumber(value: number) {
@@ -292,6 +313,45 @@ export function SupportPageClient({
                 {s.shareCta}
               </Link>
             </div>
+
+            <nav
+              aria-label={s.indexLabel}
+              className="mt-6 flex flex-wrap gap-2 border-t border-white/10 pt-5 text-[13px]"
+            >
+              <a
+                href="#ways-to-give"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 font-semibold text-white/90 hover:bg-white/10"
+              >
+                {s.indexWaysToGive}
+              </a>
+              <a
+                href="#report-payment"
+                onClick={(event) =>
+                  openDetailsAndScroll(event, "report-payment")
+                }
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 font-semibold text-white/90 hover:bg-white/10"
+              >
+                {s.indexReport}
+              </a>
+              <a
+                href="#ledger"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 font-semibold text-white/90 hover:bg-white/10"
+              >
+                {s.indexLedger}
+              </a>
+              <a
+                href="#supporters"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 font-semibold text-white/90 hover:bg-white/10"
+              >
+                {s.indexSupporters}
+              </a>
+              <a
+                href="#share"
+                className="inline-flex min-h-11 items-center rounded-lg border border-white/15 bg-white/5 px-3 font-semibold text-white/90 hover:bg-white/10"
+              >
+                {s.indexShare}
+              </a>
+            </nav>
           </div>
         </section>
 
@@ -351,6 +411,9 @@ export function SupportPageClient({
                     {paid > 0 && (
                       <a
                         href={`#ledger-${item.kind}`}
+                        onClick={(event) =>
+                          openDetailsAndScroll(event, `ledger-${item.kind}`)
+                        }
                         className="mt-1 inline-flex min-h-11 items-center gap-1 text-[12px] font-semibold text-blood hover:underline"
                       >
                         {s.ledgerSeeLines}
@@ -440,7 +503,16 @@ export function SupportPageClient({
                 </p>
               </div>
             ) : (
-              <>
+              <details className="mt-6 rounded-xl border border-line bg-paper/30">
+                <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-[13px] font-bold text-ink">
+                  {s.ledgerShowRows.replace(
+                    "{n}",
+                    String(
+                      ledger.incomeRows.length + ledger.expenseRows.length,
+                    ),
+                  )}
+                </summary>
+                <div className="border-t border-line p-4">
                 {ledger.incomeRows.length > 0 && (
                   <div id="ledger-in" className="mt-8 scroll-mt-24">
                     <h3 className="text-[15px] font-bold text-ink">
@@ -540,7 +612,8 @@ export function SupportPageClient({
                     })}
                   </div>
                 )}
-              </>
+                </div>
+              </details>
             )}
           </div>
         </section>
@@ -605,10 +678,13 @@ export function SupportPageClient({
 
         {/* Direct sponsor: Nepal bank and wallets */}
         <section
-          id="direct-sponsor"
-          className="mx-auto max-w-6xl px-4 pb-4 sm:px-6"
+          id="ways-to-give"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-4 sm:px-6"
         >
-          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+          <div
+            id="direct-sponsor"
+            className="scroll-mt-24 rounded-2xl border border-line bg-white p-6 sm:p-8"
+          >
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
                 {s.directSponsorSection}
@@ -801,9 +877,7 @@ export function SupportPageClient({
                           }}
                           aria-label={
                             item.payTo
-                              ? s.copyQrAria
-                                  .replace("{method}", item.name)
-                                  .replace("{number}", item.payTo)
+                              ? s.copyQrAria.replace("{method}", item.name)
                               : s.qrAlt.replace("{method}", item.name)
                           }
                           className="block w-full max-w-[240px] shrink-0 select-none overflow-hidden rounded-xl border border-line bg-white p-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
@@ -828,9 +902,26 @@ export function SupportPageClient({
                               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
                                 {numberLabel}
                               </p>
-                              <p className="tabular mt-1 text-lg font-extrabold tracking-tight text-ink">
-                                {item.payTo}
+                              <p className="tabular mt-1 text-[13px] font-semibold tracking-wide text-ink-soft">
+                                {maskNumber(item.payTo)}
                               </p>
+                              <p className="mt-1 text-[11px] leading-snug text-ink-soft">
+                                {s.numberHidden}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyNumber(item.id, item.payTo!)
+                                }
+                                className="btn btn-outline mt-2 min-h-11 px-3 text-[13px]"
+                              >
+                                {copied ? (
+                                  <Check className="h-4 w-4 text-blood" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-4 w-4" aria-hidden="true" />
+                                )}
+                                {copied ? s.numberCopied : s.copyNumber}
+                              </button>
                               {item.holder && (
                                 <p className="mt-1 text-[12px] leading-snug text-ink-soft">
                                   {s.accountHolder.replace(
@@ -865,16 +956,7 @@ export function SupportPageClient({
                                 aria-live="polite"
                                 className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
                               >
-                                {copied ? (
-                                  <Check className="h-3.5 w-3.5 text-blood" />
-                                ) : (
-                                  <Copy className="h-3.5 w-3.5" />
-                                )}
-                                {failed
-                                  ? s.copyFailed
-                                  : copied
-                                    ? s.numberCopied
-                                    : s.tapQrToCopy}
+                                {failed ? s.copyFailed : s.tapQrToCopy}
                               </p>
                             </>
                           )}
@@ -900,22 +982,29 @@ export function SupportPageClient({
               })}
             </ul>
 
-            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4 sm:p-5">
-              <p className="text-[13px] font-bold text-ink">{s.thanksTitle}</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                {s.thanksBody}
-              </p>
-              <SponsorReportForm />
-              <a
-                href={`${REPO_URL}/issues/new?template=sponsorship.yml`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-blood hover:underline"
-              >
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                {s.thanksCta}
-              </a>
-            </div>
+            <details
+              id="report-payment"
+              className="mt-6 scroll-mt-24 rounded-xl border border-line bg-paper/70"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 py-3 text-[13px] font-bold text-ink sm:px-5">
+                {s.thanksTitle}
+              </summary>
+              <div className="border-t border-line px-4 pb-4 pt-3 sm:px-5">
+                <p className="text-[12px] leading-relaxed text-ink-soft">
+                  {s.thanksBody}
+                </p>
+                <SponsorReportForm />
+                <a
+                  href={`${REPO_URL}/issues/new?template=sponsorship.yml`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[12px] font-semibold text-blood hover:underline"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {s.thanksCta}
+                </a>
+              </div>
+            </details>
 
             <p
               id="qr-safety"
@@ -1009,7 +1098,10 @@ export function SupportPageClient({
         </section>
 
         {/* Share */}
-        <section id="share" className="mx-auto max-w-6xl px-4 pb-4 sm:px-6">
+        <section
+          id="share"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-4 sm:px-6"
+        >
           <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
               {s.shareSection}
@@ -1040,7 +1132,10 @@ export function SupportPageClient({
         </section>
 
         {/* Supporters */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <section
+          id="supporters"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:px-6"
+        >
           <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
