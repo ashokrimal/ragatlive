@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Droplet, MapPin, MessageCircle, Plus, Users } from "lucide-react";
-import heroCoordinationImg from "@/assets/images/hero_blood_coordination_1796654356427.jpg";
-import gateMobileImg from "@/assets/images/hospital_gate_mobile_1796654355455.jpg";
+import heroCoordinationImg from "@/assets/images/hero_blood_coordination_1796654356427.webp";
+import gateMobileImg from "@/assets/images/hospital_gate_mobile_1796654355455.webp";
 import type { PublicRequest } from "@/shared/types";
 import { fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
@@ -37,7 +37,15 @@ export function HomeHeroAndStats({
   ];
 
   return (
-    <section className="border-b border-line bg-paper">
+    <>
+      <link
+        rel="preload"
+        as="image"
+        href={heroCoordinationImg.src}
+        type="image/webp"
+        fetchPriority="high"
+      />
+      <section className="border-b border-line bg-paper">
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line/80 pb-4">
           <p className="text-xs font-medium text-ink-soft sm:text-sm">
@@ -101,7 +109,11 @@ export function HomeHeroAndStats({
               {!heroImgFailed ? (
                 <img
                   src={heroCoordinationImg.src}
-                  alt="Healthcare coordinators reviewing blood requests at a Kathmandu hospital blood desk"
+                  alt={t.home.heroImageAlt}
+                  width={900}
+                  height={672}
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setHeroImgFailed(true)}
                   className="absolute inset-0 h-full w-full object-cover object-center"
@@ -203,7 +215,8 @@ export function HomeHeroAndStats({
           ))}
         </dl>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -252,6 +265,10 @@ export function HomeMechanism({
                 <img
                   src={gateMobileImg.src}
                   alt={t.home.mechanismImageAlt}
+                  width={900}
+                  height={672}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setGateImgFailed(true)}
                   className="aspect-[4/3] w-full object-cover"

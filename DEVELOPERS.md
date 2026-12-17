@@ -217,6 +217,7 @@ flowchart TB
 ```text
 ragatlive/
 ├── public/                 # icons, manifest, service worker, images
+├── src/assets/images/      # WebP hero illustrations, each under 150 KB
 ├── src/
 │   ├── app/                # pages and API routes
 │   ├── components/         # shared client and server components
@@ -434,4 +435,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-16
+Last reviewed: 2026-12-17
