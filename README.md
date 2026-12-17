@@ -77,8 +77,9 @@ open. Every known limitation has an issue:
    The page reminds you to call the hospital or a blood bank first, with a
    link to call 102 for an ambulance and to the blood bank directory.
 2. Choose the blood group, blood component (whole blood, platelets or plasma), units and urgency.
-3. Add the hospital, district and a contact number. Tap the hospital field
-   to pick a suggested hospital, or type any hospital name.
+3. Add the hospital, district and a contact number. Tap the district field to
+   use a recent district, pick **Near me**, or search all districts. Tap the
+   hospital field to pick a suggested hospital, or type any hospital name.
 4. Post the request.
 5. Share the live link with family and friends.
 
