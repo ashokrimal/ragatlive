@@ -59,6 +59,8 @@ export const en = {
     notConfigured: "Not configured",
     notConnected: "This channel is not connected on this deployment yet.",
     tryMessage: "Try a message",
+    copied: "Copied",
+    copyExampleAria: "Copy this example",
     whatsapp: {
       name: "WhatsApp",
       tagline: "Cloud API bot",

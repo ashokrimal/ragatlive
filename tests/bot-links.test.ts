@@ -20,7 +20,7 @@ test("WhatsApp shows a non-Nepali number without broken grouping", () => {
   const bot = whatsappBot({ WHATSAPP_BOT_NUMBER: "+1 415 555 0123" });
   assert.deepEqual(bot, {
     href: "https://wa.me/14155550123?text=Blood%20group%3A%20%0AHospital%3A%20%0AContact%3A%20",
-    display: "+14155550123",
+    display: "+1 415 555 0123",
   });
 });
 

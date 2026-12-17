@@ -1,15 +1,18 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   MessageCircle,
   Send,
   ShieldCheck,
 } from "lucide-react";
 
+import { plainExampleText } from "@/shared/bot-text";
 import { useLang } from "./LanguageProvider";
 
 export interface BotLinks {
@@ -70,6 +73,27 @@ function ChannelCard({
   note?: string;
 }) {
   const { t } = useLang();
+  const [copiedExample, setCopiedExample] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
+  async function copyExample(example: string) {
+    try {
+      await navigator.clipboard.writeText(plainExampleText(example));
+      setCopiedExample(example);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopiedExample(null), 1800);
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
+
   return (
     <article className="card flex flex-col p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -114,14 +138,34 @@ function ChannelCard({
           {t.bots.tryMessage}
         </p>
         <ul className="mt-2 space-y-1.5">
-          {examples.map((example) => (
-            <li
-              key={example}
-              className="font-mono text-[11px] leading-relaxed text-ink-soft"
-            >
-              {example}
-            </li>
-          ))}
+          {examples.map((example) => {
+            const copied = copiedExample === example;
+            return (
+              <li key={example}>
+                <button
+                  type="button"
+                  onClick={() => void copyExample(example)}
+                  aria-label={`${example}. ${t.bots.copyExampleAria}`}
+                  className="flex min-h-11 w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left font-mono text-[11px] leading-relaxed text-ink-soft transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blood"
+                >
+                  <span className="min-w-0 flex-1 break-words">{example}</span>
+                  <span
+                    className={
+                      "flex shrink-0 items-center gap-1 font-sans text-[10px] font-bold uppercase tracking-wide " +
+                      (copied ? "text-safe" : "text-ink-soft")
+                    }
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden />
+                    )}
+                    {copied ? t.bots.copied : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
