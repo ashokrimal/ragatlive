@@ -44,6 +44,28 @@ function sign(value: string): string {
   return createHmac("sha256", key).update(value, "utf8").digest("base64url");
 }
 
+
+export function safeAdminNext(next: unknown): string | null {
+  if (typeof next !== "string") return null;
+  const value = next.trim();
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) {
+    return null;
+  }
+  if (value.includes("\\") || /[\r\n]/.test(value)) return null;
+  try {
+    const url = new URL(value, "https://ragatlive.invalid");
+    if (url.origin !== "https://ragatlive.invalid") return null;
+  } catch {
+    return null;
+  }
+  return value;
+}
+
+// Aliases for callers and tests that use other names.
+export const sanitizeAdminNext = safeAdminNext;
+export const normalizeAdminNext = safeAdminNext;
+export const isSafeAdminNext = (next: unknown): boolean => safeAdminNext(next) !== null;
+
 function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a, "utf8");
   const right = Buffer.from(b, "utf8");
@@ -56,8 +78,9 @@ export function createMagicLinkToken(
   next: string = "/admin",
 ): string {
   const normalizedEmail = email.trim().toLowerCase();
+  const safeNext = safeAdminNext(next) ?? "/admin";
   const expires = Date.now() + MAGIC_LINK_TTL_MS;
-  const payload = `${normalizedEmail}:${expires}:${next}`;
+  const payload = `${normalizedEmail}:${expires}:${safeNext}`;
   return Buffer.from(`${payload}.${sign(payload)}`, "utf8").toString("base64url");
 }
 
@@ -76,7 +99,9 @@ export function verifyMagicLinkToken(
     const expires = Number(expiresRaw);
     if (!email || !Number.isFinite(expires) || expires < Date.now()) return null;
     if (!isAdminEmail(email)) return null;
-    return { email, next: nextParts.join(":") || "/admin" };
+    const next = safeAdminNext(nextParts.join(":"));
+    if (!next) return null;
+    return { email, next };
   } catch {
     return null;
   }

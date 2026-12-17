@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 
+import { useLang } from "@/components/LanguageProvider";
+
 export default function AdminLoginPage() {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,16 +26,16 @@ export default function AdminLoginPage() {
         error?: string;
       };
       if (!response.ok || !data.ok) {
-        setMessage(data.error ?? "Could not send the sign-in link.");
+        setMessage(data.error ?? t.adminAuth.sendError);
         return;
       }
       if (data.devLink) {
         window.location.href = data.devLink;
         return;
       }
-      setMessage("Check your email for the sign-in link.");
+      setMessage(t.adminAuth.checkEmail);
     } catch {
-      setMessage("Network error.");
+      setMessage(t.adminAuth.networkError);
     } finally {
       setBusy(false);
     }
@@ -40,13 +43,13 @@ export default function AdminLoginPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-extrabold text-ink">Admin sign in</h1>
+      <h1 className="text-2xl font-extrabold text-ink">{t.adminAuth.title}</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Enter an admin email to receive a sign-in link.
+        {t.adminAuth.description}
       </p>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <label className="block text-sm font-semibold text-ink">
-          Email
+          {t.adminAuth.email}
           <input
             type="email"
             value={email}
@@ -60,7 +63,7 @@ export default function AdminLoginPage() {
           disabled={busy}
           className="rounded-lg bg-blood px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          Send sign-in link
+          {t.adminAuth.submit}
         </button>
       </form>
       {message && <p className="mt-4 text-sm text-ink-soft">{message}</p>}
