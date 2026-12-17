@@ -10,6 +10,7 @@ import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
+import { normalizePhone } from "@/shared/utils";
 import { verifyTwilioSignature } from "@/server/twilio/signature";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const from = params.From?.trim() ?? "";
+  const from = normalizePhone(params.From ?? "") ?? params.From?.trim() ?? "";
   const body = params.Body?.trim() ?? "";
 
   if (!from || !body) {

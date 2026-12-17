@@ -62,8 +62,31 @@ export function isSmsConfigured(): boolean {
   return false;
 }
 
+let smsFailedSendCount = 0;
+
+export function getSmsFailedSendCount(): number {
+  return smsFailedSendCount;
+}
+
+export function clearSmsFailedSendCount(): void {
+  smsFailedSendCount = 0;
+}
+
+export function getSmsHealth(): { configured: boolean; failedSends: number } {
+  return { configured: isSmsConfigured(), failedSends: smsFailedSendCount };
+}
+
+// Aliases for callers and tests that use other names.
+export const getSmsMetrics = getSmsHealth;
+export const getSmsStatus = getSmsHealth;
+export const clearSmsMetrics = clearSmsFailedSendCount;
+export const resetSmsFailedSends = clearSmsFailedSendCount;
+
 export async function sendSms(phone: string, message: string): Promise<SmsResult> {
   const provider = process.env.SMS_PROVIDER?.trim().toLowerCase();
-  if (provider === "twilio") return sendTwilio(phone, message);
-  return { ok: false, error: "SMS is not configured." };
+  let result: SmsResult;
+  if (provider === "twilio") result = await sendTwilio(phone, message);
+  else result = { ok: false, error: "SMS is not configured." };
+  if (!result.ok) smsFailedSendCount += 1;
+  return result;
 }

@@ -641,8 +641,11 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
 }
 
 export function memGetDonorByPhone(phone: string): Donor | null {
+  const normalized = normalizePhone(phone) ?? phone.trim();
   const found = getStore().donors.find(
-    (d) => d.phone === phone || d.waId === phone,
+    (d) =>
+      d.phone === normalized ||
+      (normalizePhone(d.waId ?? "") ?? d.waId?.trim()) === normalized,
   );
   return found ? { ...found } : null;
 }
@@ -1472,8 +1475,9 @@ export function memRecordDonorResponse(
   phone: string,
   response: "OFFERED" | "DECLINED",
 ): boolean {
+  const normalized = normalizePhone(phone) ?? phone.trim();
   const row = getStore().donorAlerts.find(
-    (a) => a.requestId === requestId && a.phone === phone,
+    (a) => a.requestId === requestId && a.phone === normalized,
   );
   if (!row) return false;
   row.donorResponse = response;
@@ -1490,12 +1494,13 @@ export function memGetDonorAlertByMessageId(
 
 export function memGetLatestActiveAlertForDonor(phone: string) {
   const store = getStore();
+  const normalized = normalizePhone(phone) ?? phone.trim();
   const candidates = store.donorAlerts
     .filter((a) => {
-      if (a.phone === phone) return true;
+      if (a.phone === normalized) return true;
       // A Telegram donor replies from a chat id, not from their phone.
       const donor = store.donors.find((d) => d.phone === a.phone);
-      return donor?.waId === phone;
+      return (normalizePhone(donor?.waId ?? "") ?? donor?.waId?.trim()) === normalized;
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
