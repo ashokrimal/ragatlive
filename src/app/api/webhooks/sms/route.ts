@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
 
-import { getLatestActiveAlertForDonor, recordDonorResponse } from "@/server/db";
+import {
+  createContactRelay,
+  getDonorByPhone,
+  getLatestActiveAlertForDonor,
+  recordDonorResponse,
+} from "@/server/db";
+import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
+import { sendDiscordMessage } from "@/features/discord/alerts";
+import { sendWhatsAppText } from "@/features/whatsapp/client";
+import { sendTelegramMessage } from "@/features/telegram/client";
 import { verifyTwilioSignature } from "@/server/twilio/signature";
 
 export const dynamic = "force-dynamic";
@@ -61,9 +70,47 @@ export async function POST(request: Request) {
     offer ? "OFFERED" : "DECLINED",
   ).catch(() => false);
 
-  return twiml(
-    offer
-      ? "Thank you. Your offer has been recorded."
-      : "Thank you. Your reply has been recorded.",
-  );
+  if (offer) {
+    const donor = await getDonorByPhone(from).catch(() => null);
+    const relay = await createContactRelay({
+      requestId: target.requestId,
+      donorPhone: from,
+      donorWaId: null,
+      requesterWaId: target.requesterWaId,
+    }).catch(() => null);
+
+    if (relay && target.requesterWaId && target.requesterWaId !== from) {
+      const msg = donorOfferedText(
+        {
+          shortCode: target.shortCode,
+          bloodGroup: target.bloodGroup,
+          hospitalName: target.hospitalName,
+          city: target.city,
+        },
+        donor?.bloodGroup,
+        relay.code,
+      );
+      if (/^\+?\d{10,}$/.test(target.requesterWaId)) {
+        await sendWhatsAppText(target.requesterWaId, msg).catch(() => undefined);
+      } else if (target.requesterWaId.startsWith("dc:")) {
+        await sendDiscordMessage(
+          target.requesterWaId.slice(3),
+          msg,
+        ).catch(() => undefined);
+      } else {
+        const chatId = telegramChatId(target.requesterWaId);
+        if (chatId !== null) {
+          await sendTelegramMessage(chatId, msg).catch(() => undefined);
+        }
+      }
+    }
+
+    return twiml(
+      relay
+        ? `Thank you. Your offer has been recorded. Your relay code is ${relay.code}.`
+        : "Thank you. Your offer has been recorded.",
+    );
+  }
+
+  return twiml("Thank you. Your reply has been recorded.");
 }
