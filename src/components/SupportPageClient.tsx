@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   ExternalLink,
   Flag,
   Heart,
@@ -899,31 +900,64 @@ export function SupportPageClient({
                         <div className="min-w-0 flex-1">
                           {item.payTo && (
                             <>
-                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-                                {numberLabel}
-                              </p>
-                              <p className="tabular mt-1 text-[13px] font-semibold tracking-wide text-ink-soft">
-                                {maskNumber(item.payTo)}
-                              </p>
-                              <p className="mt-1 text-[11px] leading-snug text-ink-soft">
-                                {s.numberHidden}
-                              </p>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  copyNumber(item.id, item.payTo!)
-                                }
-                                className="btn btn-outline mt-2 min-h-11 px-3 text-[13px]"
-                              >
-                                {copied ? (
-                                  <Check className="h-4 w-4 text-blood" aria-hidden="true" />
-                                ) : (
-                                  <Copy className="h-4 w-4" aria-hidden="true" />
-                                )}
-                                {copied ? s.numberCopied : s.copyNumber}
-                              </button>
+                              <div className="rounded-xl border border-line bg-white p-3">
+                                <p className="text-[13px] font-bold text-ink">
+                                  {s.samePhoneTitle}
+                                </p>
+                                <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                                  {s.samePhoneBody.replace("{method}", item.name)}
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      copyNumber(item.id, item.payTo!)
+                                    }
+                                    className="btn btn-blood min-h-11 px-3 text-[13px]"
+                                  >
+                                    {copied ? (
+                                      <Check className="h-4 w-4" aria-hidden="true" />
+                                    ) : (
+                                      <Copy className="h-4 w-4" aria-hidden="true" />
+                                    )}
+                                    {copied ? s.numberCopied : s.copyNumber}
+                                  </button>
+                                  {item.qrSrc && (
+                                    <a
+                                      href={item.qrSrc}
+                                      download={`ragatlive-${item.id}-qr.webp`}
+                                      aria-label={s.saveQrAria.replace(
+                                        "{method}",
+                                        item.name,
+                                      )}
+                                      className="btn btn-outline min-h-11 px-3 text-[13px]"
+                                    >
+                                      <Download
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                      />
+                                      {s.saveQr}
+                                    </a>
+                                  )}
+                                </div>
+                                <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                                  {numberLabel}
+                                </p>
+                                <p className="tabular mt-1 text-[13px] font-semibold tracking-wide text-ink-soft">
+                                  {maskNumber(item.payTo)}
+                                </p>
+                                <p className="mt-1 text-[11px] leading-snug text-ink-soft">
+                                  {s.numberHidden}
+                                </p>
+                                <p
+                                  aria-live="polite"
+                                  className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
+                                >
+                                  {failed ? s.copyFailed : s.tapQrToCopy}
+                                </p>
+                              </div>
                               {item.holder && (
-                                <p className="mt-1 text-[12px] leading-snug text-ink-soft">
+                                <p className="mt-2 text-[12px] leading-snug text-ink-soft">
                                   {s.accountHolder.replace(
                                     "{name}",
                                     item.holder,
@@ -952,12 +986,6 @@ export function SupportPageClient({
                                   </a>
                                 </div>
                               )}
-                              <p
-                                aria-live="polite"
-                                className="mt-2 flex items-center gap-1.5 text-[12px] leading-snug text-ink-soft"
-                              >
-                                {failed ? s.copyFailed : s.tapQrToCopy}
-                              </p>
                             </>
                           )}
                           <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
