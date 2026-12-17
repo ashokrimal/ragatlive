@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 import {
   buildContributorReport,
@@ -21,6 +23,10 @@ test("inferFeatures maps commit messages to product areas", () => {
 
 test("inferFeatures returns nothing for unrelated messages", () => {
   assert.deepEqual(inferFeatures(["WIP"]), []);
+  assert.deepEqual(
+    inferFeatures(["chore(deps): bump next from 16.0.1 to 16.0.2 (#336)"]),
+    [],
+  );
   assert.deepEqual(inferFeatures([]), []);
 });
 
@@ -91,15 +97,36 @@ test("buildContributorReport ranks by commits and computes share", () => {
   assert.equal(owner.role, "Creator & maintainer");
   assert.equal(owner.share, 0.8);
   assert.equal(owner.commits, 80);
-  assert.equal(owner.firstCommitAt, "2026-01-02T00:00:00Z");
-  assert.equal(owner.lastCommitAt, "2026-02-03T00:00:00Z");
   assert.ok(owner.features.includes("PostgreSQL persistence"));
-  assert.deepEqual(owner.recentWork, [
-    "Make the app installable",
-    "Add Postgres persistence",
-  ]);
+  assert.ok(owner.features.includes("Installable app"));
   assert.equal(helper.role, "Documentation contributor");
   assert.equal(helper.share, 0.2);
+  assert.ok(helper.features.includes("Documentation"));
+});
+
+test("the public report never exposes raw commit subjects or a since date", () => {
+  const raw = "chore(deps): bump next from 16.0.1 to 16.0.2 (#336)";
+  const report = buildContributorReport(
+    [{ login: "ashokrimal", avatarUrl: "a", htmlUrl: "h", contributions: 5 }],
+    [
+      {
+        login: "ashokrimal",
+        name: "Ashok Rimal",
+        message: raw,
+        date: "2026-12-01T00:00:00Z",
+      },
+    ],
+    new Date("2026-12-17T00:00:00Z"),
+  );
+
+  const person = report.contributors[0];
+  assert.ok(person);
+  const serialized = JSON.stringify(report);
+  assert.equal(serialized.includes(raw), false);
+  assert.equal(serialized.includes("bump next"), false);
+  assert.equal("recentWork" in person, false);
+  assert.equal("firstCommitAt" in person, false);
+  assert.equal("lastCommitAt" in person, false);
 });
 
 test("contributors outside the commit sample get no invented features", () => {
@@ -115,7 +142,6 @@ test("contributors outside the commit sample get no invented features", () => {
   const oldTimer = report.contributors.find((person) => person.login === "old-timer");
   assert.ok(oldTimer);
   assert.equal(oldTimer.features.length, 0);
-  assert.equal(oldTimer.firstCommitAt, null);
   assert.equal(oldTimer.role, "Contributor");
 });
 
@@ -124,4 +150,19 @@ test("an empty repository reports itself as unavailable", () => {
   assert.equal(report.available, false);
   assert.equal(report.contributors.length, 0);
   assert.equal(report.totalCommits, 0);
+});
+
+test("the contributors page shows roles and areas, with no badge or raw subjects", async () => {
+  const page = await readFile(
+    path.join(process.cwd(), "src/app/contributors/page.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(page, /Top contributor/);
+  assert.doesNotMatch(page, /Recent work/);
+  assert.doesNotMatch(page, /recentWork/);
+  assert.doesNotMatch(page, /firstCommitAt/);
+  assert.doesNotMatch(page, /contributing since/);
+  assert.match(page, /person\.role/);
+  assert.match(page, /person\.features/);
+  assert.match(page, /Areas/);
 });

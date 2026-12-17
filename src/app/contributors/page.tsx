@@ -37,13 +37,6 @@ export const metadata: Metadata = pageMetadata({
   path: "/contributors",
 });
 
-function formatDate(iso: string | null): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
-}
-
 const GUIDES = [
   {
     title: "Add a language",
@@ -194,8 +187,7 @@ export default async function ContributorsPage() {
 
           {contributors.length > 0 && (
             <ul className="mt-6 grid gap-4 md:grid-cols-2">
-              {contributors.map((person, index) => {
-                const since = formatDate(person.firstCommitAt);
+              {contributors.map((person) => {
                 return (
                   <li
                     key={person.login}
@@ -231,11 +223,6 @@ export default async function ContributorsPage() {
                           >
                             @{person.login}
                           </a>
-                          {index === 0 && !person.isBot && (
-                            <span className="rounded-full bg-blood-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blood">
-                              Top contributor
-                            </span>
-                          )}
                         </div>
                         <p className="mt-0.5 text-[13px] font-medium text-ink-soft">
                           {person.role}
@@ -262,45 +249,30 @@ export default async function ContributorsPage() {
                       <p className="mt-1.5 text-[11px] text-ink-soft">
                         {Math.max(1, Math.round(person.share * 100))}% of recorded
                         commits
-                        {since ? ` · contributing since ${since}` : ""}
                       </p>
                     </div>
 
                     {person.features.length > 0 ? (
-                      <ul className="mt-3 flex flex-wrap gap-1.5">
-                        {person.features.map((feature) => (
-                          <li
-                            key={feature}
-                            className="rounded-md border border-line bg-paper px-2 py-1 text-[11px] font-medium text-ink"
-                          >
-                            {feature}
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="mt-3 border-t border-line pt-3">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+                          Areas
+                        </p>
+                        <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                          {person.features.map((feature) => (
+                            <li
+                              key={feature}
+                              className="rounded-md border border-line bg-paper px-2 py-1 text-[11px] font-medium text-ink"
+                            >
+                              {feature}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     ) : (
                       <p className="mt-3 text-[11px] text-ink-soft">
                         Contributions predate the recent commit window — see their
                         GitHub history.
                       </p>
-                    )}
-
-                    {person.recentWork.length > 0 && (
-                      <div className="mt-3 border-t border-line pt-3">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                          Recent work
-                        </p>
-                        <ul className="mt-1.5 space-y-1">
-                          {person.recentWork.map((work) => (
-                            <li
-                              key={work}
-                              className="flex gap-1.5 text-[12px] leading-snug text-ink-soft"
-                            >
-                              <GitCommitVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-soft" />
-                              <span className="min-w-0 break-words">{work}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
                     )}
                   </li>
                 );
