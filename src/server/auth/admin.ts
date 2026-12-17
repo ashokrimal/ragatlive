@@ -114,6 +114,18 @@ export async function getAdminSession(): Promise<string | null> {
   return verifySessionValue(cookieStore.get(ADMIN_COOKIE_NAME)?.value);
 }
 
+export function getAdminSessionFromRequest(request: Request): string | null {
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const cookie = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${ADMIN_COOKIE_NAME}=`));
+  const value = cookie
+    ? decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1))
+    : null;
+  return verifySessionValue(value);
+}
+
 export function isAdminAuthorized(request: Request): boolean {
   const cookieHeader = request.headers.get("cookie") ?? "";
   const cookie = cookieHeader

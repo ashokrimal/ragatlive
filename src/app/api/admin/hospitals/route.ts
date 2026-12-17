@@ -5,7 +5,7 @@ import {
   listVerifiedHospitals,
   removeVerifiedHospital,
 } from "@/server/db";
-import { getAdminSession, recordAdminAction } from "@/server/auth/admin";
+import { getAdminSessionFromRequest, recordAdminAction } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     );
   }
   const hospital = await addVerifiedHospital(name, district);
-  const actor = (await getAdminSession()) ?? "api";
+  const actor = getAdminSessionFromRequest(request) ?? "api";
   recordAdminAction(actor, "hospital.add", hospital.id ?? null, { name, district });
   return NextResponse.json({ hospital }, { status: 201 });
 }
@@ -61,7 +61,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Missing id." }, { status: 400 });
   }
   const removed = await removeVerifiedHospital(id);
-  const actor = (await getAdminSession()) ?? "api";
+  const actor = getAdminSessionFromRequest(request) ?? "api";
   if (removed) recordAdminAction(actor, "hospital.remove", id);
   if (!removed) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });

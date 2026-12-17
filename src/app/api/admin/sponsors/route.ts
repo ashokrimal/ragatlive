@@ -1,4 +1,4 @@
-import { getAdminSession, isAdminAuthorized, recordAdminAction } from "@/server/auth/admin";
+import { getAdminSessionFromRequest, isAdminAuthorized, recordAdminAction } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 import {
   approveSponsorReport,
@@ -63,7 +63,7 @@ export async function PATCH(request: Request) {
   if (action === "approve") {
     const ok = await approveSponsorReport(id);
     if (ok) {
-      const actor = (await getAdminSession()) ?? "api";
+      const actor = getAdminSessionFromRequest(request) ?? "api";
       recordAdminAction(actor, "sponsor.approve", id);
     }
     return ok
@@ -76,7 +76,7 @@ export async function PATCH(request: Request) {
   if (action === "hide") {
     const ok = await hideSponsorReport(id);
     if (ok) {
-      const actor = (await getAdminSession()) ?? "api";
+      const actor = getAdminSessionFromRequest(request) ?? "api";
       recordAdminAction(actor, "sponsor.hide", id);
     }
     return ok
