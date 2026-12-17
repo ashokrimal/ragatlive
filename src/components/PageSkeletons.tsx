@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/utils";
-import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
 import {
   Skeleton,
   SkeletonButton,
@@ -19,20 +17,19 @@ export function LoadingShell({
   className?: string;
 }) {
   return (
-    <div className="min-h-screen bg-paper hinge-aware">
-      <SiteHeader />
-      <main
-        id="main-content"
-        tabIndex={-1}
-        aria-busy="true"
+    <div
+      aria-hidden="true"
+      data-loading-skeleton="true"
+      className="min-h-screen bg-paper hinge-aware"
+    >
+      <div
         className={cn(
           "mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12",
           className,
         )}
       >
         {children}
-      </main>
-      <SiteFooter />
+      </div>
     </div>
   );
 }
