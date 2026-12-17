@@ -23,6 +23,7 @@ export function donorChannel(waId: string | null | undefined): DonorAlertChannel
 /** The fields an alert needs; a full BloodRequest satisfies this. */
 export interface AlertableRequest {
   bloodGroup: string;
+  component?: string;
   unitsNeeded: number;
   hospitalName: string;
   city: string;
@@ -40,7 +41,12 @@ export function telegramAlertText(
     ? `${request.hospitalName}, ${request.city} (${request.district})`
     : `${request.hospitalName}, ${request.city}`;
 
-  const lines = [`🩸 *${request.bloodGroup} · ${units} needed*`, place];
+  const component =
+    request.component === "PLATELETS" || request.component === "PLASMA"
+      ? request.component.toLowerCase()
+      : null;
+  const need = component ? `${units} of ${component} needed` : `${units} needed`;
+  const lines = [`🩸 *${request.bloodGroup} · ${need}*`, place];
   if (request.urgency === "CRITICAL") {
     lines.push("Critical — needed as soon as possible.");
   }

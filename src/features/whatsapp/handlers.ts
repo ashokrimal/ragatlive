@@ -793,6 +793,7 @@ export async function handleIncomingMessage(
     const outcome = await createBloodRequest(
       {
         bloodGroup: draft.bloodGroup,
+        component: draft.component ?? "WHOLE_BLOOD",
         unitsNeeded: draft.unitsNeeded ?? 1,
         urgency: draft.urgency ?? "URGENT",
         patientName: draft.patientName ?? null,

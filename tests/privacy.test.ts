@@ -74,6 +74,7 @@ test("the public shape never carries private fields", () => {
   assert.deepEqual(keys, [
     "bloodGroup",
     "city",
+    "component",
     "contactPhone",
     "createdAt",
     "district",

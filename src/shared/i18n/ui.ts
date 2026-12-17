@@ -4,6 +4,16 @@ export * from "./pending";
 
 import { dictionaries, type Dict } from "./locales";
 import type { Lang } from "./languages";
+import type { BloodComponent } from "@/shared/types";
+
+export function bloodComponentLabel(
+  dict: Dict,
+  component?: BloodComponent | null,
+): string {
+  if (component === "PLATELETS") return dict.bloodComponent.platelets;
+  if (component === "PLASMA") return dict.bloodComponent.plasma;
+  return dict.bloodComponent.wholeBlood;
+}
 
 export function fill(
   template: string,

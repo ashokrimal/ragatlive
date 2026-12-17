@@ -365,8 +365,15 @@ export const ne: PartialDict = {
       "यो अस्पताल प्रशासकको सूचीमा छ। अस्पतालका कर्मचारीले यो अनुरोध पुष्टि गरेका छैनन्।",
     shareActive:
       "🚨 {urgency} — {place} को {hospital} मा {group} रगत ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
+    shareActiveComponent:
+      "🚨 {urgency} — {place} को {hospital} मा {group} {component} ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
     shareClosed:
       "✅ {code} — {city} को {group} रगत अनुरोध {status} भएको छ।",
+  },
+  bloodComponent: {
+    wholeBlood: "पूरा रगत",
+    platelets: "प्लेटलेट्स",
+    plasma: "प्लाज्मा",
   },
   requestPage: {
     pill: "३० सेकेन्डमै",
@@ -384,6 +391,7 @@ export const ne: PartialDict = {
   requestForm: {
     step1: "१. रक्त समूह र अवस्था",
     bloodGroup: "चाहिने रक्त समूह",
+    componentLabel: "रगतको प्रकार",
     unitsLabel: "कति युनिट चाहिन्छ",
     unitsDecrease: "युनिट घटाउनुहोस्",
     unitsIncrease: "युनिट बढाउनुहोस्",
@@ -423,6 +431,7 @@ export const ne: PartialDict = {
       "रक्त समूह, अस्पताल र नम्बर लेखेर RagatLive ह्वाट्सएप बोटमा सन्देश पठाउनुहोस्।",
     whatsappLink: "ह्वाट्सएप तरिका हेर्नुहोस्",
     errBloodGroup: "चाहिने रक्त समूह छान्नुहोस्।",
+    errComponent: "मान्य रगतको प्रकार छान्नुहोस्।",
     errDistrict: "अस्पताल रहेको जिल्ला छान्नुहोस्।",
     errHospital: "अस्पतालको नाम लेख्नुहोस्।",
     errPhone: "मान्य नेपाली मोबाइल नम्बर (98XXXXXXXX) लेख्नुहोस्।",

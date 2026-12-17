@@ -2,6 +2,7 @@ const DISCORD_API = "https://discord.com/api/v10";
 
 export interface AlertableRequest {
   bloodGroup: string;
+  component?: string;
   unitsNeeded: number;
   hospitalName: string;
   city: string;
@@ -16,7 +17,12 @@ export function discordAlertText(request: AlertableRequest, origin: string): str
     ? `${request.hospitalName}, ${request.city} (${request.district})`
     : `${request.hospitalName}, ${request.city}`;
 
-  const lines = [`🩸 **${request.bloodGroup} · ${units} needed**`, place];
+  const component =
+    request.component === "PLATELETS" || request.component === "PLASMA"
+      ? request.component.toLowerCase()
+      : null;
+  const need = component ? `${units} of ${component} needed` : `${units} needed`;
+  const lines = [`🩸 **${request.bloodGroup} · ${need}**`, place];
   if (request.urgency === "CRITICAL") {
     lines.push("Critical — needed as soon as possible.");
   }

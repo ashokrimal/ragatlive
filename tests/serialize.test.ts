@@ -28,6 +28,7 @@ test("ACTIVE requests keep the contactPhone and return public fields without pri
   assert.equal(pub.contactPhone, "+977 98******01");
   assert.equal(pub.shortCode, "R482");
   assert.equal(pub.bloodGroup, "O+");
+  assert.equal(pub.component, "WHOLE_BLOOD");
   assert.equal(pub.unitsNeeded, 2);
   assert.equal(pub.urgency, "CRITICAL");
   assert.equal(pub.patientName, "Sita Sharma");

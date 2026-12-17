@@ -16,7 +16,7 @@ import { StatusPill, UrgencyPill } from "./StatusPill";
 import type { PublicRequest } from "@/shared/types";
 import { cn, waShareLink } from "@/shared/utils";
 import { formatPlace } from "@/shared/place";
-import { fill, relativeTime } from "@/shared/i18n";
+import { bloodComponentLabel, fill, relativeTime } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
 export function RequestCard({
@@ -59,15 +59,27 @@ export function RequestCard({
   // The message a family forwards to a WhatsApp group — the main way a request
   // travels, so it is written in the reader's language, not the site's.
   const place = formatPlace(request.city, request.district);
+  const hasComponent =
+    request.component !== undefined && request.component !== "WHOLE_BLOOD";
   const shareText = isActive
-    ? fill(t.card.shareActive, {
-        urgency: urgencyLabel,
-        group: request.bloodGroup,
-        hospital: request.hospitalName,
-        place,
-        units: unitsText,
-        url: `${origin}${path}`,
-      })
+    ? hasComponent
+      ? fill(t.card.shareActiveComponent, {
+          urgency: urgencyLabel,
+          group: request.bloodGroup,
+          component: bloodComponentLabel(t, request.component),
+          hospital: request.hospitalName,
+          place,
+          units: unitsText,
+          url: `${origin}${path}`,
+        })
+      : fill(t.card.shareActive, {
+          urgency: urgencyLabel,
+          group: request.bloodGroup,
+          hospital: request.hospitalName,
+          place,
+          units: unitsText,
+          url: `${origin}${path}`,
+        })
     : fill(t.card.shareClosed, {
         code: request.shortCode,
         city: request.city,
@@ -153,6 +165,16 @@ export function RequestCard({
             { n: request.unitsNeeded },
           )}
         </span>
+        {hasComponent && (
+          <>
+            <span aria-hidden="true" className="text-line">
+              /
+            </span>
+            <span className="font-medium text-ink">
+              {bloodComponentLabel(t, request.component)}
+            </span>
+          </>
+        )}
         {request.patientName && isActive && (
           <>
             <span aria-hidden="true" className="text-line">

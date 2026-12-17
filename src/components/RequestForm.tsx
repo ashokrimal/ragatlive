@@ -19,13 +19,21 @@ const COUNTRY = getActiveCountryPack();
 const DISTRICTS = COUNTRY.districts;
 import { DistrictPicker } from "@/components/DistrictPicker";
 import { CityPicker } from "@/components/CityPicker";
-import { BLOOD_GROUPS, URGENCIES, type BloodGroup, type Urgency } from "@/shared/types";
+import {
+  BLOOD_COMPONENTS,
+  BLOOD_GROUPS,
+  URGENCIES,
+  type BloodComponent,
+  type BloodGroup,
+  type Urgency,
+} from "@/shared/types";
 import { cn, isValidPhoneInput } from "@/shared/utils";
-import { translateServerMessage } from "@/shared/i18n";
+import { bloodComponentLabel, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 
 interface FormState {
   bloodGroup: BloodGroup | "";
+  component: BloodComponent;
   unitsNeeded: number;
   urgency: Urgency;
   district: string;
@@ -63,6 +71,7 @@ export function RequestForm({
   };
   const [form, setForm] = useState<FormState>({
     bloodGroup: "",
+    component: "WHOLE_BLOOD",
     unitsNeeded: 1,
     urgency: "URGENT",
     district: preset?.name ?? "",
@@ -206,6 +215,29 @@ export function RequestForm({
               })}
             </div>
             {errors.bloodGroup && <FieldError message={errors.bloodGroup} />}
+          </div>
+
+          <div className="mt-5">
+            <span className="label">{t.requestForm.componentLabel}</span>
+            <div className="flex h-11 overflow-hidden rounded-xl border border-line-strong bg-white p-1 sm:max-w-md">
+              {BLOOD_COMPONENTS.map((component) => (
+                <button
+                  key={component}
+                  type="button"
+                  onClick={() => update("component", component)}
+                  aria-pressed={form.component === component}
+                  className={cn(
+                    "flex-1 min-h-9 rounded-lg px-2 text-[12px] font-bold transition",
+                    form.component === component
+                      ? "bg-ink text-white"
+                      : "text-ink-soft hover:bg-paper hover:text-ink",
+                  )}
+                >
+                  {bloodComponentLabel(t, component)}
+                </button>
+              ))}
+            </div>
+            {errors.component && <FieldError message={errors.component} />}
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2">

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { BLOOD_GROUPS, URGENCIES } from "@/shared/types";
+import { BLOOD_COMPONENTS, BLOOD_GROUPS, URGENCIES } from "@/shared/types";
 import { getActiveCountryPack } from "@/data/countries";
 import { normalizePhone } from "@/shared/utils";
 
@@ -9,6 +9,9 @@ const districtNames = COUNTRY.districts.map((d) => d.name) as [string, ...string
 
 export const requestInputSchema = z.object({
   bloodGroup: z.enum(BLOOD_GROUPS as unknown as [string, ...string[]]),
+  component: z
+    .enum(BLOOD_COMPONENTS as unknown as [string, ...string[]])
+    .default("WHOLE_BLOOD"),
   unitsNeeded: z.coerce.number().int().min(1).max(10).default(1),
   urgency: z.enum(URGENCIES as unknown as [string, ...string[]]).default("URGENT"),
   patientName: z.string().trim().max(100).optional().nullable().transform((v) => v || null),

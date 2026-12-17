@@ -4,7 +4,7 @@ import {
   phonePatternSource,
 } from "@/data/countries";
 
-import type { BloodGroup, Urgency } from "@/shared/types";
+import type { BloodComponent, BloodGroup, Urgency } from "@/shared/types";
 import { normalizePhone } from "@/shared/utils";
 
 import type { ParsedMessage } from "./schema";
@@ -63,6 +63,12 @@ function extractBloodGroup(text: string): BloodGroup | null {
   const sign = match[2].toLowerCase();
   const negative = sign === "-" || sign.startsWith("neg");
   return `${letters}${negative ? "-" : "+"}` as BloodGroup;
+}
+
+function extractComponent(text: string): BloodComponent {
+  if (/platelet|प्लेटलेट/i.test(text)) return "PLATELETS";
+  if (/plasma|प्लाज्मा/i.test(text)) return "PLASMA";
+  return "WHOLE_BLOOD";
 }
 
 function extractUnits(text: string): number {
@@ -198,6 +204,7 @@ export function parseMessage(rawInput: string): ParsedMessage {
   return {
     intent,
     bloodGroup,
+    component: extractComponent(text),
     unitsNeeded: extractUnits(text),
     urgency,
     hospitalName: hospital.hospital,
@@ -213,6 +220,7 @@ export function parseMessage(rawInput: string): ParsedMessage {
 /** Parsed fields shared by the bot's multi-turn draft state. */
 export interface RequestDraft {
   bloodGroup?: BloodGroup | null;
+  component?: BloodComponent;
   unitsNeeded?: number;
   urgency?: Urgency;
   hospitalName?: string | null;
@@ -225,6 +233,10 @@ export interface RequestDraft {
 export function mergeDraft(draft: RequestDraft, parsed: ParsedMessage): RequestDraft {
   return {
     bloodGroup: parsed.bloodGroup ?? draft.bloodGroup ?? null,
+    component:
+      parsed.component !== "WHOLE_BLOOD"
+        ? parsed.component
+        : draft.component ?? "WHOLE_BLOOD",
     unitsNeeded: parsed.unitsNeeded ?? draft.unitsNeeded ?? 1,
     urgency: parsed.urgency ?? draft.urgency ?? "URGENT",
     hospitalName: parsed.hospitalName ?? draft.hospitalName ?? null,

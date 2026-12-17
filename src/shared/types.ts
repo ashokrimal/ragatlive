@@ -1,5 +1,8 @@
 import type { AvailabilitySchedule } from "./availability";
 
+export const BLOOD_COMPONENTS = ["WHOLE_BLOOD", "PLATELETS", "PLASMA"] as const;
+export type BloodComponent = (typeof BLOOD_COMPONENTS)[number];
+
 export const BLOOD_GROUPS = [
   "A+",
   "A-",
@@ -30,6 +33,7 @@ export interface BloodRequest {
   id: string;
   shortCode: string;
   bloodGroup: BloodGroup;
+  component?: BloodComponent;
   unitsNeeded: number;
   unitsArranged?: number;
   urgency: Urgency;
@@ -158,6 +162,7 @@ export interface Database {
 export interface PublicRequest {
   shortCode: string;
   bloodGroup: BloodGroup;
+  component?: BloodComponent;
   unitsNeeded: number;
   unitsArranged?: number;
   urgency: Urgency;
