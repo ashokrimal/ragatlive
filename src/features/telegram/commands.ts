@@ -24,6 +24,7 @@ export const TELEGRAM_COMMANDS: TelegramCommand[] = [
   { command: "link", description: "Link this chat to an existing donor account" },
   { command: "schedule", description: "Set your weekly availability hours" },
   { command: "pause", description: "Pause donor alerts" },
+  { command: "stop", description: "Stop all donor alerts" },
   { command: "available", description: "Resume donor alerts" },
   { command: "donated", description: "Record a donation and start the 90-day gap" },
   { command: "public", description: "Show or hide your donor profile" },

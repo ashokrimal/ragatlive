@@ -119,6 +119,10 @@ export interface RegisterDonorInput {
   smsOptIn?: boolean;
   voiceOptIn?: boolean;
   predictiveOptIn?: boolean;
+  alertsPaused?: boolean;
+  dailyAlertCap?: number | null;
+  quietHoursStart?: number | null;
+  quietHoursEnd?: number | null;
   lastDonatedAt?: string | null;
   locationConsent?: boolean;
   locationLat?: number | null;
@@ -241,6 +245,30 @@ export async function registerDonor(
     await getPool().query(
       `UPDATE donors SET voice_opt_in = $1 WHERE id = $2::uuid`,
       [input.voiceOptIn, rows[0].id],
+    );
+  }
+  if (input.alertsPaused !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET alerts_paused = $1 WHERE id = $2::uuid`,
+      [input.alertsPaused, rows[0].id],
+    );
+  }
+  if (input.dailyAlertCap !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET daily_alert_cap = $1 WHERE id = $2::uuid`,
+      [input.dailyAlertCap, rows[0].id],
+    );
+  }
+  if (input.quietHoursStart !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_start = $1 WHERE id = $2::uuid`,
+      [input.quietHoursStart, rows[0].id],
+    );
+  }
+  if (input.quietHoursEnd !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_end = $1 WHERE id = $2::uuid`,
+      [input.quietHoursEnd, rows[0].id],
     );
   }
   if (input.predictiveOptIn !== undefined) {
@@ -423,6 +451,10 @@ export interface UpdateDonorAlertPreferencesInput {
   smsOptIn?: boolean;
   voiceOptIn?: boolean;
   predictiveOptIn?: boolean;
+  alertsPaused?: boolean;
+  dailyAlertCap?: number | null;
+  quietHoursStart?: number | null;
+  quietHoursEnd?: number | null;
   alertPlatform?: Donor["alertPlatform"];
   alertDistricts?: string[];
   alertBloodGroups?: string[];
@@ -493,6 +525,30 @@ export async function updateDonorAlertPreferences(
     await getPool().query(
       `UPDATE donors SET voice_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
       [prefs.voiceOptIn, phone],
+    );
+  }
+  if (prefs.alertsPaused !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET alerts_paused = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.alertsPaused, phone],
+    );
+  }
+  if (prefs.dailyAlertCap !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET daily_alert_cap = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.dailyAlertCap, phone],
+    );
+  }
+  if (prefs.quietHoursStart !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_start = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.quietHoursStart, phone],
+    );
+  }
+  if (prefs.quietHoursEnd !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_end = $1 WHERE phone = $2 OR wa_id = $2`,
+      [prefs.quietHoursEnd, phone],
     );
   }
   if (prefs.predictiveOptIn !== undefined) {
@@ -569,6 +625,30 @@ export async function updateDonorAlertPreferencesById(
     await getPool().query(
       `UPDATE donors SET voice_opt_in = $1 WHERE id = $2::uuid`,
       [prefs.voiceOptIn, id],
+    );
+  }
+  if (prefs.alertsPaused !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET alerts_paused = $1 WHERE id = $2::uuid`,
+      [prefs.alertsPaused, id],
+    );
+  }
+  if (prefs.dailyAlertCap !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET daily_alert_cap = $1 WHERE id = $2::uuid`,
+      [prefs.dailyAlertCap, id],
+    );
+  }
+  if (prefs.quietHoursStart !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_start = $1 WHERE id = $2::uuid`,
+      [prefs.quietHoursStart, id],
+    );
+  }
+  if (prefs.quietHoursEnd !== undefined) {
+    await getPool().query(
+      `UPDATE donors SET quiet_hours_end = $1 WHERE id = $2::uuid`,
+      [prefs.quietHoursEnd, id],
     );
   }
   if (prefs.predictiveOptIn !== undefined) {

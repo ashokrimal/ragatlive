@@ -93,6 +93,14 @@ export interface Donor {
   voiceOptIn?: boolean;
   /** Opt-in flag for predictive shortage alerts. Off by default. */
   predictiveOptIn?: boolean;
+  /** Pause all donor alerts for this donor. */
+  alertsPaused?: boolean;
+  /** Maximum donor alerts per day. Null means the default. */
+  dailyAlertCap?: number | null;
+  /** Quiet hours start (0-23). Null means no quiet hours. */
+  quietHoursStart?: number | null;
+  /** Quiet hours end (0-23). Null means no quiet hours. */
+  quietHoursEnd?: number | null;
   city: string;
   district: string;
   /** Lowercase country pack code, e.g. "np". */
