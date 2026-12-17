@@ -225,7 +225,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
         <p className="mt-3 text-[12px] text-ink-soft" role="status">
           {results.length} blood bank{results.length === 1 ? "" : "s"}
           {district ? ` in ${district}` : ""}
-          {origin ? ", nearest first" : ""}.
+          {origin ? ", nearest first" : ". Use Near me to sort by distance"}.
         </p>
       </section>
 

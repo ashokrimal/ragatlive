@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({
   title: "Blood banks in Nepal with phone numbers",
   description:
-    "Find blood banks and hospital blood units across Nepal. Search by district, sort by distance and call the bank directly. Community numbers are checked by a volunteer first.",
+    "Find blood banks and hospital blood units across Nepal. Search by district, or use Near me to sort by distance, and call the bank directly. Community numbers are checked by a volunteer first.",
   path: "/blood-banks",
 });
 
