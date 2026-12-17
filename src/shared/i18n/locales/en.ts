@@ -354,6 +354,7 @@ export const en = {
     unitsNeededPlural: "{n} units needed",
     patient: "Patient: {name}",
     callFamily: "Call family",
+    canDonate: "I can donate",
     share: "Share",
     shareTitle: "Share on WhatsApp",
     copied: "Copied!",

@@ -108,6 +108,7 @@ The [live board](https://ragatlive.vercel.app) shows active requests. Filter by
 district, blood group and urgency. Tap **Show map** to see request pins by
 district; tap a pin to open the request. The map loads only when you ask for it,
 so it does not slow down a slow connection. Each request has a live status page.
+On each card, tap **Call family**, **I can donate**, or **Share**.
 
 ### I need a blood bank number
 
