@@ -20,6 +20,7 @@ export const TELEGRAM_COMMANDS: TelegramCommand[] = [
   { command: "status", description: "Check your live request" },
   { command: "done", description: "Close your active request" },
   { command: "donor", description: "Register as a blood donor" },
+  { command: "id", description: "Show your Telegram ID" },
   { command: "link", description: "Link this chat to an existing donor account" },
   { command: "schedule", description: "Set your weekly availability hours" },
   { command: "pause", description: "Pause donor alerts" },

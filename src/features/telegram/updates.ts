@@ -282,6 +282,16 @@ export async function handleTelegramUpdate(
     return true;
   }
 
+  const idMatch = text?.match(/^\/id(?:@\w+)?$/i);
+  if (idMatch) {
+    recordCommand("TELEGRAM", "id");
+    await sendTelegramMessage(
+      chatId,
+      `Your Telegram ID is ${senderId}. Use it when the guide asks for it.`,
+    );
+    return true;
+  }
+
   if (!text) {
     await sendTelegramMessage(
       chatId,
