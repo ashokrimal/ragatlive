@@ -60,6 +60,8 @@ export const ne: PartialDict = {
     notConfigured: "सेटअप भएको छैन",
     notConnected: "यो च्यानल अहिले यो डिप्लोयमेन्टमा जोडिएको छैन।",
     tryMessage: "एउटा सन्देश प्रयास गर्नुहोस्",
+    copied: "कपी भयो",
+    copyExampleAria: "यो उदाहरण कपी गर्नुहोस्",
     whatsapp: {
       name: "WhatsApp",
       tagline: "Cloud API बोट",

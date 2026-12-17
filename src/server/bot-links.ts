@@ -4,6 +4,8 @@
  * secret leaves this module.
  */
 
+import { formatPhoneDisplay } from "@/shared/bot-text";
+
 export const DISCORD_PERMISSIONS = "2147568640";
 const DISCORD_SCOPES = "bot%20applications.commands";
 
@@ -35,10 +37,7 @@ export function whatsappBot(
   const template = "Blood group: \nHospital: \nContact: ";
   return {
     href: `https://wa.me/${digits}?text=${encodeURIComponent(template)}`,
-    display:
-      digits.length === 13
-        ? `+${digits.slice(0, 3)} ${digits.slice(3, 5)}-${digits.slice(5, 9)}-${digits.slice(9)}`
-        : `+${digits}`,
+    display: formatPhoneDisplay(digits),
   };
 }
 
