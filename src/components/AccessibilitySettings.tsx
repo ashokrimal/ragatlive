@@ -2,10 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Accessibility, X } from "lucide-react";
+import { cn } from "@/shared/utils";
 import { useLang } from "./LanguageProvider";
 import { useA11y } from "./AccessibilityProvider";
 
-export function AccessibilitySettings() {
+export function AccessibilitySettings({
+  className,
+  labelClassName,
+}: {
+  className?: string;
+  labelClassName?: string;
+} = {}) {
   const { t } = useLang();
   const a = t.accessibility;
   const { prefs, setPref } = useA11y();
@@ -42,10 +49,14 @@ export function AccessibilitySettings() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={a.open}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+        title={a.open}
+        className={cn(
+          "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line-strong bg-white px-3 text-xs font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink",
+          className,
+        )}
       >
         <Accessibility className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span>{a.open}</span>
+        <span className={labelClassName}>{a.open}</span>
       </button>
 
       {open && (

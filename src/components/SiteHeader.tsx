@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, Plus, X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { AccessibilitySettings } from "./AccessibilitySettings";
 import { Logo } from "./Logo";
 
 export function SiteHeader() {
@@ -57,6 +58,10 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden md:block">
+            <AccessibilitySettings labelClassName="hidden lg:inline" />
+          </div>
+
           <button
             type="button"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
@@ -101,6 +106,9 @@ export function SiteHeader() {
                 {link.label}
               </Link>
             ))}
+            <div className="mt-2 border-t border-line pt-2">
+              <AccessibilitySettings className="w-full justify-start" />
+            </div>
           </nav>
         </div>
       )}
