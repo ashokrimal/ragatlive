@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,6 +11,7 @@ import {
 export interface BotCommand {
   command: string;
   what: string;
+  group?: string;
 }
 
 export interface BotGuideProps {
@@ -126,19 +128,28 @@ export function BotGuidePage({
               <Terminal className="h-4 w-4 text-blood" /> Commands
             </h2>
             <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
-              {commands.map((item) => (
-                <li
-                  key={item.command}
-                  className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-                >
-                  <code className="shrink-0 break-words font-mono text-[12px] font-semibold text-ink">
-                    {item.command}
-                  </code>
-                  <span className="text-[12px] leading-relaxed text-ink-soft">
-                    {item.what}
-                  </span>
-                </li>
-              ))}
+              {commands.map((item, index) => {
+                const showGroup =
+                  item.group &&
+                  (index === 0 || commands[index - 1]?.group !== item.group);
+                return (
+                  <Fragment key={item.command}>
+                    {showGroup ? (
+                      <li className="bg-canvas px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+                        {item.group}
+                      </li>
+                    ) : null}
+                    <li className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                      <code className="shrink-0 break-words font-mono text-[12px] font-semibold text-ink">
+                        {item.command}
+                      </code>
+                      <span className="text-[12px] leading-relaxed text-ink-soft">
+                        {item.what}
+                      </span>
+                    </li>
+                  </Fragment>
+                );
+              })}
             </ul>
           </section>
 
