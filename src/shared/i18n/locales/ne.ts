@@ -370,6 +370,18 @@ export const ne: PartialDict = {
     shareClosed:
       "✅ {code} — {city} को {group} रगत अनुरोध {status} भएको छ।",
   },
+  districtPicker: {
+    nearMe: "मेरो नजिक",
+    locating: "तपाईंको जिल्ला खोज्दैछ…",
+    recent: "हालसालै",
+    allDistricts: "सबै जिल्ला",
+    searchHint: "सबै जिल्ला खोज्न टाइप गर्नुहोस्",
+    noMatches: "मिलेन",
+    locationError:
+      "तपाईंको स्थान पाउन सकिएन। सूचीबाट जिल्ला छान्नुहोस्।",
+    locationUnsupported:
+      "यो उपकरणमा स्थान उपलब्ध छैन। सूचीबाट जिल्ला छान्नुहोस्।",
+  },
   bloodComponent: {
     wholeBlood: "पूरा रगत",
     platelets: "प्लेटलेट्स",

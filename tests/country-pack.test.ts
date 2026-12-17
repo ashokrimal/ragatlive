@@ -84,6 +84,15 @@ test("the district picker renders the second pack's districts", async () => {
         new dom.window.FocusEvent("focusin", { bubbles: true }),
       );
     });
+    const allButton = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent?.trim() === "All districts",
+    );
+    assert.ok(allButton, "All districts button should be shown");
+    await act(async () => {
+      allButton.dispatchEvent(
+        new dom.window.MouseEvent("click", { bubbles: true }),
+      );
+    });
     assert.match(host.innerHTML, /Mumbai/);
     assert.doesNotMatch(host.innerHTML, /Kathmandu/);
   } finally {

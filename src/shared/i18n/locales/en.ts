@@ -370,6 +370,18 @@ export const en = {
     shareClosed:
       "✅ {code} — {group} blood request in {city} is now {status}.",
   },
+  districtPicker: {
+    nearMe: "Near me",
+    locating: "Finding your district…",
+    recent: "Recent",
+    allDistricts: "All districts",
+    searchHint: "Type to search all districts",
+    noMatches: "No matches",
+    locationError:
+      "Could not get your location. Pick your district from the list.",
+    locationUnsupported:
+      "Location is not available on this device. Pick your district from the list.",
+  },
   bloodComponent: {
     wholeBlood: "Whole blood",
     platelets: "Platelets",
