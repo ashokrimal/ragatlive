@@ -5,21 +5,55 @@ export const limitationsEn: LimitationsDict = {
   title: "What works today, and what does not",
   updated: "Last updated: 16 December 2026",
   intro:
-    "RagatLive is a small, open-source project. This page lists what you can trust today, what is still limited, and what is not ready for real use. Each item links to the issue that tracks it.",
+    "RagatLive is a small, open-source project. This page shows what you can trust today, what is still limited, and what is not ready for real use.",
+  summary:
+    "If you need blood now, read What you should know first. It has plain facts for families. Developer readiness lists the technical limits and issue links.",
+  jumpLabel: "Jump to a section",
+  jumpKnow: "What you should know",
+  jumpDeveloper: "Developer readiness",
   emergencyTitle: "In an emergency, do not wait for this site",
   emergencyBody:
     "RagatLive is a coordination tool. It is not a hospital, a blood bank or an ambulance service. Call the hospital or the nearest blood bank first. Ask the hospital staff to arrange blood while you use this site.",
   emergencyBloodBanks: "Find a blood bank",
   emergencyPost: "Post a request",
+  knowTitle: "What you should know",
+  knowIntro:
+    "Plain facts for families who need blood now. Nothing here is a technical list.",
+  knowListTitle: "Things to remember",
+  know: [
+    {
+      title: "Blood stock is not live",
+      body: "RagatLive does not show how many units a blood bank has. Call the blood bank to check before you go.",
+    },
+    {
+      title: "A phone code may not arrive",
+      body: "Some actions ask for a phone code. If no code arrives, try again. You can still call the hospital or a blood bank.",
+    },
+    {
+      title: "The site needs internet",
+      body: "You need mobile data or Wi-Fi to use RagatLive. The request form does not work offline.",
+    },
+    {
+      title: "Chat bots can be slow",
+      body: "WhatsApp, Telegram and Discord are in beta. A bot may reply late or not at all. Use the website or call the family if you need help now.",
+    },
+    {
+      title: "Your phone number is shown only while the request is active",
+      body: "When the request is fulfilled, cancelled or 24 hours pass, the phone number is hidden from the public page and the board.",
+    },
+  ],
   worksTitle: "What works today",
   works: [
     "Post a request from the web, WhatsApp, Telegram or Discord and get a live link.",
     "Find active requests by blood group, district and urgency on the live board.",
-    "Receive donor alerts on WhatsApp, Telegram or email, with a district and blood-group preference.",
-    "Verify a phone number and claim the donor device with an SMS code, when an SMS provider is set.",
-    "Close a request so the contact number is hidden and the public page shows the result.",
-    "Report abuse, join the donor directory, and use the 90-day cooldown and expiry rules.",
+    "Get alerts when a request matches your blood group and district.",
+    "Join the donor directory and get alerts for requests near you.",
+    "Close a request when blood is arranged. The phone number is then hidden from the public page.",
+    "Report abuse. The 90-day donation gap and the 24-hour expiry rule apply.",
   ],
+  devTitle: "Developer readiness",
+  devIntro:
+    "Technical limits, readiness checks and issue links for contributors and operators.",
   limitedTitle: "What is limited",
   limitedIntro:
     "These parts work, but they are not complete or not proven at scale.",
