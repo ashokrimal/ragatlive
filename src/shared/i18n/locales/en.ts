@@ -186,7 +186,7 @@ export const en = {
     heroTitle: "Blood found in minutes, not hours of calls.",
     heroNepali: "रगत, मिनेटभरमै। अवस्था प्रत्यक्ष हेर्नुहोस्।",
     heroBody:
-      "Post a request from the web or a WhatsApp message with no account. Share one live link with your groups — the moment blood is arranged, the page flips to Fulfilled and hides the family's phone number.",
+      "Post a request from the web or a WhatsApp message with no account. Share one live link with your groups — when blood is arranged, the page updates automatically to Fulfilled and hides the family's phone number.",
     ctaNeedBlood: "Post a blood request",
     ctaBecomeDonor: "Become a donor",
     assurances: "No login or app · Phone hidden on close · Works on slow 3G",
@@ -215,11 +215,11 @@ export const en = {
     step2Num: "02.",
     step2Title: "Share one self-updating link",
     step2Body:
-      "Every request gets a short link that previews the blood group, hospital, and urgency in WhatsApp and updates live without refreshing.",
+      "Every request gets a short link that previews the blood group, hospital, and urgency in WhatsApp and updates automatically without refreshing.",
     step3Num: "03.",
     step3Title: "Close once, hide the phone number",
     step3Body:
-      "Reply DONE on WhatsApp, use /done on Telegram or Discord, or tap Mark as fulfilled on your private close link. Every shared link updates immediately and removes the family's phone number everywhere.",
+      "Reply DONE on WhatsApp, use /done on Telegram or Discord, or tap Mark as fulfilled on your private close link. Every shared link updates automatically and removes the family's phone number everywhere.",
     ctaBandEyebrow: "Emergency? Don't wait for a group reply.",
     ctaBandTitle:
       "Post the request. Share the link. Stop the calls the moment it's done.",
@@ -314,7 +314,7 @@ export const en = {
     ofRequests: "of {n} request",
     ofRequestsPlural: "of {n} requests",
     withFilters: " matching filters",
-    autoRefresh: "Auto-updates every 10s",
+    autoRefresh: "Updates automatically",
     emptyTitle: "No active requests right now",
     emptyBody:
       "Know someone who needs blood? Post a request, or become a donor and help the next family.",
@@ -888,6 +888,8 @@ export const en = {
       "{group} donor saved for {city}, {district}. Your number stays private.",
   },
   requestStatus: {
+    updatesAutomatically: "This page updates automatically.",
+    closedReadOnly: "This request is closed and read-only.",
     mapEyebrow: "District orientation",
     mapTitle: "{district} district map",
     mapBadge: "District map",
