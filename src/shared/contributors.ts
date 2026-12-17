@@ -65,11 +65,8 @@ export interface ContributorProfile {
   /** Share of all recorded commits, 0–1. */
   share: number;
   role: string;
+  /** Friendly area labels inferred from commit messages. No raw subjects. */
   features: string[];
-  /** Latest commit subjects, newest first — the person's visible work. */
-  recentWork: string[];
-  firstCommitAt: string | null;
-  lastCommitAt: string | null;
   isBot: boolean;
 }
 
@@ -163,13 +160,13 @@ export function buildContributorReport(
   commits: Array<{ login: string | null; name: string | null; message: string; date: string | null }>,
   now: Date = new Date(),
 ): ContributorReport {
-  const byLogin = new Map<string, Array<{ message: string; date: string | null }>>();
+  const byLogin = new Map<string, string[]>();
 
   for (const commit of commits) {
     const key = (commit.login ?? commit.name ?? "").trim().toLowerCase();
     if (!key) continue;
     const entry = byLogin.get(key) ?? [];
-    entry.push({ message: commit.message, date: commit.date });
+    entry.push(commit.message);
     byLogin.set(key, entry);
   }
 
@@ -184,21 +181,10 @@ export function buildContributorReport(
 
   const contributors = humanPeople
     .map((person) => {
-      const history = byLogin.get(person.login.toLowerCase()) ?? [];
-      const dates = history
-        .map((commit) => commit.date)
-        .filter((date): date is string => Boolean(date))
-        .sort();
-      // Contributors outside the recent commit sample keep empty lists; the
+      const messages = byLogin.get(person.login.toLowerCase()) ?? [];
+      // Contributors outside the recent commit sample keep an empty list; the
       // page says so instead of guessing what they worked on.
-      const features = inferFeatures(history.map((commit) => commit.message));
-      const recentWork = history
-        .slice()
-        .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
-        .map((commit) => commit.message.split("\n")[0].trim())
-        .filter(Boolean)
-        .slice(0, 3)
-        .map((subject) => (subject.length > 90 ? `${subject.slice(0, 87)}…` : subject));
+      const features = inferFeatures(messages);
       const share = person.contributions / totalCommits;
       const isBot = isBotLogin(person.login, person.type);
 
@@ -210,9 +196,6 @@ export function buildContributorReport(
         share,
         role: inferRole({ login: person.login, share, features, isBot }),
         features,
-        recentWork,
-        firstCommitAt: dates[0] ?? null,
-        lastCommitAt: dates[dates.length - 1] ?? null,
         isBot,
       } satisfies ContributorProfile;
     })
