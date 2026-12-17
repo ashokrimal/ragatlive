@@ -282,18 +282,8 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 )}
               </div>
 
-              <p className="mt-2 text-[11px] text-ink-soft">
-                {bank.hours ?? "Call to confirm opening hours."}
-              </p>
-              {bank.source.startsWith("http") && (
-                <a
-                  href={bank.source}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="mt-1 inline-block text-[11px] font-semibold text-ink-soft underline"
-                >
-                  Number source · checked {bank.checkedOn}
-                </a>
+              {bank.hours && (
+                <p className="mt-2 text-[11px] text-ink-soft">{bank.hours}</p>
               )}
             </li>
           ))}
