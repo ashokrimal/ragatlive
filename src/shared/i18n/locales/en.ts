@@ -1,6 +1,15 @@
 import { limitationsEn } from "./limitations-en";
 
 export const en = {
+  adminAuth: {
+    title: "Admin sign in",
+    description: "Enter an admin email to receive a sign-in link.",
+    email: "Email",
+    submit: "Send sign-in link",
+    checkEmail: "Check your email for the sign-in link.",
+    invalid: "That email is not an admin account.",
+    signOut: "Sign out",
+  },
   common: {
     languageLabel: "Choose language",
     skipToContent: "Skip to main content",

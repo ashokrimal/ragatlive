@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { listAbuseReports, getRequestByCode } from "@/server/db";
 import { ModerationQueue } from "@/components/ModerationQueue";
+import { getAdminSession } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,9 @@ type ModerationItem = {
   hospitalName: string | null;
 };
 
-export default async function AdminModerationPage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret || token !== secret) notFound();
+export default async function AdminModerationPage() {
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
 
   const reports = await listAbuseReports(undefined, 500);
   const grouped = new Map<
@@ -72,7 +71,7 @@ export default async function AdminModerationPage({ searchParams }: PageProps) {
         dismiss the reports.
       </p>
       <div className="mt-6">
-        <ModerationQueue token={secret} initial={items} />
+        <ModerationQueue initial={items} />
       </div>
     </main>
   );

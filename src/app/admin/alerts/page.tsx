@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { AdminAlertsTable } from "@/components/AdminAlertsTable";
 import { alertConfig } from "@/server/alerts";
 import {
@@ -6,12 +6,12 @@ import {
   type AdminFailedAlertItem,
 } from "@/server/admin-alerts-filter";
 import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
+import { getAdminSession } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
   searchParams: Promise<{
-    token?: string;
     error?: string;
     channel?: string;
     from?: string;
@@ -21,17 +21,16 @@ type PageProps = {
 };
 
 export default async function AdminAlertsPage({ searchParams }: PageProps) {
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
+
   const {
-    token,
     error: initialError,
     channel: channelParam,
     from,
     to,
     state,
   } = await searchParams;
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret || token !== secret) notFound();
 
   const channel =
     channelParam === "WHATSAPP" ||
@@ -91,7 +90,6 @@ export default async function AdminAlertsPage({ searchParams }: PageProps) {
       )}
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-paper p-3.5">
-        <input type="hidden" name="token" value={token ?? ""} />
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
           Channel
           <select name="channel" defaultValue={channel} className="field h-10 bg-white text-[13px]">

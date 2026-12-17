@@ -1,3 +1,4 @@
+import { isAdminAuthorized } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 
 import {
@@ -10,10 +11,7 @@ import { bearerMatches } from "@/server/auth/cron";
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  return bearerMatches(request.headers.get("authorization"), secret);
+  return isAdminAuthorized(request);
 }
 
 /** Queue of community entries. Nothing is public until PATCH approves it. */

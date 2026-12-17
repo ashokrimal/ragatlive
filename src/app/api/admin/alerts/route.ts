@@ -1,3 +1,4 @@
+import { isAdminAuthorized } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
 import { alertConfig } from "@/server/alerts";
@@ -6,10 +7,7 @@ import { bearerMatches } from "@/server/auth/cron";
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  return bearerMatches(request.headers.get("authorization"), secret);
+  return isAdminAuthorized(request);
 }
 
 export async function GET(request: Request) {

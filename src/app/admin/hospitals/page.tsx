@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { listVerifiedHospitals } from "@/server/db";
 import { VerifiedHospitalsManager } from "@/components/VerifiedHospitalsManager";
+import { getAdminSession } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +9,9 @@ type PageProps = {
   searchParams: Promise<{ token?: string }>;
 };
 
-export default async function AdminHospitalsPage({ searchParams }: PageProps) {
-  const { token } = await searchParams;
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret || token !== secret) notFound();
+export default async function AdminHospitalsPage() {
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
 
   const hospitals = await listVerifiedHospitals();
 
@@ -25,7 +24,7 @@ export default async function AdminHospitalsPage({ searchParams }: PageProps) {
       </p>
 
       <div className="mt-6">
-        <VerifiedHospitalsManager token={secret} initial={hospitals} />
+        <VerifiedHospitalsManager initial={hospitals} />
       </div>
     </main>
   );

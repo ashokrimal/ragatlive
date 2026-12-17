@@ -26,11 +26,11 @@ function breakdownRows(items: AnalyticsBreakdown[]): Array<[string, number]> {
   return items.map((item) => [item.name, item.count]);
 }
 
+import { isAdminAuthorized } from "@/server/auth/admin";
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret || url.searchParams.get("token") !== secret) {
+  if (!isAdminAuthorized(request)) {
     return new Response("Not found", { status: 404 });
   }
 

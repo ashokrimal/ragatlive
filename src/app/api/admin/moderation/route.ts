@@ -1,18 +1,16 @@
+import { isAdminAuthorized } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 import {
   cancelForAbuse,
   getRequestByCode,
   listAbuseReports,
 } from "@/server/db";
-import { bearerMatches } from "@/server/auth/cron";
+import { getAdminSessionFromRequest, recordAdminAction } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  return bearerMatches(request.headers.get("authorization"), secret);
+  return isAdminAuthorized(request);
 }
 
 export async function GET(request: Request) {
@@ -83,9 +81,13 @@ export async function POST(request: Request) {
 
   if (action === "cancel") {
     const ok = await cancelForAbuse(shortCode);
+    const actor = getAdminSessionFromRequest(request) ?? "api";
+    recordAdminAction(actor, "request.cancel_for_abuse", shortCode);
     return NextResponse.json({ ok, action: "cancel", shortCode });
   }
   if (action === "dismiss") {
+    const actor = getAdminSessionFromRequest(request) ?? "api";
+    recordAdminAction(actor, "report.dismiss", shortCode);
     // No persistent dismiss state yet; just acknowledge.
     return NextResponse.json({ ok: true, action: "dismiss", shortCode });
   }

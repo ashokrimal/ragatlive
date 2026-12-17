@@ -1,18 +1,16 @@
+import { isAdminAuthorized } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 import {
   addVerifiedHospital,
   listVerifiedHospitals,
   removeVerifiedHospital,
 } from "@/server/db";
-import { bearerMatches } from "@/server/auth/cron";
+import { getAdminSessionFromRequest, recordAdminAction } from "@/server/auth/admin";
 
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) return false;
-  return bearerMatches(request.headers.get("authorization"), secret);
+  return isAdminAuthorized(request);
 }
 
 export async function GET(request: Request) {
@@ -48,6 +46,8 @@ export async function POST(request: Request) {
     );
   }
   const hospital = await addVerifiedHospital(name, district);
+  const actor = getAdminSessionFromRequest(request) ?? "api";
+  recordAdminAction(actor, "hospital.add", hospital.id ?? null, { name, district });
   return NextResponse.json({ hospital }, { status: 201 });
 }
 
@@ -61,6 +61,8 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Missing id." }, { status: 400 });
   }
   const removed = await removeVerifiedHospital(id);
+  const actor = getAdminSessionFromRequest(request) ?? "api";
+  if (removed) recordAdminAction(actor, "hospital.remove", id);
   if (!removed) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
