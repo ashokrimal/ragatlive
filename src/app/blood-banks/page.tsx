@@ -46,9 +46,16 @@ export default async function BloodBanksPage() {
               you travel. Seed bank numbers were checked in December 2026.
             </p>
             <p className="mt-3 max-w-2xl rounded-lg border border-line bg-white/70 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
-              <strong className="text-ink">Emergency:</strong> call 102 for an
-              ambulance, or go to the nearest hospital. This page does not check
-              blood stock. Call the bank to ask what is available.
+              <strong className="text-ink">Emergency:</strong>{" "}
+              <a
+                href="tel:102"
+                className="font-semibold text-blood underline underline-offset-4"
+                aria-label="Call 102"
+              >
+                Call 102
+              </a>{" "}
+              for an ambulance, or go to the nearest hospital. This page does
+              not check blood stock. Call the bank to ask what is available.
             </p>
           </div>
         </section>
