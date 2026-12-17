@@ -52,7 +52,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
   const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(true);
 
   const [newDistrict, setNewDistrict] = useState("");
   const [name, setName] = useState("");
@@ -298,8 +298,16 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             </h2>
             <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-soft">
               Know a blood bank or hospital unit that is missing? Send its
-              number. A volunteer will call it before it appears. Do not send a
-              private number.
+              number with the form below. A volunteer will call it and check
+              it before it appears on this page. Do not send a private number.
+              This usually takes a few days. You can also use{" "}
+              <a
+                href="mailto:?subject=Add%20a%20blood%20bank&body=Name%3A%0ADistrict%3A%0APhone%3A"
+                className="font-semibold text-blood underline underline-offset-4"
+              >
+                email
+              </a>{" "}
+              if the form does not work.
             </p>
           </div>
           <button
