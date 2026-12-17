@@ -227,8 +227,7 @@ export const en = {
       "Designed for low-bandwidth 3G connections at the hospital gate — in English, Nepali, and Roman Nepali.",
     ctaBandPrimary: "Post a blood request",
     ctaBandSecondary: "Register as a donor",
-    footerTagline:
-      "Zero-login emergency blood coordination for Nepal. Built so a relative at the hospital gate can ask for help in under 30 seconds — and stop the phone calls the moment blood is found.",
+    footerTagline: "Zero-login emergency blood coordination for Nepal.",
     footerNepali: "रगत खोज्नुहोस्, अवस्था अद्यावधिक राख्नुहोस्।",
     footerUseHeading: "Use RagatLive",
     footerOpenSourceHeading: "Open source",
