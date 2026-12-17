@@ -46,7 +46,7 @@ that need work.
 | `?` | Shortcut help |
 | `Esc` | Close the open dialog |
 
-Shortcuts are off while the user types in a field.
+Shortcuts are off while the user types in a field. The footer shortcuts button and the `/` search hint show only on screens at least `sm` wide with a fine pointer. They stay hidden on phones, but the shortcuts still work with a hardware keyboard.
 
 ## Known gaps
 
@@ -180,4 +180,4 @@ security problem through [SECURITY.md](SECURITY.md), not a public issue.
 
 ---
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-17
