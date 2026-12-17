@@ -77,6 +77,7 @@ import {
   memListDonors,
   memListEmailAlertCandidates,
   memListFailedDonorAlerts,
+  memListDonorAlerts,
   memListRequests,
   memListRetryableDonorAlerts,
   memLogMessage,
@@ -873,6 +874,22 @@ export async function getRequestAlertDelivery(
   };
 }
 
+
+export interface DonorAlertDelivery {
+  requestId: string;
+  shortCode: string | null;
+  requestStatus: string | null;
+  phone: string;
+  channel: DonorAlertChannel;
+  status: string | null;
+  error: string | null;
+  deliveryStatus: string | null;
+  deliveryError: string | null;
+  retryCount: number;
+  lastRetryError: string | null;
+  createdAt: string;
+}
+
 export interface FailedDonorAlert {
   requestId: string;
   shortCode: string | null;
@@ -958,6 +975,78 @@ export async function listFailedDonorAlerts(
     createdAt: iso(row.created_at),
   }));
 }
+
+/** All donor alert deliveries, for an operator dashboard. */
+export async function listDonorAlerts(
+  limit = 100,
+  filters?: {
+    channel?: DonorAlertChannel | "ALL";
+    status?: "ALL" | "SENT" | "FAILED" | "PENDING";
+    from?: string;
+    to?: string;
+  },
+): Promise<DonorAlertDelivery[]> {
+  if (!(await ready())) return memListDonorAlerts(limit, filters);
+  const { rows } = await getPool().query<{
+    request_id: string;
+    short_code: string | null;
+    request_status: string | null;
+    phone: string;
+    channel: DonorAlertChannel;
+    status: string | null;
+    error: string | null;
+    delivery_status: string | null;
+    delivery_error: string | null;
+    retry_count: number;
+    last_retry_error: string | null;
+    created_at: Date;
+  }>(
+    `SELECT da.request_id,
+            br.short_code,
+            br.status AS request_status,
+            da.phone,
+            da.channel,
+            da.status,
+            da.error,
+            da.delivery_status,
+            da.delivery_error,
+            da.retry_count,
+            da.last_retry_error,
+            da.created_at
+       FROM donor_alerts da
+       LEFT JOIN blood_requests br ON br.id = da.request_id
+      WHERE ($2::varchar IS NULL OR da.channel = $2::varchar)
+        AND ($3::varchar IS NULL OR da.status = $3::varchar)
+        AND ($4::timestamptz IS NULL OR da.created_at >= $4::timestamptz)
+        AND ($5::timestamptz IS NULL OR da.created_at <= $5::timestamptz)
+      ORDER BY da.created_at DESC
+      LIMIT $1`,
+    [
+      limit,
+      filters?.channel && filters.channel !== "ALL" ? filters.channel : null,
+      filters?.status && filters.status !== "ALL" ? filters.status : null,
+      filters?.from || null,
+      filters?.to || null,
+    ],
+  );
+  return rows.map((row) => ({
+    requestId: row.request_id,
+    shortCode: row.short_code,
+    requestStatus: row.request_status,
+    phone: row.phone,
+    channel: row.channel,
+    status: row.status,
+    error: row.error,
+    deliveryStatus: row.delivery_status,
+    deliveryError: row.delivery_error,
+    retryCount: row.retry_count,
+    lastRetryError: row.last_retry_error,
+    createdAt: iso(row.created_at),
+  }));
+}
+
+export const listAllDonorAlerts = listDonorAlerts;
+export const listDeliveryAlerts = listDonorAlerts;
 
 /** Failed alerts for still-active requests, so they can be retried. */
 export async function listRetryableDonorAlerts(

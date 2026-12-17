@@ -58,6 +58,7 @@ import type {
   EmailAlertDeliverySummary,
   ExpiredRequestInfo,
   FailedDonorAlert,
+  DonorAlertDelivery,
   PredictiveAlertCandidate,
   PredictiveAlertMetrics,
   PredictiveChannel,
@@ -1789,6 +1790,48 @@ export function memListFailedDonorAlerts(
       requestStatus: req ? resolveRequestStatus(req.status, req.expiresAt) : null,
       phone: a.phone,
       channel: a.channel,
+      error: a.error,
+      deliveryStatus: a.deliveryStatus,
+      deliveryError: a.deliveryError,
+      retryCount: a.retryCount,
+      lastRetryError: a.lastRetryError,
+      createdAt: a.createdAt,
+    };
+  });
+}
+
+export function memListDonorAlerts(
+  limit = 100,
+  filters?: {
+    channel?: DonorAlertChannel | "ALL";
+    status?: "ALL" | "SENT" | "FAILED" | "PENDING";
+    from?: string;
+    to?: string;
+  },
+): DonorAlertDelivery[] {
+  const store = getStore();
+  const fromDate = filters?.from ? new Date(filters.from) : null;
+  const toDate = filters?.to ? new Date(filters.to) : null;
+  const rows = store.donorAlerts
+    .filter((a) => !filters?.channel || filters.channel === "ALL" || a.channel === filters.channel)
+    .filter((a) => !filters?.status || filters.status === "ALL" || a.status === filters.status)
+    .filter((a) => {
+      if (fromDate && !Number.isNaN(fromDate.getTime()) && a.createdAt < fromDate.toISOString()) return false;
+      if (toDate && !Number.isNaN(toDate.getTime()) && a.createdAt > toDate.toISOString()) return false;
+      return true;
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+
+  return rows.map((a) => {
+    const req = store.requests.find((r) => r.id === a.requestId);
+    return {
+      requestId: a.requestId,
+      shortCode: req?.shortCode ?? null,
+      requestStatus: req ? resolveRequestStatus(req.status, req.expiresAt) : null,
+      phone: a.phone,
+      channel: a.channel,
+      status: a.status,
       error: a.error,
       deliveryStatus: a.deliveryStatus,
       deliveryError: a.deliveryError,
