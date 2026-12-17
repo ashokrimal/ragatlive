@@ -1,3 +1,4 @@
+import { getAdminSession, isAdminAuthorized, recordAdminAction } from "@/server/auth/admin";
 import { NextResponse } from "next/server";
 import {
   approveSponsorReport,
@@ -9,10 +10,10 @@ import { bearerMatches } from "@/server/auth/cron";
 export const dynamic = "force-dynamic";
 
 function authorized(request: Request): boolean | null {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) return null;
-  return bearerMatches(request.headers.get("authorization"), secret);
+  if (!process.env.REPORTS_SECRET?.trim() && !process.env.CRON_SECRET?.trim() && !process.env.ADMIN_SESSION_SECRET?.trim() && !process.env.ADMIN_EMAILS?.trim()) {
+    return null;
+  }
+  return isAdminAuthorized(request);
 }
 
 /**
@@ -61,6 +62,10 @@ export async function PATCH(request: Request) {
 
   if (action === "approve") {
     const ok = await approveSponsorReport(id);
+    if (ok) {
+      const actor = (await getAdminSession()) ?? "api";
+      recordAdminAction(actor, "sponsor.approve", id);
+    }
     return ok
       ? NextResponse.json({ ok: true, action })
       : NextResponse.json(
@@ -70,6 +75,10 @@ export async function PATCH(request: Request) {
   }
   if (action === "hide") {
     const ok = await hideSponsorReport(id);
+    if (ok) {
+      const actor = (await getAdminSession()) ?? "api";
+      recordAdminAction(actor, "sponsor.hide", id);
+    }
     return ok
       ? NextResponse.json({ ok: true, action })
       : NextResponse.json(

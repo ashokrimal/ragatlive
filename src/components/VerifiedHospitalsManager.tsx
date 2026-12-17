@@ -4,10 +4,8 @@ import { useState } from "react";
 import type { VerifiedHospital } from "@/server/db";
 
 export function VerifiedHospitalsManager({
-  token,
   initial,
 }: {
-  token: string;
   initial: VerifiedHospital[];
 }) {
   const [hospitals, setHospitals] = useState<VerifiedHospital[]>(initial);
@@ -25,8 +23,8 @@ export function VerifiedHospitalsManager({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
+        credentials: "same-origin",
         body: JSON.stringify({ name, district }),
       });
       const data = await res.json().catch(() => ({}));
@@ -52,7 +50,7 @@ export function VerifiedHospitalsManager({
     try {
       const res = await fetch(
         `/api/admin/hospitals?id=${encodeURIComponent(id)}`,
-        { method: "DELETE", headers: { Authorization: `Bearer ${token}` } },
+        { method: "DELETE", credentials: "same-origin" },
       );
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

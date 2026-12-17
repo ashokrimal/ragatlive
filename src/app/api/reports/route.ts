@@ -6,7 +6,7 @@ import {
   listAbuseReports,
   recordAbuseReport,
 } from "@/server/db";
-import { bearerMatches } from "@/server/auth/cron";
+import { isAdminAuthorized } from "@/server/auth/admin";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import {
   ABUSE_REASONS,
@@ -123,14 +123,8 @@ export async function POST(request: Request) {
  * deployment never exposes reporters' numbers.
  */
 export async function GET(request: Request) {
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret) {
+  if (!isAdminAuthorized(request)) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
-  }
-
-  if (!bearerMatches(request.headers.get("authorization"), secret)) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
   const url = new URL(request.url);

@@ -15,10 +15,8 @@ interface ModerationItem {
 }
 
 export function ModerationQueue({
-  token,
   initial,
 }: {
-  token: string;
   initial: ModerationItem[];
 }) {
   const [items, setItems] = useState(initial);
@@ -31,8 +29,8 @@ export function ModerationQueue({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
+        credentials: "same-origin",
         body: JSON.stringify({ action, shortCode }),
       });
       if (!res.ok) return;

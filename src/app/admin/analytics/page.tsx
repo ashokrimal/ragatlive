@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { getAdminSession } from "@/server/auth/admin";
+import { redirect } from "next/navigation";
 import { getActiveCountryPack } from "@/data/countries";
 const COUNTRY = getActiveCountryPack();
 const DISTRICTS = COUNTRY.districts;
@@ -23,7 +24,6 @@ export const metadata = {
 
 type PageProps = {
   searchParams: Promise<{
-    token?: string;
     from?: string;
     to?: string;
     district?: string;
@@ -153,17 +153,17 @@ function TrendBars({
 }
 
 export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
-  const { token, from, to, district } = await searchParams;
-  const secret =
-    process.env.REPORTS_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-  if (!secret || token !== secret) notFound();
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
+
+  const { from, to, district } = await searchParams;
 
   const filter = {
     from: validDay(from),
     to: validDay(to),
     district: DISTRICTS.some((d) => d.name === district) ? district : undefined,
   };
-  const exportParams = new URLSearchParams({ token: token ?? "" });
+  const exportParams = new URLSearchParams();
   if (filter.from) exportParams.set("from", filter.from);
   if (filter.to) exportParams.set("to", filter.to);
   if (filter.district) exportParams.set("district", filter.district);
@@ -194,7 +194,6 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
       </p>
 
       <form className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-3">
-        <input type="hidden" name="token" value={token} />
         <label className="text-xs font-medium text-ink-soft">
           From
           <input
@@ -232,7 +231,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
           Apply filters
         </button>
         <Link
-          href={`/admin/analytics?token=${encodeURIComponent(token ?? "")}`}
+          href="/admin/analytics"
           className="inline-flex h-9 items-center text-xs font-semibold text-ink-soft underline"
         >
           Clear

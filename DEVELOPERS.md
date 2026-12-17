@@ -382,7 +382,13 @@ longer active.
 
 ### Admin pages
 
-These pages use the `REPORTS_SECRET` (or `CRON_SECRET`) as a `?token=` value.
+Admin pages now use a signed-in session. Set `ADMIN_EMAILS` to the allowed
+admin addresses and `ADMIN_SESSION_SECRET` (or reuse `REPORTS_SECRET` /
+`CRON_SECRET`) to sign sessions. A passwordless email link is sent to an
+allowed address; the signed session cookie expires after 8 hours. The old
+`?token=` URL form is no longer accepted on admin pages. API routes still
+accept the Bearer secret as a temporary migration path.
+
 They are not linked from the public site.
 
 | Page | Purpose |
