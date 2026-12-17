@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, setRequestOutcome, updateRequestManage } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -82,12 +82,16 @@ export async function PATCH(request: Request, { params }: Context) {
     );
   }
   const isClose = action === "FULFILLED" || action === "CANCELLED";
+  const donorPhone = String(body.donorPhone ?? body.phone ?? "").trim();
+  const isOutcomeAction = outcomeActions.has(action);
 
   // Closing a request is gated on a secret token issued at creation time.
   // Legacy rows that predate the token (close_token_hash is null) fall back
   // to the old last-4-digits check so they can still be closed.
   const hasToken = Boolean(existing.closeTokenHash);
-  if (hasToken) {
+  const useDonorMarking = isOutcomeAction && donorPhone.length > 0 && !String(body.closeToken ?? "").trim();
+  if (!useDonorMarking) {
+    if (hasToken) {
     const attempt = await rateLimit(
       `close:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,
@@ -119,7 +123,8 @@ export async function PATCH(request: Request, { params }: Context) {
         { status: 403 },
       );
     }
-  } else if (!isClose) {
+  }
+  } else if (!isClose && !useDonorMarking) {
     return NextResponse.json(
       { error: "This request predates manage links." },
       { status: 403 },
@@ -187,7 +192,11 @@ export async function PATCH(request: Request, { params }: Context) {
     let outcomeValue: unknown = body.outcome ?? body.arranged ?? body.result ?? body.value;
     if (action === "MARK_ARRANGED") outcomeValue = "ARRANGED";
     if (action === "MARK_NOT_ARRANGED") outcomeValue = "NOT_ARRANGED";
-    updated = await setRequestOutcome(existing.shortCode, outcomeValue);
+    if (useDonorMarking) {
+      updated = await setRequestOutcomeByDonor(existing.shortCode, donorPhone, outcomeValue);
+    } else {
+      updated = await setRequestOutcome(existing.shortCode, outcomeValue);
+    }
     if (!updated) {
       return NextResponse.json(
         { error: "outcome must be arranged or not_arranged." },

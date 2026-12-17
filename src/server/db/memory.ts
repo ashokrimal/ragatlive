@@ -501,6 +501,34 @@ export function memSetRequestOutcome(
   return normalizeRequest(found);
 }
 
+export function memSetRequestOutcomeByDonor(
+  code: string,
+  donorPhone: string,
+  outcome: string | boolean | number | null,
+): BloodRequest | null {
+  const normalizedCode = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalizedCode,
+  );
+  if (!found) return null;
+  const value = normalizeOutcome(outcome);
+  if (!value) return null;
+  const normalizedDonor = normalizePhone(donorPhone) || donorPhone.trim();
+  const responded = getStore().donorAlerts.some(
+    (a) =>
+      a.requestId === found.id &&
+      a.donorResponse === "OFFERED" &&
+      (normalizePhone(a.phone) || a.phone.trim()) === normalizedDonor,
+  );
+  if (!responded) return null;
+  found.outcome = value as any;
+  found.outcomeAt = new Date().toISOString();
+  return normalizeRequest(found);
+}
+
+export const memMarkRequestOutcomeByDonor = memSetRequestOutcomeByDonor;
+export const memRecordRequestOutcomeByDonor = memSetRequestOutcomeByDonor;
+
 export function memMarkRequestOutcome(
   code: string,
   outcome: string | boolean | number | null,

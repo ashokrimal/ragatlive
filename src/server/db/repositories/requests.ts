@@ -21,7 +21,7 @@ import {
 import type { RequestFilters } from "@/shared/request-filters";
 import crypto from "node:crypto";
 import { getActiveCountryPack } from "@/data/countries";
-import { makeId, makeShortCode } from "@/shared/utils";
+import { makeId, makeShortCode, normalizePhone } from "@/shared/utils";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -38,6 +38,7 @@ import {
   type SessionRow,
   type MessageRow,
 } from "../client";
+import { listDonorResponses } from "./alerts";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -89,6 +90,7 @@ import {
   memSetDonorAvailability,
   memSetRequestStatus,
   memSetRequestOutcome,
+  memSetRequestOutcomeByDonor,
   memMarkRequestOutcome,
   memRecordRequestOutcome,
   memUpdateRequestOutcome,
@@ -501,6 +503,37 @@ export async function markRequestArranged(
 ): Promise<BloodRequest | null> {
   return setRequestOutcome(code, arranged ? "ARRANGED" : "NOT_ARRANGED");
 }
+
+
+export async function setRequestOutcomeByDonor(
+  code: string,
+  donorPhone: string,
+  outcome: unknown,
+): Promise<BloodRequest | null> {
+  const value = normalizeOutcome(outcome);
+  if (!value) return null;
+  if (!(await ready())) return memSetRequestOutcomeByDonor(code, donorPhone, value);
+  const found = await getRequestByCode(code);
+  if (!found) return null;
+  const responses = await listDonorResponses(found.id);
+  const normalizedDonor = normalizePhone(donorPhone) || donorPhone.trim();
+  const responded = responses.some(
+    (response) => (normalizePhone(response.phone) || response.phone.trim()) === normalizedDonor,
+  );
+  if (!responded) return null;
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET outcome = $2::text,
+            outcome_at = now()
+      WHERE upper(short_code) = $1
+      RETURNING *`,
+    [code.trim().toUpperCase(), value],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export const markRequestOutcomeByDonor = setRequestOutcomeByDonor;
+export const recordRequestOutcomeByDonor = setRequestOutcomeByDonor;
 
 export async function listEscalationCandidates(
   now = Date.now(),

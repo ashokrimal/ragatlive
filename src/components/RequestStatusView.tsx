@@ -79,6 +79,7 @@ export function RequestStatusView({
   const [manageError, setManageError] = useState<string | null>(null);
   const [manageBusy, setManageBusy] = useState(false);
   const [manageMessage, setManageMessage] = useState<string | null>(null);
+  const [donorPhoneInput, setDonorPhoneInput] = useState("");
   const [offerOpen, setOfferOpen] = useState(false);
   const [offerName, setOfferName] = useState("");
   const [offerEta, setOfferEta] = useState(60);
@@ -1063,6 +1064,132 @@ export function RequestStatusView({
             </div>
           </section>
         )}
+        <section className="card p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+            {t.requestStatus.outcomeTitle}
+          </p>
+          {request.outcome ? (
+            <p className="mt-2 text-sm font-medium text-safe">
+              {request.outcome === "ARRANGED"
+                ? t.requestStatus.outcomeArranged
+                : t.requestStatus.outcomeNotArranged}
+              {request.outcomeAt ? ` · ${request.outcomeAt}` : ""}
+            </p>
+          ) : (
+            <div className="mt-3 space-y-3">
+              {closeToken ? (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={manageBusy}
+                    onClick={() => manageAction({ action: "MARK_ARRANGED" })}
+                    className="btn btn-outline min-h-11 px-3 text-[12px]"
+                  >
+                    {t.requestStatus.outcomeArranged}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={manageBusy}
+                    onClick={() => manageAction({ action: "MARK_NOT_ARRANGED" })}
+                    className="btn btn-outline min-h-11 px-3 text-[12px]"
+                  >
+                    {t.requestStatus.outcomeNotArranged}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="text-[12px] text-ink-soft">
+                    {t.requestStatus.outcomeDonorPhone}
+                    <input
+                      type="tel"
+                      value={donorPhoneInput}
+                      onChange={(e) => setDonorPhoneInput(e.target.value)}
+                      className="ml-2 rounded-lg border border-line px-2 py-1 text-[13px]"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={manageBusy || !donorPhoneInput.trim()}
+                    onClick={async () => {
+                      setManageBusy(true);
+                      setManageError(null);
+                      setManageMessage(null);
+                      try {
+                        const res = await fetch(`/api/requests/${request.shortCode}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "MARK_ARRANGED",
+                            donorPhone: donorPhoneInput.trim(),
+                          }),
+                        });
+                        const data = (await res.json()) as {
+                          error?: string;
+                          request?: typeof request;
+                        };
+                        if (!res.ok || !data.request) {
+                          setManageError(data.error ?? "Could not update this request.");
+                          return;
+                        }
+                        setRequest(data.request);
+                        setManageMessage(t.requestStatus.outcomeRecorded);
+                      } catch {
+                        setManageError("Could not update this request.");
+                      } finally {
+                        setManageBusy(false);
+                      }
+                    }}
+                    className="btn btn-outline min-h-11 px-3 text-[12px]"
+                  >
+                    {t.requestStatus.outcomeArranged}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={manageBusy || !donorPhoneInput.trim()}
+                    onClick={async () => {
+                      setManageBusy(true);
+                      setManageError(null);
+                      setManageMessage(null);
+                      try {
+                        const res = await fetch(`/api/requests/${request.shortCode}`, {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "MARK_NOT_ARRANGED",
+                            donorPhone: donorPhoneInput.trim(),
+                          }),
+                        });
+                        const data = (await res.json()) as {
+                          error?: string;
+                          request?: typeof request;
+                        };
+                        if (!res.ok || !data.request) {
+                          setManageError(data.error ?? "Could not update this request.");
+                          return;
+                        }
+                        setRequest(data.request);
+                        setManageMessage(t.requestStatus.outcomeRecorded);
+                      } catch {
+                        setManageError("Could not update this request.");
+                      } finally {
+                        setManageBusy(false);
+                      }
+                    }}
+                    className="btn btn-outline min-h-11 px-3 text-[12px]"
+                  >
+                    {t.requestStatus.outcomeNotArranged}
+                  </button>
+                </div>
+              )}
+              {manageError && (
+                <p className="mt-2 text-[11px] font-medium text-blood">{manageError}</p>
+              )}
+              {manageMessage && (
+                <p className="mt-2 text-[11px] font-medium text-safe">{manageMessage}</p>
+              )}
+            </div>
+          )}
+        </section>
         {/* Hospital district orientation map */}
         <section className="card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 sm:px-6">

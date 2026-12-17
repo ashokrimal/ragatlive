@@ -941,6 +941,11 @@ export const en = {
       "Optional. We send a 6-digit SMS code to the family contact number. You can skip this.",
     verifyPhoneSend: "Verify this phone",
     verifyPhoneSkip: "Not now",
+    outcomeTitle: "Donation outcome",
+    outcomeArranged: "Blood was arranged",
+    outcomeNotArranged: "Not arranged",
+    outcomeRecorded: "Outcome recorded.",
+    outcomeDonorPhone: "Donor phone number",
   },
   poster: {
     titleRequest: "Need blood?",
