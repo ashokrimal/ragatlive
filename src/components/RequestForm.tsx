@@ -77,15 +77,6 @@ export function RequestForm({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Phone verification (OTP) state. Verification is optional but boosts trust.
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [sendingOtp, setSendingOtp] = useState(false);
-  const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [verifiedPhone, setVerifiedPhone] = useState("");
-
   const districtInfo = useMemo(
     () => DISTRICTS.find((d) => d.name === form.district),
     [form.district],
@@ -104,64 +95,6 @@ export function RequestForm({
       delete next[key as string];
       return next;
     });
-  }
-
-  async function sendOtp() {
-    setOtpError(null);
-    const phone = form.contactPhone.replace(/\s/g, "");
-    if (!isValidPhoneInput(phone)) {
-      setOtpError(t.requestForm.errPhone);
-      return;
-    }
-    setSendingOtp(true);
-    try {
-      const res = await fetch("/api/verify/phone", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: form.contactPhone }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string; expiresAt?: string };
-      if (!res.ok || !data.ok) {
-        setOtpError(translateServerMessage(lang, data.error ?? t.requestForm.errGeneric));
-        return;
-      }
-      setOtpSent(true);
-    } catch {
-      setOtpError(t.requestForm.errNetwork);
-    } finally {
-      setSendingOtp(false);
-    }
-  }
-
-  async function verifyOtp() {
-    setOtpError(null);
-    if (!/^\d{6}$/.test(otpCode.trim())) {
-      setOtpError(t.common.otpCodeError);
-      return;
-    }
-    setVerifyingOtp(true);
-    try {
-      const res = await fetch("/api/verify/phone/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: form.contactPhone, code: otpCode }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) {
-        setOtpError(
-          translateServerMessage(lang, data.error ?? t.common.verificationFailed),
-        );
-        return;
-      }
-      setPhoneVerified(true);
-      setVerifiedPhone(form.contactPhone.trim());
-      setOtpSent(false);
-      setOtpCode("");
-    } catch {
-      setOtpError(t.requestForm.errNetwork);
-    } finally {
-      setVerifyingOtp(false);
-    }
   }
 
   async function submit(event: React.FormEvent) {
@@ -419,71 +352,14 @@ export function RequestForm({
                   id="phone"
                   inputMode="numeric"
                   value={form.contactPhone}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    update("contactPhone", next);
-                    if (next.trim() !== verifiedPhone) {
-                      setPhoneVerified(false);
-                      setOtpSent(false);
-                      setOtpCode("");
-                      setOtpError(null);
-                    }
-                  }}
+                  onChange={(event) =>
+                    update("contactPhone", event.target.value)
+                  }
                   placeholder="98XXXXXXXX"
                   className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
                 />
               </div>
               {errors.contactPhone && <FieldError message={errors.contactPhone} />}
-
-              {/* Phone verification (optional, boosts trust) */}
-              <div className="mt-2 space-y-2">
-                {phoneVerified ? (
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-safe">
-                    <Check className="h-3.5 w-3.5" /> {t.common.phoneVerified}
-                  </p>
-                ) : otpSent ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder={t.common.otpCode}
-                      className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
-                    />
-                    <button
-                      type="button"
-                      onClick={verifyOtp}
-                      disabled={verifyingOtp}
-                      className="h-9 rounded-lg bg-blood px-3 text-[12px] font-semibold text-white disabled:opacity-60"
-                    >
-                      {verifyingOtp ? t.common.verifying : t.common.verify}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={sendOtp}
-                      disabled={sendingOtp}
-                      className="inline-flex min-h-11 items-center text-[11px] font-semibold text-ink-soft underline"
-                    >
-                      {t.common.resend}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={sendOtp}
-                    disabled={sendingOtp}
-                    className="inline-flex min-h-11 items-center text-[11px] font-semibold text-blood underline disabled:opacity-60"
-                  >
-                    {sendingOtp
-                      ? t.common.sending
-                      : t.requestForm.verifyPhoneOptional}
-                  </button>
-                )}
-                {otpError && (
-                  <p className="text-[11px] font-medium text-blood">{otpError}</p>
-                )}
-              </div>
             </div>
 
             <div>

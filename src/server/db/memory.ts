@@ -438,6 +438,16 @@ export function memSetRequestStatus(
   return normalizeRequest(found);
 }
 
+export function memMarkRequestPhoneVerified(code: string): BloodRequest | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  if (!found || found.status !== "ACTIVE") return null;
+  found.phoneVerified = true;
+  return normalizeRequest(found);
+}
+
 export function memUpdateRequestManage(
   code: string,
   patch: { unitsNeeded?: number; unitsArranged?: number; extendHours?: number },

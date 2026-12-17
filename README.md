@@ -81,6 +81,9 @@ open. Every known limitation has an issue:
 4. Post the request.
 5. Share the live link with family and friends.
 
+After posting, you can verify the family phone number with an SMS code.
+This step is optional. A verified request shows a **Verified phone** badge.
+
 The request appears on the live board. A compatible donor may get an alert.
 When blood is arranged, open the private close link you got when you posted
 and tap **Mark as fulfilled**. If you posted from WhatsApp, reply **DONE** in
