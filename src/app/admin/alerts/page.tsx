@@ -7,6 +7,8 @@ import {
 } from "@/server/admin-alerts-filter";
 import { getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
 import { getAdminSession } from "@/server/auth/admin";
+import { fill } from "@/shared/i18n";
+import { getServerDict } from "@/shared/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,7 @@ type PageProps = {
 export default async function AdminAlertsPage({ searchParams }: PageProps) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const t = await getServerDict();
 
   const {
     error: initialError,
@@ -62,28 +65,31 @@ export default async function AdminAlertsPage({ searchParams }: PageProps) {
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-ink">Failed donor alerts</h1>
+      <h1 className="text-2xl font-extrabold text-ink">{t.admin.failedAlertsTitle}</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Template: {config.template ?? "not configured"} · Language:{" "}
-        {config.language} · Configured: {config.configured ? "yes" : "no"}
+        {fill(t.admin.alertConfigLine, {
+          template: config.template ?? t.admin.notConfigured,
+          language: config.language,
+          configured: config.configured ? t.admin.yes : t.admin.no,
+        })}
       </p>
 
       {summary && (
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="card p-3">
-            <p className="text-xs text-ink-soft">Tracked</p>
+            <p className="text-xs text-ink-soft">{t.admin.tracked}</p>
             <p className="text-xl font-bold text-ink">{summary.tracked}</p>
           </div>
           <div className="card p-3">
-            <p className="text-xs text-ink-soft">Delivered</p>
+            <p className="text-xs text-ink-soft">{t.admin.delivered}</p>
             <p className="text-xl font-bold text-safe">{summary.delivered}</p>
           </div>
           <div className="card p-3">
-            <p className="text-xs text-ink-soft">Read</p>
+            <p className="text-xs text-ink-soft">{t.admin.read}</p>
             <p className="text-xl font-bold text-ink">{summary.read}</p>
           </div>
           <div className="card p-3">
-            <p className="text-xs text-ink-soft">Failed</p>
+            <p className="text-xs text-ink-soft">{t.admin.failed}</p>
             <p className="text-xl font-bold text-blood">{summary.failed}</p>
           </div>
         </div>
@@ -91,32 +97,32 @@ export default async function AdminAlertsPage({ searchParams }: PageProps) {
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-paper p-3.5">
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Channel
+          {t.admin.channel}
           <select name="channel" defaultValue={channel} className="field h-10 bg-white text-[13px]">
-            <option value="ALL">All channels</option>
+            <option value="ALL">{t.admin.allChannels}</option>
             <option value="WHATSAPP">WhatsApp</option>
             <option value="TELEGRAM">Telegram</option>
             <option value="DISCORD">Discord</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          State
+          {t.admin.state}
           <select name="state" defaultValue={alertState} className="field h-10 bg-white text-[13px]">
-            <option value="all">All failed</option>
-            <option value="failed">Failed</option>
-            <option value="retryable">Retryable</option>
+            <option value="all">{t.admin.allFailed}</option>
+            <option value="failed">{t.admin.failed}</option>
+            <option value="retryable">{t.admin.retryable}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          From
+          {t.admin.filtersFrom}
           <input type="date" name="from" defaultValue={from ?? ""} className="field h-10 bg-white text-[13px]" />
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          To
+          {t.admin.filtersTo}
           <input type="date" name="to" defaultValue={to ?? ""} className="field h-10 bg-white text-[13px]" />
         </label>
         <button type="submit" className="btn btn-outline min-h-10 px-3 text-[13px]">
-          Apply filters
+          {t.admin.applyFilters}
         </button>
       </form>
 

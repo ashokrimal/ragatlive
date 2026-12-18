@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import type { VerifiedHospital } from "@/server/db";
+import { useLang } from "./LanguageProvider";
 
 export function VerifiedHospitalsManager({
   initial,
 }: {
   initial: VerifiedHospital[];
 }) {
+  const { t } = useLang();
   const [hospitals, setHospitals] = useState<VerifiedHospital[]>(initial);
   const [name, setName] = useState("");
   const [district, setDistrict] = useState("");
@@ -29,7 +31,7 @@ export function VerifiedHospitalsManager({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.error ?? "Could not add hospital.");
+        setError(data?.error ?? t.admin.couldNotAddHospital);
         return;
       }
       if (data?.hospital) {
@@ -38,7 +40,7 @@ export function VerifiedHospitalsManager({
       setName("");
       setDistrict("");
     } catch {
-      setError("Network error.");
+      setError(t.admin.networkError);
     } finally {
       setBusy(false);
     }
@@ -54,12 +56,12 @@ export function VerifiedHospitalsManager({
       );
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data?.error ?? "Could not remove hospital.");
+        setError(data?.error ?? t.admin.couldNotRemoveHospital);
         return;
       }
       setHospitals((prev) => prev.filter((h) => h.id !== id));
     } catch {
-      setError("Network error.");
+      setError(t.admin.networkError);
     } finally {
       setBusy(false);
     }
@@ -71,14 +73,14 @@ export function VerifiedHospitalsManager({
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Hospital name"
+          placeholder={t.admin.hospitalName}
           className="flex-1 rounded-lg border border-ink/10 px-3 py-2 text-sm"
           required
         />
         <input
           value={district}
           onChange={(e) => setDistrict(e.target.value)}
-          placeholder="District"
+          placeholder={t.admin.district}
           className="flex-1 rounded-lg border border-ink/10 px-3 py-2 text-sm"
           required
         />
@@ -87,7 +89,7 @@ export function VerifiedHospitalsManager({
           disabled={busy}
           className="rounded-lg bg-blood px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          Add
+          {t.admin.add}
         </button>
       </form>
 
@@ -95,7 +97,7 @@ export function VerifiedHospitalsManager({
 
       <ul className="space-y-2">
         {hospitals.length === 0 && (
-          <li className="text-sm text-ink-soft">No verified hospitals yet.</li>
+          <li className="text-sm text-ink-soft">{t.admin.noVerifiedHospitals}</li>
         )}
         {hospitals.map((h) => (
           <li
@@ -111,7 +113,7 @@ export function VerifiedHospitalsManager({
               onClick={() => remove(h.id)}
               className="text-xs text-blood disabled:opacity-60"
             >
-              Remove
+              {t.admin.remove}
             </button>
           </li>
         ))}

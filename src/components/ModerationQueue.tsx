@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { fill } from "@/shared/i18n";
+import { useLang } from "./LanguageProvider";
 
 interface ModerationItem {
   shortCode: string;
@@ -19,6 +21,7 @@ export function ModerationQueue({
 }: {
   initial: ModerationItem[];
 }) {
+  const { t } = useLang();
   const [items, setItems] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -52,7 +55,7 @@ export function ModerationQueue({
 
   if (items.length === 0) {
     return (
-      <p className="text-sm text-ink-soft">No flagged requests in the queue.</p>
+      <p className="text-sm text-ink-soft">{t.admin.noFlaggedRequests}</p>
     );
   }
 
@@ -68,15 +71,19 @@ export function ModerationQueue({
               <p className="text-sm font-bold text-ink">
                 {item.shortCode}{" "}
                 <span className="text-[11px] font-semibold text-blood">
-                  {item.reportCount} report{item.reportCount > 1 ? "s" : ""}
+                  {fill(
+                    item.reportCount > 1 ? t.admin.reportMany : t.admin.reportOne,
+                    { n: item.reportCount },
+                  )}
                 </span>
               </p>
               <p className="text-[12px] text-ink-soft">
                 {item.bloodGroup ?? "—"} · {item.hospitalName ?? "—"} ·{" "}
-                {item.district ?? "—"} · status: {item.requestStatus ?? "—"}
+                {item.district ?? "—"} · {t.admin.statusPrefix}{" "}
+                {item.requestStatus ?? "—"}
               </p>
               <p className="mt-1 text-[11px] text-ink-soft">
-                Reasons: {item.reasons.join(", ") || "—"}
+                {t.admin.reasons} {item.reasons.join(", ") || "—"}
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -86,7 +93,7 @@ export function ModerationQueue({
                 onClick={() => act(item.shortCode, "dismiss")}
                 className="rounded-lg border border-line px-3 py-1.5 text-[12px] font-semibold text-ink-soft hover:bg-paper disabled:opacity-50"
               >
-                Dismiss
+                {t.admin.dismiss}
               </button>
               <button
                 type="button"
@@ -97,9 +104,9 @@ export function ModerationQueue({
                 {busy === item.shortCode ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : item.requestStatus === "CANCELLED" ? (
-                  "Taken down"
+                  t.admin.takenDown
                 ) : (
-                  "Take down"
+                  t.admin.takeDown
                 )}
               </button>
             </div>
