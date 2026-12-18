@@ -44,7 +44,12 @@ import { getActiveCountryPack } from "@/data/countries";
 import { makeDonorCode, makeId, makeShortCode } from "@/shared/utils";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { RETENTION_DAYS, type PurgeSummary } from "@/server/retention";
-import { DONOR_FRESHNESS, isStaleDonor } from "@/server/donor-freshness";
+import {
+  DONOR_FRESHNESS,
+  isDueForReengagement,
+  isQuietHour,
+  isStaleDonor,
+} from "@/server/donor-freshness";
 import { isSmsConfigured } from "@/server/sms";
 import { isVoiceConfigured } from "@/server/voice";
 import type {
@@ -63,6 +68,7 @@ import type {
   PredictiveAlertMetrics,
   PredictiveChannel,
   RegisterDonorInput,
+  ReengagementCandidate,
   RenewalReminder,
   SavedDemandForecast,
   RequestPage,
@@ -1019,6 +1025,58 @@ export function memDeactivateStaleDonors(now: Date = new Date()): number {
   return count;
 }
 
+export function memListReengagementCandidates(
+  limit = 50,
+  now: number = Date.now(),
+): ReengagementCandidate[] {
+  if (limit <= 0) return [];
+  return getStore()
+    .donors.filter((donor) => isDueForReengagement(donor, now))
+    .sort((a, b) => {
+      const aConfirmed = Date.parse(a.lastConfirmedAt ?? a.createdAt);
+      const bConfirmed = Date.parse(b.lastConfirmedAt ?? b.createdAt);
+      return aConfirmed - bConfirmed;
+    })
+    .slice(0, limit)
+    .map((donor) => {
+      const channels: ReengagementCandidate["channels"] = [];
+      if (
+        donor.whatsappOptIn &&
+        donor.waId &&
+        !donor.waId.startsWith("tg:") &&
+        !donor.waId.startsWith("web:")
+      ) {
+        channels.push("WHATSAPP");
+      }
+      if (donor.waId?.startsWith("tg:") || donor.telegramUserId) {
+        channels.push("TELEGRAM");
+      }
+      if (donor.discordUserId) {
+        channels.push("DISCORD");
+      }
+      return {
+        phone: donor.phone,
+        waId: donor.waId,
+        telegramUserId: donor.telegramUserId ?? null,
+        discordUserId: donor.discordUserId ?? null,
+        channels,
+      };
+    })
+    .filter((candidate) => candidate.channels.length > 0);
+}
+
+export function memMarkDonorReengagementSent(
+  phone: string,
+  now: number = Date.now(),
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  found.reengagementSentAt = new Date(now).toISOString();
+  return { ...found };
+}
+
 export function memGetSession(waId: string): WhatsAppSession | null {
   const session = getStore().sessions.get(waId);
   return session
@@ -1194,21 +1252,6 @@ export function memRenewRequestByToken(
   return normalizeRequest(found);
 }
 
-function isQuietHour(
-  donor: { quietHoursStart?: number | null; quietHoursEnd?: number | null },
-  now: Date,
-): boolean {
-  const start = donor.quietHoursStart;
-  const end = donor.quietHoursEnd;
-  if (start === null || start === undefined || end === null || end === undefined) {
-    return false;
-  }
-  const hour = now.getUTCHours();
-  if (start < end) return hour >= start && hour < end;
-  if (start > end) return hour >= start || hour < end;
-  return false;
-}
-
 export function memListAlertCandidates(
   request: BloodRequest,
   limit: number,
@@ -1231,7 +1274,7 @@ export function memListAlertCandidates(
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
       if (d.alertsPaused) return false;
-      const quietHour = isQuietHour(d, new Date());
+      const quietHour = isQuietHour(d.quietHoursStart, d.quietHoursEnd, new Date());
       if (quietHour) return false;
       const alertCap = d.dailyAlertCap ?? 5;
       const todayStart = new Date();

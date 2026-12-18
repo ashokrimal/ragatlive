@@ -199,6 +199,7 @@ export interface DonorRow {
   public_listed?: boolean;
   donation_count?: number;
   last_confirmed_at?: Date | null;
+  reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
   phone_verified_at?: Date | null;
   email_verified_at?: Date | null;
@@ -303,6 +304,9 @@ export function mapDonor(row: DonorRow): Donor {
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,
+    reengagementSentAt: row.reengagement_sent_at
+      ? iso(row.reengagement_sent_at)
+      : null,
     phoneVerified: Boolean(row.phone_verified_at),
     emailVerified: Boolean(row.email_verified_at),
   };

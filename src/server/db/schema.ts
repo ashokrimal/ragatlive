@@ -439,4 +439,7 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS quiet_hours_end integer;
 -- Donation outcome tracking for closed requests.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome varchar(16) CHECK (outcome IS NULL OR outcome IN ('ARRANGED','NOT_ARRANGED'));
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome_at timestamptz;
+-- Re-engagement reminders: record when a donor last received a reminder, so
+-- the same donor is not messaged again inside the repeat window.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS reengagement_sent_at timestamptz;
 `;

@@ -1,5 +1,8 @@
 import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
-import { DONOR_FRESHNESS } from "@/server/donor-freshness";
+import {
+  DONOR_FRESHNESS,
+  DONOR_REENGAGEMENT,
+} from "@/server/donor-freshness";
 import type { AvailabilitySchedule } from "@/shared/availability";
 import type {
   BloodGroup,
@@ -85,6 +88,8 @@ import {
   memRecordWhatsAppDelivery,
   memRegisterDonor,
   memDeactivateStaleDonors,
+  memListReengagementCandidates,
+  memMarkDonorReengagementSent,
   memSetDonorVisibility,
   memSetDonorVisibilityById,
   memSaveSession,
@@ -441,6 +446,108 @@ export async function deactivateStaleDonors(
     [now.toISOString(), DONOR_FRESHNESS.deactivateAfterDays],
   );
   return rowCount ?? 0;
+}
+
+export type ReengagementChannel = "WHATSAPP" | "TELEGRAM" | "DISCORD";
+
+export interface ReengagementCandidate {
+  phone: string;
+  waId: string | null;
+  telegramUserId: string | null;
+  discordUserId: string | null;
+  channels: ReengagementChannel[];
+}
+
+/**
+ * Donors due for one re-engagement reminder: still available, not paused,
+ * past the 90-day cooldown, not stale, outside quiet hours and not reminded
+ * in the repeat window.
+ */
+export async function listReengagementCandidates(
+  limit = 50,
+  now: number = Date.now(),
+): Promise<ReengagementCandidate[]> {
+  if (limit <= 0) return [];
+  if (!(await ready())) return memListReengagementCandidates(limit, now);
+  const { rows } = await getPool().query<{
+    phone: string;
+    wa_id: string | null;
+    telegram_user_id: string | null;
+    discord_user_id: string | null;
+    whatsapp_opt_in: boolean;
+  }>(
+    `SELECT phone, wa_id, telegram_user_id, discord_user_id, whatsapp_opt_in
+       FROM donors
+      WHERE is_available
+        AND COALESCE(alerts_paused, false) = false
+        AND last_confirmed_at <= $1::timestamptz - ($2::int * interval '1 day')
+        AND last_confirmed_at > $1::timestamptz - ($3::int * interval '1 day')
+        AND (last_donated_at IS NULL OR last_donated_at <= $1::timestamptz - ($4::int * interval '1 day'))
+        AND (reengagement_sent_at IS NULL OR reengagement_sent_at <= $1::timestamptz - ($5::int * interval '1 day'))
+        AND NOT (
+              quiet_hours_start IS NOT NULL AND quiet_hours_end IS NOT NULL AND
+              CASE WHEN quiet_hours_start < quiet_hours_end
+                   THEN EXTRACT(HOUR FROM $1::timestamptz)::int >= quiet_hours_start AND EXTRACT(HOUR FROM $1::timestamptz)::int < quiet_hours_end
+                   WHEN quiet_hours_start > quiet_hours_end
+                   THEN EXTRACT(HOUR FROM $1::timestamptz)::int >= quiet_hours_start OR EXTRACT(HOUR FROM $1::timestamptz)::int < quiet_hours_end
+                   ELSE false
+              END
+            )
+        AND (whatsapp_opt_in OR telegram_user_id IS NOT NULL OR discord_user_id IS NOT NULL OR wa_id LIKE 'tg:%')
+      ORDER BY last_confirmed_at ASC
+      LIMIT $6`,
+    [
+      new Date(now).toISOString(),
+      DONOR_REENGAGEMENT.afterDays,
+      DONOR_FRESHNESS.alertAfterDays,
+      DONOR_REENGAGEMENT.cooldownDays,
+      DONOR_REENGAGEMENT.repeatAfterDays,
+      Math.max(1, limit * 2),
+    ],
+  );
+  const candidates: ReengagementCandidate[] = [];
+  for (const row of rows) {
+    const channels: ReengagementChannel[] = [];
+    if (
+      row.whatsapp_opt_in &&
+      row.wa_id &&
+      !row.wa_id.startsWith("tg:") &&
+      !row.wa_id.startsWith("web:")
+    ) {
+      channels.push("WHATSAPP");
+    }
+    if (row.wa_id?.startsWith("tg:") || row.telegram_user_id) {
+      channels.push("TELEGRAM");
+    }
+    if (row.discord_user_id) {
+      channels.push("DISCORD");
+    }
+    if (channels.length === 0) continue;
+    candidates.push({
+      phone: row.phone,
+      waId: row.wa_id,
+      telegramUserId: row.telegram_user_id,
+      discordUserId: row.discord_user_id,
+      channels,
+    });
+    if (candidates.length >= limit) break;
+  }
+  return candidates;
+}
+
+export async function markDonorReengagementSent(
+  phone: string,
+  now: number = Date.now(),
+): Promise<Donor | null> {
+  if (!(await ready())) return memMarkDonorReengagementSent(phone, now);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET reengagement_sent_at = $2::timestamptz
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, new Date(now).toISOString()],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
 }
 
 export interface UpdateDonorAlertPreferencesInput {

@@ -124,6 +124,8 @@ export interface Donor {
   donationCount?: number;
   /** Last time the donor confirmed they are still willing to donate. */
   lastConfirmedAt?: string;
+  /** Last time a re-engagement reminder was sent. */
+  reengagementSentAt?: string | null;
   /** Last time the bot or form told this donor about the public directory. */
   visibilityPromptedAt?: string;
   // Donor notification preferences: empty/undefined means "all compatible".
