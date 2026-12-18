@@ -31,6 +31,10 @@ export const en = {
     requestUnverified: "Unverified request",
     requestUnverifiedHint:
       "Neither the phone nor the hospital is verified. Check before you donate.",
+    draftRestored: "A draft from this device was restored.",
+    draftSaved: "Draft saved on this device.",
+    draftDiscard: "Discard draft",
+    tryAgain: "Try again",
   },
   devNotice: {
     title: "RagatLive is still in development",
@@ -499,6 +503,8 @@ export const en = {
     errPhone: "Enter a valid Nepali mobile number (98XXXXXXXX).",
     errGeneric: "Could not post the request. Please check your details.",
     errNetwork: "Network error — please check your connection and try again.",
+    errRateLimit:
+      "Too many attempts. Wait {n} seconds before you try again.",
   },
   donorPage: {
     pill: "Voluntary donor network",
@@ -602,6 +608,8 @@ export const en = {
     errEmail: "Enter a valid email address for urgent alerts.",
     errGeneric: "Could not save your registration.",
     errNetwork: "Network error — please try again.",
+    errRateLimit:
+      "Too many attempts. Wait {n} seconds before you try again.",
     donorIdTitle: "Your donor ID",
     donorIdHint:
       "Save this ID. Send LINK and this ID to the RagatLive Telegram or Discord bot. The bot sends a 6-digit code to your phone to confirm the link.",

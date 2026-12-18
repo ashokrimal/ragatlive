@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -29,7 +29,14 @@ import {
   type Urgency,
 } from "@/shared/types";
 import { cn, isValidPhoneInput } from "@/shared/utils";
-import { bloodComponentLabel, translateServerMessage } from "@/shared/i18n";
+import { bloodComponentLabel, fill, translateServerMessage } from "@/shared/i18n";
+import {
+  DRAFT_KEYS,
+  clearFormDraft,
+  loadFormDraft,
+  pickDraftFields,
+  saveFormDraft,
+} from "@/features/forms/draft";
 import { useLang } from "./LanguageProvider";
 import { VoiceButton } from "./VoiceButton";
 import {
@@ -99,6 +106,121 @@ export function RequestForm({
   const [voicePending, setVoicePending] = useState<VoiceFieldKey[]>([]);
   const [voiceConfirmed, setVoiceConfirmed] = useState(false);
   const [voiceEmpty, setVoiceEmpty] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [retryAvailable, setRetryAvailable] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = loadFormDraft<Record<string, unknown>>(
+      window.localStorage,
+      DRAFT_KEYS.request,
+    );
+    if (saved) {
+      const clean = pickDraftFields<Partial<FormState>>(saved.data, [
+        "bloodGroup",
+        "component",
+        "unitsNeeded",
+        "urgency",
+        "district",
+        "city",
+        "hospitalName",
+        "contactPhone",
+        "patientName",
+        "notes",
+      ]);
+      setForm((prev) => ({
+        ...prev,
+        bloodGroup: BLOOD_GROUPS.includes(clean.bloodGroup as BloodGroup)
+          ? (clean.bloodGroup as BloodGroup)
+          : prev.bloodGroup,
+        component: BLOOD_COMPONENTS.includes(clean.component as BloodComponent)
+          ? (clean.component as BloodComponent)
+          : prev.component,
+        unitsNeeded:
+          typeof clean.unitsNeeded === "number"
+            ? Math.min(10, Math.max(1, Math.round(clean.unitsNeeded)))
+            : prev.unitsNeeded,
+        urgency: URGENCIES.includes(clean.urgency as Urgency)
+          ? (clean.urgency as Urgency)
+          : prev.urgency,
+        district:
+          typeof clean.district === "string" &&
+          DISTRICTS.some((d) => d.name === clean.district)
+            ? clean.district
+            : prev.district,
+        city: typeof clean.city === "string" ? clean.city : prev.city,
+        hospitalName:
+          typeof clean.hospitalName === "string"
+            ? clean.hospitalName
+            : prev.hospitalName,
+        contactPhone:
+          typeof clean.contactPhone === "string"
+            ? clean.contactPhone
+            : prev.contactPhone,
+        patientName:
+          typeof clean.patientName === "string"
+            ? clean.patientName
+            : prev.patientName,
+        notes: typeof clean.notes === "string" ? clean.notes : prev.notes,
+        website: "",
+      }));
+      setDraftRestored(true);
+    }
+    setDraftReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady || typeof window === "undefined") return;
+    const timer = setTimeout(() => {
+      const hasContent = Boolean(
+        form.bloodGroup ||
+          form.contactPhone.trim() ||
+          form.patientName.trim() ||
+          form.notes.trim() ||
+          form.district !== (preset?.name ?? "") ||
+          form.city !== (preset?.cities[0] ?? "") ||
+          form.hospitalName !== (preset?.hospitals[0] ?? ""),
+      );
+      if (hasContent) {
+        const { website: _website, ...safe } = form;
+        saveFormDraft(window.localStorage, DRAFT_KEYS.request, safe);
+        setDraftSaved(true);
+      } else {
+        clearFormDraft(window.localStorage, DRAFT_KEYS.request);
+        setDraftSaved(false);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [draftReady, form, preset]);
+
+  function discardDraft() {
+    if (typeof window !== "undefined") {
+      clearFormDraft(window.localStorage, DRAFT_KEYS.request);
+    }
+    setForm({
+      bloodGroup: "",
+      component: "WHOLE_BLOOD",
+      unitsNeeded: 1,
+      urgency: "NORMAL",
+      district: preset?.name ?? "",
+      city: preset?.cities[0] ?? "",
+      hospitalName: preset?.hospitals[0] ?? "",
+      contactPhone: "",
+      patientName: "",
+      notes: "",
+      website: "",
+    });
+    setErrors({});
+    setFormError(null);
+    setVoicePending([]);
+    setVoiceConfirmed(false);
+    setVoiceEmpty(false);
+    setDraftRestored(false);
+    setDraftSaved(false);
+    setRetryAvailable(false);
+  }
 
   const districtInfo = useMemo(
     () => DISTRICTS.find((d) => d.name === form.district),
@@ -195,6 +317,70 @@ export function RequestForm({
     }
   }
 
+  async function sendRequest() {
+    setSubmitting(true);
+    setFormError(null);
+    setRetryAvailable(false);
+    try {
+      const response = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          city: form.city || districtInfo?.cities[0] || form.district,
+        }),
+      });
+      const data = (await response.json()) as {
+        request?: { shortCode: string };
+        closeToken?: string;
+        error?: string;
+        errors?: Record<string, string>;
+        retryAfterSeconds?: number;
+      };
+
+      if (!response.ok || !data.request) {
+        setErrors(
+          Object.fromEntries(
+            Object.entries(data.errors ?? {}).map(([field, message]) => [
+              field,
+              translateServerMessage(lang, message),
+            ]),
+          ),
+        );
+        if (typeof data.retryAfterSeconds === "number" && data.retryAfterSeconds > 0) {
+          setFormError(
+            fill(t.requestForm.errRateLimit, {
+              n: Math.ceil(data.retryAfterSeconds),
+            }),
+          );
+          setRetryAvailable(true);
+          return;
+        }
+        setFormError(
+          translateServerMessage(lang, data.error ?? t.requestForm.errGeneric),
+        );
+        return;
+      }
+
+      setVoiceConfirmed(false);
+      if (typeof window !== "undefined") {
+        clearFormDraft(window.localStorage, DRAFT_KEYS.request);
+      }
+      setDraftRestored(false);
+      setDraftSaved(false);
+      const token = data.closeToken?.trim() ?? "";
+      if (token && typeof window !== "undefined") {
+        savePosterToken(window.sessionStorage, data.request.shortCode, token);
+      }
+      router.push(posterStatusPath(data.request.shortCode, token, true));
+    } catch {
+      setFormError(t.requestForm.errNetwork);
+      setRetryAvailable(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (voicePending.length > 0) {
@@ -213,49 +399,7 @@ export function RequestForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setSubmitting(true);
-    try {
-      const response = await fetch("/api/requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          city: form.city || districtInfo?.cities[0] || form.district,
-        }),
-      });
-      const data = (await response.json()) as {
-        request?: { shortCode: string };
-        closeToken?: string;
-        error?: string;
-        errors?: Record<string, string>;
-      };
-
-      if (!response.ok || !data.request) {
-        setErrors(
-          Object.fromEntries(
-            Object.entries(data.errors ?? {}).map(([field, message]) => [
-              field,
-              translateServerMessage(lang, message),
-            ]),
-          ),
-        );
-        setFormError(
-          translateServerMessage(lang, data.error ?? t.requestForm.errGeneric),
-        );
-        return;
-      }
-
-      setVoiceConfirmed(false);
-      const token = data.closeToken?.trim() ?? "";
-      if (token && typeof window !== "undefined") {
-        savePosterToken(window.sessionStorage, data.request.shortCode, token);
-      }
-      router.push(posterStatusPath(data.request.shortCode, token, true));
-    } catch {
-      setFormError(t.requestForm.errNetwork);
-    } finally {
-      setSubmitting(false);
-    }
+    await sendRequest();
   }
 
   return (
@@ -644,10 +788,43 @@ export function RequestForm({
               </p>
             </div>
 
+            {draftRestored && (
+              <div
+                role="status"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] text-ink-soft"
+              >
+                <span>{t.common.draftRestored}</span>
+                <button
+                  type="button"
+                  onClick={discardDraft}
+                  className="min-h-9 font-semibold text-blood underline"
+                >
+                  {t.common.draftDiscard}
+                </button>
+              </div>
+            )}
+            {draftSaved && !draftRestored && (
+              <p role="status" className="mt-2 text-[11px] text-ink-soft">
+                {t.common.draftSaved}
+              </p>
+            )}
+
             {formError && (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2 text-[12px] font-medium text-blood-dark">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                {formError}
+                <div>
+                  <p>{formError}</p>
+                  {retryAvailable && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void sendRequest()}
+                      className="mt-1.5 inline-flex min-h-9 items-center font-semibold text-blood underline disabled:opacity-60"
+                    >
+                      {t.common.tryAgain}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
