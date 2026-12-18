@@ -216,6 +216,10 @@ test("public status, blood bank, certificate and donor pages do not embed Englis
   }
 });
 
+test("Nepali has no pending translations", () => {
+  assert.deepEqual(pendingTranslationKeys("ne"), []);
+});
+
 test("the dictionary type is exported for new language files", () => {
   const sample: Dict = dictionaries.en;
   assert.equal(typeof sample.common.languageLabel, "string");
