@@ -2176,6 +2176,38 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
             60_000,
         )
       : null;
+  const firstOfferMinutes: number[] = [];
+  for (const request of requests) {
+    const offers = store.donorOffers.filter(
+      (offer) => offer.requestId === request.id,
+    );
+    if (offers.length === 0) continue;
+    const firstOfferAt = offers.reduce(
+      (earliest, offer) =>
+        offer.createdAt < earliest ? offer.createdAt : earliest,
+      offers[0].createdAt,
+    );
+    firstOfferMinutes.push(
+      Math.max(0, Date.parse(firstOfferAt) - Date.parse(request.createdAt)) /
+        60_000,
+    );
+  }
+  firstOfferMinutes.sort((a, b) => a - b);
+  const requestsWithOffer = firstOfferMinutes.length;
+  const averageFirstOffer =
+    requestsWithOffer > 0
+      ? firstOfferMinutes.reduce((sum, value) => sum + value, 0) /
+        requestsWithOffer
+      : null;
+  const medianFirstOffer =
+    requestsWithOffer === 0
+      ? null
+      : requestsWithOffer % 2 === 1
+        ? firstOfferMinutes[(requestsWithOffer - 1) / 2]
+        : (firstOfferMinutes[requestsWithOffer / 2 - 1] +
+            firstOfferMinutes[requestsWithOffer / 2]) /
+          2;
+  const within30 = firstOfferMinutes.filter((value) => value <= 30).length;
   const now = Date.now();
   const active = requests.filter(
     (r) => r.status === "ACTIVE" && Date.parse(r.expiresAt) > now,
@@ -2204,6 +2236,18 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
       donations: donors.reduce((sum, d) => sum + (d.donationCount ?? 0), 0),
     },
     averageFulfillmentMinutes: averageMinutes,
+    responseTime: {
+      requestsWithOffer,
+      averageMinutesToFirstOffer:
+        averageFirstOffer === null ? null : Math.round(averageFirstOffer),
+      medianMinutesToFirstOffer:
+        medianFirstOffer === null ? null : Math.round(medianFirstOffer),
+      within30Minutes: within30,
+      within30MinutesPercent:
+        requestsWithOffer > 0
+          ? Math.round((within30 / requestsWithOffer) * 100)
+          : null,
+    },
   };
 }
 

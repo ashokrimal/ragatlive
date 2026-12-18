@@ -21,6 +21,15 @@ export interface AnalyticsSummary {
   };
   /** Mean minutes from posting to a FULFILLED status. Null when none exist. */
   averageFulfillmentMinutes: number | null;
+  /** Anonymous time from posting to the first donor offer. */
+  responseTime: {
+    requestsWithOffer: number;
+    averageMinutesToFirstOffer: number | null;
+    medianMinutesToFirstOffer: number | null;
+    within30Minutes: number;
+    /** Percent of requests with an offer that got it within 30 minutes. */
+    within30MinutesPercent: number | null;
+  };
   /** Donation outcomes recorded after a request closes. */
   outcomes: { arranged: number; notArranged: number };
 }
@@ -58,7 +67,11 @@ export async function getAnalyticsSummary(
 ): Promise<AnalyticsSummary> {
   if (!(await ready())) return memGetAnalytics(filter);
 
-  const [{ rows: requestRows }, { rows: donorRows }] = await Promise.all([
+  const [
+    { rows: requestRows },
+    { rows: donorRows },
+    { rows: responseRows },
+  ] = await Promise.all([
     getPool().query<{
       total: string;
       active: string;
@@ -104,13 +117,50 @@ export async function getAnalyticsSummary(
          AND ($3::text IS NULL OR district = $3)`,
       filterParams(filter),
     ),
+    getPool().query<{
+      requests_with_offer: string;
+      average_minutes: string | null;
+      median_minutes: string | null;
+      within_30: string;
+    }>(
+      `SELECT
+         count(*)::text AS requests_with_offer,
+         avg(
+           EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
+         )::text AS average_minutes,
+         percentile_cont(0.5) WITHIN GROUP (
+           ORDER BY EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
+         )::text AS median_minutes,
+         count(*) FILTER (
+           WHERE o.first_offer - br.created_at <= interval '30 minutes'
+         )::text AS within_30
+       FROM blood_requests br
+       JOIN LATERAL (
+         SELECT min(do.created_at) AS first_offer
+           FROM donor_offers do
+          WHERE do.request_id = br.id
+       ) o ON o.first_offer IS NOT NULL
+       WHERE ($1::date IS NULL OR br.created_at >= $1::date)
+         AND ($2::date IS NULL OR br.created_at < $2::date + interval '1 day')
+         AND ($3::text IS NULL OR br.district = $3)`,
+      filterParams(filter),
+    ),
   ]);
 
   const requests = requestRows[0];
   const donors = donorRows[0];
+  const responses = responseRows[0];
   const average = requests?.average_minutes
     ? Number(requests.average_minutes)
     : null;
+  const averageResponse = responses?.average_minutes
+    ? Number(responses.average_minutes)
+    : null;
+  const medianResponse = responses?.median_minutes
+    ? Number(responses.median_minutes)
+    : null;
+  const withOffer = Number(responses?.requests_with_offer ?? 0);
+  const within30 = Number(responses?.within_30 ?? 0);
 
   return {
     requests: {
@@ -131,6 +181,20 @@ export async function getAnalyticsSummary(
     },
     averageFulfillmentMinutes:
       average === null || !Number.isFinite(average) ? null : Math.round(average),
+    responseTime: {
+      requestsWithOffer: withOffer,
+      averageMinutesToFirstOffer:
+        averageResponse === null || !Number.isFinite(averageResponse)
+          ? null
+          : Math.round(averageResponse),
+      medianMinutesToFirstOffer:
+        medianResponse === null || !Number.isFinite(medianResponse)
+          ? null
+          : Math.round(medianResponse),
+      within30Minutes: within30,
+      within30MinutesPercent:
+        withOffer > 0 ? Math.round((within30 / withOffer) * 100) : null,
+    },
   };
 }
 

@@ -266,6 +266,30 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
         />
       </div>
 
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Kpi
+          label="Requests with a donor offer"
+          value={summary.responseTime.requestsWithOffer}
+        />
+        <Kpi
+          label="Median time to first offer"
+          value={formatMinutes(summary.responseTime.medianMinutesToFirstOffer)}
+        />
+        <Kpi
+          label="Average time to first offer"
+          value={formatMinutes(summary.responseTime.averageMinutesToFirstOffer)}
+        />
+        <Kpi
+          label="First offer within 30 min"
+          value={
+            summary.responseTime.within30MinutesPercent === null
+              ? "—"
+              : `${summary.responseTime.within30MinutesPercent}%`
+          }
+          note={`${summary.responseTime.within30Minutes} of ${summary.responseTime.requestsWithOffer} requests with an offer`}
+        />
+      </div>
+
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <TrendBars
           title="Fulfilled requests · 30 days"
