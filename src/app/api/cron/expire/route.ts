@@ -45,6 +45,7 @@ export async function GET(request: Request) {
         escalated: escalation.checked,
         requesterNotified: escalation.requesterNotified,
         coordinatorNotified: escalation.coordinatorNotified,
+        widenedNotified: escalation.widenedNotified,
         ranAt: new Date().toISOString(),
         note: "ACTIVE requests older than 24h are marked EXPIRED and their numbers hidden.",
       },

@@ -382,7 +382,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `POST` | `/api/sponsor-reports` | Report a payment from the support page (stored `PENDING`, rate-limited) |
 | `GET`/`PATCH` | `/api/admin/sponsors` | Owner queue of payment reports; approve or hide one (`REPORTS_SECRET` or `CRON_SECRET` as Bearer) |
 | `GET` | `/api/health` | Application and configuration health. Detailed bot metrics (per-command counts, recent-error names) are included only with the admin secret as `Authorization: Bearer …` (`REPORTS_SECRET` or `CRON_SECRET`); the secret is never accepted via `?token=`, and the public response carries only aggregate verification totals and an error count |
-| `GET`/`POST` | `/api/cron/expire` | Expire old requests and escalate unanswered ones |
+| `GET`/`POST` | `/api/cron/expire` | Expire old requests and escalate unanswered ones. Escalation widens alerts to compatible donors outside the original district, tells the requester through their channel with SMS fallback, and reports widened send counts. |
 | `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
 | `GET`/`POST` | `/api/cron/donor-refresh` | Switch off stale donors and send re-engagement reminders (paused alerts, quiet hours, cooldown and repeat cap respected) |

@@ -115,8 +115,10 @@ export interface AlertCandidate {
 export async function listAlertCandidates(
   request: BloodRequest,
   limit: number,
+  options: { widen?: boolean } = {},
 ): Promise<AlertCandidate[]> {
-  if (!(await ready())) return memListAlertCandidates(request, limit);
+  const widen = options.widen === true;
+  if (!(await ready())) return memListAlertCandidates(request, limit, options);
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
   const smsConfigured = isSmsConfigured();
@@ -146,9 +148,19 @@ export async function listAlertCandidates(
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule
        FROM donors
       WHERE (
-              (cardinality(alert_districts) = 0 AND district = $1)
-           OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
+              (NOT $8::boolean AND (
+                (cardinality(alert_districts) = 0 AND district = $1)
+             OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
+              ))
+           OR ($8::boolean AND NOT (
+                (cardinality(alert_districts) = 0 AND district = $1)
+             OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
+              ))
             )
+        AND (NOT $8::boolean OR NOT EXISTS (
+              SELECT 1 FROM donor_alerts da
+               WHERE da.request_id = $7::uuid AND da.phone = donors.phone
+            ))
         AND is_available
         AND (whatsapp_opt_in OR (sms_opt_in AND $5::boolean) OR (voice_opt_in AND $6::boolean))
         AND blood_group = ANY($2::text[])
@@ -167,7 +179,7 @@ export async function listAlertCandidates(
               END
             )
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))`,
-    [request.district, groups, request.contactPhone, request.bloodGroup, smsConfigured, voiceConfigured],
+    [request.district, groups, request.contactPhone, request.bloodGroup, smsConfigured, voiceConfigured, request.id, widen],
   );
 
   const hosp = hospitalCoordinates(request.hospitalName, request.district);

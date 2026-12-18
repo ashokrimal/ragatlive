@@ -156,8 +156,19 @@ async function mapLimit<T, R>(
 export async function dispatchDonorAlerts(
   request: BloodRequest,
   origin: string,
+  options: { widen?: boolean } = {},
 ): Promise<AlertDispatchResult> {
-  const emailPromise = dispatchEmailAlerts(request, origin);
+  // Widened escalation alerts only go to donors who were not reached before;
+  // email alerts are already sent once per matching donor at posting time.
+  const emailPromise = options.widen
+    ? Promise.resolve({
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        skipped: "not-configured" as const,
+      })
+    : dispatchEmailAlerts(request, origin);
   const config = alertConfig();
   const whatsappReady = Boolean(config.template) && config.configured;
 
@@ -178,7 +189,9 @@ export async function dispatchDonorAlerts(
   }
 
   try {
-    const candidates = await listAlertCandidates(request, config.maxPerRequest);
+    const candidates = await listAlertCandidates(request, config.maxPerRequest, {
+      widen: options.widen,
+    });
 
     // Telegram has no approved-template requirement, so a Telegram donor is
     // alerted even when the WhatsApp side is not configured. The reverse also
