@@ -475,6 +475,14 @@ export const en = {
     whatsappBody:
       "Send a single message with the blood group, hospital and number to the RagatLive bot.",
     whatsappLink: "See WhatsApp instructions",
+    voiceTitle: "Speak the request",
+    voiceHelp:
+      "Tap the mic and say blood group, hospital, district and number. Example: O+ urgent 2 units at Lumbini Hospital Butwal 98XXXXXXXX.",
+    voiceStart: "Speak request",
+    voiceListening: "Listening… tap to stop",
+    voiceDone: "Filled the fields from your voice. Check them before posting.",
+    voiceUnavailable: "Voice input is not available in this browser.",
+    voiceError: "Could not hear you. Try again or type the details.",
     errBloodGroup: "Choose the blood group needed.",
     errComponent: "Choose a valid blood component.",
     errDistrict: "Choose the hospital's district.",

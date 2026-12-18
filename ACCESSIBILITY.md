@@ -27,7 +27,9 @@ that need work.
 | Contrast | Text and placeholders pass 4.5:1 (3:1 for large text) on the nine public pages. Form fields, outline buttons and other controls use a border with at least 3:1 (`--color-line-strong`). | `src/app/globals.css`, `src/components/` |
 | Reflow | The nine public pages need no horizontal scroll at 320 px width or at a 640 px layout width (200% zoom on a 1280 px screen). Long cards, text and commit lists wrap instead of being cut off. | `src/app/`, `src/components/` |
 | Low bandwidth | No account, small pages, installable PWA and an offline page. | `public/manifest.webmanifest`, `public/sw.js` |
-| Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. | Components under `src/components/` |
+| Text over images | Icons that carry meaning have an accessible name or `aria-hidden` when decorative. Icon-only controls also include a hidden text label. | Components under `src/components/` |
+| Voice input | The request form has a "Speak request" button with a visible text label. It uses the browser Speech Recognition API in English or Nepali, fills the form with the shared WhatsApp parser, and announces the result in a live region. If the browser has no speech support, it shows a clear message and the user can still type. | `src/components/VoiceButton.tsx`, `src/features/voice/voice-fields.ts`, `src/components/RequestForm.tsx` |
+| Voice alerts | Donors who opt in can get an automated voice call (IVR) for a matching request and press 1 to offer or 2 to decline. This needs Twilio credentials. | `src/server/voice.ts`, `src/app/api/voice/ivr/route.ts` |
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
 | User settings | A header button opens accessibility settings for reduced motion, high contrast, and larger text. On phones, the button is in the header menu. The choice is saved in the browser and applied on every page. | `src/components/AccessibilityProvider.tsx`, `src/components/AccessibilitySettings.tsx`, `src/components/SiteHeader.tsx`, `src/app/globals.css` |
 | Names in the certificate | A Devanagari donor name or place prints with an embedded Noto Sans Devanagari font (SIL OFL). Latin names stay on Helvetica. | `src/server/certificate.ts`, `public/fonts/` |
@@ -59,6 +61,10 @@ they are fixed and checked.
 - **Contrast over gradients and images.** Automated checks pass for text,
   placeholders and control borders on the nine public pages. Text drawn over the
   hero gradient or over an image still needs a manual check with a contrast tool.
+- **Voice input depends on the browser.** The request form voice button needs a
+  browser with the Speech Recognition API and microphone permission. Other
+  browsers show a message and keep the typed form. Live voice recognition and
+  IVR calls have not been tested with real devices in this workspace.
 
 ## Rules for contributors
 
@@ -180,4 +186,4 @@ security problem through [SECURITY.md](SECURITY.md), not a public issue.
 
 ---
 
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-18
