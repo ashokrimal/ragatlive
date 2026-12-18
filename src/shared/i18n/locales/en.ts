@@ -28,6 +28,9 @@ export const en = {
     verificationFailed: "Verification failed.",
     phoneVerified: "Phone verified",
     phoneUnverified: "Unverified phone",
+    requestUnverified: "Unverified request",
+    requestUnverifiedHint:
+      "Neither the phone nor the hospital is verified. Check before you donate.",
   },
   devNotice: {
     title: "RagatLive is still in development",

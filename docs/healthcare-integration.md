@@ -16,8 +16,12 @@ this without exposing donor contact details or patient information.
   match that list. See `isVerifiedHospital` in
   `src/server/db/repositories/verified-hospitals.ts` and the stamp in
   `src/features/requests/service.ts`.
-- `RequestCard` and `RequestStatusView` show a "Listed hospital" badge. The
-  hint says that hospital staff have not confirmed the request.
+- `RequestCard` and `RequestStatusView` show a "Listed hospital" badge when
+  the hospital check passes. The hint says that hospital staff have not confirmed
+  the request. A request that passes neither the phone nor the hospital check
+  also shows a clear "Unverified request" badge.
+- The trust rules live in `src/shared/trust.ts` (`requestTrust`) and are covered
+  by `tests/request-verification.test.ts`.
 - Donor records hold a self-reported donation count and last donation date.
 - Abuse reports and the moderation queue already exist.
 
@@ -144,4 +148,4 @@ Ship this only after one hospital agrees to a pilot:
 - Nepal Privacy Act, 2075 (2018). Get the official text and legal review before
   a donor-data pilot.
 
-Last reviewed: 2026-12-12
+Last reviewed: 2026-12-17

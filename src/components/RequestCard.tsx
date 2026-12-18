@@ -13,6 +13,7 @@ import {
 import { BloodBadge } from "./BloodBadge";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import type { PublicRequest } from "@/shared/types";
+import { requestTrust } from "@/shared/trust";
 import { cn, formatExpiryTime, hoursLeft, waShareLink } from "@/shared/utils";
 import { formatPlace } from "@/shared/place";
 import { bloodComponentLabel, fill, relativeTime } from "@/shared/i18n";
@@ -30,6 +31,7 @@ export function RequestCard({
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   const isActive = request.status === "ACTIVE";
+  const trust = requestTrust(request);
   const path = `/r/${request.shortCode}`;
   const { lang, t } = useLang();
 
@@ -113,7 +115,7 @@ export function RequestCard({
           <div className="min-w-0">
             <h3 className="font-display text-base font-bold leading-snug text-ink">
               {request.hospitalName}
-              {request.hospitalVerified && (
+              {trust.hospitalVerified && (
                 <span
                   className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle"
                   title={t.card.hospitalListedHint}
@@ -122,13 +124,22 @@ export function RequestCard({
                   {t.card.hospitalListed}
                 </span>
               )}
-              {request.phoneVerified ? (
+              {trust.requesterVerified ? (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-urgent align-middle">
                   {t.common.phoneVerified}
                 </span>
               ) : (
                 <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle">
                   {t.common.phoneUnverified}
+                </span>
+              )}
+              {trust.isUnverified && (
+                <span
+                  className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-950 align-middle"
+                  title={t.common.requestUnverifiedHint}
+                  aria-label={`${t.common.requestUnverified}. ${t.common.requestUnverifiedHint}`}
+                >
+                  {t.common.requestUnverified}
                 </span>
               )}
             </h3>
