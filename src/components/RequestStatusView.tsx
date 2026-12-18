@@ -47,6 +47,10 @@ import { EmergencyFallbackNote } from "./EmergencyFallbackNote";
 import { EASE } from "./Motion";
 import { StatusPill, UrgencyPill } from "./StatusPill";
 import { useToast } from "./Toast";
+import {
+  loadPosterToken,
+  savePosterToken,
+} from "@/features/requests/poster-access";
 
 function prettyPhone(phone: string) {
   const pack = detectPackForPhone(phone);
@@ -112,7 +116,8 @@ export function RequestStatusView({
   } | null>(null);
 
   const [origin, setOrigin] = useState("");
-  const shareUrl = `${origin}/r/${request.shortCode}${closeToken ? `?token=${encodeURIComponent(closeToken)}` : ""}`;
+  // Public share link. The private close token must never appear here.
+  const shareUrl = `${origin}/r/${request.shortCode}`;
 
   async function submitOffer(event: React.FormEvent) {
     event.preventDefault();
@@ -200,8 +205,14 @@ export function RequestStatusView({
   useEffect(() => {
     setOrigin(window.location.origin);
     const token = new URLSearchParams(window.location.search).get("token");
-    if (token) setCloseToken(token);
-  }, []);
+    if (token) {
+      savePosterToken(window.sessionStorage, request.shortCode, token);
+      setCloseToken(token);
+    } else {
+      const stored = loadPosterToken(window.sessionStorage, request.shortCode);
+      if (stored) setCloseToken(stored);
+    }
+  }, [request.shortCode]);
 
   useEffect(() => {
     setManageUnits(request.unitsNeeded);
