@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { detectPackForPhone } from "@/data/countries";
 import { compatibleDonorGroups } from "@/shared/blood-logic";
+import { requestTrust } from "@/shared/trust";
 import {
   bloodComponentLabel,
   fill,
@@ -178,6 +179,7 @@ export function RequestStatusView({
   }
 
   const isActive = request.status === "ACTIVE";
+  const trust = requestTrust(request);
   const alertsDelivered = alerts
     ? alerts.sent + alerts.delivered + alerts.read
     : 0;
@@ -711,7 +713,7 @@ export function RequestStatusView({
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-extrabold leading-snug text-ink sm:text-xl">
                 {request.hospitalName}
-                {request.hospitalVerified && (
+                {trust.hospitalVerified && (
                   <span
                     className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle"
                     title={t.card.hospitalListedHint}
@@ -720,13 +722,22 @@ export function RequestStatusView({
                     {t.card.hospitalListed}
                   </span>
                 )}
-                {request.phoneVerified ? (
+                {trust.requesterVerified ? (
                   <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-urgent align-middle">
                     {t.common.phoneVerified}
                   </span>
                 ) : (
                   <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft align-middle">
                     {t.common.phoneUnverified}
+                  </span>
+                )}
+                {trust.isUnverified && (
+                  <span
+                    className="ml-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-950 align-middle"
+                    title={t.common.requestUnverifiedHint}
+                    aria-label={`${t.common.requestUnverified}. ${t.common.requestUnverifiedHint}`}
+                  >
+                    {t.common.requestUnverified}
                   </span>
                 )}
               </h2>

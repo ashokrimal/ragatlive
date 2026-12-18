@@ -18,6 +18,9 @@ export const ne: PartialDict = {
     verificationFailed: "प्रमाणीकरण असफल भयो।",
     phoneVerified: "फोन प्रमाणित भयो",
     phoneUnverified: "फोन प्रमाणित छैन",
+    requestUnverified: "अप्रमाणित अनुरोध",
+    requestUnverifiedHint:
+      "न फोन न अस्पताल प्रमाणित छ। रक्तदान गर्नुअघि जाँच गर्नुहोस्।",
   },
   devNotice: {
     title: "RagatLive अझै विकासमा छ",
