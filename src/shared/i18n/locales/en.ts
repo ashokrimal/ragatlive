@@ -636,6 +636,12 @@ export const en = {
     manageVerifyError: "Could not verify this phone.",
     pause: "Pause",
     resume: "Resume",
+    managePredictiveToggle: "Neighborhood shortage alerts",
+    managePredictiveBody:
+      "Get a warning when high demand is expected for your blood group in your area. At most one warning every two weeks.",
+    managePredictiveAria: "Toggle neighborhood shortage alerts",
+    managePredictiveSaved: "Shortage alerts turned on.",
+    managePredictiveDisabled: "Shortage alerts turned off.",
     manageEmailToggle: "Email alerts for high-urgency requests",
     manageEmailPlaceholder: "you@example.com",
     manageSaveEmail: "Save email alert preference",
