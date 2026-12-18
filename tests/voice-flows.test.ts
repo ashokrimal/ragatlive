@@ -74,8 +74,10 @@ test("voice button uses speech recognition, visible labels, and a live region", 
   assert.match(source, /role="status"/);
   assert.match(source, /aria-live="polite"/);
   assert.match(source, /<Mic[^>]*aria-hidden/);
-  assert.match(source, /r\.voiceStart/);
-  assert.match(source, /r\.voiceListening/);
+  assert.match(source, /t\.requestForm\.voiceStart/);
+  assert.match(source, /t\.requestForm\.voiceListening/);
+  assert.match(source, /r\.start/);
+  assert.match(source, /r\.listening/);
 });
 
 test("voice fields report what changed for confirmation", () => {
