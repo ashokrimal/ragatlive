@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  createDonorOffer,
   createRequest,
   getAnalyticsBreakdowns,
   getAnalyticsSummary,
@@ -40,6 +41,12 @@ test("analytics totals, breakdowns and trends use anonymous data", async () => {
   });
   await setRequestStatus(fulfilled.shortCode, "FULFILLED");
 
+  await createDonorOffer({
+    requestId: fulfilled.id,
+    donorName: "Analytics Offer Donor",
+    etaMinutes: 30,
+  });
+
   await registerDonor({
     name: "Analytics Donor",
     bloodGroup: "O+",
@@ -56,7 +63,13 @@ test("analytics totals, breakdowns and trends use anonymous data", async () => {
   assert.equal(summary.donors.total, 1);
   assert.equal(summary.donors.donations, 1);
   assert.notEqual(summary.averageFulfillmentMinutes, null);
+  assert.equal(summary.responseTime.requestsWithOffer, 1);
+  assert.equal(summary.responseTime.within30Minutes, 1);
+  assert.equal(summary.responseTime.within30MinutesPercent, 100);
+  assert.notEqual(summary.responseTime.averageMinutesToFirstOffer, null);
+  assert.notEqual(summary.responseTime.medianMinutesToFirstOffer, null);
   assert.equal(JSON.stringify(summary).includes("9800000701"), false);
+  assert.equal(JSON.stringify(summary).includes("Analytics Offer Donor"), false);
 
   const breakdowns = await getAnalyticsBreakdowns();
   assert.deepEqual(
@@ -79,6 +92,13 @@ test("analytics totals, breakdowns and trends use anonymous data", async () => {
   const filtered = await getAnalyticsSummary({ district: "Rupandehi" });
   assert.equal(filtered.requests.total, 1);
   assert.equal(filtered.donors.total, 0);
+  assert.equal(filtered.responseTime.requestsWithOffer, 1);
+  assert.equal(filtered.responseTime.within30MinutesPercent, 100);
+  const noOfferDistrict = await getAnalyticsSummary({ district: "Kathmandu" });
+  assert.equal(noOfferDistrict.responseTime.requestsWithOffer, 0);
+  assert.equal(noOfferDistrict.responseTime.averageMinutesToFirstOffer, null);
+  assert.equal(noOfferDistrict.responseTime.medianMinutesToFirstOffer, null);
+  assert.equal(noOfferDistrict.responseTime.within30MinutesPercent, null);
   const filteredBreakdowns = await getAnalyticsBreakdowns({
     district: "Rupandehi",
   });
@@ -88,6 +108,8 @@ test("analytics totals, breakdowns and trends use anonymous data", async () => {
   );
   const future = await getAnalyticsSummary({ from: "2999-01-01" });
   assert.equal(future.requests.total, 0);
+  assert.equal(future.responseTime.requestsWithOffer, 0);
+  assert.equal(future.responseTime.within30MinutesPercent, null);
 
   assert.ok(active.shortCode);
 });
