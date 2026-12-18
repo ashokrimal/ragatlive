@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Filter, X } from "lucide-react";
+import { fill } from "@/shared/i18n";
+import { useLang } from "./LanguageProvider";
 import {
   extractAlertErrorTypes,
   filterAlertsByError,
@@ -15,6 +17,7 @@ export function AdminAlertsTable({
   alerts: AdminFailedAlertItem[];
   initialErrorFilter?: string;
 }) {
+  const { t } = useLang();
   const errorTypes = useMemo(() => extractAlertErrorTypes(alerts), [alerts]);
   const validInitial =
     initialErrorFilter !== "ALL" &&
@@ -40,7 +43,7 @@ export function AdminAlertsTable({
             className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-soft"
           >
             <Filter className="h-3.5 w-3.5 text-blood" />
-            Filter by error
+            {t.admin.filterByError}
           </label>
           <select
             id="admin-alert-error-filter"
@@ -50,7 +53,7 @@ export function AdminAlertsTable({
             className="field h-10 max-w-md bg-white text-[13px] disabled:opacity-60"
           >
             <option value="ALL">
-              All error types ({alerts.length})
+              {fill(t.admin.allErrorTypes, { n: alerts.length })}
             </option>
             {errorTypes.map((option) => (
               <option key={option.value} value={option.value}>
@@ -62,8 +65,10 @@ export function AdminAlertsTable({
 
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <p className="tabular text-xs font-medium text-ink-soft">
-            Showing {filtered.length} of {alerts.length} failed alert
-            {alerts.length === 1 ? "" : "s"}
+            {fill(t.admin.showingAlerts, {
+              shown: filtered.length,
+              total: alerts.length,
+            })}
           </p>
           {isFiltered && (
             <button
@@ -72,7 +77,7 @@ export function AdminAlertsTable({
               className="btn btn-outline min-h-8 px-2.5 py-1 text-xs"
             >
               <X className="h-3.5 w-3.5" />
-              Clear
+              {t.admin.clear}
             </button>
           )}
         </div>
@@ -82,11 +87,11 @@ export function AdminAlertsTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase text-ink-soft">
-              <th className="py-2 pr-3">Request</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2 pr-3">Error</th>
-              <th className="py-2 pr-3">Delivery</th>
-              <th className="py-2 pr-3">When</th>
+              <th className="py-2 pr-3">{t.admin.request}</th>
+              <th className="py-2 pr-3">{t.admin.status}</th>
+              <th className="py-2 pr-3">{t.admin.error}</th>
+              <th className="py-2 pr-3">{t.admin.delivery}</th>
+              <th className="py-2 pr-3">{t.admin.when}</th>
             </tr>
           </thead>
           <tbody>
@@ -94,8 +99,8 @@ export function AdminAlertsTable({
               <tr>
                 <td colSpan={5} className="py-6 text-center text-ink-soft">
                   {alerts.length === 0
-                    ? "No failed alerts."
-                    : "No failed alerts match this error type."}
+                    ? t.admin.noFailedAlerts
+                    : t.admin.noFailedMatch}
                 </td>
               </tr>
             )}

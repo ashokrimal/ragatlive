@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getAdminSession } from "@/server/auth/admin";
+import { fill } from "@/shared/i18n";
+import { getServerDict } from "@/shared/i18n/server";
 import { redirect } from "next/navigation";
 import { getActiveCountryPack } from "@/data/countries";
 const COUNTRY = getActiveCountryPack();
@@ -155,6 +157,7 @@ function TrendBars({
 export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const t = await getServerDict();
 
   const { from, to, district } = await searchParams;
 
@@ -185,17 +188,16 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
       <p className="text-xs font-semibold uppercase tracking-wide text-blood">
-        Admin · Anonymous aggregate
+        {t.admin.eyebrow}
       </p>
-      <h1 className="mt-1 text-2xl font-extrabold text-ink">Platform analytics</h1>
+      <h1 className="mt-1 text-2xl font-extrabold text-ink">{t.admin.analyticsTitle}</h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-soft">
-        Usage and impact totals for RagatLive. No phone number, name, note or
-        message body is shown here.
+        {t.admin.analyticsLead}
       </p>
 
       <form className="mt-5 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-3">
         <label className="text-xs font-medium text-ink-soft">
-          From
+          {t.admin.filtersFrom}
           <input
             type="date"
             name="from"
@@ -204,7 +206,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
           />
         </label>
         <label className="text-xs font-medium text-ink-soft">
-          To
+          {t.admin.filtersTo}
           <input
             type="date"
             name="to"
@@ -213,13 +215,13 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
           />
         </label>
         <label className="text-xs font-medium text-ink-soft">
-          District
+          {t.admin.district}
           <select
             name="district"
             defaultValue={filter.district ?? ""}
             className="mt-1 block h-9 rounded-lg border border-line-strong bg-white px-2 text-sm text-ink"
           >
-            <option value="">All districts</option>
+            <option value="">{t.admin.allDistricts}</option>
             {DISTRICTS.map((d) => (
               <option key={d.name} value={d.name}>
                 {d.name}
@@ -228,117 +230,120 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
           </select>
         </label>
         <button type="submit" className="btn btn-blood h-9 px-4 text-xs">
-          Apply filters
+          {t.admin.applyFilters}
         </button>
         <Link
           href="/admin/analytics"
           className="inline-flex h-9 items-center text-xs font-semibold text-ink-soft underline"
         >
-          Clear
+          {t.admin.clear}
         </Link>
         <Link
           href={`/admin/analytics/export?${exportParams.toString()}`}
           className="inline-flex h-9 items-center text-xs font-semibold text-blood underline"
         >
-          Export CSV
+          {t.admin.exportCsv}
         </Link>
       </form>
 
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Kpi label="Requests created" value={summary.requests.total} />
+        <Kpi label={t.admin.requestsCreated} value={summary.requests.total} />
         <Kpi
-          label="Fulfilled"
+          label={t.admin.fulfilled}
           value={summary.requests.fulfilled}
           tone="text-safe"
           note={percent(summary.requests.fulfilled, summary.requests.total)}
         />
-        <Kpi label="Active now" value={summary.requests.active} tone="text-blood" />
-        <Kpi label="Donors registered" value={summary.donors.total} />
+        <Kpi label={t.admin.activeNow} value={summary.requests.active} tone="text-blood" />
+        <Kpi label={t.admin.donorsRegistered} value={summary.donors.total} />
         <Kpi
-          label="Donations reported"
+          label={t.admin.donationsReported}
           value={summary.donors.donations}
           tone="text-safe"
-          note="Self-reported; one donation can help more than one patient."
+          note={t.admin.donationsNote}
         />
         <Kpi
-          label="Average time to fulfill"
+          label={t.admin.averageTimeToFulfill}
           value={formatMinutes(summary.averageFulfillmentMinutes)}
         />
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Kpi
-          label="Requests with a donor offer"
+          label={t.admin.requestsWithOffer}
           value={summary.responseTime.requestsWithOffer}
         />
         <Kpi
-          label="Median time to first offer"
+          label={t.admin.medianTimeToFirstOffer}
           value={formatMinutes(summary.responseTime.medianMinutesToFirstOffer)}
         />
         <Kpi
-          label="Average time to first offer"
+          label={t.admin.averageTimeToFirstOffer}
           value={formatMinutes(summary.responseTime.averageMinutesToFirstOffer)}
         />
         <Kpi
-          label="First offer within 30 min"
+          label={t.admin.firstOfferWithin30}
           value={
             summary.responseTime.within30MinutesPercent === null
               ? "—"
               : `${summary.responseTime.within30MinutesPercent}%`
           }
-          note={`${summary.responseTime.within30Minutes} of ${summary.responseTime.requestsWithOffer} requests with an offer`}
+          note={fill(t.admin.firstOfferNote, {
+            within: summary.responseTime.within30Minutes,
+            total: summary.responseTime.requestsWithOffer,
+          })}
         />
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <TrendBars
-          title="Fulfilled requests · 30 days"
+          title={t.admin.fulfilledTrend}
           data={fulfilledTrend}
           color="#186a42"
-          unit="fulfilled"
+          unit={t.admin.unitFulfilled}
         />
         <TrendBars
-          title="Donor registrations · 30 days"
+          title={t.admin.donorTrend}
           data={donorTrend}
           color="#9a5504"
-          unit="registered"
+          unit={t.admin.unitRegistered}
         />
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <BarList
-          title="Top districts"
+          title={t.admin.topDistricts}
           items={breakdowns.byDistrict}
-          empty="No request districts yet."
+          empty={t.admin.noDistricts}
         />
         <BarList
-          title="Blood groups"
+          title={t.admin.bloodGroups}
           items={breakdowns.byBloodGroup}
-          empty="No blood groups yet."
+          empty={t.admin.noBloodGroups}
         />
         <BarList
-          title="Urgency"
+          title={t.admin.urgency}
           items={breakdowns.byUrgency}
-          empty="No urgency data yet."
+          empty={t.admin.noUrgency}
         />
       </div>
 
       <section className="mt-3 card p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-bold text-ink">Alert delivery</h2>
+          <h2 className="text-sm font-bold text-ink">{t.admin.alertDelivery}</h2>
           <p className="text-xs text-ink-soft">
-            Success: <span className="font-mono font-semibold text-safe">{alertSuccess}</span>
+            {t.admin.successLabel} <span className="font-mono font-semibold text-safe">{alertSuccess}</span>
           </p>
         </div>
         {alerts ? (
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {[
-              ["Tracked", alerts.tracked],
-              ["Sent", alerts.sent],
-              ["Delivered", alerts.delivered],
-              ["Read", alerts.read],
-              ["Failed", alerts.failed],
-              ["Pending", alerts.pending],
+              [t.admin.tracked, alerts.tracked],
+              [t.admin.sent, alerts.sent],
+              [t.admin.delivered, alerts.delivered],
+              [t.admin.read, alerts.read],
+              [t.admin.failed, alerts.failed],
+              [t.admin.pending, alerts.pending],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-lg bg-paper px-2.5 py-2">
                 <p className="text-[10px] uppercase tracking-wide text-ink-soft">
@@ -351,18 +356,19 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps) {
             ))}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-ink-soft">Alert delivery is unavailable.</p>
+          <p className="mt-3 text-sm text-ink-soft">{t.admin.alertUnavailable}</p>
         )}
         <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
-          Success counts delivered plus read alerts out of tracked alerts. No
-          message id, phone number or error body is shown.
+          {t.admin.alertNote}
         </p>
       </section>
 
       <p className="mt-6 text-xs text-ink-soft">
-        Expired: {summary.requests.expired} · Cancelled:{" "}
-        {summary.requests.cancelled} · Available donors now:{" "}
-        {summary.donors.available}
+        {fill(t.admin.adminFooter, {
+          expired: summary.requests.expired,
+          cancelled: summary.requests.cancelled,
+          available: summary.donors.available,
+        })}
       </p>
     </main>
   );

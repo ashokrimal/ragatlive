@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { getAdminSession } from "@/server/auth/admin";
+import { fill } from "@/shared/i18n";
+import { getServerDict } from "@/shared/i18n/server";
 import { CRON_JOBS, cronRunStaleness } from "@/server/cron-runs";
 import { listFailedDonorAlerts, listLatestCronRuns } from "@/server/db";
 import { retryFailedAlertsAction } from "./actions";
@@ -10,6 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminOpsPage() {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const t = await getServerDict();
 
   const [runs, failed] = await Promise.all([
     listLatestCronRuns().catch(() => []),
@@ -30,25 +33,25 @@ export default async function AdminOpsPage() {
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-extrabold text-ink">
-        Operator health check
+        {t.admin.opsTitle}
       </h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Last cron runs, stale jobs, and recent failed donor alerts.
+        {t.admin.opsLead}
       </p>
 
       <section className="mt-6">
-        <h2 className="text-lg font-bold text-ink">Cron jobs</h2>
+        <h2 className="text-lg font-bold text-ink">{t.admin.cronJobs}</h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase text-ink-soft">
-                <th className="py-2 pr-3">Job</th>
-                <th className="py-2 pr-3">Schedule</th>
-                <th className="py-2 pr-3">Last run</th>
-                <th className="py-2 pr-3">Status</th>
-                <th className="py-2 pr-3">Age</th>
-                <th className="py-2 pr-3">Health</th>
-                <th className="py-2 pr-3">Summary</th>
+                <th className="py-2 pr-3">{t.admin.job}</th>
+                <th className="py-2 pr-3">{t.admin.schedule}</th>
+                <th className="py-2 pr-3">{t.admin.lastRun}</th>
+                <th className="py-2 pr-3">{t.admin.status}</th>
+                <th className="py-2 pr-3">{t.admin.age}</th>
+                <th className="py-2 pr-3">{t.admin.health}</th>
+                <th className="py-2 pr-3">{t.admin.summary}</th>
               </tr>
             </thead>
             <tbody>
@@ -57,11 +60,11 @@ export default async function AdminOpsPage() {
                   <td className="py-2 pr-3 font-mono text-ink">{config.job}</td>
                   <td className="py-2 pr-3 text-ink-soft">{config.schedule}</td>
                   <td className="py-2 pr-3 text-ink-soft">
-                    {run ? run.ranAt : "Never"}
+                    {run ? run.ranAt : t.admin.never}
                   </td>
                   <td className="py-2 pr-3 text-ink">{run?.status ?? "—"}</td>
                   <td className="py-2 pr-3 text-ink-soft">
-                    {ageMinutes === null ? "—" : `${ageMinutes} min`}
+                    {ageMinutes === null ? "—" : fill(t.admin.minutesShort, { n: ageMinutes })}
                   </td>
                   <td
                     className={
@@ -70,7 +73,7 @@ export default async function AdminOpsPage() {
                         : "py-2 pr-3 font-semibold text-safe"
                     }
                   >
-                    {stale ? "Stale" : "OK"}
+                    {stale ? t.admin.stale : t.admin.ok}
                   </td>
                   <td className="max-w-xs break-words py-2 pr-3 font-mono text-[11px] text-ink-soft">
                     {run?.summary ? JSON.stringify(run.summary) : "—"}
@@ -84,13 +87,13 @@ export default async function AdminOpsPage() {
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink">Recent failed alerts</h2>
+          <h2 className="text-lg font-bold text-ink">{t.admin.recentFailedAlerts}</h2>
           <form action={retryFailedAlertsAction}>
             <button
               type="submit"
               className="btn btn-outline min-h-11 px-4 text-[13px]"
             >
-              Retry failed alerts
+              {t.admin.retryFailedAlerts}
             </button>
           </form>
         </div>
@@ -98,17 +101,17 @@ export default async function AdminOpsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-line text-left text-xs uppercase text-ink-soft">
-                <th className="py-2 pr-3">Request</th>
-                <th className="py-2 pr-3">Channel</th>
-                <th className="py-2 pr-3">Error</th>
-                <th className="py-2 pr-3">When</th>
+                <th className="py-2 pr-3">{t.admin.request}</th>
+                <th className="py-2 pr-3">{t.admin.channel}</th>
+                <th className="py-2 pr-3">{t.admin.error}</th>
+                <th className="py-2 pr-3">{t.admin.when}</th>
               </tr>
             </thead>
             <tbody>
               {failed.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-6 text-center text-ink-soft">
-                    No failed alerts.
+                    {t.admin.noFailedAlerts}
                   </td>
                 </tr>
               )}

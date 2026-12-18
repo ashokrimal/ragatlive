@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { listAbuseReports, getRequestByCode } from "@/server/db";
 import { ModerationQueue } from "@/components/ModerationQueue";
 import { getAdminSession } from "@/server/auth/admin";
+import { getServerDict } from "@/shared/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ type ModerationItem = {
 export default async function AdminModerationPage() {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const t = await getServerDict();
 
   const reports = await listAbuseReports(undefined, 500);
   const grouped = new Map<
@@ -65,10 +67,9 @@ export default async function AdminModerationPage() {
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-ink">Moderation queue</h1>
+      <h1 className="text-2xl font-extrabold text-ink">{t.admin.moderationTitle}</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Requests flagged by donors. Take down abusive or fake requests, or
-        dismiss the reports.
+        {t.admin.moderationLead}
       </p>
       <div className="mt-6">
         <ModerationQueue initial={items} />

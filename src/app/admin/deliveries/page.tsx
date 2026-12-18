@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { getAdminSession } from "@/server/auth/admin";
+import { getServerDict } from "@/shared/i18n/server";
 import { listDonorAlerts } from "@/server/db";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ type PageProps = {
 export default async function AdminDeliveriesPage({ searchParams }: PageProps) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const t = await getServerDict();
 
   const { channel: channelParam, status: statusParam, from, to } =
     await searchParams;
@@ -44,42 +46,42 @@ export default async function AdminDeliveriesPage({ searchParams }: PageProps) {
 
   return (
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-ink">Donor alert deliveries</h1>
+      <h1 className="text-2xl font-extrabold text-ink">{t.admin.deliveriesTitle}</h1>
       <p className="mt-1 text-sm text-ink-soft">
-        Every donor alert, retry, and final delivery by channel.
+        {t.admin.deliveriesLead}
       </p>
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-paper p-3.5">
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Channel
+          {t.admin.channel}
           <select name="channel" defaultValue={channel} className="field h-10 bg-white text-[13px]">
-            <option value="ALL">All channels</option>
+            <option value="ALL">{t.admin.allChannels}</option>
             <option value="WHATSAPP">WhatsApp</option>
             <option value="TELEGRAM">Telegram</option>
             <option value="DISCORD">Discord</option>
             <option value="SMS">SMS</option>
-            <option value="VOICE">Voice</option>
+            <option value="VOICE">{t.admin.voice}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          Status
+          {t.admin.status}
           <select name="status" defaultValue={status} className="field h-10 bg-white text-[13px]">
-            <option value="ALL">All statuses</option>
-            <option value="SENT">Sent</option>
-            <option value="FAILED">Failed</option>
-            <option value="PENDING">Pending</option>
+            <option value="ALL">{t.admin.allStatuses}</option>
+            <option value="SENT">{t.admin.sent}</option>
+            <option value="FAILED">{t.admin.failed}</option>
+            <option value="PENDING">{t.admin.pending}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          From
+          {t.admin.filtersFrom}
           <input type="date" name="from" defaultValue={from ?? ""} className="field h-10 bg-white text-[13px]" />
         </label>
         <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider text-ink-soft">
-          To
+          {t.admin.filtersTo}
           <input type="date" name="to" defaultValue={to ?? ""} className="field h-10 bg-white text-[13px]" />
         </label>
         <button type="submit" className="btn btn-outline min-h-10 px-3 text-[13px]">
-          Apply filters
+          {t.admin.applyFilters}
         </button>
       </form>
 
@@ -87,20 +89,20 @@ export default async function AdminDeliveriesPage({ searchParams }: PageProps) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs uppercase text-ink-soft">
-              <th className="py-2 pr-3">Request</th>
-              <th className="py-2 pr-3">Channel</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2 pr-3">Delivery</th>
-              <th className="py-2 pr-3">Retries</th>
-              <th className="py-2 pr-3">Error</th>
-              <th className="py-2 pr-3">When</th>
+              <th className="py-2 pr-3">{t.admin.request}</th>
+              <th className="py-2 pr-3">{t.admin.channel}</th>
+              <th className="py-2 pr-3">{t.admin.status}</th>
+              <th className="py-2 pr-3">{t.admin.delivery}</th>
+              <th className="py-2 pr-3">{t.admin.retries}</th>
+              <th className="py-2 pr-3">{t.admin.error}</th>
+              <th className="py-2 pr-3">{t.admin.when}</th>
             </tr>
           </thead>
           <tbody>
             {deliveries.length === 0 && (
               <tr>
                 <td colSpan={7} className="py-6 text-center text-ink-soft">
-                  No donor alerts found.
+                  {t.admin.noDeliveries}
                 </td>
               </tr>
             )}

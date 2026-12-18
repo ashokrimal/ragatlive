@@ -19,6 +19,15 @@ import {
 } from "@/shared/i18n";
 
 const STORAGE_KEY = "ragatlive.lang";
+const LANG_COOKIE = "ragatlive_lang";
+
+function saveLangCookie(lang: Lang) {
+  try {
+    document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    /* cookie blocked — the client language still applies */
+  }
+}
 
 interface LanguageValue {
   lang: Lang;
@@ -57,11 +66,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
     if (stored && isLang(stored)) {
       setLangState(stored);
+      saveLangCookie(stored);
       return;
     }
     const primary = window.navigator.language?.split("-")[0]?.toLowerCase();
     if (primary && isLang(primary)) {
       setLangState(primary);
+      saveLangCookie(primary);
     }
   }, []);
 
@@ -72,6 +83,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
+    saveLangCookie(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {

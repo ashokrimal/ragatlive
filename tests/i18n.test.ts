@@ -216,6 +216,64 @@ test("public status, blood bank, certificate and donor pages do not embed Englis
   }
 });
 
+test("admin pages and components do not embed English text", async () => {
+  const files = [
+    "src/app/admin/alerts/page.tsx",
+    "src/app/admin/deliveries/page.tsx",
+    "src/app/admin/analytics/page.tsx",
+    "src/app/admin/ops/page.tsx",
+    "src/app/admin/hospitals/page.tsx",
+    "src/app/admin/moderation/page.tsx",
+    "src/components/AdminAlertsTable.tsx",
+    "src/components/VerifiedHospitalsManager.tsx",
+    "src/components/ModerationQueue.tsx",
+  ];
+  const sources = await Promise.all(
+    files.map((file) => readFile(join(process.cwd(), file), "utf8")),
+  );
+  const banned = [
+    "Failed donor alerts",
+    "Donor alert deliveries",
+    "Platform analytics",
+    "Operator health check",
+    "Verified hospitals",
+    "Moderation queue",
+    "Filter by error",
+    "No failed alerts.",
+    "No flagged requests in the queue.",
+    "Could not add hospital.",
+    "Take down",
+  ];
+  for (const [index, source] of sources.entries()) {
+    for (const phrase of banned) {
+      assert.equal(
+        source.includes(phrase),
+        false,
+        `${files[index]} still has "${phrase}"`,
+      );
+    }
+  }
+  for (const file of files) {
+    const source = sources[files.indexOf(file)];
+    assert.match(source, /t\.admin\./, `${file} does not use the admin dictionary`);
+  }
+});
+
+test("the language choice is shared with the server through a cookie", async () => {
+  const provider = await readFile(
+    join(process.cwd(), "src", "components", "LanguageProvider.tsx"),
+    "utf8",
+  );
+  assert.match(provider, /ragatlive_lang/);
+  assert.match(provider, /document\.cookie/);
+  const server = await readFile(
+    join(process.cwd(), "src", "shared", "i18n", "server.ts"),
+    "utf8",
+  );
+  assert.match(server, /cookies\(\)/);
+  assert.match(server, /getServerDict/);
+});
+
 test("Nepali has no pending translations", () => {
   assert.deepEqual(pendingTranslationKeys("ne"), []);
 });
