@@ -90,7 +90,7 @@ export const limitationsEn: LimitationsDict = {
     },
     {
       title: "No offline mode",
-      body: "The site needs a network connection. A weak 3G signal can make a page slow, and there is no offline request form.",
+      body: "The site needs a network connection. A weak 3G signal can make a page slow, so there is no offline request form. Typed request and donor details are saved as a draft on your device for 24 hours and restored after a reload.",
       issue: 78,
     },
     {

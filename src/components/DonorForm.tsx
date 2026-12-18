@@ -32,6 +32,13 @@ import { useToast } from "./Toast";
 import { VoiceButton } from "./VoiceButton";
 import { fillDonorFieldsFromSpeech } from "@/features/voice/donor-fields";
 import { speakText } from "@/features/voice/speech";
+import {
+  DRAFT_KEYS,
+  clearFormDraft,
+  loadFormDraft,
+  pickDraftFields,
+  saveFormDraft,
+} from "@/features/forms/draft";
 
 interface DonorResult {
   donorCode: string | null;
@@ -78,6 +85,10 @@ export function DonorForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [retryAvailable, setRetryAvailable] = useState(false);
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
   const [copiedId, setCopiedId] = useState(false);
@@ -112,6 +123,159 @@ export function DonorForm({
   const districtInfo = DISTRICTS.find((d) => d.name === district);
   const wantsEmail = alertChannel === "EMAIL" || alertChannel === "BOTH";
   const canList = phoneVerified || emailVerified;
+  const presetName = preset?.name ?? "";
+  const presetCity = preset?.cities[0] ?? "";
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = loadFormDraft<Record<string, unknown>>(
+      window.localStorage,
+      DRAFT_KEYS.donor,
+    );
+    if (saved) {
+      const clean = pickDraftFields<Record<string, string | boolean>>(
+        saved.data,
+        [
+          "name",
+          "phone",
+          "bloodGroup",
+          "district",
+          "city",
+          "alertChannel",
+          "email",
+          "emailConsent",
+          "smsOptIn",
+          "voiceOptIn",
+          "predictiveOptIn",
+          "donatedRecently",
+          "publicListed",
+        ],
+      );
+      if (typeof clean.name === "string") setName(clean.name);
+      if (typeof clean.phone === "string") setPhone(clean.phone);
+      if (BLOOD_GROUPS.includes(clean.bloodGroup as BloodGroup)) {
+        setBloodGroup(clean.bloodGroup as BloodGroup);
+      }
+      if (
+        typeof clean.district === "string" &&
+        DISTRICTS.some((d) => d.name === clean.district)
+      ) {
+        setDistrict(clean.district);
+      }
+      if (typeof clean.city === "string") setCity(clean.city);
+      if (
+        clean.alertChannel === "WHATSAPP" ||
+        clean.alertChannel === "EMAIL" ||
+        clean.alertChannel === "BOTH"
+      ) {
+        setAlertChannel(clean.alertChannel);
+      }
+      if (typeof clean.email === "string") setEmail(clean.email);
+      if (typeof clean.emailConsent === "boolean") {
+        setEmailConsent(clean.emailConsent);
+      }
+      if (smsConfigured && typeof clean.smsOptIn === "boolean") {
+        setSmsOptIn(clean.smsOptIn);
+      }
+      if (voiceConfigured && typeof clean.voiceOptIn === "boolean") {
+        setVoiceOptIn(clean.voiceOptIn);
+      }
+      if (typeof clean.predictiveOptIn === "boolean") {
+        setPredictiveOptIn(clean.predictiveOptIn);
+      }
+      if (typeof clean.donatedRecently === "boolean") {
+        setDonatedRecently(clean.donatedRecently);
+      }
+      if (typeof clean.publicListed === "boolean") {
+        setPublicListed(clean.publicListed);
+      }
+      setDraftRestored(true);
+    }
+    setDraftReady(true);
+  }, [smsConfigured, voiceConfigured]);
+
+  useEffect(() => {
+    if (!draftReady || typeof window === "undefined") return;
+    const timer = setTimeout(() => {
+      const hasContent = Boolean(
+        name.trim() ||
+          phone.trim() ||
+          bloodGroup ||
+          email.trim() ||
+          alertChannel !== "WHATSAPP" ||
+          smsOptIn ||
+          voiceOptIn ||
+          predictiveOptIn ||
+          donatedRecently ||
+          publicListed ||
+          district !== presetName ||
+          city !== presetCity,
+      );
+      if (hasContent) {
+        saveFormDraft(window.localStorage, DRAFT_KEYS.donor, {
+          name,
+          phone,
+          bloodGroup,
+          district,
+          city,
+          alertChannel,
+          email,
+          emailConsent,
+          smsOptIn,
+          voiceOptIn,
+          predictiveOptIn,
+          donatedRecently,
+          publicListed,
+        });
+        setDraftSaved(true);
+      } else {
+        clearFormDraft(window.localStorage, DRAFT_KEYS.donor);
+        setDraftSaved(false);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [
+    alertChannel,
+    bloodGroup,
+    city,
+    donatedRecently,
+    draftReady,
+    district,
+    email,
+    emailConsent,
+    name,
+    phone,
+    predictiveOptIn,
+    presetCity,
+    presetName,
+    publicListed,
+    smsOptIn,
+    voiceOptIn,
+  ]);
+
+  function discardDraft() {
+    if (typeof window !== "undefined") {
+      clearFormDraft(window.localStorage, DRAFT_KEYS.donor);
+    }
+    setName("");
+    setPhone("");
+    setBloodGroup("");
+    setDistrict(presetName);
+    setCity(presetCity);
+    setAlertChannel("WHATSAPP");
+    setEmail("");
+    setEmailConsent(true);
+    setSmsOptIn(false);
+    setVoiceOptIn(false);
+    setPredictiveOptIn(false);
+    setDonatedRecently(false);
+    setPublicListed(false);
+    setErrors({});
+    setFormError(null);
+    setDraftRestored(false);
+    setDraftSaved(false);
+    setRetryAvailable(false);
+  }
 
   async function sendOtp() {
     setOtpError(null);
@@ -311,6 +475,89 @@ export function DonorForm({
     }
   }
 
+  async function sendDonor() {
+    setSubmitting(true);
+    setFormError(null);
+    setRetryAvailable(false);
+    try {
+      const effectiveChannel: AlertChannel =
+        wantsEmail && emailConsent ? alertChannel : "WHATSAPP";
+      const res = await fetch("/api/donors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          contactPhone: phone,
+          bloodGroup,
+          district,
+          city: city || districtInfo?.cities[0] || district,
+          alertChannel: effectiveChannel,
+          email: email.trim(),
+          emailOptIn: wantsEmail && emailConsent,
+          whatsappOptIn: effectiveChannel !== "EMAIL",
+          smsOptIn: smsConfigured && smsOptIn,
+          voiceOptIn: voiceConfigured && voiceOptIn,
+          predictiveOptIn,
+          donatedRecently,
+          publicListed,
+        }),
+      });
+      const data = (await res.json()) as {
+        donor?: DonorResult & { eligibleNow: boolean };
+        error?: string;
+        errors?: Record<string, string>;
+        retryAfterSeconds?: number;
+      };
+      if (!res.ok || !data.donor) {
+        setErrors(
+          Object.fromEntries(
+            Object.entries(data.errors ?? {}).map(([field, message]) => [
+              field,
+              translateServerMessage(lang, message),
+            ]),
+          ),
+        );
+        if (
+          typeof data.retryAfterSeconds === "number" &&
+          data.retryAfterSeconds > 0
+        ) {
+          setFormError(
+            fill(t.donorForm.errRateLimit, {
+              n: Math.ceil(data.retryAfterSeconds),
+            }),
+          );
+          setRetryAvailable(true);
+          return;
+        }
+        setFormError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      if (typeof window !== "undefined") {
+        clearFormDraft(window.localStorage, DRAFT_KEYS.donor);
+      }
+      setDraftRestored(false);
+      setDraftSaved(false);
+      setResult(data.donor);
+      setAvailable(data.donor.isAvailable);
+      showToast({
+        title: t.toast.donorRegisteredTitle,
+        description: fill(t.toast.donorRegisteredBody, {
+          group: data.donor.bloodGroup,
+          city: data.donor.city,
+          district: data.donor.district,
+        }),
+        variant: "success",
+      });
+    } catch {
+      setFormError(t.donorForm.errNetwork);
+      setRetryAvailable(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setFormError(null);
@@ -330,65 +577,7 @@ export function DonorForm({
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    setSubmitting(true);
-    try {
-      const effectiveChannel: AlertChannel =
-        wantsEmail && emailConsent ? alertChannel : "WHATSAPP";
-      const res = await fetch("/api/donors", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          contactPhone: phone,
-          bloodGroup,
-          district,
-          city: city || districtInfo?.cities[0] || district,
-          alertChannel: effectiveChannel,
-          email: trimmedEmail,
-          emailOptIn: wantsEmail && emailConsent,
-          whatsappOptIn: effectiveChannel !== "EMAIL",
-          smsOptIn: smsConfigured && smsOptIn,
-          voiceOptIn: voiceConfigured && voiceOptIn,
-          predictiveOptIn,
-          donatedRecently,
-          publicListed,
-        }),
-      });
-      const data = (await res.json()) as {
-        donor?: DonorResult & { eligibleNow: boolean };
-        error?: string;
-        errors?: Record<string, string>;
-      };
-      if (!res.ok || !data.donor) {
-        setErrors(
-          Object.fromEntries(
-            Object.entries(data.errors ?? {}).map(([field, message]) => [
-              field,
-              translateServerMessage(lang, message),
-            ]),
-          ),
-        );
-        setFormError(
-          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
-        );
-        return;
-      }
-      setResult(data.donor);
-      setAvailable(data.donor.isAvailable);
-      showToast({
-        title: t.toast.donorRegisteredTitle,
-        description: fill(t.toast.donorRegisteredBody, {
-          group: data.donor.bloodGroup,
-          city: data.donor.city,
-          district: data.donor.district,
-        }),
-        variant: "success",
-      });
-    } catch {
-      setFormError(t.donorForm.errNetwork);
-    } finally {
-      setSubmitting(false);
-    }
+    await sendDonor();
   }
 
   async function copyDonorId() {
@@ -1146,10 +1335,43 @@ export function DonorForm({
       </label>
       </details>
 
+      {draftRestored && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] text-ink-soft"
+        >
+          <span>{t.common.draftRestored}</span>
+          <button
+            type="button"
+            onClick={discardDraft}
+            className="min-h-9 font-semibold text-blood underline"
+          >
+            {t.common.draftDiscard}
+          </button>
+        </div>
+      )}
+      {draftSaved && !draftRestored && (
+        <p role="status" className="mt-2 text-[11px] text-ink-soft">
+          {t.common.draftSaved}
+        </p>
+      )}
+
       {formError && (
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2.5 text-[12px] font-medium text-blood-dark">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {formError}
+          <div>
+            <p>{formError}</p>
+            {retryAvailable && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void sendDonor()}
+                className="mt-1.5 inline-flex min-h-9 items-center font-semibold text-blood underline disabled:opacity-60"
+              >
+                {t.common.tryAgain}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
