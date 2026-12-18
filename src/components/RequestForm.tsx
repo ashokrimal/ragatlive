@@ -37,6 +37,10 @@ import {
   fillRequestFieldsFromSpeech,
   type VoiceFieldKey,
 } from "@/features/voice/voice-fields";
+import {
+  posterStatusPath,
+  savePosterToken,
+} from "@/features/requests/poster-access";
 
 interface FormState {
   bloodGroup: BloodGroup | "";
@@ -221,6 +225,7 @@ export function RequestForm({
       });
       const data = (await response.json()) as {
         request?: { shortCode: string };
+        closeToken?: string;
         error?: string;
         errors?: Record<string, string>;
       };
@@ -241,7 +246,11 @@ export function RequestForm({
       }
 
       setVoiceConfirmed(false);
-      router.push(`/r/${data.request.shortCode}?new=1`);
+      const token = data.closeToken?.trim() ?? "";
+      if (token && typeof window !== "undefined") {
+        savePosterToken(window.sessionStorage, data.request.shortCode, token);
+      }
+      router.push(posterStatusPath(data.request.shortCode, token, true));
     } catch {
       setFormError(t.requestForm.errNetwork);
     } finally {
