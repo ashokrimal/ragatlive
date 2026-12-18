@@ -56,11 +56,11 @@ These are real limits. Do not describe the project as fully accessible until
 they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
-  VoiceOver or TalkBack.
+  VoiceOver or TalkBack. Use the manual device checklist below.
 - **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium for public pages. A person has not yet done a manual 200% browser-zoom pass on a real device. Request-status and admin pages are covered by automated axe checks now, but they still need a manual zoom and screen-reader check.
-- **Contrast over gradients and images.** Automated checks pass for text,
-  placeholders and control borders on the nine public pages. Text drawn over the
-  hero gradient or over an image still needs a manual check with a contrast tool.
+- **Contrast over gradients and images.** Automated checks cover the fixed
+  colour tokens, and axe covers rendered text labels. Text drawn over the hero
+  gradient, a photo or another image still needs the manual check below.
 - **Voice input depends on the browser.** The request form voice button needs a
   browser with the Speech Recognition API and microphone permission. Other
   browsers show a message and keep the typed form. Live voice recognition and
@@ -141,13 +141,45 @@ Use NVDA on Windows, VoiceOver on macOS or iOS, or TalkBack on Android. Check:
 2. Set the width to 320 px.
 3. Check that the request form, the board and the language picker still work.
 
-### Request-status and admin checklist
+### Manual device checklist
 
-1. Open a live request page and each admin page (`/admin/login`, `/admin/alerts`, `/admin/deliveries`, `/admin/analytics`, `/admin/hospitals`, `/admin/moderation`, `/admin/ops`).
-2. With a screen reader, check the page title, heading order, form labels, table headers, status messages and dialog focus.
-3. Set browser zoom to 200% and width to 320 px. Check that tables and forms scroll or wrap without cutting off controls.
-4. Tab through the page. Every control must have a visible focus ring and a clear name.
-5. Check text over gradients and coloured badges with a contrast tool.
+Use a real phone or computer. Run this checklist after a visual change. Write the device, browser, assistive tool and date in the table below.
+
+**Screen reader** (NVDA, VoiceOver or TalkBack)
+
+- [ ] Home: the page title, main heading, live board cards, filters and language picker are read in a useful order.
+- [ ] Request form: every label, hint and error text is read. The submit result is announced.
+- [ ] Request-status page (`/r/<code>`): the status, contact state and action buttons are read. A changed status is announced.
+- [ ] Donor page: labels, eligibility errors and the read-aloud button are read.
+- [ ] Admin pages (`/admin/login`, `/admin/alerts`, `/admin/deliveries`, `/admin/analytics`, `/admin/hospitals`, `/admin/moderation`, `/admin/ops`): page title, heading order, form labels, table headers, status messages and dialog focus are read.
+- [ ] After switching to Nepali, the reading voice and language change.
+
+**200% zoom**
+
+- [ ] Desktop browser at 200% zoom (1280 px screen becomes 640 px layout width): the home board, request form and status page need no sideways scroll except wide tables.
+- [ ] Request-status page: cards, buttons and the share area wrap without cut-off text.
+- [ ] Admin pages: tables scroll inside their box. Forms and buttons stay usable and no control is cut off.
+- [ ] Phone at 320 px width: the same pages stay usable with no overlapping text.
+
+**Contrast over gradients and images**
+
+- [ ] Home hero and spotlight card: white text over the dark gradient and image overlay is easy to read.
+- [ ] Status banners and coloured badges: text passes 4.5:1 on their gradient ends (3:1 for large text).
+- [ ] High-contrast setting: borders, focus ring and muted text are still clear.
+
+**Record a result**
+
+| Device and date | Browser and tool | Pages checked | Result and issue |
+| --- | --- | --- | --- |
+| | | | |
+
+### Automated colour check
+
+`npm test` also checks the fixed colour tokens in `src/app/globals.css` with the
+WCAG contrast formula: text on paper, white and blush; white on filled buttons;
+the hero grid gradient worst case; focus outline; borders; and high-contrast
+overrides. This is in `tests/a11y-contrast.test.ts`. Text over photos and other
+images still needs the manual check above.
 
 ### Automated tools
 
