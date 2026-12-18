@@ -579,6 +579,20 @@ export const en = {
       "Also call me with a voice message for matching requests in my district.",
     predictiveOptInLabel:
       "Also warn me when high demand is expected this week for a blood group I can donate to in my district. At most one such warning every two weeks.",
+    voiceTitle: "Speak your details",
+    voiceHelp:
+      "Tap the mic and say your name, blood group, district and phone number. Example: My name is Ram Bahadur, O positive, Kathmandu, 98XXXXXXXX.",
+    voiceStart: "Speak details",
+    voiceListening: "Listening… tap to stop",
+    voiceDone: "Filled the fields from your voice. Check them below.",
+    voiceUnavailable: "Voice input is not available in this browser.",
+    voiceError: "Could not hear you. Try again or type the details.",
+    voiceReadAloud: "Read details aloud",
+    voiceReadback:
+      "Name: {name}. Blood group: {bloodGroup}. District: {district}. City: {city}. Phone: {phone}.",
+    voiceNotSet: "not set",
+    voiceSpeakDone: "Reading your details aloud.",
+    voiceSpeakUnavailable: "Read aloud is not available in this browser.",
     submitting: "Saving…",
     submit: "Register as donor",
     noAccountShort: "No login required · pause alerts anytime",

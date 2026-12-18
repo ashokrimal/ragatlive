@@ -12,6 +12,7 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
+  Volume2,
 } from "lucide-react";
 import { getActiveCountryPack } from "@/data/countries";
 
@@ -28,6 +29,9 @@ import { cn, isValidPhoneInput } from "@/shared/utils";
 import { fill, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { useToast } from "./Toast";
+import { VoiceButton } from "./VoiceButton";
+import { fillDonorFieldsFromSpeech } from "@/features/voice/donor-fields";
+import { speakText } from "@/features/voice/speech";
 
 interface DonorResult {
   donorCode: string | null;
@@ -101,6 +105,7 @@ export function DonorForm({
   const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
   const [sendingEmailOtp, setSendingEmailOtp] = useState(false);
   const [verifyingEmailOtp, setVerifyingEmailOtp] = useState(false);
+  const [speechStatus, setSpeechStatus] = useState("");
   const { lang, t } = useLang();
   const { showToast } = useToast();
 
@@ -611,8 +616,88 @@ export function DonorForm({
     },
   ];
 
+  const readbackText = fill(t.donorForm.voiceReadback, {
+    name: name.trim() || t.donorForm.voiceNotSet,
+    bloodGroup: bloodGroup || t.donorForm.voiceNotSet,
+    district: district || t.donorForm.voiceNotSet,
+    city: city || t.donorForm.voiceNotSet,
+    phone: phone.trim() || t.donorForm.voiceNotSet,
+  });
+
+  function fillDonorVoice(transcript: string) {
+    const next = fillDonorFieldsFromSpeech(
+      { name, phone, bloodGroup, district, city },
+      transcript,
+    );
+    setName(next.name);
+    setPhone(next.phone);
+    setBloodGroup(next.bloodGroup);
+    setDistrict(next.district);
+    setCity(next.city);
+    if (next.phone.trim() !== verifiedPhone) {
+      setPhoneVerified(false);
+      setPublicListed(false);
+      setOtpSent(false);
+      setOtpCode("");
+      setOtpError(null);
+    }
+    setChannelVerify(null);
+    setVerifyError(null);
+    setErrors({});
+    setFormError(null);
+    setSpeechStatus("");
+  }
+
+  function readAloud() {
+    if (!speakText(readbackText, lang)) {
+      setSpeechStatus(t.donorForm.voiceSpeakUnavailable);
+      return;
+    }
+    setSpeechStatus(t.donorForm.voiceSpeakDone);
+  }
+
   return (
     <form onSubmit={submit} className="card p-5 sm:p-6">
+      <section className="mb-5 rounded-xl border border-line bg-paper p-4">
+        <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
+          {t.donorForm.voiceTitle}
+        </h2>
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+          {t.donorForm.voiceHelp}
+        </p>
+        <VoiceButton
+          className="mt-3"
+          onTranscript={fillDonorVoice}
+          labels={{
+            start: t.donorForm.voiceStart,
+            listening: t.donorForm.voiceListening,
+            done: t.donorForm.voiceDone,
+            unavailable: t.donorForm.voiceUnavailable,
+            error: t.donorForm.voiceError,
+          }}
+        />
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={readAloud}
+            className="btn btn-outline min-h-11 px-4 text-[13px]"
+          >
+            <Volume2 className="h-4 w-4" aria-hidden />
+            <span>{t.donorForm.voiceReadAloud}</span>
+          </button>
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-1.5 text-[11px] text-ink-soft"
+          >
+            {speechStatus}
+          </p>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+            {readbackText}
+          </p>
+        </div>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="donor-name">

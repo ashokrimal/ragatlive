@@ -40,15 +40,31 @@ function getRecognitionCtor(): SpeechRecognitionCtor | null {
  * Recognition API when available, shows a visible text label, and announces
  * its state through a live region.
  */
+export interface VoiceButtonLabels {
+  start: string;
+  listening: string;
+  done: string;
+  unavailable: string;
+  error: string;
+}
+
 export function VoiceButton({
   onTranscript,
   className = "",
+  labels,
 }: {
   onTranscript: (text: string) => void;
   className?: string;
+  labels?: VoiceButtonLabels;
 }) {
   const { lang, t } = useLang();
-  const r = t.requestForm;
+  const r: VoiceButtonLabels = labels ?? {
+    start: t.requestForm.voiceStart,
+    listening: t.requestForm.voiceListening,
+    done: t.requestForm.voiceDone,
+    unavailable: t.requestForm.voiceUnavailable,
+    error: t.requestForm.voiceError,
+  };
   const [supported, setSupported] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [status, setStatus] = useState("");
@@ -61,7 +77,7 @@ export function VoiceButton({
     const Ctor = getRecognitionCtor();
     if (!Ctor) {
       setSupported(false);
-      setStatus(r.voiceUnavailable);
+      setStatus(r.unavailable);
       return;
     }
     if (listening) return;
@@ -79,11 +95,11 @@ export function VoiceButton({
         .trim();
       if (text) {
         onTranscript(text);
-        setStatus(r.voiceDone);
+        setStatus(r.done);
       }
     };
     recognition.onerror = () => {
-      setStatus(r.voiceError);
+      setStatus(r.error);
     };
     recognition.onend = () => {
       setListening(false);
@@ -94,7 +110,7 @@ export function VoiceButton({
       setListening(true);
     } catch {
       setListening(false);
-      setStatus(r.voiceError);
+      setStatus(r.error);
     }
   }
 
@@ -112,14 +128,14 @@ export function VoiceButton({
         ) : (
           <Mic className="h-4 w-4" aria-hidden />
         )}
-        <span>{listening ? r.voiceListening : r.voiceStart}</span>
+        <span>{listening ? r.listening : r.start}</span>
       </button>
       <p
         role="status"
         aria-live="polite"
         className="mt-1.5 text-[11px] text-ink-soft"
       >
-        {status || (supported === false ? r.voiceUnavailable : "")}
+        {status || (supported === false ? r.unavailable : "")}
       </p>
     </div>
   );
