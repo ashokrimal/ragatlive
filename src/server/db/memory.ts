@@ -1255,7 +1255,9 @@ export function memRenewRequestByToken(
 export function memListAlertCandidates(
   request: BloodRequest,
   limit: number,
+  options: { widen?: boolean } = {},
 ): AlertCandidate[] {
+  const widen = options.widen === true;
   const groups = COMPATIBLE_GROUPS[request.bloodGroup] ?? [];
   if (groups.length === 0 || limit <= 0) return [];
   const cooldownCutoff = Date.now() - 90 * 86400_000;
@@ -1271,7 +1273,15 @@ export function memListAlertCandidates(
         districts.length > 0
           ? districts.includes(request.district)
           : d.district === request.district;
-      if (!districtOk) return false;
+      if (widen ? districtOk : !districtOk) return false;
+      if (
+        widen &&
+        getStore().donorAlerts.some(
+          (a) => a.requestId === request.id && a.phone === d.phone,
+        )
+      ) {
+        return false;
+      }
       if (!d.isAvailable) return false;
       if (d.alertsPaused) return false;
       const quietHour = isQuietHour(d.quietHoursStart, d.quietHoursEnd, new Date());
