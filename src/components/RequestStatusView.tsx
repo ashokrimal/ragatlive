@@ -131,7 +131,7 @@ export function RequestStatusView({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setOfferError(data.error ?? "Could not send your offer.");
+        setOfferError(data.error ?? t.requestStatus.errOffer);
         setOfferStatus("error");
         return;
       }
@@ -150,7 +150,7 @@ export function RequestStatusView({
         /* keep current state */
       }
     } catch {
-      setOfferError("Could not send your offer.");
+      setOfferError(t.requestStatus.errOffer);
       setOfferStatus("error");
     }
   }
@@ -171,13 +171,13 @@ export function RequestStatusView({
         request?: typeof request;
       };
       if (!res.ok || !data.request) {
-        setManageError(data.error ?? "Could not update this request.");
+        setManageError(data.error ?? t.requestStatus.errUpdate);
         return;
       }
       setRequest(data.request);
-      setManageMessage("Updated.");
+      setManageMessage(t.requestStatus.updated);
     } catch {
-      setManageError("Could not update this request.");
+      setManageError(t.requestStatus.errUpdate);
     } finally {
       setManageBusy(false);
     }
@@ -335,7 +335,7 @@ export function RequestStatusView({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setMarkError("Copy failed — long-press the link to copy it.");
+      setMarkError(t.requestStatus.errCopy);
     }
   }
 
@@ -354,7 +354,7 @@ export function RequestStatusView({
         error?: string;
       };
       if (!res.ok || !data.request) {
-        setMarkError(data.error ?? "Could not update the request.");
+        setMarkError(data.error ?? t.requestStatus.errUpdateRequest);
         return;
       }
       setRequest(data.request);
@@ -366,7 +366,7 @@ export function RequestStatusView({
         variant: "success",
       });
     } catch {
-      setMarkError("Network error — try again.");
+      setMarkError(t.requestStatus.errNetwork);
     } finally {
       setMarking(false);
     }
@@ -456,28 +456,28 @@ export function RequestStatusView({
     ? {
         wrapper: "border-blood-dark bg-gradient-to-br from-blood to-blood-dark text-white",
         icon: <span className="live-dot text-white" />,
-        title: "Blood still needed",
-        subtitle: `${request.urgency === "CRITICAL" ? "Critical case" : "Open request"} · ${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`,
+        title: t.requestStatus.bannerActiveTitle,
+        subtitle: `${request.urgency === "CRITICAL" ? t.requestStatus.bannerCritical : t.requestStatus.bannerOpen} · ${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`,
       }
     : fulfilled
       ? {
           wrapper: "border-safe bg-gradient-to-br from-safe to-[#145435] text-white",
           icon: <CheckCircle2 className="h-4 w-4" />,
-          title: "Request fulfilled",
-          subtitle: "Contact number hidden · donor alerts stopped",
+          title: t.requestStatus.bannerFulfilledTitle,
+          subtitle: t.requestStatus.bannerFulfilledSubtitle,
         }
       : cancelled
         ? {
             wrapper: "border-ink bg-ink text-white",
             icon: <Lock className="h-4 w-4" />,
-            title: "Request cancelled",
-            subtitle: "This request is no longer open",
+            title: t.requestStatus.bannerCancelledTitle,
+            subtitle: t.requestStatus.bannerCancelledSubtitle,
           }
         : {
             wrapper: "border-[#43383b] bg-[#43383b] text-white",
             icon: <Clock className="h-4 w-4" />,
-            title: "Request expired",
-            subtitle: "This request passed its 24-hour window",
+            title: t.requestStatus.bannerExpiredTitle,
+            subtitle: t.requestStatus.bannerExpiredSubtitle,
           };
 
   return (
@@ -520,15 +520,14 @@ export function RequestStatusView({
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-safe/25 bg-safe-soft p-3.5 text-[13px] text-ink">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
               <div className="flex-1">
-                <strong className="font-bold">Your request is live.</strong> Share
-                the link below in your WhatsApp groups — it updates
-                automatically.
+                <strong className="font-bold">{t.requestStatus.liveTitle}</strong>{" "}
+                {t.requestStatus.liveShare}
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewBadge(false)}
                 className="text-safe hover:text-ink"
-                aria-label="Dismiss"
+                aria-label={t.requestStatus.dismiss}
               >
                 ✕
               </button>
@@ -548,8 +547,9 @@ export function RequestStatusView({
             <div className="mt-4 flex items-center gap-3 rounded-xl border border-safe/25 bg-safe-soft p-3.5 text-[13px] text-ink">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
               <p>
-                Marked fulfilled. The board and every shared link now show{" "}
-                <strong>FULFILLED</strong>, and the contact number is hidden.
+                {t.requestStatus.markedFulfilled}{" "}
+                <strong>{t.requestStatus.fulfilledWord}</strong>
+                {t.requestStatus.markedFulfilledTail}
               </p>
             </div>
           </motion.div>
@@ -653,7 +653,7 @@ export function RequestStatusView({
             </span>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/90">
-                Request {request.shortCode}
+                {fill(t.requestStatus.requestLabel, { code: request.shortCode })}
               </p>
               <h1 className="mt-0.5 text-xl font-extrabold leading-tight sm:text-2xl">
                 {banner.title}
@@ -665,7 +665,7 @@ export function RequestStatusView({
             {request.urgency === "CRITICAL" ? (
               <span
                 role="status"
-                aria-label="Urgent critical blood request"
+                aria-label={t.requestStatus.criticalAria}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-bold shadow-sm",
                   isActive
@@ -674,7 +674,7 @@ export function RequestStatusView({
                 )}
               >
                 <TriangleAlert className="h-3.5 w-3.5 shrink-0 text-ink" aria-hidden />
-                {lang === "ne" ? t.card.urgencyUrgent : "Urgent"}
+                {t.card.urgencyUrgent}
               </span>
             ) : (
               <UrgencyPill urgency={request.urgency} tone="onDark" />
@@ -759,9 +759,14 @@ export function RequestStatusView({
               <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 font-semibold text-ink">
                   <Droplet className="h-3.5 w-3.5 text-blood" />
-                  {request.unitsNeeded} unit{request.unitsNeeded > 1 ? "s" : ""}
+                  {fill(
+                    request.unitsNeeded === 1
+                      ? t.requestStatus.unitOne
+                      : t.requestStatus.unitMany,
+                    { n: request.unitsNeeded },
+                  )}
                   { (request.unitsArranged ?? 0) > 0
-                    ? ` (${request.unitsArranged} arranged)`
+                    ? ` ${fill(t.requestStatus.arrangedCount, { n: request.unitsArranged ?? 0 })}`
                     : "" }
                 </span>
                 {request.component && request.component !== "WHOLE_BLOOD" && (
@@ -774,7 +779,9 @@ export function RequestStatusView({
                   {relativeTime(lang, request.createdAt, now, t)}
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1 text-ink-soft">
-                  via {request.source === "WHATSAPP" ? "WhatsApp" : "Web"}
+                  {fill(t.requestStatus.via, {
+                    source: request.source === "WHATSAPP" ? "WhatsApp" : t.requestStatus.unknownSource,
+                  })}
                 </span>
               </div>
             </div>
@@ -784,7 +791,7 @@ export function RequestStatusView({
             {request.patientName && (
               <div>
                 <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
-                  Patient
+                  {t.requestStatus.patient}
                 </dt>
                 <dd className="mt-0.5 font-medium text-ink">
                   {request.patientName}
@@ -793,7 +800,7 @@ export function RequestStatusView({
             )}
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
-                Compatible donors
+                {t.requestStatus.compatibleDonors}
               </dt>
               <dd className="mt-1 flex flex-wrap gap-1">
                 {compatibleDonorGroups(request.bloodGroup).map((group) => (
@@ -808,21 +815,21 @@ export function RequestStatusView({
             </div>
             <div>
               <dt className="text-[10px] font-bold uppercase tracking-wide text-ink-soft">
-                {fulfilled ? "Fulfilled" : "Window"}
+                {fulfilled ? t.requestStatus.fulfilled : t.requestStatus.window}
               </dt>
               <dd className="mt-0.5 font-medium text-ink">
                 {fulfilled && request.fulfilledAt
                   ? relativeTime(lang, request.fulfilledAt, now, t)
                   : isActive
                     ? `${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`
-                    : "24h window closed"}
+                    : t.requestStatus.windowClosed}
               </dd>
             </div>
           </dl>
 
           {request.notes && (
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-950">
-              <span className="font-bold">Note from the family: </span>
+              <span className="font-bold">{t.requestStatus.noteFromFamily}{" "}</span>
               {request.notes}
             </div>
           )}
@@ -832,11 +839,19 @@ export function RequestStatusView({
               <CheckCircle2 className="h-4 w-4 shrink-0 text-safe" />
               <span>
                 <strong className="font-bold">
-                  {request.respondedDonors} donor
-                  {request.respondedDonors === 1 ? "" : "s"}
+                  {fill(
+                    request.respondedDonors === 1
+                      ? t.requestStatus.donorOne
+                      : t.requestStatus.donorMany,
+                    { n: request.respondedDonors },
+                  )}
                 </strong>{" "}
-                {request.respondedDonors === 1 ? "has" : "have"} offered to donate
-                and the family has been notified.
+                {fill(t.requestStatus.offeredTail, {
+                  verb:
+                    request.respondedDonors === 1
+                      ? t.requestStatus.offeredVerbOne
+                      : t.requestStatus.offeredVerbMany,
+                })}
               </span>
             </div>
           )}
@@ -846,8 +861,8 @@ export function RequestStatusView({
               <TriangleAlert className="h-4 w-4 shrink-0 text-amber-700" />
               <span>
                 {!hasAlertRows
-                  ? "No matching donors were alerted for this request yet. Share the link so more people see it."
-                  : "Donor alerts have not been delivered yet; the system is retrying."}
+                  ? t.requestStatus.noAlerts
+                  : t.requestStatus.alertsRetrying}
               </span>
             </div>
           )}
@@ -856,11 +871,20 @@ export function RequestStatusView({
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-paper px-3.5 py-3 text-[12px] text-ink-soft">
               <span className="inline-flex items-center gap-1.5 font-bold text-ink">
                 <MessageCircle className="h-4 w-4 text-safe" />
-                {alertsDelivered} donor{alertsDelivered === 1 ? "" : "s"} alerted
+                {fill(
+                  alertsDelivered === 1
+                    ? t.requestStatus.donorsAlertedOne
+                    : t.requestStatus.donorsAlertedMany,
+                  { n: alertsDelivered },
+                )}
               </span>
-              {alerts.pending > 0 && <span>{alerts.pending} pending</span>}
+              {alerts.pending > 0 && (
+                <span>{fill(t.requestStatus.pendingCount, { n: alerts.pending })}</span>
+              )}
               {alerts.failed > 0 && (
-                <span className="text-blood">{alerts.failed} failed</span>
+                <span className="text-blood">
+                  {fill(t.requestStatus.failedCount, { n: alerts.failed })}
+                </span>
               )}
               {alerts.byChannel && (
                 <span className="flex flex-wrap gap-2">
@@ -877,13 +901,18 @@ export function RequestStatusView({
                     }
                     return (
                       <span key={channel}>
-                        {channel}: {counts.sent} sent, {counts.failed} failed, {counts.pending} pending
+                        {fill(t.requestStatus.channelCounts, {
+                          channel,
+                          sent: counts.sent,
+                          failed: counts.failed,
+                          pending: counts.pending,
+                        })}
                       </span>
                     );
                   })}
                 </span>
               )}
-              <span>Updates live as donors reply.</span>
+              <span>{t.requestStatus.updatesLive}</span>
             </div>
           )}
 
@@ -892,7 +921,7 @@ export function RequestStatusView({
             {isActive && request.contactPhone ? (
               <>
                 <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-                  Call the family
+                  {t.requestStatus.callFamily}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-xl font-extrabold tracking-tight text-ink">
@@ -903,7 +932,7 @@ export function RequestStatusView({
                       href={`tel:${contactPhoneFull ?? request.contactPhone}`}
                       className="btn btn-blood min-h-11 px-4 text-[13px]"
                     >
-                      <Phone className="h-4 w-4" /> Call
+                      <Phone className="h-4 w-4" /> {t.requestStatus.call}
                     </a>
                     <a
                       href={waChatLink(
@@ -920,8 +949,7 @@ export function RequestStatusView({
                 </div>
                 <p className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-soft">
                   <ShieldCheck className="h-3.5 w-3.5 text-safe" />
-                  Shown only while the request is active. Hidden automatically
-                  after 24h or when fulfilled.
+                  {t.requestStatus.shownWhileActive}
                 </p>
               </>
             ) : (
@@ -931,12 +959,12 @@ export function RequestStatusView({
                 </span>
                 <div>
                   <p className="text-[13px] font-bold text-ink">
-                    Contact number hidden
+                    {t.requestStatus.contactHidden}
                   </p>
                   <p className="mt-0.5 text-[12px] leading-relaxed text-ink-soft">
                     {fulfilled
-                      ? "Blood was arranged. The family's number has been removed from this page and from the public board."
-                      : "This request is no longer active, so the number is no longer public."}
+                      ? t.requestStatus.contactHiddenFulfilled
+                      : t.requestStatus.contactHiddenClosed}
                   </p>
 
                 </div>
@@ -946,11 +974,11 @@ export function RequestStatusView({
           {isActive && (
             <div className="mt-4 rounded-xl border border-line bg-white p-4">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-                I can donate
+                {t.requestStatus.canDonate}
               </p>
               {offerStatus === "done" ? (
                 <p className="mt-2 text-[13px] font-semibold text-safe">
-                  Thank you. The family has been notified.
+                  {t.requestStatus.offerThanks}
                 </p>
               ) : !offerOpen ? (
                 <button
@@ -958,7 +986,7 @@ export function RequestStatusView({
                   onClick={() => setOfferOpen(true)}
                   className="btn btn-blood mt-2 min-h-11 px-4 text-[13px]"
                 >
-                  I can donate
+                  {t.requestStatus.canDonate}
                 </button>
               ) : (
                 <form onSubmit={submitOffer} className="mt-2 space-y-2">
@@ -966,12 +994,12 @@ export function RequestStatusView({
                     type="text"
                     value={offerName}
                     onChange={(e) => setOfferName(e.target.value)}
-                    placeholder="Your name"
+                    placeholder={t.requestStatus.yourName}
                     className="w-full rounded-lg border border-line px-3 py-2 text-[13px]"
                     required
                   />
                   <label className="flex items-center gap-2 text-[12px] text-ink-soft">
-                    ETA (minutes)
+                    {t.requestStatus.etaMinutes}
                     <input
                       type="number"
                       min={5}
@@ -990,14 +1018,16 @@ export function RequestStatusView({
                       disabled={offerStatus === "submitting"}
                       className="btn btn-blood min-h-11 px-4 text-[13px]"
                     >
-                      {offerStatus === "submitting" ? "Sending..." : "Send offer"}
+                      {offerStatus === "submitting"
+                        ? t.requestStatus.sending
+                        : t.requestStatus.sendOffer}
                     </button>
                     <button
                       type="button"
                       onClick={() => setOfferOpen(false)}
                       className="btn btn-outline min-h-11 px-4 text-[13px]"
                     >
-                      Cancel
+                      {t.requestStatus.cancel}
                     </button>
                   </div>
                 </form>
@@ -1009,10 +1039,13 @@ export function RequestStatusView({
         {closeToken && isActive && (
           <section className="card p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-              Manage request
+              {t.requestStatus.manageRequest}
             </p>
             <p className="mt-1 text-[12px] text-ink-soft">
-              {request.unitsArranged ?? 0} of {request.unitsNeeded} units arranged.
+              {fill(t.requestStatus.unitsArrangedLine, {
+                arranged: request.unitsArranged ?? 0,
+                needed: request.unitsNeeded,
+              })}
             </p>
             {manageError && (
               <p className="mt-2 text-[11px] font-medium text-blood">{manageError}</p>
@@ -1022,7 +1055,7 @@ export function RequestStatusView({
             )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label className="text-[12px] text-ink-soft">
-                Units needed
+                {t.requestStatus.unitsNeeded}
                 <input
                   type="number"
                   min={1}
@@ -1040,12 +1073,12 @@ export function RequestStatusView({
                 }
                 className="btn btn-outline min-h-11 px-3 text-[12px]"
               >
-                Update units
+                {t.requestStatus.updateUnits}
               </button>
             </div>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <label className="text-[12px] text-ink-soft">
-                Units arranged
+                {t.requestStatus.unitsArranged}
                 <input
                   type="number"
                   min={0}
@@ -1063,7 +1096,7 @@ export function RequestStatusView({
                 }
                 className="btn btn-outline min-h-11 px-3 text-[12px]"
               >
-                Set progress
+                {t.requestStatus.setProgress}
               </button>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -1073,7 +1106,7 @@ export function RequestStatusView({
                 onClick={() => manageAction({ action: "EXTEND", hours: 24 })}
                 className="btn btn-outline min-h-11 px-3 text-[12px]"
               >
-                Extend 24 hours
+                {t.requestStatus.extend24}
               </button>
               <button
                 type="button"
@@ -1081,7 +1114,7 @@ export function RequestStatusView({
                 onClick={() => manageAction({ action: "CANCELLED" })}
                 className="btn btn-outline min-h-11 px-3 text-[12px]"
               >
-                Close request
+                {t.requestStatus.closeRequest}
               </button>
             </div>
           </section>
@@ -1150,13 +1183,13 @@ export function RequestStatusView({
                           request?: typeof request;
                         };
                         if (!res.ok || !data.request) {
-                          setManageError(data.error ?? "Could not update this request.");
+                          setManageError(data.error ?? t.requestStatus.errUpdate);
                           return;
                         }
                         setRequest(data.request);
                         setManageMessage(t.requestStatus.outcomeRecorded);
                       } catch {
-                        setManageError("Could not update this request.");
+                        setManageError(t.requestStatus.errUpdate);
                       } finally {
                         setManageBusy(false);
                       }
@@ -1186,13 +1219,13 @@ export function RequestStatusView({
                           request?: typeof request;
                         };
                         if (!res.ok || !data.request) {
-                          setManageError(data.error ?? "Could not update this request.");
+                          setManageError(data.error ?? t.requestStatus.errUpdate);
                           return;
                         }
                         setRequest(data.request);
                         setManageMessage(t.requestStatus.outcomeRecorded);
                       } catch {
-                        setManageError("Could not update this request.");
+                        setManageError(t.requestStatus.errUpdate);
                       } finally {
                         setManageBusy(false);
                       }
@@ -1278,7 +1311,7 @@ export function RequestStatusView({
         <aside className="space-y-4">
           <div className="card p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
-              Share this request
+              {t.requestStatus.shareRequest}
             </p>
             <a
               href={waShareLink(shareText)}
@@ -1286,7 +1319,7 @@ export function RequestStatusView({
               rel="noopener noreferrer"
               className="btn btn-safe mt-3 min-h-11 w-full text-[13px]"
             >
-              <Share2 className="h-4 w-4" /> Share on WhatsApp
+              <Share2 className="h-4 w-4" /> {t.requestStatus.shareWhatsapp}
             </a>
             <button
               type="button"
@@ -1298,7 +1331,7 @@ export function RequestStatusView({
               ) : (
                 <Copy className="h-4 w-4" />
               )}
-              {copied ? "Link copied" : "Copy live link"}
+              {copied ? t.requestStatus.copied : t.requestStatus.copyLink}
             </button>
             <p className="mt-2 break-all rounded-lg bg-paper px-2.5 py-2 font-mono text-[11px] text-ink-soft">
               {shareUrl}
@@ -1310,23 +1343,21 @@ export function RequestStatusView({
                 rel="noopener noreferrer"
                 className="btn btn-outline mt-2 min-h-11 w-full text-[13px]"
               >
-                <MessageCircle className="h-4 w-4 text-safe" /> Open WhatsApp
+                <MessageCircle className="h-4 w-4 text-safe" /> {t.requestStatus.openWhatsapp}
               </a>
             )}
             <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
-              The WhatsApp preview shows the blood group, hospital and live status
-              automatically.
+              {t.requestStatus.whatsappPreviewNote}
             </p>
           </div>
 
           {isActive ? (
             <div className="card border-blood/20 p-5">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-blood">
-                Are you the family?
+                {t.requestStatus.familyTitle}
               </p>
               <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
-                Close the request the moment blood is arranged. This stops donor
-                calls and hides the phone number.
+                {t.requestStatus.familyBody}
               </p>
 
               <AnimatePresence mode="wait" initial={false}>
@@ -1341,7 +1372,7 @@ export function RequestStatusView({
                     transition={{ duration: 0.2, ease: EASE }}
                     className="btn btn-ink mt-3 min-h-11 w-full text-[13px]"
                   >
-                    <CheckCircle2 className="h-4 w-4" /> Mark as fulfilled
+                    <CheckCircle2 className="h-4 w-4" /> {t.requestStatus.markFulfilled}
                   </motion.button>
                 ) : closeToken ? (
                 <motion.form
@@ -1381,7 +1412,7 @@ export function RequestStatusView({
                       ) : (
                         <Check className="h-4 w-4" />
                       )}
-                      Confirm
+                      {t.requestStatus.confirm}
                     </button>
                     <button
                       type="button"
@@ -1391,7 +1422,7 @@ export function RequestStatusView({
                       }}
                       className="btn btn-outline min-h-11 px-3 text-[13px]"
                     >
-                      Cancel
+                      {t.requestStatus.cancel}
                     </button>
                   </div>
                 </motion.form>
@@ -1411,15 +1442,17 @@ export function RequestStatusView({
                 <CheckCircle2 className="h-5 w-5" />
               </span>
               <p className="mt-2.5 text-[13px] font-bold text-ink">
-                {fulfilled ? "Saved lives today" : expired ? "Window closed" : "Request cancelled"}
+                {fulfilled
+                  ? t.requestStatus.savedLives
+                  : expired
+                    ? t.requestStatus.windowClosedTitle
+                    : t.requestStatus.bannerCancelledTitle}
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-ink-soft">
-                {fulfilled
-                  ? "Thank you for keeping the network honest — closing a request is as important as posting one."
-                  : "Post a fresh request if blood is still needed."}
+                {fulfilled ? t.requestStatus.thankYou : t.requestStatus.postFresh}
               </p>
               <Link href="/request" className="btn btn-outline mt-3 min-h-11 w-full text-[12px]">
-                Post a new request
+                {t.requestStatus.postNew}
               </Link>
             </div>
           )}

@@ -16,7 +16,9 @@ const COUNTRY = getActiveCountryPack();
 const DISTRICTS = COUNTRY.districts;
 import type { BloodBank } from "@/data/blood-banks";
 import { cn } from "@/shared/utils";
+import { fill } from "@/shared/i18n";
 import { formatPlace } from "@/shared/place";
+import { useLang } from "./LanguageProvider";
 
 function distanceKm(
   a: { lat: number; lng: number },
@@ -47,6 +49,7 @@ const inputClass =
   "h-11 w-full rounded-xl border border-line-strong bg-white px-3 text-[14px] text-ink outline-none placeholder:text-ink-soft focus:border-blood focus:ring-3 focus:ring-blood/15";
 
 export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
+  const { t } = useLang();
   const [query, setQuery] = useState("");
   const [district, setDistrict] = useState("");
   const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(null);
@@ -91,7 +94,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
   function locate() {
     setGeoError(null);
     if (!("geolocation" in navigator)) {
-      setGeoError("This browser cannot share a location.");
+      setGeoError(t.bloodBank.geoUnsupported);
       return;
     }
     setLocating(true);
@@ -104,7 +107,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
         setLocating(false);
       },
       () => {
-        setGeoError("Location was not shared. You can still filter by district.");
+        setGeoError(t.bloodBank.geoDenied);
         setLocating(false);
       },
       { timeout: 10_000, maximumAge: 300_000 },
@@ -118,10 +121,10 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
     setThanks(null);
 
     const next: Record<string, string> = {};
-    if (name.trim().length < 3) next.name = "Enter the blood bank name.";
-    if (!newDistrict) next.district = "Choose a district.";
+    if (name.trim().length < 3) next.name = t.bloodBank.errName;
+    if (!newDistrict) next.district = t.bloodBank.errDistrict;
     if (!/^[+]?[\d][\d\s()-]{5,18}\d$/.test(phone.trim())) {
-      next.phone = "Enter a phone number people can call.";
+      next.phone = t.bloodBank.errPhone;
     }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -149,10 +152,10 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
       };
       if (!res.ok || !data.ok) {
         setErrors(data.errors ?? {});
-        setFormError(data.error ?? "Could not send the entry. Try again.");
+        setFormError(data.error ?? t.bloodBank.errSend);
         return;
       }
-      setThanks(data.message ?? "Thank you. A volunteer will check it.");
+      setThanks(data.message ?? t.bloodBank.thanks);
       setName("");
       setNewDistrict("");
       setCity("");
@@ -161,7 +164,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
       setPhoneAlt("");
       setHours("");
     } catch {
-      setFormError("Network error. Check your connection and try again.");
+      setFormError(t.bloodBank.errNetwork);
     } finally {
       setSubmitting(false);
     }
@@ -173,7 +176,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
         <div className="grid gap-3 sm:grid-cols-[1fr_14rem_auto]">
           <div>
             <label className="label" htmlFor="bank-search">
-              Search
+              {t.bloodBank.search}
             </label>
             <div className="relative">
               <Search
@@ -184,14 +187,14 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 id="bank-search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Name, city, address or number"
+                placeholder={t.bloodBank.searchPlaceholder}
                 className={`${inputClass} pl-9`}
               />
             </div>
           </div>
           <div>
             <label className="label" htmlFor="bank-district">
-              District
+              {t.bloodBank.district}
             </label>
             <select
               id="bank-district"
@@ -199,7 +202,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
               onChange={(event) => setDistrict(event.target.value)}
               className={inputClass}
             >
-              <option value="">All districts</option>
+              <option value="">{t.bloodBank.allDistricts}</option>
               {DISTRICTS.map((d) => (
                 <option key={d.name} value={d.name}>
                   {d.name}
@@ -215,7 +218,11 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
               className="btn btn-outline min-h-11 w-full px-4 text-[13px] sm:w-auto"
             >
               <Navigation className="h-4 w-4" aria-hidden />
-              {locating ? "Locating…" : origin ? "Location on" : "Near me"}
+              {locating
+                ? t.bloodBank.locating
+                : origin
+                  ? t.bloodBank.locationOn
+                  : t.bloodBank.nearMe}
             </button>
           </div>
         </div>
@@ -223,9 +230,14 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
           <p className="mt-2 text-[12px] text-blood">{geoError}</p>
         )}
         <p className="mt-3 text-[12px] text-ink-soft" role="status">
-          {results.length} blood bank{results.length === 1 ? "" : "s"}
-          {district ? ` in ${district}` : ""}
-          {origin ? ", nearest first" : ". Use Near me to sort by distance"}.
+          {fill(
+            results.length === 1
+              ? t.bloodBank.resultsOne
+              : t.bloodBank.resultsMany,
+            { n: results.length },
+          )}
+          {district ? fill(t.bloodBank.resultsIn, { district }) : ""}
+          {origin ? t.bloodBank.resultsNearest : t.bloodBank.resultsHint}.
         </p>
       </section>
 
@@ -234,26 +246,27 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
           <div className="card mt-4 p-8 text-center">
             <MapPin className="mx-auto h-8 w-8 text-blood" />
             <h2 className="mt-3 text-lg font-bold text-ink">
-              No blood bank is listed in {district} yet.
+              {fill(t.bloodBank.emptyDistrictTitle, { district })}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-soft">
-              Call{" "}
+              {t.bloodBank.emergencyNoteBefore}{" "}
               <a
                 href="tel:102"
                 className="font-semibold text-blood underline underline-offset-4"
               >
                 102
               </a>
-              , go to the nearest hospital, or send the bank&apos;s number below.
+              {t.bloodBank.emergencyNoteAfter}
             </p>
           </div>
         ) : (
           <div className="card mt-4 p-8 text-center">
             <MapPin className="mx-auto h-8 w-8 text-blood" />
-            <h2 className="mt-3 text-lg font-bold text-ink">No match.</h2>
+            <h2 className="mt-3 text-lg font-bold text-ink">
+              {t.bloodBank.noMatch}
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-[13px] text-ink-soft">
-              Try a different district or a shorter search. You can add a blood
-              bank below.
+              {t.bloodBank.noMatchBody}
             </p>
           </div>
         )
@@ -274,12 +287,12 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                   </span>
                 ) : bank.community ? (
                   <span className="shrink-0 rounded-md bg-paper px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-soft">
-                    Community
+                    {t.bloodBank.community}
                   </span>
                 ) : (
                   <BadgeCheck
                     className="h-4 w-4 shrink-0 text-safe"
-                    aria-label="Checked number"
+                    aria-label={t.bloodBank.checkedNumber}
                   />
                 )}
               </div>
@@ -313,20 +326,17 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold text-ink">
-              Add a blood bank
+              {t.bloodBank.addTitle}
             </h2>
             <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-ink-soft">
-              Know a blood bank or hospital unit that is missing? Send its
-              number with the form below. A volunteer will call it and check
-              it before it appears on this page. Do not send a private number.
-              This usually takes a few days. You can also use{" "}
+              {t.bloodBank.addBody}{" "}
               <a
                 href="mailto:?subject=Add%20a%20blood%20bank&body=Name%3A%0ADistrict%3A%0APhone%3A"
                 className="font-semibold text-blood underline underline-offset-4"
               >
-                email
+                {t.bloodBank.email}
               </a>{" "}
-              if the form does not work.
+              {t.bloodBank.emailAfter}
             </p>
           </div>
           <button
@@ -336,7 +346,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             aria-expanded={formOpen}
           >
             <Plus className="h-4 w-4" aria-hidden />
-            {formOpen ? "Close form" : "Add a number"}
+            {formOpen ? t.bloodBank.closeForm : t.bloodBank.addNumber}
           </button>
         </div>
 
@@ -344,14 +354,14 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
           <form onSubmit={submit} className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="bank-name">
-                Blood bank name
+                {t.bloodBank.bankName}
               </label>
               <input
                 id="bank-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className={inputClass}
-                placeholder="e.g. District Hospital Blood Bank"
+                placeholder={t.bloodBank.bankNamePlaceholder}
               />
               {errors.name && (
                 <p className="mt-1 text-[11px] font-medium text-blood">
@@ -361,7 +371,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             </div>
             <div>
               <label className="label" htmlFor="bank-new-district">
-                District
+                {t.bloodBank.district}
               </label>
               <select
                 id="bank-new-district"
@@ -369,7 +379,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 onChange={(event) => setNewDistrict(event.target.value)}
                 className={inputClass}
               >
-                <option value="">Choose district</option>
+                <option value="">{t.bloodBank.chooseDistrict}</option>
                 {DISTRICTS.map((d) => (
                   <option key={d.name} value={d.name}>
                     {d.name}
@@ -384,31 +394,31 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             </div>
             <div>
               <label className="label" htmlFor="bank-city">
-                City
+                {t.bloodBank.city}
               </label>
               <input
                 id="bank-city"
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 className={inputClass}
-                placeholder="e.g. Butwal"
+                placeholder={t.bloodBank.cityPlaceholder}
               />
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="bank-address">
-                Address
+                {t.bloodBank.address}
               </label>
               <input
                 id="bank-address"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 className={inputClass}
-                placeholder="Street, ward or landmark"
+                placeholder={t.bloodBank.addressPlaceholder}
               />
             </div>
             <div>
               <label className="label" htmlFor="bank-phone">
-                Phone
+                {t.bloodBank.phone}
               </label>
               <input
                 id="bank-phone"
@@ -416,7 +426,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 className={inputClass}
-                placeholder="071-123456 or 98XXXXXXXX"
+                placeholder={t.bloodBank.phonePlaceholder}
               />
               {errors.phone && (
                 <p className="mt-1 text-[11px] font-medium text-blood">
@@ -426,7 +436,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             </div>
             <div>
               <label className="label" htmlFor="bank-phone-alt">
-                Second phone (optional)
+                {t.bloodBank.secondPhone}
               </label>
               <input
                 id="bank-phone-alt"
@@ -438,14 +448,14 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="bank-hours">
-                Opening hours (optional)
+                {t.bloodBank.hours}
               </label>
               <input
                 id="bank-hours"
                 value={hours}
                 onChange={(event) => setHours(event.target.value)}
                 className={inputClass}
-                placeholder="e.g. 24 hours, or 8am–5pm"
+                placeholder={t.bloodBank.hoursPlaceholder}
               />
             </div>
 
@@ -467,7 +477,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
                 disabled={submitting}
                 className={cn("btn btn-blood min-h-11 px-4 text-[13px]")}
               >
-                {submitting ? "Sending…" : "Send for review"}
+                {submitting ? t.bloodBank.sending : t.bloodBank.sendForReview}
               </button>
             </div>
           </form>

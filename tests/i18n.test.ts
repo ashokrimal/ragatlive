@@ -181,6 +181,41 @@ test("request and donor forms do not embed English OTP text", async () => {
   }
 });
 
+test("public status, blood bank, certificate and donor pages do not embed English text", async () => {
+  const files = [
+    "src/components/RequestStatusView.tsx",
+    "src/components/BloodBankDirectory.tsx",
+    "src/components/CertificatePreview.tsx",
+    "src/components/DonorDirectoryView.tsx",
+  ];
+  const sources = await Promise.all(
+    files.map((file) => readFile(join(process.cwd(), file), "utf8")),
+  );
+  const banned = [
+    "Your request is live.",
+    "Blood still needed",
+    "Contact number hidden",
+    "I can donate",
+    "Manage request",
+    "Add a blood bank",
+    "No match.",
+    "Near me",
+    "Your donation certificate",
+    "Preview PDF",
+    "Donors who chose to be seen.",
+    "No public donors yet.",
+  ];
+  for (const [index, source] of sources.entries()) {
+    for (const phrase of banned) {
+      assert.equal(
+        source.includes(phrase),
+        false,
+        `${files[index]} still has "${phrase}"`,
+      );
+    }
+  }
+});
+
 test("the dictionary type is exported for new language files", () => {
   const sample: Dict = dictionaries.en;
   assert.equal(typeof sample.common.languageLabel, "string");

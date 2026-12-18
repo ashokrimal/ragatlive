@@ -5,10 +5,13 @@ import { Download, FileText, Loader2, ShieldCheck } from "lucide-react";
 
 import { getActiveCountryPack } from "@/data/countries";
 import { isValidPhoneInput } from "@/shared/utils";
+import { fill } from "@/shared/i18n";
+import { useLang } from "./LanguageProvider";
 
 const COUNTRY = getActiveCountryPack();
 
 export function CertificatePreview({ donorId }: { donorId: string }) {
+  const { t } = useLang();
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +28,7 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
     event.preventDefault();
     setError(null);
     if (!isValidPhoneInput(phone)) {
-      setError(`Enter the ${COUNTRY.demonym} mobile number you registered with.`);
+      setError(fill(t.certificate.errorInvalid, { demonym: COUNTRY.demonym }));
       return;
     }
 
@@ -38,7 +41,7 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? "Could not build the certificate.");
+        setError(data.error ?? t.certificate.errorBuild);
         return;
       }
       const blob = await res.blob();
@@ -46,7 +49,7 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
       setUrl(URL.createObjectURL(blob));
       setFilename(`ragatlive-certificate-${donorId.slice(0, 8)}.pdf`);
     } catch {
-      setError("Network error. Check your connection and try again.");
+      setError(t.certificate.errorNetwork);
     } finally {
       setLoading(false);
     }
@@ -59,17 +62,16 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
           <FileText className="h-5 w-5" />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-ink">Your donation certificate</h2>
+          <h2 className="text-lg font-bold text-ink">{t.certificate.title}</h2>
           <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
-            Preview the certificate before you download it. Enter the number you
-            registered with so only you can generate it.
+            {t.certificate.body}
           </p>
         </div>
       </div>
 
       <form onSubmit={preview} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="certificate-phone">
-          Registered phone number
+          {t.certificate.phoneLabel}
         </label>
         <input
           id="certificate-phone"
@@ -77,7 +79,7 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
           onChange={(event) => setPhone(event.target.value)}
           inputMode="tel"
           autoComplete="tel"
-          placeholder="98XXXXXXXX"
+          placeholder={t.certificate.phonePlaceholder}
           className="input min-h-11 flex-1"
         />
         <button
@@ -90,7 +92,7 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
           ) : (
             <FileText className="h-4 w-4" />
           )}
-          Preview PDF
+          {t.certificate.preview}
         </button>
       </form>
 
@@ -104,16 +106,16 @@ export function CertificatePreview({ donorId }: { donorId: string }) {
         <div className="mt-4 space-y-3">
           <iframe
             src={url}
-            title="Certificate preview"
+            title={t.certificate.iframeTitle}
             className="h-[360px] w-full rounded-xl border border-line bg-white"
           />
           <a href={url} download={filename} className="btn btn-outline min-h-11 px-4 text-[13px]">
             <Download className="h-4 w-4" />
-            Download PDF
+            {t.certificate.download}
           </a>
           <p className="flex items-center gap-1.5 text-[11px] text-ink-soft">
             <ShieldCheck className="h-3.5 w-3.5 text-safe" />
-            The certificate is self-reported. It is not proof of a transfusion.
+            {t.certificate.note}
           </p>
         </div>
       )}
