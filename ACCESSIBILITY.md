@@ -33,7 +33,7 @@ that need work.
 | Motion | No essential action depends on animation. Animations and smooth scrolling follow the operating system's reduce-motion setting. | `src/app/globals.css`, `src/components/MotionProvider.tsx` |
 | User settings | A header button opens accessibility settings for reduced motion, high contrast, and larger text. On phones, the button is in the header menu. The choice is saved in the browser and applied on every page. | `src/components/AccessibilityProvider.tsx`, `src/components/AccessibilitySettings.tsx`, `src/components/SiteHeader.tsx`, `src/app/globals.css` |
 | Names in the certificate | A Devanagari donor name or place prints with an embedded Noto Sans Devanagari font (SIL OFL). Latin names stay on Helvetica. | `src/server/certificate.ts`, `public/fonts/` |
-| Automated check | `npm test` runs axe-core on nine public pages with the WCAG 2.2 A/AA rules. Colour contrast is not covered. | `tests/a11y.test.ts` |
+| Automated check | `npm test` runs axe-core with the WCAG 2.2 A/AA rules on the ten public pages, a live request-status page (`/r/<code>`), `/admin/login` and the signed-in admin pages. Colour contrast is not covered. | `tests/a11y.test.ts` |
 
 ### Keyboard shortcuts
 
@@ -57,7 +57,7 @@ they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
   VoiceOver or TalkBack.
-- **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium. A person has not yet done a manual 200% browser-zoom pass on a real device. The request-status and admin pages are not covered.
+- **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium for public pages. A person has not yet done a manual 200% browser-zoom pass on a real device. Request-status and admin pages are covered by automated axe checks now, but they still need a manual zoom and screen-reader check.
 - **Contrast over gradients and images.** Automated checks pass for text,
   placeholders and control borders on the nine public pages. Text drawn over the
   hero gradient or over an image still needs a manual check with a contrast tool.
@@ -140,6 +140,14 @@ Use NVDA on Windows, VoiceOver on macOS or iOS, or TalkBack on Android. Check:
 1. In the browser dev tools, set the network to Slow 3G.
 2. Set the width to 320 px.
 3. Check that the request form, the board and the language picker still work.
+
+### Request-status and admin checklist
+
+1. Open a live request page and each admin page (`/admin/login`, `/admin/alerts`, `/admin/deliveries`, `/admin/analytics`, `/admin/hospitals`, `/admin/moderation`, `/admin/ops`).
+2. With a screen reader, check the page title, heading order, form labels, table headers, status messages and dialog focus.
+3. Set browser zoom to 200% and width to 320 px. Check that tables and forms scroll or wrap without cutting off controls.
+4. Tab through the page. Every control must have a visible focus ring and a clear name.
+5. Check text over gradients and coloured badges with a contrast tool.
 
 ### Automated tools
 

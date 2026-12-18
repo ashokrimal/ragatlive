@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 
 import axe from "axe-core";
 import { JSDOM, VirtualConsole } from "jsdom";
+import { createSessionValue } from "../src/server/auth/admin";
 
 /**
  * Automated accessibility check with axe-core for the public pages.
@@ -32,7 +33,20 @@ const PAGES = [
   "/limitations",
   "/privacy-policy",
   "/terms-of-service",
+  "/admin/login",
 ];
+
+const ADMIN_PAGES = [
+  "/admin/alerts",
+  "/admin/deliveries",
+  "/admin/analytics",
+  "/admin/hospitals",
+  "/admin/moderation",
+  "/admin/ops",
+];
+
+const TEST_ADMIN_EMAIL = "a11y@example.com";
+const TEST_ADMIN_SECRET = "a11y-test-admin-secret";
 
 const AXE_TAGS = [
   "wcag2a",
@@ -110,6 +124,8 @@ before(async () => {
         DATABASE_URL: databaseUrl,
         NEXT_DIST_DIR: DIST_DIR,
         NEXT_TELEMETRY_DISABLED: "1",
+        ADMIN_EMAILS: TEST_ADMIN_EMAIL,
+        ADMIN_SESSION_SECRET: TEST_ADMIN_SECRET,
       },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
@@ -141,57 +157,107 @@ after(() => {
   }
 });
 
+async function assertNoAxeViolations(page: string, html: string) {
+  const dom = new JSDOM(html, {
+    url: `${baseUrl}${page}`,
+    runScripts: "outside-only",
+    pretendToBeVisual: true,
+    virtualConsole: new VirtualConsole(),
+  });
+
+  dom.window.eval(axe.source);
+  const results = await (
+    dom.window as unknown as {
+      axe: {
+        run: (
+          element: Document,
+          options: Record<string, unknown>,
+        ) => Promise<{
+          violations: Array<{
+            id: string;
+            impact: string | null;
+            help: string;
+            nodes: Array<{ target: unknown[] }>;
+          }>;
+        }>;
+      };
+    }
+  ).axe.run(dom.window.document, {
+    runOnly: { type: "tag", values: AXE_TAGS },
+    rules: { "color-contrast": { enabled: false } },
+  });
+
+  const summary = results.violations
+    .map(
+      (violation) =>
+        `- ${violation.id} (${violation.impact ?? "unknown"}): ${violation.help}\n` +
+        violation.nodes
+          .map((node) => `    ${node.target.join(" ")}`)
+          .join("\n"),
+    )
+    .join("\n");
+
+  assert.equal(
+    results.violations.length,
+    0,
+    `${page} has accessibility violations:\n${summary}`,
+  );
+}
+
+async function fetchPage(page: string, cookie?: string) {
+  const response = await fetch(`${baseUrl}${page}`, {
+    headers: cookie ? { cookie } : undefined,
+    signal: AbortSignal.timeout(120_000),
+  });
+  return { response, html: await response.text() };
+}
+
 for (const page of PAGES) {
   test(`axe: ${page} has no WCAG violations`, { timeout: 120_000 }, async () => {
-    const response = await fetch(`${baseUrl}${page}`, {
-      signal: AbortSignal.timeout(120_000),
-    });
+    const { response, html } = await fetchPage(page);
     assert.equal(response.status, 200, `${page} did not return 200`);
-
-    const html = await response.text();
-    const dom = new JSDOM(html, {
-      url: `${baseUrl}${page}`,
-      runScripts: "outside-only",
-      pretendToBeVisual: true,
-      virtualConsole: new VirtualConsole(),
-    });
-
-    dom.window.eval(axe.source);
-    const results = await (
-      dom.window as unknown as {
-        axe: {
-          run: (
-            element: Document,
-            options: Record<string, unknown>,
-          ) => Promise<{
-            violations: Array<{
-              id: string;
-              impact: string | null;
-              help: string;
-              nodes: Array<{ target: unknown[] }>;
-            }>;
-          }>;
-        };
-      }
-    ).axe.run(dom.window.document, {
-      runOnly: { type: "tag", values: AXE_TAGS },
-      rules: { "color-contrast": { enabled: false } },
-    });
-
-    const summary = results.violations
-      .map(
-        (violation) =>
-          `- ${violation.id} (${violation.impact ?? "unknown"}): ${violation.help}\n` +
-          violation.nodes
-            .map((node) => `    ${node.target.join(" ")}`)
-            .join("\n"),
-      )
-      .join("\n");
-
-    assert.equal(
-      results.violations.length,
-      0,
-      `${page} has accessibility violations:\n${summary}`,
-    );
+    await assertNoAxeViolations(page, html);
   });
 }
+
+test("axe: /r/<code> request status has no WCAG violations", { timeout: 120_000 }, async () => {
+  const phone = `98${String(Date.now()).slice(-8)}`;
+  const created = await fetch(`${baseUrl}/api/requests`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      bloodGroup: "O+",
+      component: "WHOLE_BLOOD",
+      unitsNeeded: 1,
+      urgency: "URGENT",
+      district: "Kathmandu",
+      city: "Kathmandu",
+      hospitalName: "Bir Hospital",
+      contactPhone: phone,
+      patientName: "Test Patient",
+      notes: "",
+      website: "",
+    }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  assert.equal(created.status, 201, "could not create a request for a11y check");
+  const body = (await created.json()) as {
+    request: { shortCode: string };
+    closeToken?: string;
+  };
+  const page = `/r/${body.request.shortCode}?new=1&token=${encodeURIComponent(body.closeToken ?? "")}`;
+  const { response, html } = await fetchPage(page);
+  assert.equal(response.status, 200, `${page} did not return 200`);
+  await assertNoAxeViolations(`/r/${body.request.shortCode}`, html);
+});
+
+test("axe: signed-in admin pages have no WCAG violations", { timeout: 240_000 }, async () => {
+  process.env.ADMIN_EMAILS = TEST_ADMIN_EMAIL;
+  process.env.ADMIN_SESSION_SECRET = TEST_ADMIN_SECRET;
+  const cookie = `ragatlive_admin=${createSessionValue(TEST_ADMIN_EMAIL)}`;
+  for (const page of ADMIN_PAGES) {
+    const { response, html } = await fetchPage(page, cookie);
+    assert.equal(response.status, 200, `${page} did not return 200`);
+    await assertNoAxeViolations(page, html);
+  }
+});
