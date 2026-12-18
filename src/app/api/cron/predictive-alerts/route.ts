@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkCronAuth } from "@/server/auth/cron";
 import { runDemandForecastJob } from "@/server/alerts/predictive";
+import { logCronRun } from "@/server/cron-runs";
 
 /**
  * Weekly predictive sweep. Forecasts next week's demand by district and
@@ -30,6 +31,12 @@ export async function GET(request: Request) {
     console.info(
       `[ragatlive] cron predictive-alerts: ${result.forecasts} cells forecast, ${result.spikes} spike(s), ${result.sent} sent, ${result.failed} failed`,
     );
+    await logCronRun("predictive-alerts", "SUCCESS", {
+      forecasts: result.forecasts,
+      spikes: result.spikes,
+      sent: result.sent,
+      failed: result.failed,
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -50,6 +57,9 @@ export async function GET(request: Request) {
       "[ragatlive] cron predictive-alerts failed",
       (error as Error).message,
     );
+    await logCronRun("predictive-alerts", "FAILED", {
+      error: (error as Error).message,
+    });
     return NextResponse.json(
       { ok: false, error: "Predictive alert sweep failed." },
       { status: 503 },

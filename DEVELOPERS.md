@@ -410,6 +410,7 @@ They are not linked from the public site.
 | Page | Purpose |
 | --- | --- |
 | `/admin/alerts` | Failed donor alerts and delivery counts |
+| `/admin/ops` | Operator health check: latest cron run per job, stale jobs, recent failed alerts and an admin-only retry action |
 | `/admin/moderation` | Reported requests |
 | `/admin/hospitals` | Verified hospital list |
 | `/admin/analytics` | Anonymous usage and impact totals |
