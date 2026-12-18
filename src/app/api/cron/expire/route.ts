@@ -3,6 +3,7 @@ import { expireStale } from "@/server/db";
 import { escalateUnansweredRequests } from "@/server/alerts/escalation";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { checkCronAuth } from "@/server/auth/cron";
+import { logCronRun } from "@/server/cron-runs";
 
 /**
  * 24-hour expiry sweep, scheduled by `vercel.json` (daily on Vercel's Hobby
@@ -37,6 +38,12 @@ export async function GET(request: Request) {
     console.info(
       `[ragatlive] cron expire: ${expired.length} request(s) expired, ${notified} notified`,
     );
+    await logCronRun("expire", "SUCCESS", {
+      expired: expired.length,
+      notified,
+      escalated: escalation.checked,
+      widenedNotified: escalation.widenedNotified,
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -56,6 +63,7 @@ export async function GET(request: Request) {
       "[ragatlive] cron expire failed",
       (error as Error).message,
     );
+    await logCronRun("expire", "FAILED", { error: (error as Error).message });
     return NextResponse.json(
       { ok: false, error: "Expiry sweep failed." },
       { status: 503 },

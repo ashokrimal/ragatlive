@@ -442,4 +442,13 @@ ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS outcome_at timestamptz;
 -- Re-engagement reminders: record when a donor last received a reminder, so
 -- the same donor is not messaged again inside the repeat window.
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS reengagement_sent_at timestamptz;
+-- Cron run history for the operator view: one row per sweep attempt.
+CREATE TABLE IF NOT EXISTS cron_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  job varchar(60) NOT NULL,
+  status varchar(10) NOT NULL CHECK (status IN ('SUCCESS','FAILED')),
+  summary jsonb,
+  ran_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cron_runs_job_ran_idx ON cron_runs (job, ran_at DESC);
 `;

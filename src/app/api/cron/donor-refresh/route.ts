@@ -4,6 +4,7 @@ import { deactivateStaleDonors } from "@/server/db";
 import { runDonorReengagement } from "@/server/alerts/reengagement";
 import { checkCronAuth } from "@/server/auth/cron";
 import { DONOR_FRESHNESS } from "@/server/donor-freshness";
+import { logCronRun } from "@/server/cron-runs";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,11 @@ export async function GET(request: Request) {
     console.info(
       `[ragatlive] donor refresh: ${reengagement.sent} re-engagement reminder(s), ${reengagement.failed} failed, ${deactivated} stale donor(s) switched off`,
     );
+    await logCronRun("donor-refresh", "SUCCESS", {
+      deactivated,
+      reengagementSent: reengagement.sent,
+      reengagementFailed: reengagement.failed,
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -48,6 +54,9 @@ export async function GET(request: Request) {
       "[ragatlive] donor refresh failed",
       (error as Error).message,
     );
+    await logCronRun("donor-refresh", "FAILED", {
+      error: (error as Error).message,
+    });
     return NextResponse.json(
       { ok: false, error: "Donor refresh failed." },
       { status: 503 },

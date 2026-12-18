@@ -59,6 +59,7 @@ import type {
   AlertDeliverySummary,
   ChannelDeliveryCounts,
   CreateRequestInput,
+  CronRun,
   EmailAlertCandidate,
   EmailAlertDeliverySummary,
   ExpiredRequestInfo,
@@ -223,6 +224,7 @@ interface MemoryStore {
   donorOffers: MemoryDonorOffer[];
   abuseReports: MemoryAbuseReport[];
   sponsorReports: MemorySponsorReport[];
+  cronRuns: CronRun[];
   webhookDeliveries: Map<string, number>;
 }
 
@@ -242,6 +244,7 @@ function emptyStore(): MemoryStore {
     donorOffers: [],
     abuseReports: [],
     sponsorReports: [],
+    cronRuns: [],
     webhookDeliveries: new Map(),
     demandForecasts: [],
     predictiveAlerts: [],
@@ -266,7 +269,33 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
+  g.__ragatLiveMemoryDb.cronRuns ??= [];
   return g.__ragatLiveMemoryDb;
+}
+
+export function memRecordCronRun(
+  job: string,
+  status: "SUCCESS" | "FAILED",
+  summary: Record<string, unknown> | null = null,
+): CronRun {
+  const run: CronRun = {
+    id: makeId(),
+    job,
+    status,
+    summary: summary ? { ...summary } : null,
+    ranAt: new Date().toISOString(),
+  };
+  getStore().cronRuns.push(run);
+  return run;
+}
+
+export function memListLatestCronRuns(): CronRun[] {
+  const latest = new Map<string, CronRun>();
+  for (const run of getStore().cronRuns) {
+    const current = latest.get(run.job);
+    if (!current || run.ranAt >= current.ranAt) latest.set(run.job, run);
+  }
+  return [...latest.values()];
 }
 
 function normalizeRequest(r: BloodRequest): BloodRequest {

@@ -5,6 +5,7 @@ import {
   releaseRenewalReminder,
 } from "@/server/db";
 import { checkCronAuth } from "@/server/auth/cron";
+import { logCronRun } from "@/server/cron-runs";
 import { sendWhatsAppTemplate } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { telegramChatId } from "@/features/telegram/alerts";
@@ -44,6 +45,9 @@ export async function GET(request: Request) {
   const template = renewalTemplateConfig();
   const telegramReady = Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
   if (!template.configured && !telegramReady) {
+    await logCronRun("renew-reminders", "SUCCESS", {
+      skipped: "not-configured",
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -107,6 +111,11 @@ export async function GET(request: Request) {
     console.info(
       `[ragatlive] cron renew-reminders: ${reminders.length} claimed, ${sent} sent, ${failed} failed`,
     );
+    await logCronRun("renew-reminders", "SUCCESS", {
+      claimed: reminders.length,
+      sent,
+      failed,
+    });
     return NextResponse.json(
       {
         ok: true,
@@ -122,6 +131,9 @@ export async function GET(request: Request) {
       "[ragatlive] cron renew-reminders failed",
       (error as Error).message,
     );
+    await logCronRun("renew-reminders", "FAILED", {
+      error: (error as Error).message,
+    });
     return NextResponse.json(
       { ok: false, error: "Renewal reminder sweep failed." },
       { status: 503 },
