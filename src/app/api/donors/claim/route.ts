@@ -29,6 +29,7 @@ function profile(donor: Donor) {
     availabilitySchedule: donor.availabilitySchedule ?? [],
     availabilityUpdatedAt: donor.availabilityUpdatedAt ?? null,
     publicListed: Boolean(donor.publicListed),
+    predictiveOptIn: donor.predictiveOptIn ?? false,
     phoneVerified: Boolean(donor.phoneVerified),
     emailVerified: Boolean(donor.emailVerified),
     donationCount: donor.donationCount ?? 0,

@@ -625,6 +625,12 @@ export const ne: PartialDict = {
     manageVerifyError: "यो फोन प्रमाणित गर्न सकिएन।",
     pause: "रोक्नुहोस्",
     resume: "सुरु गर्नुहोस्",
+    managePredictiveToggle: "छिमेकी क्षेत्रमा रक्त अभाव सूचना",
+    managePredictiveBody:
+      "तपाईंको क्षेत्रमा तपाईंको रक्त समूहको माग बढ्ने अपेक्षा हुँदा चेतावनी पाउनुहोस्। हरेक दुई हप्तामा बढीमा एक चेतावनी।",
+    managePredictiveAria: "छिमेकी क्षेत्रको रक्त अभाव सूचना खोल्ने वा बन्द गर्ने",
+    managePredictiveSaved: "रक्त अभाव सूचना सुरु भयो।",
+    managePredictiveDisabled: "रक्त अभाव सूचना बन्द भयो।",
     manageEmailToggle: "अति जरुरी अनुरोधका लागि इमेल सूचना",
     manageEmailPlaceholder: "you@example.com",
     manageSaveEmail: "इमेल सूचना सुरक्षित गर्नुहोस्",

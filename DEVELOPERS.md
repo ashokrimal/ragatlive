@@ -331,7 +331,8 @@ personal data must keep this rule.
 alerts. New features must respect availability, compatibility, cooldowns and
 approved WhatsApp templates. Predictive shortage alerts (`src/server/alerts/predictive.ts`,
 `src/shared/demand-forecast.ts`) are stricter: the weekly forecast job only
-messages donors with `predictive_opt_in`, caps each donor to one predictive
+messages donors with `predictive_opt_in` (chosen at registration and changeable
+from the donor page), caps each donor to one predictive
 alert every 14 days and at most 2 per 30 days (env-tunable), and records every
 send in `predictive_alerts` so alert-to-response conversion can be measured
 with `getPredictiveAlertMetrics()`. `PREDICTIVE_ALERT_MAX_PER_FORECAST` caps
@@ -442,4 +443,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-18

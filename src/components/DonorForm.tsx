@@ -1107,9 +1107,18 @@ export function ManageAlerts() {
   const [showDistrictPrefs, setShowDistrictPrefs] = useState(false);
   const [prefDistricts, setPrefDistricts] = useState<string[]>([]);
   const [prefGroups, setPrefGroups] = useState<string[]>([]);
+  const [predictiveOptIn, setPredictiveOptIn] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState<
-    "pause" | "resume" | "email-on" | "email-off" | "send" | "verify" | null
+    | "pause"
+    | "resume"
+    | "email-on"
+    | "email-off"
+    | "predictive-on"
+    | "predictive-off"
+    | "send"
+    | "verify"
+    | null
   >(null);
   const { lang, t } = useLang();
 
@@ -1120,9 +1129,12 @@ export function ManageAlerts() {
         const res = await fetch("/api/donors/claim", { cache: "no-store" });
         if (!res.ok) return;
         const data = (await res.json()) as {
-          donor?: { name: string } | null;
+          donor?: { name: string; predictiveOptIn?: boolean } | null;
         };
-        if (!cancelled) setVerifiedName(data.donor?.name ?? null);
+        if (!cancelled) {
+          setVerifiedName(data.donor?.name ?? null);
+          setPredictiveOptIn(Boolean(data.donor?.predictiveOptIn));
+        }
       } catch {
         // Offline: keep the verify form.
       } finally {
@@ -1189,7 +1201,7 @@ export function ManageAlerts() {
         body: JSON.stringify({ phone, code: code.trim() }),
       });
       const data = (await res.json()) as {
-        donor?: { name: string };
+        donor?: { name: string; predictiveOptIn?: boolean };
         error?: string;
       };
       if (!res.ok || !data.donor) {
@@ -1199,6 +1211,7 @@ export function ManageAlerts() {
         return;
       }
       setVerifiedName(data.donor.name);
+      setPredictiveOptIn(Boolean(data.donor.predictiveOptIn));
       setOtpSent(false);
       setCode("");
       setPhone("");
@@ -1275,6 +1288,38 @@ export function ManageAlerts() {
               email: data.donor.emailMasked ?? trimmedEmail,
             })
           : t.donorForm.manageEmailDisabled,
+      );
+    } catch {
+      setMessage(t.donorForm.manageNetwork);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function updatePredictive(enable: boolean) {
+    setBusy(enable ? "predictive-on" : "predictive-off");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ predictiveOptIn: enable }),
+      });
+      const data = (await res.json()) as {
+        donor?: { predictiveOptIn?: boolean };
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setMessage(
+          translateServerMessage(lang, data.error ?? t.donorForm.manageError),
+        );
+        return;
+      }
+      setPredictiveOptIn(Boolean(data.donor.predictiveOptIn));
+      setMessage(
+        data.donor.predictiveOptIn
+          ? t.donorForm.managePredictiveSaved
+          : t.donorForm.managePredictiveDisabled,
       );
     } catch {
       setMessage(t.donorForm.manageNetwork);
@@ -1394,6 +1439,37 @@ export function ManageAlerts() {
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : null}
               {t.donorForm.resume}
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3 py-2">
+            <div>
+              <p className="text-[11px] font-bold text-ink">
+                {t.donorForm.managePredictiveToggle}
+              </p>
+              <p className="text-[11px] leading-relaxed text-ink-soft">
+                {t.donorForm.managePredictiveBody}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={predictiveOptIn}
+              aria-label={t.donorForm.managePredictiveAria}
+              onClick={() => void updatePredictive(!predictiveOptIn)}
+              disabled={busy !== null}
+              className={cn(
+                "relative h-7 w-12 shrink-0 rounded-full transition",
+                predictiveOptIn ? "bg-safe" : "bg-line-strong",
+                busy !== null && "opacity-60",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all",
+                  predictiveOptIn ? "left-6" : "left-1",
+                )}
+              />
             </button>
           </div>
 
