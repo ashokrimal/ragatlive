@@ -52,3 +52,15 @@ export function fillRequestFieldsFromSpeech(
 
   return next;
 }
+
+export type VoiceFieldKey = keyof VoiceRequestFields;
+
+/** Keys whose values changed after a voice transcript was applied. */
+export function changedVoiceFields(
+  previous: VoiceRequestFields,
+  next: VoiceRequestFields,
+): VoiceFieldKey[] {
+  return (Object.keys(previous) as VoiceFieldKey[]).filter(
+    (key) => previous[key] !== next[key],
+  );
+}

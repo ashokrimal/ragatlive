@@ -32,7 +32,11 @@ import { cn, isValidPhoneInput } from "@/shared/utils";
 import { bloodComponentLabel, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
 import { VoiceButton } from "./VoiceButton";
-import { fillRequestFieldsFromSpeech } from "@/features/voice/voice-fields";
+import {
+  changedVoiceFields,
+  fillRequestFieldsFromSpeech,
+  type VoiceFieldKey,
+} from "@/features/voice/voice-fields";
 
 interface FormState {
   bloodGroup: BloodGroup | "";
@@ -88,6 +92,9 @@ export function RequestForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [voicePending, setVoicePending] = useState<VoiceFieldKey[]>([]);
+  const [voiceConfirmed, setVoiceConfirmed] = useState(false);
+  const [voiceEmpty, setVoiceEmpty] = useState(false);
 
   const districtInfo = useMemo(
     () => DISTRICTS.find((d) => d.name === form.district),
@@ -101,6 +108,9 @@ export function RequestForm({
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (voicePending.length > 0) setVoicePending([]);
+    if (voiceConfirmed) setVoiceConfirmed(false);
+    if (voiceEmpty) setVoiceEmpty(false);
     setErrors((prev) => {
       if (!prev[key as string]) return prev;
       const next = { ...prev };
@@ -109,8 +119,84 @@ export function RequestForm({
     });
   }
 
+  function updateVoiceFields(transcript: string) {
+    const next = fillRequestFieldsFromSpeech(form, transcript);
+    const changed = changedVoiceFields(form, next);
+    setForm((prev) => ({ ...prev, ...next }));
+    setVoicePending(changed);
+    setVoiceConfirmed(false);
+    setVoiceEmpty(changed.length === 0);
+    setFormError(null);
+  }
+
+  function confirmVoiceFields() {
+    setVoicePending([]);
+    setVoiceConfirmed(true);
+    setVoiceEmpty(false);
+    setFormError(null);
+  }
+
+  function editVoiceFields() {
+    setVoicePending([]);
+    setVoiceConfirmed(false);
+    setVoiceEmpty(false);
+    setFormError(null);
+  }
+
+  function voiceSummaryValue(key: VoiceFieldKey): string {
+    switch (key) {
+      case "bloodGroup":
+        return form.bloodGroup || "—";
+      case "component":
+        return bloodComponentLabel(t, form.component);
+      case "unitsNeeded":
+        return `${form.unitsNeeded} ${
+          form.unitsNeeded > 1 ? t.common.units : t.common.unit
+        }`;
+      case "urgency":
+        return urgencyInfo[form.urgency].label;
+      case "district":
+        return form.district || "—";
+      case "city":
+        return form.city || "—";
+      case "hospitalName":
+        return form.hospitalName || "—";
+      case "contactPhone":
+        return form.contactPhone || "—";
+      case "patientName":
+        return form.patientName || "—";
+    }
+  }
+
+  function voiceSummaryLabel(key: VoiceFieldKey): string {
+    switch (key) {
+      case "bloodGroup":
+        return t.requestForm.bloodGroup;
+      case "component":
+        return t.requestForm.componentLabel;
+      case "unitsNeeded":
+        return t.requestForm.unitsLabel;
+      case "urgency":
+        return t.requestForm.urgencyLabel;
+      case "district":
+        return t.requestForm.district;
+      case "city":
+        return t.requestForm.city;
+      case "hospitalName":
+        return t.requestForm.hospital;
+      case "contactPhone":
+        return t.requestForm.phone;
+      case "patientName":
+        return t.requestForm.patient;
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (voicePending.length > 0) {
+      setFormError(t.requestForm.voiceConfirmFirst);
+      return;
+    }
     setFormError(null);
 
     const nextErrors: Record<string, string> = {};
@@ -154,6 +240,7 @@ export function RequestForm({
         return;
       }
 
+      setVoiceConfirmed(false);
       router.push(`/r/${data.request.shortCode}?new=1`);
     } catch {
       setFormError(t.requestForm.errNetwork);
@@ -190,15 +277,71 @@ export function RequestForm({
           <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
             {t.requestForm.voiceHelp}
           </p>
-          <VoiceButton
-            className="mt-3"
-            onTranscript={(text) => {
-              setForm((prev) => ({
-                ...prev,
-                ...fillRequestFieldsFromSpeech(prev, text),
-              }));
-            }}
-          />
+          <VoiceButton className="mt-3" onTranscript={updateVoiceFields} />
+          {voicePending.length > 0 && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-4 rounded-xl border border-amber-300/70 bg-amber-50 p-4"
+            >
+              <h3 className="text-[13px] font-bold text-ink">
+                {t.requestForm.voiceConfirmTitle}
+              </h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {t.requestForm.voiceConfirmBody}
+              </p>
+              <dl className="mt-3 grid gap-1.5 text-[12px]">
+                {voicePending.map((key) => (
+                  <div
+                    key={key}
+                    className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line/60 pb-1 last:border-0"
+                  >
+                    <dt className="font-semibold text-ink-soft">
+                      {voiceSummaryLabel(key)}
+                    </dt>
+                    <dd className="font-bold text-ink">
+                      {voiceSummaryValue(key)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={confirmVoiceFields}
+                  className="btn btn-blood min-h-11 px-4 text-[13px]"
+                >
+                  <Check className="h-4 w-4" aria-hidden />
+                  {t.requestForm.voiceConfirmButton}
+                </button>
+                <button
+                  type="button"
+                  onClick={editVoiceFields}
+                  className="btn btn-outline min-h-11 px-4 text-[13px]"
+                >
+                  {t.requestForm.voiceEditButton}
+                </button>
+              </div>
+            </div>
+          )}
+          {voiceConfirmed && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 text-[12px] font-semibold text-safe"
+            >
+              {t.requestForm.voiceConfirmed}
+            </p>
+          )}
+          {voiceEmpty && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-3 text-[12px] font-semibold text-blood"
+            >
+              {t.requestForm.voiceNoChange}
+            </p>
+          )}
         </section>
 
         {/* Blood group + urgency */}
@@ -501,7 +644,7 @@ export function RequestForm({
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || voicePending.length > 0}
               className="btn btn-blood mt-4 min-h-12 w-full text-[14px] disabled:opacity-70"
             >
               {submitting ? (
