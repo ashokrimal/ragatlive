@@ -75,6 +75,9 @@ export function SiteHeader() {
             ) : (
               <Menu className="h-5 w-5" aria-hidden />
             )}
+            <span className="sr-only">
+              {open ? t.nav.closeMenu : t.nav.openMenu}
+            </span>
           </button>
 
           <Link

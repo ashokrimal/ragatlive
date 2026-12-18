@@ -300,7 +300,8 @@ export function ChatBot() {
               aria-label={chat.close}
               className="grid h-11 w-11 place-items-center rounded-md text-white/90 hover:bg-white/10 hover:text-white"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden />
+              <span className="sr-only">{chat.close}</span>
             </button>
           </div>
 
@@ -376,7 +377,8 @@ export function ChatBot() {
                 disabled={busy}
                 className="grid h-11 w-11 place-items-center rounded-lg bg-blood text-white hover:bg-blood-dark disabled:opacity-50"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4" aria-hidden />
+                <span className="sr-only">{chat.send}</span>
               </button>
             </form>
           </div>
@@ -389,7 +391,12 @@ export function ChatBot() {
         aria-label={open ? chat.close : chat.open}
         className="fixed bottom-4 right-4 z-50 grid h-12 w-12 place-items-center rounded-full bg-blood text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:shadow-xl sm:right-6"
       >
-        {open ? <ChevronDown className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
+        {open ? (
+          <ChevronDown className="h-5 w-5" aria-hidden />
+        ) : (
+          <MessageCircle className="h-5 w-5" aria-hidden />
+        )}
+        <span className="sr-only">{open ? chat.close : chat.open}</span>
       </button>
     </>
   );

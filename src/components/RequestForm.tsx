@@ -31,6 +31,8 @@ import {
 import { cn, isValidPhoneInput } from "@/shared/utils";
 import { bloodComponentLabel, translateServerMessage } from "@/shared/i18n";
 import { useLang } from "./LanguageProvider";
+import { VoiceButton } from "./VoiceButton";
+import { fillRequestFieldsFromSpeech } from "@/features/voice/voice-fields";
 
 interface FormState {
   bloodGroup: BloodGroup | "";
@@ -181,6 +183,24 @@ export function RequestForm({
       </div>
 
       <div className="space-y-5">
+        <section className="card p-5 sm:p-6">
+          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
+            {t.requestForm.voiceTitle}
+          </h2>
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+            {t.requestForm.voiceHelp}
+          </p>
+          <VoiceButton
+            className="mt-3"
+            onTranscript={(text) => {
+              setForm((prev) => ({
+                ...prev,
+                ...fillRequestFieldsFromSpeech(prev, text),
+              }));
+            }}
+          />
+        </section>
+
         {/* Blood group + urgency */}
         <section className="card p-5 sm:p-6">
           <div className="flex items-center justify-between">
@@ -251,9 +271,11 @@ export function RequestForm({
                   onClick={() =>
                     update("unitsNeeded", Math.max(1, form.unitsNeeded - 1))
                   }
+                  title={t.requestForm.unitsDecrease}
                   className="grid h-11 w-11 place-items-center text-ink-soft hover:text-ink"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">{t.requestForm.unitsDecrease}</span>
                 </button>
                 <span className="tabular flex-1 text-center text-base font-bold text-ink">
                   {form.unitsNeeded}
@@ -264,9 +286,11 @@ export function RequestForm({
                   onClick={() =>
                     update("unitsNeeded", Math.min(10, form.unitsNeeded + 1))
                   }
+                  title={t.requestForm.unitsIncrease}
                   className="grid h-11 w-11 place-items-center text-ink-soft hover:text-ink"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">{t.requestForm.unitsIncrease}</span>
                 </button>
               </div>
             </div>
