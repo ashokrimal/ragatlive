@@ -1007,6 +1007,10 @@ export const en = {
     declinedThanks:
       "Thanks for letting us know. We will only send the next forecast when it matters.",
   },
+  reengagement: {
+    message:
+      "RagatLive: it has been a while since you confirmed your donor availability. If you can still donate, open {url} and turn availability on, or reply AVAILABLE. To stop alerts, reply PAUSE.",
+  },
   accessibility: {
     title: "Accessibility settings",
     reduceMotion: "Reduce motion",

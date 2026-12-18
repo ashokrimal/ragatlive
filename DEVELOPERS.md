@@ -51,6 +51,7 @@ Production refuses to use the memory store and reports the database as down.
 | WhatsApp | `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_BOT_NUMBER` (the real public number, digits only, e.g. `9779800000000`; test numbers in the `+1 555` range are rejected and the channel stays hidden) |
 | WhatsApp alerts | `WHATSAPP_ALERT_TEMPLATE` and `WHATSAPP_ALERT_TEMPLATE_LANG` |
 | Predictive alerts | `WHATSAPP_PREDICTIVE_TEMPLATE`, `WHATSAPP_PREDICTIVE_TEMPLATE_LANG`, `PREDICTIVE_ALERT_MAX_PER_FORECAST`, `PREDICTIVE_ALERT_MIN_INTERVAL_DAYS`, `PREDICTIVE_ALERT_MAX_PER_WINDOW` |
+| Re-engagement reminders | `WHATSAPP_REENGAGEMENT_TEMPLATE`, `WHATSAPP_REENGAGEMENT_TEMPLATE_LANG`, `REENGAGEMENT_MAX_PER_RUN` |
 | Renewal reminders | `WHATSAPP_RENEWAL_TEMPLATE` and `WHATSAPP_RENEWAL_TEMPLATE_LANG` |
 | Telegram | `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` |
 | Discord | `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID` |
@@ -344,6 +345,20 @@ alert from the last 7 days that has no response yet. The retention purge
 deletes predictive-alert rows after 90 days; the frequency caps only look
 back 30 days.
 
+**Donor re-engagement.** The daily `GET`/`POST /api/cron/donor-refresh` cron
+calls `runDonorReengagement()` from `src/server/alerts/reengagement.ts` before
+it switches off stale donors. A donor is due once when the last confirmation
+is at least 60 days old, the donor is still available and not paused, the
+donation cooldown (90 days) has passed, the donor is not stale (180 days),
+the current UTC hour is outside quiet hours, and no reminder was sent in the
+last 90 days. The rules live in `isDueForReengagement()` in
+`src/server/donor-freshness.ts`, and each successful send records
+`donors.reengagement_sent_at`. One reminder goes to the first ready linked
+transport. WhatsApp needs the approved `WHATSAPP_REENGAGEMENT_TEMPLATE` with
+one body parameter, the donor page URL; Telegram and Discord use the
+`reengagement` dictionary string. Cron responses include a `reengagement`
+summary: candidates, sent, failed and skipped.
+
 **Webhook integrity.** Inbound WhatsApp deliveries must carry a valid
 `X-Hub-Signature-256` built with `WHATSAPP_APP_SECRET`; the site compares it in
 constant time. A retried delivery is acknowledged once and ignored the second
@@ -370,7 +385,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET`/`POST` | `/api/cron/expire` | Expire old requests and escalate unanswered ones |
 | `GET`/`POST` | `/api/cron/retry-alerts` | Retry failed alerts |
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
-| `GET`/`POST` | `/api/cron/donor-refresh` | Refresh donor state |
+| `GET`/`POST` | `/api/cron/donor-refresh` | Switch off stale donors and send re-engagement reminders (paused alerts, quiet hours, cooldown and repeat cap respected) |
 | `GET`/`POST` | `/api/cron/renew-reminders` | Send pre-expiry renew links |
 | `GET`/`POST` | `/api/cron/predictive-alerts` | Weekly demand forecast by district/blood group; pre-alert opted-in donors in spiking cells |
 | `GET`/`POST` | `/api/webhooks/whatsapp` | WhatsApp verification and messages |
