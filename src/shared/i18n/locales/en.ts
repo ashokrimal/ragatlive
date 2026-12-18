@@ -480,7 +480,16 @@ export const en = {
       "Tap the mic and say blood group, hospital, district and number. Example: O+ urgent 2 units at Lumbini Hospital Butwal 98XXXXXXXX.",
     voiceStart: "Speak request",
     voiceListening: "Listening… tap to stop",
-    voiceDone: "Filled the fields from your voice. Check them before posting.",
+    voiceDone: "Filled the fields from your voice. Check them below.",
+    voiceConfirmTitle: "Check the voice-filled fields",
+    voiceConfirmBody:
+      "Check these values. If they are correct, confirm before posting.",
+    voiceConfirmButton: "Confirm details",
+    voiceEditButton: "Edit details",
+    voiceConfirmed: "Voice details confirmed. You can post now.",
+    voiceConfirmFirst: "Confirm or edit the voice-filled fields before posting.",
+    voiceNoChange:
+      "No request details were found in your speech. Try again or type the details.",
     voiceUnavailable: "Voice input is not available in this browser.",
     voiceError: "Could not hear you. Try again or type the details.",
     errBloodGroup: "Choose the blood group needed.",

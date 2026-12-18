@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
+  changedVoiceFields,
   fillRequestFieldsFromSpeech,
   type VoiceRequestFields,
 } from "../src/features/voice/voice-fields";
@@ -77,11 +78,44 @@ test("voice button uses speech recognition, visible labels, and a live region", 
   assert.match(source, /r\.voiceListening/);
 });
 
+test("voice fields report what changed for confirmation", () => {
+  const filled = fillRequestFieldsFromSpeech(
+    EMPTY,
+    "O+ urgent 2 units at Lumbini Hospital Butwal 9812345678",
+  );
+  const changed = changedVoiceFields(EMPTY, filled);
+  assert.deepEqual(changed.sort(), [
+    "bloodGroup",
+    "city",
+    "contactPhone",
+    "district",
+    "hospitalName",
+    "unitsNeeded",
+    "urgency",
+  ]);
+  assert.deepEqual(changedVoiceFields(filled, filled), []);
+});
+
 test("request form offers voice intake before the manual fields", async () => {
   const source = await read("src/components/RequestForm.tsx");
   assert.match(source, /<VoiceButton/);
-  assert.match(source, /fillRequestFieldsFromSpeech\(prev, text\)/);
+  assert.match(source, /updateVoiceFields/);
+  assert.match(source, /changedVoiceFields\(form, next\)/);
   assert.ok(source.indexOf("<VoiceButton") < source.indexOf("t.requestForm.step1"));
+});
+
+test("voice-filled fields require confirmation before posting", async () => {
+  const source = await read("src/components/RequestForm.tsx");
+  assert.match(source, /t\.requestForm\.voiceConfirmTitle/);
+  assert.match(source, /t\.requestForm\.voiceConfirmBody/);
+  assert.match(source, /onClick=\{confirmVoiceFields\}/);
+  assert.match(source, /onClick=\{editVoiceFields\}/);
+  assert.match(source, /t\.requestForm\.voiceConfirmed/);
+  assert.match(source, /t\.requestForm\.voiceConfirmFirst/);
+  assert.match(source, /role="status"/);
+  assert.match(source, /aria-live="polite"/);
+  assert.match(source, /disabled=\{submitting \|\| voicePending\.length > 0\}/);
+  assert.match(source, /if \(voicePending\.length > 0\) setVoicePending\(\[\]\)/);
 });
 
 test("icon-only controls include text labels for assistive technology", async () => {
