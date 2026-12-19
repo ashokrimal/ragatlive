@@ -1490,6 +1490,8 @@ export const en = {
     operationsAllUrgencies: "All urgencies",
     operationsApply: "Apply",
     impactTitle: "Impact report",
+    noShowDisputesTitle: "No-show disputes",
+    noShowDisputesLead: "Review donor disputes of unfair no-show records.",
     reputationTitle: "Donor reputation distribution",
     impactLead:
       "Median and 90th percentile time to first donor offer, offers per request, fulfilled share, and failed alerts. Aggregate data only.",

@@ -228,6 +228,16 @@ interface MemorySupporterNameRequest {
   reviewedAt: string | null;
 }
 
+interface MemoryNoShowDispute {
+  id: string;
+  donorId: string | null;
+  phone: string;
+  reason: string | null;
+  status: "PENDING" | "RESOLVED" | "REJECTED";
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -242,6 +252,7 @@ interface MemoryStore {
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
+  noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
   abuseReports: MemoryAbuseReport[];
@@ -264,6 +275,7 @@ function emptyStore(): MemoryStore {
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
+    noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
     abuseReports: [],
@@ -3578,4 +3590,69 @@ export function memGetImpactBreakdowns(filter: MemAnalyticsFilter = {}): {
     byUrgency: groupBy("urgency"),
     byDistrict: groupBy("district"),
   };
+}
+
+export function memCreateNoShowDispute(
+  phone: string,
+  donorId: string | null,
+  reason: string | null,
+): { id: string; createdAt: string } {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const dispute = {
+    id: makeId(),
+    donorId,
+    phone: normalized,
+    reason,
+    status: "PENDING" as const,
+    createdAt: new Date().toISOString(),
+    resolvedAt: null,
+  };
+  getStore().noShowDisputes.push(dispute);
+  return { id: dispute.id, createdAt: dispute.createdAt };
+}
+
+export function memListNoShowDisputes(
+  status?: string,
+): Array<{
+  id: string;
+  donorId: string | null;
+  phone: string;
+  reason: string | null;
+  status: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}> {
+  const store = getStore();
+  return store.noShowDisputes
+    .filter((d) => !status || d.status === status)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((d) => ({
+      id: d.id,
+      donorId: d.donorId,
+      phone: d.phone,
+      reason: d.reason,
+      status: d.status,
+      createdAt: d.createdAt,
+      resolvedAt: d.resolvedAt,
+    }));
+}
+
+export function memResolveNoShowDispute(
+  id: string,
+  decision: "RESOLVED" | "REJECTED",
+): boolean {
+  const store = getStore();
+  const dispute = store.noShowDisputes.find((d) => d.id === id);
+  if (!dispute || dispute.status !== "PENDING") return false;
+  dispute.status = decision;
+  dispute.resolvedAt = new Date().toISOString();
+  if (decision === "RESOLVED") {
+    const donor = store.donors.find(
+      (d) => d.phone === dispute.phone || d.waId === dispute.phone || d.id === dispute.donorId,
+    );
+    if (donor && (donor.noShowCount ?? 0) > 0) {
+      donor.noShowCount = (donor.noShowCount ?? 0) - 1;
+    }
+  }
+  return true;
 }

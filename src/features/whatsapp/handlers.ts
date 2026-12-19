@@ -38,6 +38,7 @@ import {
   getRequestById,
   getSession,
   logMessage,
+  createNoShowDispute,
   markDonorDonated,
   recordDonorResponse,
   recordPredictiveResponse,
@@ -529,6 +530,24 @@ export async function handleIncomingMessage(
         `${dictionaries[isNe ? "ne" : "en"].donorForm.donationProofMessage} ${origin}/donors/${donor.id}/certificate`,
         `Update your availability any time at ${origin}/donor`,
       ],
+    };
+  }
+
+  if (/^dispute(?:\s+no[- ]?show)?$/i.test(text)) {
+    const linked = await getDonorForWaId(waId);
+    if (!linked || (linked.noShowCount ?? 0) < 1) {
+      return {
+        replies: isNe
+          ? ["तपाईंसँग विवाद गर्ने कुनै no-show छैन।"]
+          : ["You have no no-show to dispute."],
+      };
+    }
+    await createNoShowDispute(linked.phone ?? waId, null).catch(() => undefined);
+    await logMessage(waId, "OUT", "dispute");
+    return {
+      replies: isNe
+        ? ["तपाईंको विवाद पेश गरियो। एडमिनले समीक्षा गर्नेछ।"]
+        : ["Your dispute has been submitted. An admin will review it."],
     };
   }
 
