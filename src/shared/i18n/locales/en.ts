@@ -33,6 +33,8 @@ export const en = {
       "Neither the phone nor the hospital is verified. Check before you donate.",
     draftRestored: "A draft from this device was restored.",
     draftSaved: "Draft saved on this device.",
+    savedOffline: "Saved offline. We will send it when you reconnect.",
+    offlineBoardCached: "You are offline. Showing the last cached board.",
     draftDiscard: "Discard draft",
     tryAgain: "Try again",
   },
