@@ -23,4 +23,5 @@ export * from "./repositories/retention";
 export * from "./repositories/donor-offers";
 export * from "./repositories/predictive";
 export * from "./repositories/sponsors";
+export * from "./repositories/supporter-name-requests";
 export * from "./repositories/cron-runs";

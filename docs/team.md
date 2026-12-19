@@ -170,6 +170,17 @@ come from `TIER_MINIMUMS` through `TIER_BANDS`, so the text and the badge rule
 cannot drift apart. The list also says that every amount helps and that a tier
 shows the size of the gift, not a rank.
 
+A donor who wants their public name changed or removed uses the "Remove or
+change my name" form on [/support](/support#name-request). It asks for the name
+shown on the wall, an optional new name and an optional short reason; no account
+or contact detail is needed. Each request is saved as `PENDING` in
+`supporter_name_requests`. Read the queue with
+`GET /api/admin/supporter-name-requests` and mark a request done with
+`PATCH /api/admin/supporter-name-requests` (`{"id":"…","action":"done"}`),
+using the same auth as `/api/admin/sponsors`. Hide or edit the approved report so
+the old name comes off the wall (or the new name replaces it), then mark the
+request done. Aim to act within 3 working days.
+
 ### Money ledger
 
 The [/support](/support) page shows a short money ledger under the three cost

@@ -205,6 +205,18 @@ export default function PrivacyPolicyPage() {
                 bot chat.
               </p>
               <p>
+                If your name is on the supporter wall and you want to change or
+                remove it, use the{" "}
+                <Link
+                  className="font-semibold text-blood underline underline-offset-4"
+                  href="/support#name-request"
+                >
+                  name change or removal form
+                </Link>
+                . You do not need an account. We act within 3 working days, and
+                the old name comes off the wall or your new name replaces it.
+              </p>
+              <p>
                 To ask for a copy, correction or deletion of your data, open a
                 request in the{" "}
                 <a

@@ -847,6 +847,29 @@ export const en = {
     reportInvalidAmount:
       "Enter a whole amount in rupees, or leave it empty.",
     reportTooLong: "That text is too long. Shorten it and try again.",
+    nameRequestTitle: "Remove or change my name",
+    nameRequestBody:
+      "If your name is on the supporter wall, you can ask us to remove it or change it. Enter the name shown on the wall. You do not need an account. We act within 3 working days.",
+    nameRequestCurrentLabel: "Name shown on the supporter wall",
+    nameRequestCurrentPlaceholder: "e.g. Ramesh K.",
+    nameRequestNewLabel: "New name (optional)",
+    nameRequestNewPlaceholder: "Leave empty to remove your name",
+    nameRequestNewHint:
+      "Enter a new public name, or leave this empty to remove your name from the wall.",
+    nameRequestReasonLabel: "Short reason (optional)",
+    nameRequestReasonPlaceholder: "e.g. I no longer want my name shown",
+    nameRequestPrivacy:
+      "Never add a phone number, an email, a card number or a payment screenshot.",
+    nameRequestSubmit: "Send request",
+    nameRequestSending: "Sending…",
+    nameRequestSent:
+      "Request sent. We will take the old name off the supporter wall, or replace it with your new name, within 3 working days.",
+    nameRequestError:
+      "Could not send the request. Check your connection and try again.",
+    nameRequestRequired: "Enter the name shown on the supporter wall.",
+    nameRequestSame:
+      "Enter a different new name, or leave it empty to remove your name.",
+    nameRequestTooLong: "That text is too long. Shorten it and try again.",
     qrSafety:
       "Check the account name shown in your app before you confirm. RagatLive never asks for a payment to post or close a blood request.",
     accountCheck: "Your app must show {name} before you confirm.",

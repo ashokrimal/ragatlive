@@ -22,6 +22,7 @@ import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SponsorReportForm } from "@/components/SponsorReportForm";
+import { SupporterNameRequestForm } from "@/components/SupporterNameRequestForm";
 import { useLang } from "@/components/LanguageProvider";
 import {
   LEDGER_COST_KINDS,
@@ -228,6 +229,17 @@ export function SupportPageClient({
   } | null>(null);
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherAmount, setOtherAmount] = useState("");
+
+  // A link such as /support#name-request must open the name form, not leave
+  // it collapsed after the page scrolls.
+  useEffect(() => {
+    if (window.location.hash !== "#name-request") return;
+    const target = document.getElementById("name-request");
+    if (target instanceof HTMLDetailsElement) {
+      target.open = true;
+      target.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   async function copyNumber(id: string, number: string) {
     try {
@@ -1241,6 +1253,19 @@ export function SupportPageClient({
                 {s.becomeSupporter}
               </a>
             </div>
+
+            <details
+              id="name-request"
+              className="mt-4 scroll-mt-24 rounded-xl border border-line bg-paper/70 p-4 sm:p-5"
+            >
+              <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-semibold text-ink">
+                {s.nameRequestTitle}
+              </summary>
+              <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-ink-soft">
+                {s.nameRequestBody}
+              </p>
+              <SupporterNameRequestForm />
+            </details>
           </div>
         </section>
       </main>
