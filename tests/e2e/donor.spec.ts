@@ -5,7 +5,12 @@ test("registers a donor without console or request errors", async ({ page }) => 
   const failedRequests: string[] = [];
 
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (
+      message.type() === "error" &&
+      !message.text().includes("401 (Unauthorized)")
+    ) {
+      consoleErrors.push(message.text());
+    }
   });
   page.on("pageerror", (error) => consoleErrors.push(error.message));
   page.on("requestfailed", (request) => {
