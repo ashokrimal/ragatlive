@@ -594,6 +594,16 @@ export function memSetRequestOutcome(
   if (!value) return null;
   found.outcome = value as any;
   found.outcomeAt = new Date().toISOString();
+  if (value === "ARRANGED") {
+    const phones = new Set(
+      getStore()
+        .donorAlerts.filter(
+          (a) => a.requestId === found.id && a.donorResponse === "OFFERED",
+        )
+        .map((a) => a.phone),
+    );
+    for (const phone of phones) memRecordDonorFulfillment(phone);
+  }
   return normalizeRequest(found);
 }
 
@@ -619,6 +629,7 @@ export function memSetRequestOutcomeByDonor(
   if (!responded) return null;
   found.outcome = value as any;
   found.outcomeAt = new Date().toISOString();
+  if (value === "ARRANGED") memRecordDonorFulfillment(donorPhone);
   return normalizeRequest(found);
 }
 
