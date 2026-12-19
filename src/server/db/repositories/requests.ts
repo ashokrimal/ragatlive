@@ -22,6 +22,7 @@ import type { RequestFilters } from "@/shared/request-filters";
 import crypto from "node:crypto";
 import { getActiveCountryPack } from "@/data/countries";
 import { makeId, makeShortCode, normalizePhone } from "@/shared/utils";
+import { recordDonorFulfillment } from "./donors";
 import {
   DUPLICATE_REQUEST_WINDOW_MS,
   normalizeText,
@@ -84,6 +85,7 @@ import {
   memMarkRenewalReminderSent,
   memOptOutDonorEmail,
   memRecordAbuseReport,
+  memRecordDonorFulfillment,
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
@@ -489,6 +491,7 @@ export async function setRequestOutcome(
   const value = normalizeOutcome(outcome);
   if (!value) return null;
   if (!(await ready())) return memSetRequestOutcome(code, value);
+  const existing = await getRequestByCode(code);
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET outcome = $2::text,
@@ -497,6 +500,16 @@ export async function setRequestOutcome(
       RETURNING *`,
     [code.trim().toUpperCase(), value],
   );
+  if (rows[0] && value === "ARRANGED" && existing?.outcome !== "ARRANGED") {
+    const { rows: offerRows } = await getPool().query<{ phone: string }>(
+      `SELECT DISTINCT phone FROM donor_alerts
+        WHERE request_id = $1::uuid AND donor_response = 'OFFERED'`,
+      [rows[0].id],
+    );
+    for (const offer of offerRows) {
+      await recordDonorFulfillment(offer.phone).catch(() => undefined);
+    }
+  }
   return rows[0] ? mapRequest(rows[0]) : null;
 }
 
@@ -536,6 +549,9 @@ export async function setRequestOutcomeByDonor(
       RETURNING *`,
     [code.trim().toUpperCase(), value],
   );
+  if (rows[0] && value === "ARRANGED" && found.outcome !== "ARRANGED") {
+    await recordDonorFulfillment(donorPhone).catch(() => undefined);
+  }
   return rows[0] ? mapRequest(rows[0]) : null;
 }
 
