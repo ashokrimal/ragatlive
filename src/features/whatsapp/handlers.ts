@@ -526,7 +526,7 @@ export async function handleIncomingMessage(
     return {
       replies: [
         `🩸 Recorded. You're on a 90-day cooldown; matching resumes automatically.`,
-        `Your verified donation proof: ${origin}/donors/${donor.id}/certificate`,
+        `${dictionaries[isNe ? "ne" : "en"].donorForm.donationProofMessage} ${origin}/donors/${donor.id}/certificate`,
         `Update your availability any time at ${origin}/donor`,
       ],
     };

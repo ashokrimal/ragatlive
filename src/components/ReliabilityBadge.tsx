@@ -25,7 +25,7 @@ export function ReliabilityBadge({ donor }: { donor: Donor }) {
       {tip && (
         <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{tip}</p>
       )}
-      {(donor.donationCount ?? 0) > 0 && (
+      {((donor.donationCount ?? 0) + (donor.fulfillmentCount ?? 0) > 0) && (
         <p className="mt-2">
           <Link
             href={`/donors/${donor.id}/certificate`}
