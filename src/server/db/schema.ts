@@ -506,4 +506,7 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligibility_confirmed_at timestamptz
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS last_no_show_at timestamptz;
 -- Donor response time tracking (issue #671).
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS response_time_ms bigint;
+-- Rolling average donor response time (issue #688).
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS avg_response_time_ms bigint;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS response_count integer;
 `;

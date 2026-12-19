@@ -208,6 +208,8 @@ export interface DonorRow {
   eligibility_confirmed_at?: Date | null;
   last_no_show_at?: Date | null;
   response_time_ms?: number | null;
+  avg_response_time_ms?: number | null;
+  response_count?: number | null;
   last_confirmed_at?: Date | null;
   reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
@@ -326,6 +328,14 @@ export function mapDonor(row: DonorRow): Donor {
       row.response_time_ms === null || row.response_time_ms === undefined
         ? null
         : Number(row.response_time_ms),
+    avgResponseTimeMs:
+      row.avg_response_time_ms === null || row.avg_response_time_ms === undefined
+        ? null
+        : Number(row.avg_response_time_ms),
+    responseCount:
+      row.response_count === null || row.response_count === undefined
+        ? null
+        : Number(row.response_count),
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,

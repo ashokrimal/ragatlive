@@ -92,7 +92,7 @@ interface MemoryDonorAlert {
   deliveryStatus: string | null;
   deliveryError: string | null;
   deliveryUpdatedAt: string | null;
-  donorResponse: "OFFERED" | "DECLINED" | "PENDING_CONFIRMATION" | null;
+  donorResponse: "OFFERED" | "DECLINED" | "PENDING" | null;
   respondedAt: string | null;
   retryCount: number;
   lastRetryAt: string | null;
@@ -201,7 +201,7 @@ interface MemoryPredictiveAlert {
   channel: PredictiveChannel;
   status: "PENDING" | "SENT" | "FAILED";
   error: string | null;
-  donorResponse: "OFFERED" | "DECLINED" | "PENDING_CONFIRMATION" | null;
+  donorResponse: "OFFERED" | "DECLINED" | "PENDING" | null;
   respondedAt: string | null;
   createdAt: string;
 }
@@ -1507,8 +1507,10 @@ export function memListAlertCandidates(
     if (Math.abs(aScore - bScore) > 0.001) {
       return bScore - aScore;
     }
-    const aResponseTime = a.donor.responseTimeMs ?? null;
-    const bResponseTime = b.donor.responseTimeMs ?? null;
+    const aResponseTime =
+      a.donor.avgResponseTimeMs ?? a.donor.responseTimeMs ?? null;
+    const bResponseTime =
+      b.donor.avgResponseTimeMs ?? b.donor.responseTimeMs ?? null;
     if (aResponseTime != null && bResponseTime != null && aResponseTime !== bResponseTime) {
       return aResponseTime - bResponseTime;
     }
@@ -1854,7 +1856,15 @@ export function memRecordDonorResponse(
       const donor = getStore().donors.find(
         (d) => d.phone === normalized || d.waId === normalized,
       );
-      if (donor) donor.responseTimeMs = responseTimeMs;
+      if (donor) {
+        donor.responseTimeMs = responseTimeMs;
+        const count = donor.responseCount ?? 0;
+        const avg = donor.avgResponseTimeMs ?? 0;
+        donor.responseCount = count + 1;
+        donor.avgResponseTimeMs = Math.round(
+          (avg * count + responseTimeMs) / (count + 1),
+        );
+      }
     }
   }
   return true;
@@ -1915,7 +1925,7 @@ export function memMarkDonorAlertPendingConfirmation(
     (a) => a.requestId === requestId && a.phone === normalized,
   );
   if (row) {
-    row.donorResponse = "PENDING_CONFIRMATION";
+    row.donorResponse = "PENDING";
     row.respondedAt = new Date().toISOString();
   }
 }
@@ -1925,11 +1935,11 @@ export function memGetLatestPendingConfirmationAlertForDonor(phone: string) {
   const normalized = normalizePhone(phone) ?? phone.trim();
   const candidates = store.donorAlerts
     .filter((a) => {
-      if (a.phone === normalized) return a.donorResponse === "PENDING_CONFIRMATION";
+      if (a.phone === normalized) return a.donorResponse === "PENDING";
       const donor = store.donors.find((d) => d.phone === a.phone);
       return (
         (normalizePhone(donor?.waId ?? "") ?? donor?.waId?.trim()) ===
-          normalized && a.donorResponse === "PENDING_CONFIRMATION"
+          normalized && a.donorResponse === "PENDING"
       );
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
