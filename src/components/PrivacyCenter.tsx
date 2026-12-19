@@ -117,6 +117,34 @@ export function PrivacyCenter() {
     }
   }
 
+  async function exportData() {
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/donors/export", { cache: "no-store" });
+      if (!res.ok) {
+        setError(pc.exportError);
+        return;
+      }
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ragatlive-data.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setError(pc.exportError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function deleteData() {
     if (!window.confirm(pc.deleteConfirm)) return;
     setError(null);
@@ -281,6 +309,14 @@ export function PrivacyCenter() {
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {pc.save}
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportData()}
+            disabled={busy}
+            className="btn btn-outline min-h-11 px-4 text-[13px]"
+          >
+            {pc.export}
           </button>
           <button
             type="button"

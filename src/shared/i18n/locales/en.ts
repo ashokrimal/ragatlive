@@ -68,6 +68,8 @@ export const en = {
     saved: "Privacy settings saved",
     deleteConfirm: "Delete your donor record? This cannot be undone.",
     deletedToast: "Your donor record was deleted",
+    export: "Download my data",
+    exportError: "Could not download your data.",
     saveError: "Could not save privacy settings.",
     networkError: "Network error. Try again.",
     deleteError: "Could not delete your data.",
