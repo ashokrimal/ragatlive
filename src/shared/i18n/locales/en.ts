@@ -766,6 +766,15 @@ export const en = {
     monthlyTitle: "Want to give every month?",
     monthlyBody:
       "GitHub Sponsors can charge you each month. eSewa and Khalti cannot: a personal wallet has no repeat payment. If you prefer a wallet, set a reminder in your phone for the same date each month.",
+    monthlyReminder: "Remind me every month",
+    monthlyReminderButton: "Remind me every month",
+    remindMeMonthly: "Remind me every month",
+    reminderButton: "Remind me every month",
+    monthlyReminderTitle: "Support RagatLive",
+    monthlyReminderBody:
+      "Suggested gift: Rs {amount}. Send it to wallet number {number}.",
+    monthlyReminderDescription:
+      "Suggested gift: Rs {amount}. Send it to wallet number {number}.",
     orgStatusTitle: "Not a registered charity",
     orgStatusBody:
       "RagatLive is run by one person, not a registered charity. You will not get a tax receipt. The money pays for hosting, messages and the domain.",

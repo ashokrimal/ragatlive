@@ -763,6 +763,15 @@ export const ne: PartialDict = {
     monthlyTitle: "हरेक महिना सहयोग गर्न चाहनुहुन्छ?",
     monthlyBody:
       "GitHub Sponsors ले हरेक महिना तपाईंको खाताबाट पैसा कट्न सक्छ। eSewa र Khalti बाट यो हुँदैन: व्यक्तिगत वालेटमा हरेक महिना आफैँ पैसा कट्ने सुविधा छैन। वालेट नै चाहनुहुन्छ भने फोनमा हरेक महिनाको एउटै मितिमा रिमाइन्डर राख्नुहोस्।",
+    monthlyReminder: "हरेक महिना रिमाइन्डर राख्नुहोस्",
+    monthlyReminderButton: "हरेक महिना रिमाइन्डर राख्नुहोस्",
+    remindMeMonthly: "हरेक महिना रिमाइन्डर राख्नुहोस्",
+    reminderButton: "हरेक महिना रिमाइन्डर राख्नुहोस्",
+    monthlyReminderTitle: "RagatLive लाई सहयोग गर्नुहोस्",
+    monthlyReminderBody:
+      "सुझाव गरिएको रकम: रु {amount}। वालेट नम्बर {number} मा पठाउनुहोस्।",
+    monthlyReminderDescription:
+      "सुझाव गरिएको रकम: रु {amount}। वालेट नम्बर {number} मा पठाउनुहोस्।",
     orgStatusTitle: "दर्ता भएको संस्था होइन",
     orgStatusBody:
       "RagatLive एक व्यक्तिले चलाएको हो, दर्ता भएको संस्था होइन। तपाईंले कर छुट रसिद पाउनुहुन्न। पैसा होस्टिङ, सन्देश र डोमेनमा जान्छ।",

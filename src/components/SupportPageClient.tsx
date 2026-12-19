@@ -268,6 +268,76 @@ export function SupportPageClient({
     await copyAmount(amount);
   }
 
+  function escapeIcs(value: string) {
+    return value
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/,/g, "\\,")
+      .replace(/;/g, "\\;");
+  }
+
+  function formatIcsDate(date: Date) {
+    const pad = (value: number) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(
+      date.getDate(),
+    )}T${pad(date.getHours())}${pad(date.getMinutes())}${pad(
+      date.getSeconds(),
+    )}`;
+  }
+
+  function downloadMonthlyReminder() {
+    const sponsor = DIRECT_SPONSORS.find((item) => item.payTo) ?? null;
+    const number = sponsor?.payTo ?? "";
+    const amount = "500";
+    const reminderLabel =
+      s.monthlyReminderButton ??
+      s.monthlyReminder ??
+      s.remindMeMonthly ??
+      s.reminderButton ??
+      "Remind me every month";
+    const title =
+      s.monthlyReminderTitle ?? s.monthlyTitle ?? "Support RagatLive";
+    const bodyTemplate =
+      s.monthlyReminderBody ??
+      s.monthlyReminderDescription ??
+      "Suggested gift: Rs {amount}. Send it to wallet number {number}.";
+    const description = bodyTemplate
+      .replace("{amount}", amount)
+      .replace("{number}", number);
+    const start = new Date();
+    start.setMonth(start.getMonth() + 1);
+    start.setHours(10, 0, 0, 0);
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//RagatLive//Monthly Support Reminder//EN",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      `UID:ragatlive-monthly-support-${sponsor?.id ?? "wallet"}@ragatlive`,
+      `DTSTAMP:${formatIcsDate(new Date())}`,
+      `DTSTART:${formatIcsDate(start)}`,
+      `DTEND:${formatIcsDate(end)}`,
+      `RRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=${start.getDate()}`,
+      `SUMMARY:${escapeIcs(title)}`,
+      `DESCRIPTION:${escapeIcs(description)}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ];
+    const blob = new Blob([lines.join("\r\n")], {
+      type: "text/calendar;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ragatlive-monthly-support.ics";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="min-h-screen bg-paper hinge-aware">
       <SiteHeader />
@@ -1018,6 +1088,18 @@ export function SupportPageClient({
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
                 {s.monthlyBody}
               </p>
+              <button
+                type="button"
+                onClick={() => void downloadMonthlyReminder()}
+                className="btn mt-3 min-h-11 bg-ink px-4 text-[13px] text-white hover:bg-ink/90"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {s.monthlyReminderButton ??
+                  s.monthlyReminder ??
+                  s.remindMeMonthly ??
+                  s.reminderButton ??
+                  "Remind me every month"}
+              </button>
             </div>
 
             <div className="mt-4 rounded-xl border border-line bg-paper/70 p-4">
