@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useLang } from "./LanguageProvider";
 import { donorReliabilityTier } from "@/shared/donor-reputation";
 import type { Donor } from "@/shared/types";
@@ -23,6 +24,16 @@ export function ReliabilityBadge({ donor }: { donor: Donor }) {
       </span>
       {tip && (
         <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{tip}</p>
+      )}
+      {(donor.donationCount ?? 0) > 0 && (
+        <p className="mt-2">
+          <Link
+            href={`/donors/${donor.id}/certificate`}
+            className="text-[12px] font-bold text-blood underline underline-offset-4"
+          >
+            {t.donorForm.donationProofLink}
+          </Link>
+        </p>
       )}
     </div>
   );
