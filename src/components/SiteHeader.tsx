@@ -40,7 +40,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-line bg-white/95 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Logo />
+        <Logo hideTextOnSmall />
 
         <nav
           aria-label={t.nav.primary}
