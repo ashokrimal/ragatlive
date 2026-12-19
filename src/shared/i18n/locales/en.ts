@@ -721,6 +721,8 @@ export const en = {
     errEligibility: "Please confirm that you are eligible to donate.",
     ineligibleOfferNotice:
       "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
+    lowReliabilityConfirmNotice:
+      "Your reliability score is low. Reply CONFIRM to proceed with this offer.",
     privacy: "Your phone number and email are never shown publicly on the board.",
     seeRequests: "See live requests",
     whatsappBot: "WhatsApp bot",

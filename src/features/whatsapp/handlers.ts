@@ -52,6 +52,7 @@ import {
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
 import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
+import { donorReliabilityTier } from "@/shared/donor-reputation";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
@@ -648,8 +649,9 @@ export async function handleIncomingMessage(
     buttonId === "NO" ||
     buttonId === "DECLINE" ||
     /^(no|not now|can't|cannot|busy|no thanks|म सक्दिना|सक्दिन)$/i.test(text);
+  const isConfirm = /^confirm$/i.test(text.trim());
 
-  if ((isOffer || isDecline) && !session) {
+  if ((isOffer || isConfirm || isDecline) && !session) {
     const target = contextMessageId
       ? await (async () => {
           const found = await getDonorAlertByMessageId(contextMessageId);
@@ -706,15 +708,24 @@ export async function handleIncomingMessage(
       };
     }
 
-    if (isOffer) {
+    if (isOffer || isConfirm) {
       const donor = await getDonorForWaId(waId);
       if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
         const dict = dictionaries[isNe ? "ne" : "en"].donorForm;
         return { replies: [dict.ineligibleOfferNotice] };
       }
+      if (
+        isOffer &&
+        !isConfirm &&
+        donor &&
+        donorReliabilityTier(donor) === "watch"
+      ) {
+        const dict = dictionaries[isNe ? "ne" : "en"].donorForm;
+        return { replies: [dict.lowReliabilityConfirmNotice] };
+      }
     }
 
-    const response = isOffer ? "OFFERED" : "DECLINED";
+    const response = isOffer || isConfirm ? "OFFERED" : "DECLINED";
     await recordDonorResponse(target.requestId, target.phone, response);
 
     if (isOffer) {
