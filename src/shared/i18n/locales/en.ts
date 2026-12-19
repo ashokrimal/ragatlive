@@ -1233,7 +1233,16 @@ export const en = {
     note:
       "Check the account name in the app before you confirm. RagatLive never asks for money to post or close a blood request.",
     print: "Print",
-    printHint: "Print on A4 and put it up at a camp, a shop or a college.",
+    printHint:
+      "Choose a paper size and language, then print. Put it up at a camp, a shop or a college.",
+    sizeLabel: "Paper size",
+    sizeA4: "A4 (210 × 297 mm)",
+    sizeA5: "A5 (148 × 210 mm)",
+    langLabel: "Language",
+    langBoth: "English + Nepali",
+    langEnglish: "English only",
+    langNepali: "Nepali only",
+    update: "Update poster",
     back: "Back to RagatLive",
     website: "ragatlive.vercel.app",
     link: "Print a sponsor poster",
