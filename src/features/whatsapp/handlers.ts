@@ -16,6 +16,12 @@ import {
   getActiveRequestForWaId,
   getDonorAlertByMessageId,
   getContactRelayByCode,
+  recordRelayMessage,
+  countRelayMessages,
+  closeContactRelay,
+  closeStaleRelays,
+  recordAbuseReport,
+  RELAY_MESSAGE_CAP,
   getDonorByCode,
   getDonorByPhone,
   getDonorByTelegramId,
@@ -557,6 +563,52 @@ export async function handleIncomingMessage(
         replies: ["The other party is not reachable on RagatLive."],
       };
     }
+
+    const normalizedMessage = message.trim();
+    const lowerMessage = normalizedMessage.toLowerCase();
+    if (lowerMessage === "block" || lowerMessage.startsWith("block ")) {
+      await closeContactRelay(relay.id);
+      await logMessage(waId, "OUT", "relay-blocked");
+      return {
+        replies: [
+          `Relay ${relay.code} is now closed. No more messages will be forwarded.`,
+        ],
+      };
+    }
+    if (lowerMessage === "report" || lowerMessage.startsWith("report ")) {
+      const reason = normalizedMessage.slice(6).trim() || "relay abuse";
+      const request = await getRequestById(relay.requestId);
+      await recordAbuseReport({
+        requestId: relay.requestId,
+        shortCode: request?.shortCode ?? relay.code,
+        reason: "relay",
+        details: reason.slice(0, 500),
+        reporterPhone: /^\+?\d{10,}$/.test(waId) ? waId : null,
+        reporterKey: waId,
+      });
+      await logMessage(waId, "OUT", "relay-reported");
+      return {
+        replies: [
+          `Report received for relay ${relay.code}. A moderator will review it.`,
+        ],
+      };
+    }
+
+    const existingCount = await countRelayMessages(relay.id);
+    if (existingCount >= RELAY_MESSAGE_CAP) {
+      await closeContactRelay(relay.id);
+      return {
+        replies: [
+          `Relay ${relay.code} has reached its message limit and is now closed.`,
+        ],
+      };
+    }
+    await recordRelayMessage({
+      relayId: relay.id,
+      senderWaId: waId,
+      body: normalizedMessage,
+    });
+
     const body = message
       ? `via RagatLive relay ${relay.code}: ${message}`
       : `via RagatLive relay ${relay.code}: Hi, I'd like to coordinate regarding your blood request.`;
