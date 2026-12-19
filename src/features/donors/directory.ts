@@ -18,7 +18,6 @@ export interface DonorDirectory {
   totals: {
     listed: number;
     districts: number;
-    donations: number;
   };
 }
 
@@ -57,10 +56,6 @@ export function buildDonorDirectory(donors: Donor[]): DonorDirectory {
     totals: {
       listed: listed.length,
       districts: new Set(listed.map((donor) => donor.district)).size,
-      donations: listed.reduce(
-        (sum, donor) => sum + (donor.donationCount ?? 0),
-        0,
-      ),
     },
   };
 }

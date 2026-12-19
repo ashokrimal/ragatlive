@@ -39,12 +39,14 @@ test("every shown sponsor has a holder for the check to print", () => {
   }
 });
 
-test("the support page prints the check next to each number from holder", async () => {
+test("the support page keeps one safety note and prints holder names from data", async () => {
   const source = await read("src/components/SupportPageClient.tsx");
-  assert.match(source, /s\.accountCheck\.replace\(\s*"\{name\}",\s*item\.holder/);
-  assert.match(source, /href="#qr-safety"/);
+  assert.match(source, /s\.accountHolder\.replace\(/);
+  assert.match(source, /s\.qrSafety/);
   assert.match(source, /id="qr-safety"/);
   assert.match(source, /href="#direct-sponsor"/);
+  // The repeated per-item check was removed after the page was condensed.
+  assert.doesNotMatch(source, /s\.accountCheck/);
   // The holder name must come from the data, not be typed in the component.
   assert.doesNotMatch(source, /Ashok Rimal/);
 });

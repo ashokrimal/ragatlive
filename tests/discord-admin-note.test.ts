@@ -39,13 +39,10 @@ test("the Discord guide tells non-admins what to do and keeps the action label",
   assert.doesNotMatch(page, /label: "Invite the bot"/);
 });
 
-test("the WhatsApp page Discord card uses the admin label and note", () => {
-  const enPage = en.whatsappPage!;
-  const nePage = ne.whatsappPage!;
-  assert.match(String(enPage.discordBody), /server admin/i);
-  assert.match(String(enPage.discordAction), /server admin/i);
-  assert.match(String(nePage.discordBody), /प्रशासक/);
-  assert.match(String(nePage.discordAction), /प्रशासक/);
-  assert.equal(enPage.discordAction, en.bots!.discord!.action);
-  assert.equal(nePage.discordAction, ne.bots!.discord!.action);
+test("the WhatsApp page keeps its channel focus and does not show a Discord card", async () => {
+  const source = await read("src/components/WhatsAppPageClient.tsx");
+  assert.doesNotMatch(source, /discordInvite|DiscordMark|b\.discordBody|b\.discordTitle/);
+  const page = await read("src/app/whatsapp/page.tsx");
+  assert.doesNotMatch(page, /discordBotInvite/);
+  assert.match(String(en.whatsappPage?.discordBody ?? ""), /server admin/i);
 });

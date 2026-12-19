@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/terms-of-service",
 });
 
-const UPDATED = "16 December 2026";
+const UPDATED = "19 December 2026";
 
 export default function TermsOfServicePage() {
   return (
@@ -117,14 +117,15 @@ export default function TermsOfServicePage() {
             <>
               <p>
                 The directory is optional. A donor appears in it only after
-                turning on the public profile. It shows a name, blood group,
-                city, district and the self-reported donation count. It never
-                shows a phone number or email.
+                turning on the public profile and verifying a phone number or
+                email. It shows a name, blood group, city, district and
+                availability. It never shows a phone number, email or donation
+                count.
               </p>
               <p>
-                Leaderboards rank opted-in donors by reported donations. You can
-                leave the directory at any time with PUBLIC OFF in the bot, the
-                donor page, or the manage panel on a claimed device.
+                Donors are listed alphabetically, not ranked. You can leave the
+                directory at any time with PUBLIC OFF in the bot, the donor page,
+                or the manage panel on a claimed device.
               </p>
             </>
           ),
@@ -149,9 +150,10 @@ export default function TermsOfServicePage() {
           body: (
             <>
               <p>
-                Donor alerts depend on WhatsApp, Telegram or email providers and
-                on the deployment's configuration. Alerts may be delayed, fail
-                or be unavailable. The live board remains the source of truth.
+                Donor alerts depend on WhatsApp, Telegram, Discord or email
+                providers and on the deployment's configuration. Alerts may be
+                delayed, fail or be unavailable. The live board remains the source
+                of truth.
               </p>
               <p>
                 The service is offered as it is. We may change, pause or stop a

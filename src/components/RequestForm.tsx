@@ -631,7 +631,8 @@ export function RequestForm({
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="district">
-                {t.requestForm.district}
+                {t.requestForm.district}{" "}
+                <span className="font-normal normal-case">{t.common.required}</span>
               </label>
               <DistrictPicker
                 value={form.district}
@@ -661,7 +662,8 @@ export function RequestForm({
 
           <div className="mt-4">
             <label className="label" htmlFor="hospital">
-              {t.requestForm.hospital}
+              {t.requestForm.hospital}{" "}
+              <span className="font-normal normal-case">{t.common.required}</span>
             </label>
             <HospitalPicker
               id="hospital"
@@ -689,7 +691,8 @@ export function RequestForm({
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="phone">
-                {t.requestForm.phone}
+                {t.requestForm.phone}{" "}
+                <span className="font-normal normal-case">{t.common.required}</span>
               </label>
               <div className="flex overflow-hidden rounded-xl border border-line-strong bg-white focus-within:border-blood focus-within:ring-3 focus-within:ring-blood/15">
                 <span className="flex items-center gap-1 border-r border-line bg-paper px-3 text-[13px] font-semibold text-ink-soft">

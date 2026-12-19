@@ -142,7 +142,7 @@ test("contributors outside the commit sample get no invented features", () => {
   const oldTimer = report.contributors.find((person) => person.login === "old-timer");
   assert.ok(oldTimer);
   assert.equal(oldTimer.features.length, 0);
-  assert.equal(oldTimer.role, "Contributor");
+  assert.equal(oldTimer.role, "Early contributor");
 });
 
 test("an empty repository reports itself as unavailable", () => {
@@ -165,4 +165,8 @@ test("the contributors page shows roles and areas, with no badge or raw subjects
   assert.match(page, /person\.role/);
   assert.match(page, /person\.features/);
   assert.match(page, /Areas/);
+  assert.doesNotMatch(page, /Contributions predate the recent commit window/);
+  assert.doesNotMatch(page, /Start a discussion/);
+  assert.doesNotMatch(page, /run `npm install/);
+  assert.match(page, /timeZone: "UTC"/);
 });

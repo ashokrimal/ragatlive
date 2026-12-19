@@ -7,7 +7,20 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/request", "/donor", "/bots", "/whatsapp", "/contributors", "/limitations"],
+      allow: [
+        "/",
+        "/request",
+        "/donor",
+        "/blood-banks",
+        "/support",
+        "/bots",
+        "/telegram",
+        "/discord",
+        "/contributors",
+        "/limitations",
+        "/terms-of-service",
+        "/privacy-policy",
+      ],
       disallow: ["/r/", "/api/"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,

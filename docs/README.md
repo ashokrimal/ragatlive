@@ -8,6 +8,7 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | --- | --- |
 | [../DEVELOPERS.md](../DEVELOPERS.md) | Setup, environment variables, architecture, API reference and development rules. |
 | [team.md](team.md) | Every team role, the work rules, how to join and how sponsorship works. |
+| [limitations.md](limitations.md) | Technical limits, readiness checklist and admin notes moved from the public Limitations page. |
 | [whatsapp-setup.md](whatsapp-setup.md) | Set up the Meta app, token, app secret, webhook and alert templates. |
 | [healthcare-integration.md](healthcare-integration.md) | Design note for hospital confirmation and blood-bank stock integration; privacy risks and open questions. |
 | [recruitment.md](recruitment.md) | Short posts to find volunteers, partners and sponsors. |
@@ -43,4 +44,4 @@ it, [CONTRIBUTING.md](../CONTRIBUTING.md) before opening a pull request, and
 | Tests | `tests/` |
 | Scripts | `scripts/` |
 
-Last reviewed: 2026-12-12
+Last reviewed: 2026-12-19

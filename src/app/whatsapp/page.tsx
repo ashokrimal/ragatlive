@@ -9,7 +9,7 @@ import {
   type WhatsAppDelivery,
 } from "@/components/WhatsAppPageClient";
 import { alertConfig } from "@/server/alerts";
-import { discordBotInvite, whatsappBot } from "@/server/bot-links";
+import { whatsappBot } from "@/server/bot-links";
 import { getAlertDeliverySummary } from "@/server/db";
 
 /**
@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({
   title: "WhatsApp bot",
   description:
-    "Post a blood request, register as a donor, or close a request with DONE from WhatsApp. This page shows the live bot number and the messages it understands.",
+    "Learn what the RagatLive WhatsApp bot can do, or use the website to post a blood request when no bot number is connected.",
   path: "/whatsapp",
 });
 
@@ -67,7 +67,6 @@ export default async function WhatsAppPage() {
       <SiteHeader />
       <WhatsAppPageClient
         bot={bot}
-        discordInvite={discordBotInvite()}
         config={config}
         alerts={{
           template: alerts.template,

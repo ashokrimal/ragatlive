@@ -19,7 +19,6 @@ interface DirectoryDonor {
 interface DirectoryTotals {
   listed: number;
   districts: number;
-  donations: number;
 }
 
 export function DonorDirectoryView({
@@ -54,20 +53,21 @@ export function DonorDirectoryView({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-white">
-          {[
-            { label: t.donorDirectory.statListed, value: totals.listed },
-            { label: t.donorDirectory.statDistricts, value: totals.districts },
-            { label: t.donorDirectory.statDonations, value: totals.donations },
-          ].map((stat) => (
-            <div key={stat.label} className="px-4 py-4 text-center">
-              <p className="text-xl font-extrabold text-ink">{stat.value}</p>
-              <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                {stat.label}
-              </p>
-            </div>
-          ))}
-        </div>
+        {donors.length > 0 && (
+          <div className="grid grid-cols-2 divide-x divide-line border-t border-line bg-white">
+            {[
+              { label: t.donorDirectory.statListed, value: totals.listed },
+              { label: t.donorDirectory.statDistricts, value: totals.districts },
+            ].map((stat) => (
+              <div key={stat.label} className="px-4 py-4 text-center">
+                <p className="text-xl font-extrabold text-ink">{stat.value}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {donors.length === 0 ? (
@@ -112,10 +112,12 @@ export function DonorDirectoryView({
                     </span>
                   </div>
                   <div className="mt-3 flex items-center justify-between text-[11px] text-ink-soft">
-                    <span className="inline-flex items-center gap-1">
-                      <BadgeCheck className="h-3 w-3 text-blood" />
-                      {t.donorForm.verifiedDonor}
-                    </span>
+                    {(donor.phoneVerified || donor.emailVerified) && (
+                      <span className="inline-flex items-center gap-1">
+                        <BadgeCheck className="h-3 w-3 text-blood" />
+                        {t.donorForm.verifiedDonor}
+                      </span>
+                    )}
                     <span
                       className={
                         donor.isAvailable

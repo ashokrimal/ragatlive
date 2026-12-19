@@ -64,7 +64,7 @@ const STEPS = [
   },
   {
     title: "Fork and build",
-    copy: "Fork the repo, run `npm install && npm run dev` with any PostgreSQL URL, and keep `npm test` green. Keep the zero-login, low-bandwidth promise intact.",
+    copy: "Fork the repo, run npm install and npm run dev with any PostgreSQL URL, and keep npm test green. Keep the zero-login, low-bandwidth promise intact.",
     href: FORK_URL,
     label: "Fork the repository",
   },
@@ -72,7 +72,7 @@ const STEPS = [
     title: "Send a pull request",
     copy: "Open a PR against `main` explaining the problem it solves. Once merged, your name, role and the features you shipped appear on this page automatically.",
     href: NEW_ISSUE_URL,
-    label: "Start a discussion",
+    label: "Open an issue",
   },
 ];
 
@@ -82,6 +82,8 @@ export default async function ContributorsPage() {
   const lastSynced = new Date(report.fetchedAt).toLocaleString("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "UTC",
+    timeZoneName: "short",
   });
 
   return (
@@ -270,8 +272,8 @@ export default async function ContributorsPage() {
                       </div>
                     ) : (
                       <p className="mt-3 text-[11px] text-ink-soft">
-                        Contributions predate the recent commit window — see their
-                        GitHub history.
+                        Helped the project earlier. Open their GitHub profile to see
+                        their work.
                       </p>
                     )}
                   </li>

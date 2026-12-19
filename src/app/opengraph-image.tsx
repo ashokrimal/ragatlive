@@ -84,7 +84,7 @@ export default function Image() {
               letterSpacing: "-0.03em",
             }}
           >
-            Find blood in minutes, not hours of calls.
+            Blood found in minutes, not hours of calls.
           </div>
           <div
             style={{

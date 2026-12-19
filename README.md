@@ -1,10 +1,6 @@
-<p align="center">
-  <img src="public/assets/aistudio/file_00000000288082118b65a417630de3b9_1bcdb991.png" alt="RagatLive — Donate, Request, Save Lives" width="100%" />
-</p>
-
 <h1 align="center">🩸 RagatLive</h1>
 
-<p align="center"><strong>Find blood. Give blood. Save a life.</strong></p>
+<p align="center"><strong>Blood found in minutes, not hours of calls.</strong></p>
 
 <p align="center">
   A free, open-source way to ask for blood and to find a donor in Nepal.
@@ -48,14 +44,14 @@ limited:
 
 - Phone verification needs an SMS provider. Until then, a code may not arrive.
 - Email alerts are new and not yet tested with a real mail domain.
-- The WhatsApp, Telegram and Discord bots are prototypes. A channel may be
+- The WhatsApp, Telegram and Discord bots are in beta. A channel may be
   offline on a given deployment.
 - Some deployments may store data in a temporary store, so a record can be lost
   after a restart.
 
 Read the [public limitations page](https://ragatlive.vercel.app/limitations)
-for the full list and the production-readiness checklist. We fix these in the
-open. Every known limitation has an issue:
+for plain facts for families. Developers can read the
+[technical readiness list](docs/limitations.md). We fix these in the open:
 [open issues](https://github.com/ashokrimal/ragatlive/issues).
 
 ## How it helps
@@ -88,7 +84,7 @@ This step is optional. A verified request shows a **Verified phone** badge.
 
 The request appears on the live board. A compatible donor may get an alert.
 When blood is arranged, open the private close link you got when you posted
-and tap **Mark as fulfilled**. If you posted from WhatsApp, reply **DONE** in
+and tap **Mark as fulfilled**. If you posted from a chat bot, reply **DONE** in
 that chat. On Telegram or Discord, use `/done`. Keep the private close link to
 yourself: the public link you share with groups cannot close the request.
 
@@ -120,8 +116,9 @@ calls it before it appears on the page.
 
 ### I use a chat app
 
-The same bot answers on WhatsApp, Telegram and Discord. A request posted in one
-channel appears on the same board.
+The same bot answers on WhatsApp, Telegram and Discord, but the bots are in
+beta. A channel may be offline on a given deployment and may answer late or
+not at all. A request posted in one channel appears on the same board.
 
 - [See the bot channels and open the bots](https://ragatlive.vercel.app/bots)
 - [WhatsApp bot guide](https://ragatlive.vercel.app/whatsapp)
@@ -158,8 +155,9 @@ document the project, start here:
   advisor or sponsor.
 - **[Issues](https://github.com/ashokrimal/ragatlive/issues)** — bugs, ideas and
   every known limitation.
-- **[Contributor Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg)**
-  — ask a question before you start.
+- **[Volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?template=volunteer.yml)**
+  or the [issue tracker](https://github.com/ashokrimal/ragatlive/issues) — ask a
+  question before you start.
 
 ## Support the project
 
