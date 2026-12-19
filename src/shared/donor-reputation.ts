@@ -1,0 +1,63 @@
+import type { Donor } from "./types";
+
+/**
+ * Pure helpers for donor reputation tracking (issue #77).
+ *
+ * A donor's reliability signal is derived from the outcomes of their offers:
+ * offers that ended in a fulfilled request raise it, offers on requests that
+ * expired or were cancelled lower it, and donating inside the 90-day cooldown
+ * lowers it further. The score is a smoothed ratio in [0, 1] so a donor with
+ * no history stays neutral instead of being treated as unreliable.
+ */
+
+export interface DonorOutcomeCounts {
+  offerCount?: number | null;
+  fulfillmentCount?: number | null;
+  noShowCount?: number | null;
+  cooldownViolationCount?: number | null;
+}
+
+function donorOutcomeCounts(donor: DonorOutcomeCounts): {
+  offers: number;
+  fulfillments: number;
+  noShows: number;
+  cooldownViolations: number;
+} {
+  return {
+    offers: Math.max(0, donor.offerCount ?? 0),
+    fulfillments: Math.max(0, donor.fulfillmentCount ?? 0),
+    noShows: Math.max(0, donor.noShowCount ?? 0),
+    cooldownViolations: Math.max(0, donor.cooldownViolationCount ?? 0),
+  };
+}
+
+/**
+ * Smoothed reliability score. Neutral (0.5) with no history; approaches 1 as
+ * offers are fulfilled and 0 as they are missed. Cooldown violations apply a
+ * small penalty each.
+ */
+export function donorReliabilityScore(donor: DonorOutcomeCounts): number {
+  const { offers, fulfillments, noShows, cooldownViolations } =
+    donorOutcomeCounts(donor);
+  const total = offers + noShows;
+  // Laplace smoothing keeps a brand-new donor at the neutral midpoint.
+  const base = (fulfillments + 1) / (total + 2);
+  const penalty = cooldownViolations * 0.05;
+  const score = base - penalty;
+  if (score < 0) return 0;
+  if (score > 1) return 1;
+  return score;
+}
+
+/** Human-readable tier for operator and requester-facing aggregate signals. */
+export function donorReliabilityTier(
+  donor: DonorOutcomeCounts,
+): "new" | "reliable" | "watch" {
+  const { offers, noShows } = donorOutcomeCounts(donor);
+  if (offers + noShows < 3) return "new";
+  const score = donorReliabilityScore(donor);
+  if (score >= 0.7) return "reliable";
+  if (score < 0.4) return "watch";
+  return "new";
+}
+

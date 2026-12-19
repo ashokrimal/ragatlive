@@ -80,6 +80,10 @@ import {
   memMarkDonorAlert,
   memMarkDonorDonated,
   memMarkDonorDonatedById,
+  memRecordDonorOffer,
+  memRecordDonorFulfillment,
+  memRecordDonorNoShow,
+  memRecordDonorCooldownViolation,
   memMarkDonorPhoneVerified,
   memMarkDonorEmailAlert,
   memOptOutDonorEmail,
@@ -794,11 +798,24 @@ export async function markDonorDonated(
   phone: string,
 ): Promise<Donor | null> {
   if (!(await ready())) return memMarkDonorDonated(phone);
+  const existing = await getDonorByPhone(phone);
+  if (existing?.lastDonatedAt) {
+    const days =
+      (Date.now() - new Date(existing.lastDonatedAt).getTime()) / 86_400_000;
+    if (days < 90) {
+      await getPool().query(
+        `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1
+          WHERE phone = $1 OR wa_id = $1`,
+        [phone],
+      );
+    }
+  }
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
         SET last_donated_at = now(),
             last_confirmed_at = now(),
-            donation_count = donation_count + 1
+            donation_count = donation_count + 1,
+            fulfillment_count = fulfillment_count + 1
       WHERE phone = $1 OR wa_id = $1
       RETURNING *`,
     [phone],
@@ -825,11 +842,24 @@ export async function setDonorAvailabilityById(
 
 export async function markDonorDonatedById(id: string): Promise<Donor | null> {
   if (!(await ready())) return memMarkDonorDonatedById(id);
+  const existing = await getDonorById(id);
+  if (existing?.lastDonatedAt) {
+    const days =
+      (Date.now() - new Date(existing.lastDonatedAt).getTime()) / 86_400_000;
+    if (days < 90) {
+      await getPool().query(
+        `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1
+          WHERE id = $1::uuid`,
+        [id],
+      );
+    }
+  }
   const { rows } = await getPool().query<DonorRow>(
     `UPDATE donors
         SET last_donated_at = now(),
             last_confirmed_at = now(),
-            donation_count = donation_count + 1
+            donation_count = donation_count + 1,
+            fulfillment_count = fulfillment_count + 1
       WHERE id = $1::uuid
       RETURNING *`,
     [id],
@@ -851,4 +881,60 @@ export async function setDonorVisibilityById(
     [id, publicListed],
   );
   return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function recordDonorOffer(phone: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordDonorOffer(phone);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donors SET offer_count = offer_count + 1 WHERE phone = $1 OR wa_id = $1`,
+    [phone],
+  );
+}
+
+export async function recordDonorFulfillment(phone: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordDonorFulfillment(phone);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donors SET fulfillment_count = fulfillment_count + 1 WHERE phone = $1 OR wa_id = $1`,
+    [phone],
+  );
+}
+
+export async function recordDonorNoShow(phone: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordDonorNoShow(phone);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donors SET no_show_count = no_show_count + 1 WHERE phone = $1 OR wa_id = $1`,
+    [phone],
+  );
+}
+
+export async function recordDonorCooldownViolation(phone: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordDonorCooldownViolation(phone);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1 WHERE phone = $1 OR wa_id = $1`,
+    [phone],
+  );
+}
+
+export async function recordNoShowsForRequest(requestId: string): Promise<void> {
+  if (!(await ready())) return;
+  const { rows } = await getPool().query<{ phone: string }>(
+    `SELECT DISTINCT phone FROM donor_alerts
+      WHERE request_id = $1::uuid AND donor_response = 'OFFERED'`,
+    [requestId],
+  );
+  for (const row of rows) {
+    await recordDonorNoShow(row.phone);
+  }
 }

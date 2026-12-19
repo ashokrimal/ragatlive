@@ -7,6 +7,8 @@ import {
   compatibleRecipientGroups,
 } from "@/shared/blood-logic";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
+import { recordDonorOffer } from "./donors";
+import { donorReliabilityScore } from "@/shared/donor-reputation";
 import type {
   BloodGroup,
   BloodRequest,
@@ -135,6 +137,10 @@ export async function listAlertCandidates(
     last_donated_at: Date | null;
     created_at: Date;
     location_consent: boolean;
+    offer_count: number | null;
+    fulfillment_count: number | null;
+    no_show_count: number | null;
+    cooldown_violation_count: number | null;
     location_lat: number | null;
     location_lng: number | null;
     whatsapp_opt_in: boolean;
@@ -145,7 +151,8 @@ export async function listAlertCandidates(
     `SELECT phone, wa_id, discord_user_id, telegram_user_id, alert_platform,
             blood_group, district,
             last_donated_at, created_at, location_consent, location_lat, location_lng,
-            whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule
+            whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
+            offer_count, fulfillment_count, no_show_count, cooldown_violation_count
        FROM donors
       WHERE (
               (NOT $8::boolean AND (
@@ -217,6 +224,21 @@ export async function listAlertCandidates(
     if (!aHas && bHas) return 1;
     if (aHas && bHas && a.distance !== b.distance) {
       return (a.distance as number) - (b.distance as number);
+    }
+    const aScore = donorReliabilityScore({
+      offerCount: a.row.offer_count,
+      fulfillmentCount: a.row.fulfillment_count,
+      noShowCount: a.row.no_show_count,
+      cooldownViolationCount: a.row.cooldown_violation_count,
+    });
+    const bScore = donorReliabilityScore({
+      offerCount: b.row.offer_count,
+      fulfillmentCount: b.row.fulfillment_count,
+      noShowCount: b.row.no_show_count,
+      cooldownViolationCount: b.row.cooldown_violation_count,
+    });
+    if (Math.abs(aScore - bScore) > 0.001) {
+      return bScore - aScore;
     }
     const aLast = a.row.last_donated_at ? a.row.last_donated_at.toISOString() : null;
     const bLast = b.row.last_donated_at ? b.row.last_donated_at.toISOString() : null;
@@ -590,15 +612,32 @@ export async function recordDonorResponse(
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
   const normalized = normalizePhone(phone) ?? phone.trim();
-  if (!(await ready())) return memRecordDonorResponse(requestId, normalized, response);
-  const { rowCount } = await getPool().query(
-    `UPDATE donor_alerts
-        SET donor_response = $3::varchar,
-            responded_at = now()
-      WHERE request_id = $1::uuid AND phone = $2`,
-    [requestId, normalized, response],
-  );
-  return (rowCount ?? 0) > 0;
+  const inMemory = !(await ready());
+  let wasOffered = false;
+  if (!inMemory) {
+    const { rows: existing } = await getPool().query<{ donor_response: string | null }>(
+      `SELECT donor_response FROM donor_alerts WHERE request_id = $1::uuid AND phone = $2`,
+      [requestId, normalized],
+    );
+    wasOffered = existing[0]?.donor_response === "OFFERED";
+  }
+  let ok = false;
+  if (inMemory) {
+    ok = memRecordDonorResponse(requestId, normalized, response);
+  } else {
+    const { rowCount } = await getPool().query(
+      `UPDATE donor_alerts
+          SET donor_response = $3::varchar,
+              responded_at = now()
+        WHERE request_id = $1::uuid AND phone = $2`,
+      [requestId, normalized, response],
+    );
+    ok = (rowCount ?? 0) > 0;
+  }
+  if (ok && response === "OFFERED" && !inMemory && !wasOffered) {
+    await recordDonorOffer(normalized).catch(() => undefined);
+  }
+  return ok;
 }
 
 /**

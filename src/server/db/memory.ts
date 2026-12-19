@@ -10,6 +10,7 @@ import {
   compatibleRecipientGroups,
   isReadyDonor,
 } from "@/shared/blood-logic";
+import { donorReliabilityScore } from "@/shared/donor-reputation";
 import {
   PREDICTIVE_ALERT_CAPS,
   PREDICTIVE_CLAIM_STALE_MINUTES,
@@ -513,8 +514,24 @@ export function memSetRequestStatus(
     (r) => r.shortCode.toUpperCase() === normalized,
   );
   if (!found) return null;
+  const wasActive = found.status === "ACTIVE";
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
+  if (wasActive && (status === "EXPIRED" || status === "CANCELLED")) {
+    const offered = new Set(
+      getStore()
+        .donorAlerts.filter(
+          (a) => a.requestId === found.id && a.donorResponse === "OFFERED",
+        )
+        .map((a) => a.phone),
+    );
+    for (const phone of offered) {
+      const donor = getStore().donors.find(
+        (d) => d.phone === phone || d.waId === phone,
+      );
+      if (donor) donor.noShowCount = (donor.noShowCount ?? 0) + 1;
+    }
+  }
   if (status !== "ACTIVE") {
     memCloseContactRelaysForRequest(found.id);
     found.patientName = null;
@@ -803,6 +820,10 @@ export function memRegisterDonor(input: RegisterDonorInput): Donor {
     phoneVerified: Boolean(input.phoneVerified),
     emailVerified: Boolean(input.emailVerified),
     donationCount: 0,
+    offerCount: 0,
+    fulfillmentCount: 0,
+    noShowCount: 0,
+    cooldownViolationCount: 0,
     lastConfirmedAt: new Date().toISOString(),
     createdAt: new Date().toISOString(),
     locationConsent: consent,
@@ -1022,8 +1043,15 @@ export function memMarkDonorDonated(phone: string): Donor | null {
     (d) => d.phone === phone || d.waId === phone,
   );
   if (!found) return null;
+  if (found.lastDonatedAt) {
+    const days = (Date.now() - new Date(found.lastDonatedAt).getTime()) / 86_400_000;
+    if (days < 90) {
+      found.cooldownViolationCount = (found.cooldownViolationCount ?? 0) + 1;
+    }
+  }
   found.lastDonatedAt = new Date().toISOString();
   found.donationCount = (found.donationCount ?? 0) + 1;
+  found.fulfillmentCount = (found.fulfillmentCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
 }
@@ -1062,8 +1090,15 @@ export function memSetDonorAvailabilityById(
 export function memMarkDonorDonatedById(id: string): Donor | null {
   const found = getStore().donors.find((d) => d.id === id);
   if (!found) return null;
+  if (found.lastDonatedAt) {
+    const days = (Date.now() - new Date(found.lastDonatedAt).getTime()) / 86_400_000;
+    if (days < 90) {
+      found.cooldownViolationCount = (found.cooldownViolationCount ?? 0) + 1;
+    }
+  }
   found.lastDonatedAt = new Date().toISOString();
   found.donationCount = (found.donationCount ?? 0) + 1;
+  found.fulfillmentCount = (found.fulfillmentCount ?? 0) + 1;
   found.lastConfirmedAt = new Date().toISOString();
   return { ...found };
 }
@@ -1215,6 +1250,19 @@ export function memExpireStale(): ExpiredRequestInfo[] {
         contactPhone: r.contactPhone,
       });
       r.status = "EXPIRED";
+      const offered = new Set(
+        getStore()
+          .donorAlerts.filter(
+            (a) => a.requestId === r.id && a.donorResponse === "OFFERED",
+          )
+          .map((a) => a.phone),
+      );
+      for (const phone of offered) {
+        const donor = getStore().donors.find(
+          (d) => d.phone === phone || d.waId === phone,
+        );
+        if (donor) donor.noShowCount = (donor.noShowCount ?? 0) + 1;
+      }
       memCloseContactRelaysForRequest(r.id);
       r.patientName = null;
       r.notes = null;
@@ -1422,6 +1470,11 @@ export function memListAlertCandidates(
     if (!aHas && bHas) return 1;
     if (aHas && bHas && a.distance !== b.distance) {
       return (a.distance as number) - (b.distance as number);
+    }
+    const aScore = donorReliabilityScore(a.donor);
+    const bScore = donorReliabilityScore(b.donor);
+    if (Math.abs(aScore - bScore) > 0.001) {
+      return bScore - aScore;
     }
     if (!a.donor.lastDonatedAt && b.donor.lastDonatedAt) return -1;
     if (a.donor.lastDonatedAt && !b.donor.lastDonatedAt) return 1;
@@ -1750,9 +1803,45 @@ export function memRecordDonorResponse(
     (a) => a.requestId === requestId && a.phone === normalized,
   );
   if (!row) return false;
+  const wasOffered = row.donorResponse === "OFFERED";
   row.donorResponse = response;
   row.respondedAt = new Date().toISOString();
+  if (response === "OFFERED" && !wasOffered) {
+    memRecordDonorOffer(normalized);
+  }
   return true;
+}
+
+export function memRecordDonorOffer(phone: string): void {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const donor = getStore().donors.find(
+    (d) => d.phone === normalized || d.waId === normalized,
+  );
+  if (donor) donor.offerCount = (donor.offerCount ?? 0) + 1;
+}
+
+export function memRecordDonorFulfillment(phone: string): void {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const donor = getStore().donors.find(
+    (d) => d.phone === normalized || d.waId === normalized,
+  );
+  if (donor) donor.fulfillmentCount = (donor.fulfillmentCount ?? 0) + 1;
+}
+
+export function memRecordDonorNoShow(phone: string): void {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const donor = getStore().donors.find(
+    (d) => d.phone === normalized || d.waId === normalized,
+  );
+  if (donor) donor.noShowCount = (donor.noShowCount ?? 0) + 1;
+}
+
+export function memRecordDonorCooldownViolation(phone: string): void {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const donor = getStore().donors.find(
+    (d) => d.phone === normalized || d.waId === normalized,
+  );
+  if (donor) donor.cooldownViolationCount = (donor.cooldownViolationCount ?? 0) + 1;
 }
 
 export function memGetDonorAlertByMessageId(

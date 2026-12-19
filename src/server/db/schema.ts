@@ -492,4 +492,9 @@ CREATE INDEX IF NOT EXISTS relay_messages_relay_created_idx
   ON relay_messages (relay_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS relay_messages_created_idx
   ON relay_messages (created_at DESC);
+-- Donor reputation tracking (issue #77): offer, fulfillment and no-show counts.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS offer_count integer NOT NULL DEFAULT 0;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS fulfillment_count integer NOT NULL DEFAULT 0;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS no_show_count integer NOT NULL DEFAULT 0;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS cooldown_violation_count integer NOT NULL DEFAULT 0;
 `;

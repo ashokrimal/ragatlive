@@ -39,6 +39,7 @@ import {
   type MessageRow,
 } from "../client";
 import { listDonorResponses } from "./alerts";
+import { recordNoShowsForRequest } from "./donors";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -114,11 +115,12 @@ export function expireStaleRequests(db: Database, now = Date.now()): boolean {
 
 async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
   const { rows } = await getPool().query<{
+    id: string;
     short_code: string;
     requester_wa_id: string | null;
     contact_phone: string;
   }>(
-    `SELECT short_code, requester_wa_id, contact_phone
+    `SELECT id, short_code, requester_wa_id, contact_phone
        FROM blood_requests
       WHERE status = 'ACTIVE'
         AND expires_at <= now()`,
@@ -146,6 +148,9 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
           AND status = 'OPEN'`,
     )
     .catch(() => undefined);
+  for (const row of rows) {
+    await recordNoShowsForRequest(row.id).catch(() => undefined);
+  }
   return rows.map((row) => ({
     shortCode: row.short_code,
     requesterWaId: row.requester_wa_id,
@@ -577,6 +582,7 @@ export async function setRequestStatus(
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memSetRequestStatus(code, status);
+  const existing = await getRequestByCode(code);
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -599,6 +605,9 @@ export async function setRequestStatus(
         [rows[0].id],
       )
       .catch(() => undefined);
+    if ((status === "EXPIRED" || status === "CANCELLED") && existing?.status === "ACTIVE") {
+      await recordNoShowsForRequest(rows[0].id).catch(() => undefined);
+    }
   }
   return rows[0] ? mapRequest(rows[0]) : null;
 }

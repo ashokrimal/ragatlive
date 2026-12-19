@@ -122,6 +122,14 @@ export interface Donor {
   emailVerified?: boolean;
   /** Self-reported donations recorded through the bot or the donor page. */
   donationCount?: number;
+  /** Offers made in response to donor alerts. */
+  offerCount?: number;
+  /** Donations that led to a fulfilled request. */
+  fulfillmentCount?: number;
+  /** Offers on requests that expired or were cancelled without fulfillment. */
+  noShowCount?: number;
+  /** Times a donor donated inside the 90-day cooldown. */
+  cooldownViolationCount?: number;
   /** Last time the donor confirmed they are still willing to donate. */
   lastConfirmedAt?: string;
   /** Last time a re-engagement reminder was sent. */
