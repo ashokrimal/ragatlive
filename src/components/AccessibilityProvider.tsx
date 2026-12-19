@@ -39,6 +39,7 @@ export function AccessibilityProvider({
   children: React.ReactNode;
 }) {
   const [prefs, setPrefs] = useState<A11yPrefs>(DEFAULT_PREFS);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let stored: string | null = null;
@@ -55,9 +56,12 @@ export function AccessibilityProvider({
         /* ignore bad data */
       }
     }
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
+    // Do not write defaults over the saved choice before the read above runs.
+    if (!loaded) return;
     const root = document.documentElement;
     root.classList.toggle("reduce-motion", prefs.reduceMotion);
     root.classList.toggle("high-contrast", prefs.highContrast);
@@ -67,7 +71,7 @@ export function AccessibilityProvider({
     } catch {
       /* ignore */
     }
-  }, [prefs]);
+  }, [loaded, prefs]);
 
   const setPref = useCallback(
     <K extends keyof A11yPrefs>(key: K, value: A11yPrefs[K]) => {
