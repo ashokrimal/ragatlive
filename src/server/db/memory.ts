@@ -92,7 +92,7 @@ interface MemoryDonorAlert {
   deliveryStatus: string | null;
   deliveryError: string | null;
   deliveryUpdatedAt: string | null;
-  donorResponse: "OFFERED" | "DECLINED" | null;
+  donorResponse: "OFFERED" | "DECLINED" | "PENDING_CONFIRMATION" | null;
   respondedAt: string | null;
   retryCount: number;
   lastRetryAt: string | null;
@@ -201,7 +201,7 @@ interface MemoryPredictiveAlert {
   channel: PredictiveChannel;
   status: "PENDING" | "SENT" | "FAILED";
   error: string | null;
-  donorResponse: "OFFERED" | "DECLINED" | null;
+  donorResponse: "OFFERED" | "DECLINED" | "PENDING_CONFIRMATION" | null;
   respondedAt: string | null;
   createdAt: string;
 }
@@ -1904,6 +1904,53 @@ export function memGetDonorAlertByMessageId(
 ): { requestId: string; phone: string } | null {
   const row = getStore().donorAlerts.find((a) => a.messageId === messageId);
   return row ? { requestId: row.requestId, phone: row.phone } : null;
+}
+
+export function memMarkDonorAlertPendingConfirmation(
+  requestId: string,
+  phone: string,
+): void {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const row = getStore().donorAlerts.find(
+    (a) => a.requestId === requestId && a.phone === normalized,
+  );
+  if (row) {
+    row.donorResponse = "PENDING_CONFIRMATION";
+    row.respondedAt = new Date().toISOString();
+  }
+}
+
+export function memGetLatestPendingConfirmationAlertForDonor(phone: string) {
+  const store = getStore();
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const candidates = store.donorAlerts
+    .filter((a) => {
+      if (a.phone === normalized) return a.donorResponse === "PENDING_CONFIRMATION";
+      const donor = store.donors.find((d) => d.phone === a.phone);
+      return (
+        (normalizePhone(donor?.waId ?? "") ?? donor?.waId?.trim()) ===
+          normalized && a.donorResponse === "PENDING_CONFIRMATION"
+      );
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  for (const alert of candidates) {
+    const req = store.requests.find((r) => r.id === alert.requestId);
+    if (!req) continue;
+    if (resolveRequestStatus(req.status, req.expiresAt) !== "ACTIVE") continue;
+    return {
+      requestId: alert.requestId,
+      phone: alert.phone,
+      messageId: alert.messageId,
+      shortCode: req.shortCode,
+      requesterWaId: req.requesterWaId,
+      contactPhone: req.contactPhone,
+      bloodGroup: req.bloodGroup,
+      hospitalName: req.hospitalName,
+      city: req.city,
+    };
+  }
+  return null;
 }
 
 export function memGetLatestActiveAlertForDonor(phone: string) {

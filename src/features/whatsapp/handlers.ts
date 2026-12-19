@@ -32,6 +32,8 @@ import {
   setDonorAvailabilityById,
   setDonorVisibilityById,
   getLatestActiveAlertForDonor,
+  getLatestPendingConfirmationAlertForDonor,
+  markDonorAlertPendingConfirmation,
   getRequestByCode,
   getRequestById,
   getSession,
@@ -652,7 +654,7 @@ export async function handleIncomingMessage(
   const isConfirm = /^confirm$/i.test(text.trim());
 
   if ((isOffer || isConfirm || isDecline) && !session) {
-    const target = contextMessageId
+    let target = contextMessageId
       ? await (async () => {
           const found = await getDonorAlertByMessageId(contextMessageId);
           if (!found) return null;
@@ -675,6 +677,10 @@ export async function handleIncomingMessage(
           };
         })()
       : await getLatestActiveAlertForDonor(waId);
+
+    if (isConfirm && !target) {
+      target = await getLatestPendingConfirmationAlertForDonor(waId);
+    }
 
     if (!target) {
       // A YES/NO reply to a predictive forecast heads-up has no single
@@ -721,6 +727,10 @@ export async function handleIncomingMessage(
         donorReliabilityTier(donor) === "watch"
       ) {
         const dict = dictionaries[isNe ? "ne" : "en"].donorForm;
+        await markDonorAlertPendingConfirmation(
+          target.requestId,
+          target.phone,
+        );
         return { replies: [dict.lowReliabilityConfirmNotice] };
       }
     }
