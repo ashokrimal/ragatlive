@@ -875,6 +875,9 @@ export const ne: PartialDict = {
     accountNumber: "खाता नम्बर",
     mobileNumber: "मोबाइल नम्बर",
     accountHolder: "कोडमा देखिने खाता नाम: {name}",
+    bank: "बैंक: {name}",
+    bankName: "बैंक: {name}",
+    accountBank: "बैंक: {name}",
     copyNumber: "नम्बर कपी गर्नुहोस्",
     numberHidden:
       "स्क्रिनसटमा नदेखियोस् भनेर पूरा नम्बर लुकाइएको छ।",
@@ -1227,6 +1230,9 @@ export const ne: PartialDict = {
     account: "खाता नम्बर",
     mobile: "मोबाइल नम्बर",
     holder: "खाता नाम: {name}",
+    bank: "बैंक: {name}",
+    bankName: "बैंक: {name}",
+    accountBank: "बैंक: {name}",
     accountCheck: "पुष्टि गर्नुअघि तपाईंको एपमा {name} देखिनुपर्छ।",
     note:
       "पुष्टि गर्नुअघि एपमा खाता नाम जाँच्नुहोस्। रक्त अनुरोध पोस्ट वा बन्द गर्न RagatLive ले कहिल्यै पैसा माग्दैन।",

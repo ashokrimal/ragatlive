@@ -283,6 +283,22 @@ export default async function SponsorPosterPage({ searchParams }: PageProps) {
                     {ne.holder.replace("{name}", item.holder)}
                   </p>
                 )}
+                {item.bank && showEn && (
+                  <p className="poster-holder leading-snug text-ink-soft">
+                    {(en.bankName ?? en.bank ?? en.accountBank).replace(
+                      "{name}",
+                      item.bank,
+                    )}
+                  </p>
+                )}
+                {item.bank && showNe && (
+                  <p className="poster-holder leading-snug text-ink-soft">
+                    {(ne.bankName ?? ne.bank ?? ne.accountBank).replace(
+                      "{name}",
+                      item.bank,
+                    )}
+                  </p>
+                )}
                 {item.holder && showEn && (
                   <p className="poster-check leading-snug text-blood">
                     {en.accountCheck.replace("{name}", item.holder)}

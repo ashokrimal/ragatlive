@@ -27,6 +27,8 @@ export type DirectSponsor = {
    * name, so the name in the app and the name on the page agree.
    */
   holder?: string;
+  /** Receiving bank, filled only where the owner confirms it. */
+  bank?: string;
   accountNumber?: boolean;
   /**
    * connectIPS pays a mobile number that is linked to a bank account, so the
