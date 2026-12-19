@@ -133,7 +133,7 @@ export function HomeHeroAndStats({
               {spotlight ? (
                 <div className="relative z-10 flex flex-col gap-2 p-6 text-white">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-white/85">
-                    <span className="font-semibold text-red-300">
+                    <span className="font-semibold text-red-200">
                       {t.home.spotlightLabel}
                     </span>
                     <span aria-hidden="true">·</span>

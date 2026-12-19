@@ -803,7 +803,7 @@ export const ne: PartialDict = {
     samePhoneBody:
       "एउटै स्क्रिनमा QR कोड स्क्यान गर्न सकिँदैन। आफूले चाहेको विकल्पबाट नम्बर कपी गरी आफ्नो वालेट वा बैंक एपमा पेस्ट गर्नुहोस्, वा QR तस्बिर सेभ गरी ग्यालरीबाट एपमा खोल्नुहोस्।",
     saveQr: "QR तस्बिर सेभ गर्नुहोस्",
-    saveQrAria: "{method} QR तस्बिर सेभ गर्नुहोस्",
+    saveQrAria: "QR तस्बिर सेभ गर्नुहोस् — {method}",
     scanQr:
       "अर्को फोन वा प्रिन्टमा {method} एप खोलेर स्क्यानमा थिच्नुहोस् र रकम पुष्टि गर्नुहोस्।",
     qrAlt: "RagatLive लाई सहयोग गर्न {method} QR कोड",
@@ -872,7 +872,7 @@ export const ne: PartialDict = {
     amountCopyFailed: "कपी हुन सकेन। एपमै रकम टाइप गर्नुहोस्।",
     amountInvalid: "रुपैयाँमा पूरै रकम लेख्नुहोस्, जस्तै ७५०।",
     otherAmountChip: "अन्य",
-    otherAmountAria: "अर्को रकम लेख्नुहोस्",
+    otherAmountAria: "अन्य — अर्को रकम लेख्नुहोस्",
     otherAmountLabel: "रुपैयाँमा रकम लेख्नुहोस्",
     otherAmountPlaceholder: "जस्तै ७५०",
     otherAmountCopy: "रकम कपी गर्नुहोस्",

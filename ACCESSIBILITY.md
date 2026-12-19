@@ -56,11 +56,19 @@ These are real limits. Do not describe the project as fully accessible until
 they are fixed and checked.
 
 - **No screen-reader audit.** The team has not recorded a full pass with NVDA,
-  VoiceOver or TalkBack. Use the manual device checklist below.
-- **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium for public pages. A person has not yet done a manual 200% browser-zoom pass on a real device. Request-status and admin pages are covered by automated axe checks now, but they still need a manual zoom and screen-reader check.
+  VoiceOver or TalkBack. Chromium checks on 2026-12-19 covered the page title,
+  headings, form labels, live regions, language switch and dialog focus, but
+  they do not replace a screen-reader pass. Use the manual device checklist
+  below. Issues #629 and #631 still need a real person and device to close.
+- **Manual zoom pass.** Layout is checked at 320 px and 640 px width in Chromium
+  for public, request-status and admin pages. A person has not yet done a
+  manual 200% browser-zoom pass on a real device. Issues #630 and #631 still
+  need a real device to close.
 - **Contrast over gradients and images.** Automated checks cover the fixed
-  colour tokens, and axe covers rendered text labels. Text drawn over the hero
-  gradient, a photo or another image still needs the manual check below.
+  colour tokens, and axe covers rendered text labels. Chromium pixel sampling on
+  2026-12-19 checked the home spotlight label, active status banner, and the
+  contributors and support hero grids. Other photos and gradients still need
+  the manual check below. Issue #631 still needs a real contrast picker to close.
 - **Voice input depends on the browser.** The request form voice button needs a
   browser with the Speech Recognition API and microphone permission. Other
   browsers show a message and keep the typed form. Live voice recognition and
@@ -171,7 +179,7 @@ Use a real phone or computer. Run this checklist after a visual change. Write th
 
 | Device and date | Browser and tool | Pages checked | Result and issue |
 | --- | --- | --- | --- |
-| | | | |
+| Chromium (Playwright) in the cloud workspace, 2026-12-19 — not a real phone or screen reader | Chromium in Playwright; axe-core 4.10.2 in the browser with `color-contrast` on; screenshot pixel contrast sampling | Public pages, `/support`, `/r/R658SK68W`, `/admin/login`, `/admin/alerts`, `/admin/deliveries`, `/admin/analytics`, `/admin/hospitals`, `/admin/moderation`, `/admin/ops`; widths 1440 px, 640 px (200% zoom on a 1280 px desktop), 390 px and 320 px; English and Nepali | Keyboard: skip link reaches `main`; settings, shortcuts and mobile-menu dialogs move focus inside, keep Tab inside and return focus to the trigger (#640). Language picker changes `<html lang>` to `ne` and the page copy. Same-page axe with contrast on: 0 violations on checked public, status and admin pages after animations settle; `/support` label-in-name mismatch fixed in #640. 320 px overflow fixed in #638 and #639. Contrast: home spotlight `Urgent dispatch` 4.94:1 after #640 (was 3.75:1), active status banner 5.07–9.42:1, contributors 7.34:1, support 10.22:1. High-contrast toggle and keyboard focus ring checked in Chromium. **Still needed:** real NVDA/VoiceOver/TalkBack pass for #629; real phone/200% zoom check for #630; real contrast picker check for #631. Do not close these issues on this row alone. |
 
 ### Automated colour check
 
@@ -226,4 +234,4 @@ security problem through [SECURITY.md](SECURITY.md), not a public issue.
 
 ---
 
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-19

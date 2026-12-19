@@ -806,7 +806,7 @@ export const en = {
     samePhoneBody:
       "You cannot scan a QR code on the same screen. Copy the number from the option you want and paste it in your wallet or bank app, or save the QR image and open it in the app from your gallery.",
     saveQr: "Save QR image",
-    saveQrAria: "Save the {method} QR image",
+    saveQrAria: "Save QR image — {method}",
     scanQr:
       "On a second phone or a printout, open the {method} app, choose Scan, and confirm the amount.",
     qrAlt: "{method} QR code to sponsor RagatLive",
@@ -873,7 +873,7 @@ export const en = {
     amountCopyFailed: "Could not copy. Type the amount in your app.",
     amountInvalid: "Enter a whole amount in rupees, for example 750.",
     otherAmountChip: "Other",
-    otherAmountAria: "Enter another amount",
+    otherAmountAria: "Other — enter another amount",
     otherAmountLabel: "Enter an amount in rupees",
     otherAmountPlaceholder: "e.g. 750",
     otherAmountCopy: "Copy amount",

@@ -634,6 +634,9 @@ export function RequestStatusView({
       )}
 
       {/* Status banner */}
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {banner.title}. {banner.subtitle}
+      </p>
       <AnimatePresence mode="wait" initial={false}>
         <motion.section
           key={request.status}
