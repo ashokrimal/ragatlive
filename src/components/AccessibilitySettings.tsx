@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Accessibility, X } from "lucide-react";
 import { cn } from "@/shared/utils";
 import { useLang } from "./LanguageProvider";
@@ -45,12 +46,13 @@ export function AccessibilitySettings({
         <span className={labelClassName}>{a.open}</span>
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
-          role="presentation"
-          onClick={() => setOpen(false)}
-        >
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
+            role="presentation"
+            onClick={() => setOpen(false)}
+          >
           <div
             ref={dialogRef}
             tabIndex={-1}
@@ -92,8 +94,9 @@ export function AccessibilitySettings({
               ))}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }
