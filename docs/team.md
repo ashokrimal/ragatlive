@@ -121,7 +121,12 @@ A monthly gift works through GitHub Sponsors only. A personal wallet cannot take
 a repeat payment, so the page tells a wallet donor to set a phone reminder.
 
 A print-ready poster lives at `/sponsor-poster`. It carries the same codes and
-numbers, in English and Nepali, for a camp, a shop or a college notice board.
+numbers, from `DIRECT_SPONSORS`, for a camp, a shop or a college notice board.
+Choose A4 or A5 paper, and choose both languages, English only or Nepali only.
+The print style sets the matching `@page` size. The A5 sheet and the Nepali-only
+sheet use print sizes made for that paper, so no text is cut and the Nepali-only
+sheet has one language with larger text. The same safety line prints on every
+sheet. A new card added to `DIRECT_SPONSORS` appears on every sheet.
 
 A shared link to the home page, [/request](/request), [/support](/support) or a
 request status page shows a preview card in WhatsApp, Telegram and X: the
