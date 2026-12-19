@@ -613,6 +613,14 @@ export async function recordDonorResponse(
 ): Promise<boolean> {
   const normalized = normalizePhone(phone) ?? phone.trim();
   const inMemory = !(await ready());
+  let wasOffered = false;
+  if (!inMemory) {
+    const { rows: existing } = await getPool().query<{ donor_response: string | null }>(
+      `SELECT donor_response FROM donor_alerts WHERE request_id = $1::uuid AND phone = $2`,
+      [requestId, normalized],
+    );
+    wasOffered = existing[0]?.donor_response === "OFFERED";
+  }
   let ok = false;
   if (inMemory) {
     ok = memRecordDonorResponse(requestId, normalized, response);
@@ -626,7 +634,7 @@ export async function recordDonorResponse(
     );
     ok = (rowCount ?? 0) > 0;
   }
-  if (ok && response === "OFFERED" && !inMemory) {
+  if (ok && response === "OFFERED" && !inMemory && !wasOffered) {
     await recordDonorOffer(normalized).catch(() => undefined);
   }
   return ok;

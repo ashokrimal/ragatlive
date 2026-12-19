@@ -582,6 +582,7 @@ export async function setRequestStatus(
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memSetRequestStatus(code, status);
+  const existing = await getRequestByCode(code);
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -604,7 +605,7 @@ export async function setRequestStatus(
         [rows[0].id],
       )
       .catch(() => undefined);
-    if (status === "EXPIRED" || status === "CANCELLED") {
+    if ((status === "EXPIRED" || status === "CANCELLED") && existing?.status === "ACTIVE") {
       await recordNoShowsForRequest(rows[0].id).catch(() => undefined);
     }
   }

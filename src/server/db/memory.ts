@@ -514,9 +514,10 @@ export function memSetRequestStatus(
     (r) => r.shortCode.toUpperCase() === normalized,
   );
   if (!found) return null;
+  const wasActive = found.status === "ACTIVE";
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
-  if (status === "EXPIRED" || status === "CANCELLED") {
+  if (wasActive && (status === "EXPIRED" || status === "CANCELLED")) {
     const offered = new Set(
       getStore()
         .donorAlerts.filter(
@@ -1802,9 +1803,10 @@ export function memRecordDonorResponse(
     (a) => a.requestId === requestId && a.phone === normalized,
   );
   if (!row) return false;
+  const wasOffered = row.donorResponse === "OFFERED";
   row.donorResponse = response;
   row.respondedAt = new Date().toISOString();
-  if (response === "OFFERED") {
+  if (response === "OFFERED" && !wasOffered) {
     memRecordDonorOffer(normalized);
   }
   return true;

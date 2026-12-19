@@ -17,7 +17,7 @@ export interface DonorOutcomeCounts {
   cooldownViolationCount?: number | null;
 }
 
-export function donorOutcomeCounts(donor: DonorOutcomeCounts): {
+function donorOutcomeCounts(donor: DonorOutcomeCounts): {
   offers: number;
   fulfillments: number;
   noShows: number;
@@ -61,8 +61,3 @@ export function donorReliabilityTier(
   return "new";
 }
 
-export function donorFromOutcomeCounts(
-  donor: Donor,
-): Donor & DonorOutcomeCounts {
-  return donor;
-}
