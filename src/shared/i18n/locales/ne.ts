@@ -723,6 +723,7 @@ export const ne: PartialDict = {
     reliabilityBadgeWatch: "पुनर्प्राप्ति आवश्यक",
     reliabilityRecoveryTip:
       "अलर्टमा छिटो जवाफ दिनुहोस् र दान पूरा गरेर आफ्नो स्थिति सुधार्नुहोस्।",
+    donationProofLink: "आफ्नो प्रमाणित दान प्रमाण हेर्नुहोस्",
     privacy: "तपाईंको मोबाइल नम्बर र इमेल सार्वजनिक बोर्डमा कहिल्यै देखाइँदैन।",
     seeRequests: "लाइभ अनुरोध हेर्नुहोस्",
     whatsappBot: "ह्वाट्सएप बोट",
