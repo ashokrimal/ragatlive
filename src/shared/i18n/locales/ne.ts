@@ -718,6 +718,11 @@ export const ne: PartialDict = {
       "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
     lowReliabilityConfirmNotice:
       "तपाईंको विश्वसनीयता स्कोर कम छ। यो अफर जारी राख्न CONFIRM लेखेर जवाफ दिनुहोस्।",
+    reliabilityBadgeNew: "नयाँ दाता",
+    reliabilityBadgeReliable: "विश्वसनीय दाता",
+    reliabilityBadgeWatch: "पुनर्प्राप्ति आवश्यक",
+    reliabilityRecoveryTip:
+      "अलर्टमा छिटो जवाफ दिनुहोस् र दान पूरा गरेर आफ्नो स्थिति सुधार्नुहोस्।",
     privacy: "तपाईंको मोबाइल नम्बर र इमेल सार्वजनिक बोर्डमा कहिल्यै देखाइँदैन।",
     seeRequests: "लाइभ अनुरोध हेर्नुहोस्",
     whatsappBot: "ह्वाट्सएप बोट",
