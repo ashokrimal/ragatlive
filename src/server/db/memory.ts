@@ -347,6 +347,26 @@ function matchesStatus(
   }
 }
 
+export function memGetRequestsByContactPhone(phone: string): BloodRequest[] {
+  const store = getStore();
+  return store.requests.map(normalizeRequest).filter((r) => r.contactPhone === phone);
+}
+
+export function memAnonymizeRequestsByContactPhone(phone: string): number {
+  const store = getStore();
+  let count = 0;
+  for (const request of store.requests) {
+    if (request.contactPhone !== phone) continue;
+    request.contactPhone = "purged";
+    request.requesterWaId = null;
+    request.patientName = null;
+    request.notes = null;
+    if (request.status === "ACTIVE") request.status = "CANCELLED";
+    count += 1;
+  }
+  return count;
+}
+
 export function memListRequests(
   filters: RequestFilters = DEFAULT_FILTERS,
 ): RequestPage {

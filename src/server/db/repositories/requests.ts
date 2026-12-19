@@ -61,6 +61,8 @@ import {
   memGetLatestActiveAlertForDonor,
   memGetRequestByCode,
   memGetRequestById,
+  memGetRequestsByContactPhone,
+  memAnonymizeRequestsByContactPhone,
   memGetSession,
   memGetStats,
   memListAbuseReports,
@@ -772,6 +774,34 @@ export async function getRequestById(id: string): Promise<BloodRequest | null> {
     [id],
   );
   return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export async function getRequestsByContactPhone(
+  phone: string,
+): Promise<BloodRequest[]> {
+  if (!(await ready())) return memGetRequestsByContactPhone(phone);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE contact_phone = $1 ORDER BY created_at DESC`,
+    [phone],
+  );
+  return rows.map(mapRequest);
+}
+
+export async function anonymizeRequestsByContactPhone(
+  phone: string,
+): Promise<number> {
+  if (!(await ready())) return memAnonymizeRequestsByContactPhone(phone);
+  const { rowCount } = await getPool().query(
+    `UPDATE blood_requests
+        SET contact_phone = 'purged',
+            requester_wa_id = NULL,
+            patient_name = NULL,
+            notes = NULL,
+            status = CASE WHEN status = 'ACTIVE' THEN 'CANCELLED' ELSE status END
+      WHERE contact_phone = $1`,
+    [phone],
+  );
+  return rowCount ?? 0;
 }
 
 /**
