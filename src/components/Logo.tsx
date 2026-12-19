@@ -5,9 +5,11 @@ import { cn } from "@/shared/utils";
 export function Logo({
   variant = "dark",
   className,
+  hideTextOnSmall = false,
 }: {
   variant?: "dark" | "light";
   className?: string;
+  hideTextOnSmall?: boolean;
 }) {
   return (
     <Link
@@ -25,6 +27,7 @@ export function Logo({
         className={cn(
           "font-display text-[1.125rem] font-bold tracking-tight whitespace-nowrap",
           variant === "light" ? "text-white" : "text-ink",
+          hideTextOnSmall && "hidden min-[360px]:inline",
         )}
       >
         Ragat<span className="text-blood">Live</span>

@@ -53,6 +53,16 @@ test("header and footer together reach every public page", async () => {
   }
 });
 
+test("narrow layouts keep the logo name and board tabs usable", async () => {
+  const header = await read("src/components/SiteHeader.tsx");
+  const logo = await read("src/components/Logo.tsx");
+  const board = await read("src/components/LiveBoard.tsx");
+  assert.match(header, /<Logo hideTextOnSmall \/>/);
+  assert.match(logo, /aria-label="RagatLive home"/);
+  assert.match(logo, /min-\[360px\]:inline/);
+  assert.match(board, /grid-cols-2[^"]*min-\[390px\]:flex/);
+});
+
 test("header labels are distinct and use dictionary keys", async () => {
   assert.equal(localeSources.en.nav?.findDonors, "Find donors");
   assert.equal(localeSources.en.nav?.becomeDonor, "Become a donor");
