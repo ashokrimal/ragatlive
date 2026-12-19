@@ -207,6 +207,16 @@ interface MemorySponsorReport {
   reviewedAt: string | null;
 }
 
+interface MemorySupporterNameRequest {
+  id: string;
+  currentName: string;
+  newName: string | null;
+  reason: string | null;
+  status: "PENDING" | "DONE";
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -224,6 +234,7 @@ interface MemoryStore {
   donorOffers: MemoryDonorOffer[];
   abuseReports: MemoryAbuseReport[];
   sponsorReports: MemorySponsorReport[];
+  supporterNameRequests: MemorySupporterNameRequest[];
   cronRuns: CronRun[];
   webhookDeliveries: Map<string, number>;
 }
@@ -244,6 +255,7 @@ function emptyStore(): MemoryStore {
     donorOffers: [],
     abuseReports: [],
     sponsorReports: [],
+    supporterNameRequests: [],
     cronRuns: [],
     webhookDeliveries: new Map(),
     demandForecasts: [],
@@ -2546,6 +2558,42 @@ export function memHideSponsorReport(id: string): boolean {
   if (!report) return false;
   report.status = "HIDDEN";
   report.reviewedAt = new Date().toISOString();
+  return true;
+}
+
+export function memAddSupporterNameRequest(input: {
+  currentName: string;
+  newName?: string | null;
+  reason?: string | null;
+}): MemorySupporterNameRequest {
+  const request: MemorySupporterNameRequest = {
+    id: `mem-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    currentName: input.currentName.trim(),
+    newName: input.newName?.trim() || null,
+    reason: input.reason?.trim() || null,
+    status: "PENDING",
+    createdAt: new Date().toISOString(),
+    reviewedAt: null,
+  };
+  getStore().supporterNameRequests.push(request);
+  return { ...request };
+}
+
+export function memListSupporterNameRequests(
+  status?: MemorySupporterNameRequest["status"],
+): MemorySupporterNameRequest[] {
+  const all = [...getStore().supporterNameRequests];
+  const filtered = status ? all.filter((r) => r.status === status) : all;
+  return filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function memDoneSupporterNameRequest(id: string): boolean {
+  const request = getStore().supporterNameRequests.find(
+    (r) => r.id === id && r.status === "PENDING",
+  );
+  if (!request) return false;
+  request.status = "DONE";
+  request.reviewedAt = new Date().toISOString();
   return true;
 }
 

@@ -194,6 +194,7 @@ export const LIMITS = {
   reportPerReporter: { limit: 5, windowMs: 60 * 60_000 },
   reportPerIp: { limit: 10, windowMs: 60 * 60_000 },
   sponsorReportPerIp: { limit: 10, windowMs: 60 * 60_000 },
+  supporterNameRequestPerIp: { limit: 10, windowMs: 60 * 60_000 },
   webChatPerSession: { limit: 20, windowMs: 60_000 },
   webChatPerIp: { limit: 60, windowMs: 60_000 },
   whatsappMessagePerSender: { limit: 30, windowMs: 60_000 },
