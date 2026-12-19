@@ -31,9 +31,11 @@ import {
   type LedgerSummary,
 } from "@/data/ledger";
 import {
+  BUSINESS_SPONSORS,
   SUPPORTER_TIERS,
   TIER_BANDS,
   TIER_RANK,
+  type BusinessSponsor,
   type Supporter,
   type TierBand,
 } from "@/data/supporters";
@@ -1044,6 +1046,108 @@ export function SupportPageClient({
             >
               {t.sponsorPoster.link} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </section>
+
+        {/* Business sponsorship */}
+        <section
+          id="business-sponsor"
+          className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-4 sm:px-6"
+        >
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blood">
+              {s.businessSponsorTitle}
+            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-ink">
+              {s.businessSponsorTitle}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-ink-soft">
+              {s.businessSponsorBody}
+            </p>
+
+            {BUSINESS_SPONSORS.length > 0 && (
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                {BUSINESS_SPONSORS.map((sponsor: BusinessSponsor) => (
+                  <li
+                    key={sponsor.name}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-paper/70 p-4"
+                  >
+                    {sponsor.logoSrc && (
+                      /* eslint-disable-next-line @next/next/no-img-element -- small sponsor logo */
+                      <img
+                        src={sponsor.logoSrc}
+                        alt={sponsor.name}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 object-contain"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      {sponsor.url ? (
+                        <a
+                          href={sponsor.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[14px] font-bold text-ink hover:text-blood"
+                        >
+                          {sponsor.name}
+                        </a>
+                      ) : (
+                        <p className="text-[14px] font-bold text-ink">
+                          {sponsor.name}
+                        </p>
+                      )}
+                      {sponsor.line && (
+                        <p className="mt-1 text-[12px] text-ink-soft">
+                          {sponsor.line}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-line bg-paper/70 p-5">
+                <h3 className="text-[15px] font-bold text-ink">
+                  {s.businessSponsorGets}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  {s.businessSponsorGetsBody}
+                </p>
+              </div>
+              <div className="rounded-xl border border-line bg-paper/70 p-5">
+                <h3 className="text-[15px] font-bold text-ink">
+                  {s.businessSponsorNot}
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
+                  {s.businessSponsorNotBody}
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-6 text-[13px] text-ink-soft">
+              {s.businessSponsorContact}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <a
+                href={`${REPO_URL}/issues/new?title=Sponsorship%20offer`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn min-h-11 bg-ink px-4 text-[13px] text-white hover:bg-ink/90"
+              >
+                {s.businessSponsorContact}
+              </a>
+              <a
+                href={`${REPO_URL}/blob/main/docs/team.md#business-sponsorship`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn min-h-11 border border-line-strong bg-paper px-4 text-[13px] text-ink hover:border-ink/30 hover:bg-white"
+              >
+                {s.businessSponsorAgreement}
+              </a>
+            </div>
           </div>
         </section>
 

@@ -763,6 +763,18 @@ export const ne: PartialDict = {
     monthlyTitle: "हरेक महिना सहयोग गर्न चाहनुहुन्छ?",
     monthlyBody:
       "GitHub Sponsors ले हरेक महिना तपाईंको खाताबाट पैसा कट्न सक्छ। eSewa र Khalti बाट यो हुँदैन: व्यक्तिगत वालेटमा हरेक महिना आफैँ पैसा कट्ने सुविधा छैन। वालेट नै चाहनुहुन्छ भने फोनमा हरेक महिनाको एउटै मितिमा रिमाइन्डर राख्नुहोस्।",
+    businessSponsorTitle: "व्यवसायका रूपमा सहयोग गर्नुहोस्",
+    businessSponsorBody:
+      "एउटा पसल, कलेज वा बैंकले RagatLive लाई सहयोग गर्न सक्छ। तपाईंले supporters wall मा लोगो र छोटो परिचय, र README मा उल्लेख पाउनुहुन्छ।",
+    businessSponsorGets: "तपाईंले पाउने",
+    businessSponsorGetsBody:
+      "supporters wall मा लोगो र छोटो परिचय, र README मा उल्लेख।",
+    businessSponsorNot: "हामीले नगर्ने",
+    businessSponsorNotBody:
+      "तपाईंको लोगो रगत अनुरोध वा अलर्टमा कहिल्यै देखिँदैन। सहयोगले कसलाई अलर्ट जान्छ भन्ने बदल्दैन।",
+    businessSponsorContact:
+      "सुरु गर्न, \"Sponsorship offer\" शीर्षकको GitHub issue खोल्नुहोस्।",
+    businessSponsorAgreement: "छोटो सहयोग सम्झौता पढ्नुहोस्",
     monthlyReminder: "हरेक महिना रिमाइन्डर राख्नुहोस्",
     monthlyReminderButton: "हरेक महिना रिमाइन्डर राख्नुहोस्",
     remindMeMonthly: "हरेक महिना रिमाइन्डर राख्नुहोस्",

@@ -766,6 +766,17 @@ export const en = {
     monthlyTitle: "Want to give every month?",
     monthlyBody:
       "GitHub Sponsors can charge you each month. eSewa and Khalti cannot: a personal wallet has no repeat payment. If you prefer a wallet, set a reminder in your phone for the same date each month.",
+    businessSponsorTitle: "Sponsor as a business",
+    businessSponsorBody:
+      "A shop, college or bank can sponsor RagatLive. You get a logo and a short line on the supporters wall, and a mention in the README.",
+    businessSponsorGets: "What you get",
+    businessSponsorGetsBody:
+      "A logo and a short line on the supporters wall, and a mention in the README.",
+    businessSponsorNot: "What we will not do",
+    businessSponsorNotBody:
+      "Your logo never appears on a blood request or an alert. Sponsorship does not change who gets alerted.",
+    businessSponsorContact: "To start, open a GitHub issue titled \"Sponsorship offer\".",
+    businessSponsorAgreement: "Read the short sponsorship agreement",
     monthlyReminder: "Remind me every month",
     monthlyReminderButton: "Remind me every month",
     remindMeMonthly: "Remind me every month",

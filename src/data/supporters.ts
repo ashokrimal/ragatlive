@@ -76,6 +76,21 @@ export const TIER_BANDS: TierBand[] = (() => {
   ];
 })();
 
+/** A business that sponsors the project and appears on the supporters wall. */
+export interface BusinessSponsor {
+  /** Public business name. */
+  name: string;
+  /** Optional logo image path under /public. */
+  logoSrc?: string;
+  /** Optional public link. */
+  url?: string;
+  /** Short line shown beside the logo. */
+  line?: string;
+}
+
+/** Business sponsors approved for the supporters wall. Empty until one signs up. */
+export const BUSINESS_SPONSORS: BusinessSponsor[] = [];
+
 /** Pick the badge for an amount a donor reported. No amount means seed. */
 export function tierForAmount(amount: number | null | undefined): SupporterTier {
   const value = amount ?? 0;
