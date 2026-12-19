@@ -208,6 +208,7 @@ export async function listAlertCandidates(
       lastNoShowAt: row.last_no_show_at
         ? row.last_no_show_at.toISOString()
         : null,
+      bloodGroup: row.blood_group,
     });
     return tier !== "watch";
   });
@@ -255,6 +256,7 @@ export async function listAlertCandidates(
       lastNoShowAt: a.row.last_no_show_at
         ? a.row.last_no_show_at.toISOString()
         : null,
+      bloodGroup: a.row.blood_group,
     });
     const bScore = donorReliabilityScore({
       offerCount: b.row.offer_count,
@@ -264,6 +266,7 @@ export async function listAlertCandidates(
       lastNoShowAt: b.row.last_no_show_at
         ? b.row.last_no_show_at.toISOString()
         : null,
+      bloodGroup: b.row.blood_group,
     });
     if (Math.abs(aScore - bScore) > 0.001) {
       return bScore - aScore;
