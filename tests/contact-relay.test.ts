@@ -4,9 +4,14 @@ import test from "node:test";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import {
   closeContactRelaysForRequest,
+  closeStaleRelays,
   createContactRelay,
   createRequest,
+  getContactRelayByCode,
+  listAbuseReports,
+  recordRelayMessage,
   registerDonor,
+  RELAY_MESSAGE_CAP,
 } from "../src/server/db";
 import { resetRateLimitClient } from "../src/server/rate-limit";
 
@@ -266,6 +271,186 @@ test("RELAY is rate-limited per sender", async () => {
       ORIGIN,
     );
     assert.match(result.replies.join(" "), /Too many relay messages/);
+  } finally {
+    mocked.restore();
+    restoreEnv();
+  }
+});
+test("RELAY REPORT records a report in the moderation queue", async () => {
+  clearMemoryStore();
+  resetRateLimitClient();
+  const restoreEnv = withEnv({
+    TELEGRAM_BOT_TOKEN: "123456:test-token",
+  });
+  const mocked = mockFetch();
+  try {
+    const request = await createRequest({
+      bloodGroup: "O+",
+      unitsNeeded: 1,
+      urgency: "URGENT",
+      hospitalName: "Lumbini Provincial Hospital",
+      city: "Butwal",
+      district: "Rupandehi",
+      contactPhone: "+9779800000001",
+      requesterWaId: "+9779800000001",
+      source: "WEB",
+    });
+    const relay = await createContactRelay({
+      requestId: request.id,
+      donorPhone: "+9779800000002",
+      donorWaId: "tg:200",
+      requesterWaId: "+9779800000001",
+    });
+
+    const result = await handleIncomingMessage(
+      "tg:200",
+      `RELAY ${relay.code} REPORT spammy behaviour`,
+      ORIGIN,
+    );
+    assert.match(result.replies.join(" "), /Report received for relay/);
+
+    const reports = await listAbuseReports(request.shortCode);
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].reason, "relay");
+    assert.equal(reports[0].details, "spammy behaviour");
+  } finally {
+    mocked.restore();
+    restoreEnv();
+  }
+});
+
+test("RELAY BLOCK closes the relay", async () => {
+  clearMemoryStore();
+  resetRateLimitClient();
+  const restoreEnv = withEnv({
+    TELEGRAM_BOT_TOKEN: "123456:test-token",
+  });
+  const mocked = mockFetch();
+  try {
+    const request = await createRequest({
+      bloodGroup: "O+",
+      unitsNeeded: 1,
+      urgency: "URGENT",
+      hospitalName: "Lumbini Provincial Hospital",
+      city: "Butwal",
+      district: "Rupandehi",
+      contactPhone: "+9779800000001",
+      requesterWaId: "+9779800000001",
+      source: "WEB",
+    });
+    const relay = await createContactRelay({
+      requestId: request.id,
+      donorPhone: "+9779800000002",
+      donorWaId: "tg:200",
+      requesterWaId: "+9779800000001",
+    });
+
+    const result = await handleIncomingMessage(
+      "tg:200",
+      `RELAY ${relay.code} BLOCK`,
+      ORIGIN,
+    );
+    assert.match(result.replies.join(" "), /now closed/);
+
+    const second = await handleIncomingMessage(
+      "tg:200",
+      `RELAY ${relay.code} hello`,
+      ORIGIN,
+    );
+    assert.match(second.replies.join(" "), /not found or already closed/);
+  } finally {
+    mocked.restore();
+    restoreEnv();
+  }
+});
+
+test("RELAY closes after reaching the message cap", async () => {
+  clearMemoryStore();
+  resetRateLimitClient();
+  const restoreEnv = withEnv({
+    TELEGRAM_BOT_TOKEN: "123456:test-token",
+  });
+  const mocked = mockFetch();
+  try {
+    const request = await createRequest({
+      bloodGroup: "O+",
+      unitsNeeded: 1,
+      urgency: "URGENT",
+      hospitalName: "Lumbini Provincial Hospital",
+      city: "Butwal",
+      district: "Rupandehi",
+      contactPhone: "+9779800000001",
+      requesterWaId: "+9779800000001",
+      source: "WEB",
+    });
+    const relay = await createContactRelay({
+      requestId: request.id,
+      donorPhone: "+9779800000002",
+      donorWaId: "tg:200",
+      requesterWaId: "+9779800000001",
+    });
+
+    for (let i = 0; i < RELAY_MESSAGE_CAP; i++) {
+      await recordRelayMessage({
+        relayId: relay.id,
+        senderWaId: "tg:200",
+        body: `msg ${i}`,
+      });
+    }
+
+    const callsBefore = mocked.calls.length;
+    const result = await handleIncomingMessage(
+      "tg:200",
+      `RELAY ${relay.code} one more`,
+      ORIGIN,
+    );
+    assert.match(result.replies.join(" "), /reached its message limit/);
+    assert.equal(mocked.calls.length, callsBefore, "no fetch at cap");
+  } finally {
+    mocked.restore();
+    restoreEnv();
+  }
+});
+
+test("stale relays close after seven days of inactivity", async () => {
+  clearMemoryStore();
+  resetRateLimitClient();
+  const restoreEnv = withEnv({
+    TELEGRAM_BOT_TOKEN: "123456:test-token",
+  });
+  const mocked = mockFetch();
+  try {
+    const request = await createRequest({
+      bloodGroup: "O+",
+      unitsNeeded: 1,
+      urgency: "URGENT",
+      hospitalName: "Lumbini Provincial Hospital",
+      city: "Butwal",
+      district: "Rupandehi",
+      contactPhone: "+9779800000001",
+      requesterWaId: "+9779800000001",
+      source: "WEB",
+    });
+    const relay = await createContactRelay({
+      requestId: request.id,
+      donorPhone: "+9779800000002",
+      donorWaId: "tg:200",
+      requesterWaId: "+9779800000001",
+    });
+
+    const store = (globalThis as unknown as {
+      __ragatLiveMemoryDb: { contactRelays: Array<{ id: string; createdAt: string }> };
+    }).__ragatLiveMemoryDb;
+    const stored = store.contactRelays.find((r) => r.id === relay.id);
+    if (stored) {
+      stored.createdAt = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+    }
+
+    const closed = await closeStaleRelays(new Date());
+    assert.equal(closed, 1);
+
+    const fetched = await getContactRelayByCode(relay.code);
+    assert.equal(fetched?.status, "CLOSED");
   } finally {
     mocked.restore();
     restoreEnv();
