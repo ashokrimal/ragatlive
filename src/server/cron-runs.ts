@@ -7,6 +7,7 @@ export const CRON_JOBS = [
   { job: "donor-refresh", schedule: "Daily", maxAgeMinutes: 26 * 60 },
   { job: "predictive-alerts", schedule: "Weekly", maxAgeMinutes: 8 * 24 * 60 },
   { job: "renew-reminders", schedule: "Every 5 minutes", maxAgeMinutes: 20 },
+  { job: "monitoring", schedule: "Every hour", maxAgeMinutes: 90 },
 ] as const;
 
 export type CronJobName = (typeof CRON_JOBS)[number]["job"];
