@@ -142,3 +142,23 @@ test("recent no-shows lower the score more than old no-shows", () => {
   });
   assert.ok(recent < old, "recent no-show should hurt more");
 });
+
+test("rare blood groups need more history before becoming watch", () => {
+  const rare = donorReliabilityTier({
+    offerCount: 0,
+    fulfillmentCount: 0,
+    noShowCount: 3,
+    bloodGroup: "AB-",
+  });
+  assert.equal(rare, "new");
+});
+
+test("common blood groups can become watch with less history", () => {
+  const common = donorReliabilityTier({
+    offerCount: 0,
+    fulfillmentCount: 0,
+    noShowCount: 3,
+    bloodGroup: "O+",
+  });
+  assert.equal(common, "watch");
+});
