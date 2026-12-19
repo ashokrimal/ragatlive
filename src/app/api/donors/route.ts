@@ -26,12 +26,37 @@ import {
   normalizePhone,
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
+import { getPool, ready } from "@/server/db/client";
 import { isSmsConfigured } from "@/server/sms";
 import { isVoiceConfigured } from "@/server/voice";
 
 const COUNTRY = getActiveCountryPack();
 
 export const dynamic = "force-dynamic";
+
+export async function DELETE(request: Request) {
+  const claim = donorFromRequest(request);
+  if (!claim) {
+    return NextResponse.json({ error: "Verify your phone first." }, { status: 401 });
+  }
+  if (await ready()) {
+    await getPool().query(
+      `DELETE FROM donors WHERE id = $1::uuid AND phone = $2`,
+      [claim.donorId, claim.phone],
+    );
+  }
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set({
+    name: "ragat_donor_device",
+    value: "",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 0,
+  });
+  return response;
+}
 
 function resolveChannelFlags(body: Record<string, unknown>): {
   whatsappOptIn: boolean;
@@ -386,6 +411,18 @@ export async function PATCH(request: Request) {
     ...(body.isAvailable !== undefined
       ? { isAvailable: body.isAvailable !== false }
       : {}),
+    ...(typeof body.alertsPaused === "boolean"
+      ? { alertsPaused: body.alertsPaused }
+      : {}),
+    ...(typeof body.dailyAlertCap === "number" || body.dailyAlertCap === null
+      ? { dailyAlertCap: body.dailyAlertCap as number | null }
+      : {}),
+    ...(body.quietHoursStart !== undefined
+      ? { quietHoursStart: body.quietHoursStart as number | null }
+      : {}),
+    ...(body.quietHoursEnd !== undefined
+      ? { quietHoursEnd: body.quietHoursEnd as number | null }
+      : {}),
     ...(hasRawEmail ? { email: parsedEmail } : {}),
     ...(channelInfo.explicitChannel
       ? {
@@ -424,6 +461,28 @@ export async function PATCH(request: Request) {
       { error: "No donor found with that number. Register below first." },
       { status: 404 },
     );
+  }
+
+  if (typeof body.locationConsent === "boolean") {
+    if (await ready()) {
+      const consent = body.locationConsent === true;
+      const lat =
+        consent && typeof body.locationLat === "number"
+          ? Math.round(body.locationLat * 100) / 100
+          : consent
+            ? donor.locationLat ?? null
+            : null;
+      const lng =
+        consent && typeof body.locationLng === "number"
+          ? Math.round(body.locationLng * 100) / 100
+          : consent
+            ? donor.locationLng ?? null
+            : null;
+      await getPool().query(
+        `UPDATE donors SET location_consent = $1, location_lat = $2, location_lng = $3 WHERE phone = $4 OR wa_id = $4`,
+        [consent, lat, lng, phone],
+      );
+    }
   }
 
   return NextResponse.json({
