@@ -900,6 +900,14 @@ export function SupportPageClient({
                                   )}
                                 </p>
                               )}
+                              {item.bank && (
+                                <p className="mt-2 text-[12px] leading-snug text-ink-soft">
+                                  {(s.bankName ?? s.bank ?? s.accountBank).replace(
+                                    "{name}",
+                                    item.bank,
+                                  )}
+                                </p>
+                              )}
                             </>
                           )}
                           <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
