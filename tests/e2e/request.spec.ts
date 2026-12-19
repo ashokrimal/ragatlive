@@ -21,7 +21,10 @@ test("posts a blood request and opens its status page", async ({ page }) => {
   await districtInput.fill("Kathmandu");
   await page.getByRole("button", { name: "Kathmandu", exact: true }).click();
 
-  await page.locator("#phone").fill("9800000000");
+  const phone = `98${Math.floor(Math.random() * 100000000)
+    .toString()
+    .padStart(8, "0")}`;
+  await page.locator("#phone").fill(phone);
 
   await page.getByRole("button", { name: /post blood request/i }).click();
 

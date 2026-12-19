@@ -15,7 +15,10 @@ test("registers a donor without console or request errors", async ({ page }) => 
   await page.goto("/donor");
 
   await page.locator("#donor-name").fill("Playwright Donor");
-  await page.locator("#donor-phone").fill("9800000001");
+  const phone = `98${Math.floor(Math.random() * 100000000)
+    .toString()
+    .padStart(8, "0")}`;
+  await page.locator("#donor-phone").fill(phone);
   await page.getByRole("button", { name: "A+", exact: true }).click();
 
   const districtInput = page.getByPlaceholder(/select district/i);
@@ -25,7 +28,7 @@ test("registers a donor without console or request errors", async ({ page }) => 
 
   await page.getByRole("button", { name: /register as donor/i }).click();
 
-  await expect(page.getByText(/registered|donor id/i)).toBeVisible();
+  await expect(page.getByText(/on the donor list/i)).toBeVisible();
 
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
   expect(failedRequests, failedRequests.join("\n")).toEqual([]);
