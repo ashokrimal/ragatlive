@@ -723,6 +723,11 @@ export const en = {
       "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
     lowReliabilityConfirmNotice:
       "Your reliability score is low. Reply CONFIRM to proceed with this offer.",
+    reliabilityBadgeNew: "New donor",
+    reliabilityBadgeReliable: "Reliable donor",
+    reliabilityBadgeWatch: "Needs recovery",
+    reliabilityRecoveryTip:
+      "Reply to alerts promptly and complete donations to improve your standing.",
     privacy: "Your phone number and email are never shown publicly on the board.",
     seeRequests: "See live requests",
     whatsappBot: "WhatsApp bot",

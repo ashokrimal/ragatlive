@@ -7,6 +7,7 @@ import { ArrowLeft, BadgeCheck, MapPin, ShieldCheck } from "lucide-react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getDonorById } from "@/server/db";
+import { ReliabilityBadge } from "@/components/ReliabilityBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,7 @@ export default async function DonorProfilePage({ params }: Props) {
                     <BadgeCheck className="h-3.5 w-3.5" /> Verified donor
                   </p>
                 )}
+                <ReliabilityBadge donor={donor} />
               </div>
               <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-blood text-xl font-extrabold text-white shadow-sm">
                 {donor.bloodGroup}
