@@ -1487,6 +1487,7 @@ export const ne: PartialDict = {
     operationsAllUrgencies: "All urgencies",
     operationsApply: "Apply",
     impactTitle: "Impact report",
+    reputationTitle: "Donor reputation distribution",
     impactLead:
       "Median and 90th percentile time to first donor offer, offers per request, fulfilled share, and failed alerts. Aggregate data only.",
     impactPublicTitle: "RagatLive impact",
