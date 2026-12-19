@@ -115,6 +115,14 @@ export interface Donor {
   /** When the availability schedule was last updated. */
   availabilityUpdatedAt?: string | null;
   lastDonatedAt: string | null;
+  /** Self-reported age in years, when provided. */
+  age?: number | null;
+  /** Self-reported weight in kilograms, when provided. */
+  weightKg?: number | null;
+  /** Self-reported health screening result. Null means not yet answered. */
+  healthOk?: boolean | null;
+  /** Last time the donor confirmed they meet donation eligibility. */
+  eligibilityConfirmedAt?: string | null;
   /** True only when the donor chose to appear in the public directory. */
   publicListed?: boolean;
   /** True when a phone OTP or an email link proved this contact. */

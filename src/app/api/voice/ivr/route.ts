@@ -11,6 +11,7 @@ import { sendDiscordMessage } from "@/features/discord/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { normalizePhone } from "@/shared/utils";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { verifyTwilioSignature } from "@/server/twilio/signature";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,14 @@ async function handle(request: Request) {
   if (digits) {
     const response = digits === "1" ? "OFFERED" : digits === "2" ? "DECLINED" : null;
     if (response && donorPhone) {
+      if (response === "OFFERED") {
+        const donor = await getDonorByPhone(donorPhone).catch(() => null);
+        if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
+          return twiml(
+            "<Say>You are not eligible to donate right now. Goodbye.</Say><Hangup/>",
+          );
+        }
+      }
       await recordDonorResponse(bloodRequest.id, donorPhone, response).catch(
         () => false,
       );

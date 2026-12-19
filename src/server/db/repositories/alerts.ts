@@ -7,7 +7,8 @@ import {
   compatibleRecipientGroups,
 } from "@/shared/blood-logic";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
-import { recordDonorOffer } from "./donors";
+import { getDonorByPhone, recordDonorOffer } from "./donors";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { donorReliabilityScore } from "@/shared/donor-reputation";
 import type {
   BloodGroup,
@@ -152,7 +153,8 @@ export async function listAlertCandidates(
             blood_group, district,
             last_donated_at, created_at, location_consent, location_lat, location_lng,
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
-            offer_count, fulfillment_count, no_show_count, cooldown_violation_count
+            offer_count, fulfillment_count, no_show_count, cooldown_violation_count,
+            age, weight_kg, health_ok, eligibility_confirmed_at
        FROM donors
       WHERE (
               (NOT $8::boolean AND (
@@ -173,6 +175,10 @@ export async function listAlertCandidates(
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND (age IS NULL OR (age >= 18 AND age <= 65))
+        AND (weight_kg IS NULL OR weight_kg >= 50)
+        AND (health_ok IS NOT FALSE)
+        AND (eligibility_confirmed_at IS NULL OR eligibility_confirmed_at > now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
         AND COALESCE(alerts_paused, false) = false
         AND (daily_alert_cap IS NULL OR (SELECT COUNT(*) FROM donor_alerts da2 WHERE da2.phone = donors.phone AND da2.created_at >= date_trunc('day', now())) < daily_alert_cap)
@@ -415,6 +421,10 @@ export async function listEmailAlertCandidates(
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
+        AND (age IS NULL OR (age >= 18 AND age <= 65))
+        AND (weight_kg IS NULL OR weight_kg >= 50)
+        AND (health_ok IS NOT FALSE)
+        AND (eligibility_confirmed_at IS NULL OR eligibility_confirmed_at > now() - interval '90 days')
         AND last_confirmed_at > now() - interval '180 days'
         AND (cardinality(alert_blood_groups) = 0 OR $4 = ANY(alert_blood_groups))
       ORDER BY last_donated_at NULLS FIRST, created_at ASC
@@ -612,6 +622,12 @@ export async function recordDonorResponse(
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
   const normalized = normalizePhone(phone) ?? phone.trim();
+  if (response === "OFFERED") {
+    const donor = await getDonorByPhone(normalized).catch(() => null);
+    if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
+      return false;
+    }
+  }
   const inMemory = !(await ready());
   let wasOffered = false;
   if (!inMemory) {

@@ -715,6 +715,12 @@ export const en = {
     },
     cooldownNotice:
       "You marked a recent donation, so you are held out of matching for the 90-day recovery period.",
+    eligibilityEducation:
+      "You can donate if you are 18 to 65 years old, weigh at least 50 kg, are healthy today, and your last donation was at least 90 days ago. Confirm only if all of these are true.",
+    eligibilityConfirmLabel: "I confirm I am eligible to donate today.",
+    errEligibility: "Please confirm that you are eligible to donate.",
+    ineligibleOfferNotice:
+      "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
     privacy: "Your phone number and email are never shown publicly on the board.",
     seeRequests: "See live requests",
     whatsappBot: "WhatsApp bot",

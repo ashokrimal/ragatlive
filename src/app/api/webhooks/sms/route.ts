@@ -11,6 +11,7 @@ import { sendDiscordMessage } from "@/features/discord/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { normalizePhone } from "@/shared/utils";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { verifyTwilioSignature } from "@/server/twilio/signature";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +64,15 @@ export async function POST(request: Request) {
   const decline = isDecline(body);
   if (!offer && !decline) {
     return twiml("Reply YES to donate or NO if you cannot.");
+  }
+
+  if (offer) {
+    const donor = await getDonorByPhone(from).catch(() => null);
+    if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
+      return twiml(
+        "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
+      );
+    }
   }
 
   await recordDonorResponse(

@@ -82,6 +82,7 @@ export function DonorForm({
   const [predictiveOptIn, setPredictiveOptIn] = useState(false);
   const [donatedRecently, setDonatedRecently] = useState(false);
   const [publicListed, setPublicListed] = useState(false);
+  const [eligibilityConfirmed, setEligibilityConfirmed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -500,6 +501,7 @@ export function DonorForm({
           predictiveOptIn,
           donatedRecently,
           publicListed,
+          eligibilityConfirmed,
         }),
       });
       const data = (await res.json()) as {
@@ -566,6 +568,7 @@ export function DonorForm({
     if (!district) next.district = t.donorForm.errDistrict;
     if (!isValidPhoneInput(phone))
       next.contactPhone = t.donorForm.errPhone;
+    if (!eligibilityConfirmed) next.eligibility = t.donorForm.errEligibility;
     const trimmedEmail = email.trim();
     if (wantsEmail) {
       if (!emailConsent || !SIMPLE_EMAIL_RE.test(trimmedEmail)) {
@@ -1373,6 +1376,24 @@ export function DonorForm({
             )}
           </div>
         </div>
+      )}
+
+      <div className="mt-4 rounded-xl border border-line bg-paper px-3.5 py-3 text-[12px] leading-relaxed text-ink-soft">
+        {t.donorForm.eligibilityEducation}
+      </div>
+      <label className="mt-3 flex items-start gap-3 rounded-xl border border-line-strong bg-paper px-3.5 py-3">
+        <input
+          type="checkbox"
+          checked={eligibilityConfirmed}
+          onChange={(event) => setEligibilityConfirmed(event.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-blood"
+        />
+        <span className="text-[12px] leading-relaxed text-ink-soft">
+          {t.donorForm.eligibilityConfirmLabel}
+        </span>
+      </label>
+      {errors.eligibility && (
+        <p className="mt-1 text-[11px] font-semibold text-red-600">{errors.eligibility}</p>
       )}
 
       <button
