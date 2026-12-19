@@ -81,6 +81,9 @@ import {
   memConfirmDonorEligibility,
   memMarkDonorDonated,
   memMarkDonorDonatedById,
+  memCreateNoShowDispute,
+  memListNoShowDisputes,
+  memResolveNoShowDispute,
   memRecordDonorOffer,
   memRecordDonorFulfillment,
   memRecordDonorNoShow,
@@ -957,4 +960,124 @@ export async function recordNoShowsForRequest(requestId: string): Promise<void> 
   for (const row of rows) {
     await recordDonorNoShow(row.phone);
   }
+}
+
+export type NoShowDispute = {
+  id: string;
+  donorId: string | null;
+  phone: string;
+  reason: string | null;
+  status: string;
+  createdAt: string;
+  resolvedAt: string | null;
+};
+
+export async function createNoShowDispute(
+  phone: string,
+  reason: string | null = null,
+): Promise<NoShowDispute> {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  const donor = await getDonorByPhone(normalized).catch(() => null);
+  if (!(await ready())) {
+    const r = memCreateNoShowDispute(normalized, donor?.id ?? null, reason);
+    return {
+      id: r.id,
+      donorId: donor?.id ?? null,
+      phone: normalized,
+      reason,
+      status: "PENDING",
+      createdAt: r.createdAt,
+      resolvedAt: null,
+    };
+  }
+  const id = makeId();
+  await getPool().query(
+    `INSERT INTO no_show_disputes (id, donor_id, phone, reason) VALUES ($1::uuid, $2::uuid, $3, $4)`,
+    [id, donor?.id ?? null, normalized, reason],
+  );
+  const { rows } = await getPool().query<{
+    id: string;
+    donor_id: string | null;
+    phone: string;
+    reason: string | null;
+    status: string;
+    created_at: Date;
+    resolved_at: Date | null;
+  }>(`SELECT * FROM no_show_disputes WHERE id = $1::uuid`, [id]);
+  const row = rows[0];
+  return {
+    id: row.id,
+    donorId: row.donor_id,
+    phone: row.phone,
+    reason: row.reason,
+    status: row.status,
+    createdAt: row.created_at.toISOString(),
+    resolvedAt: row.resolved_at ? row.resolved_at.toISOString() : null,
+  };
+}
+
+export async function listNoShowDisputes(
+  status?: string,
+): Promise<NoShowDispute[]> {
+  if (!(await ready())) {
+    return memListNoShowDisputes(status).map((d) => ({
+      id: d.id,
+      donorId: d.donorId,
+      phone: d.phone,
+      reason: d.reason,
+      status: d.status,
+      createdAt: d.createdAt,
+      resolvedAt: d.resolvedAt,
+    }));
+  }
+  const params: unknown[] = [];
+  let where = "";
+  if (status) {
+    params.push(status);
+    where = "WHERE status = $1";
+  }
+  const { rows } = await getPool().query<{
+    id: string;
+    donor_id: string | null;
+    phone: string;
+    reason: string | null;
+    status: string;
+    created_at: Date;
+    resolved_at: Date | null;
+  }>(`SELECT * FROM no_show_disputes ${where} ORDER BY created_at DESC`, params);
+  return rows.map((r) => ({
+    id: r.id,
+    donorId: r.donor_id,
+    phone: r.phone,
+    reason: r.reason,
+    status: r.status,
+    createdAt: r.created_at.toISOString(),
+    resolvedAt: r.resolved_at ? r.resolved_at.toISOString() : null,
+  }));
+}
+
+export async function resolveNoShowDispute(
+  id: string,
+  decision: "RESOLVED" | "REJECTED",
+): Promise<boolean> {
+  if (!(await ready())) return memResolveNoShowDispute(id, decision);
+  const { rows } = await getPool().query<{ phone: string; status: string }>(
+    `SELECT phone, status FROM no_show_disputes WHERE id = $1::uuid`,
+    [id],
+  );
+  const dispute = rows[0];
+  if (!dispute || dispute.status !== "PENDING") return false;
+  await getPool().query(
+    `UPDATE no_show_disputes SET status = $2, resolved_at = now() WHERE id = $1::uuid`,
+    [id, decision],
+  );
+  if (decision === "RESOLVED") {
+    await getPool()
+      .query(
+        `UPDATE donors SET no_show_count = GREATEST(no_show_count - 1, 0) WHERE phone = $1 OR wa_id = $1`,
+        [dispute.phone],
+      )
+      .catch(() => undefined);
+  }
+  return true;
 }
