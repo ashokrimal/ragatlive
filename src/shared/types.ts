@@ -142,6 +142,10 @@ export interface Donor {
   lastNoShowAt?: string | null;
   /** Last recorded response time from alert to offer, in milliseconds. */
   responseTimeMs?: number | null;
+  /** Rolling average response time from alert to offer, in milliseconds. */
+  avgResponseTimeMs?: number | null;
+  /** Number of offers that contributed to avgResponseTimeMs. */
+  responseCount?: number | null;
   /** Last time the donor confirmed they are still willing to donate. */
   lastConfirmedAt?: string;
   /** Last time a re-engagement reminder was sent. */
