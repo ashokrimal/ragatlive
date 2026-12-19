@@ -198,6 +198,10 @@ export interface DonorRow {
   location_lng?: number | null;
   public_listed?: boolean;
   donation_count?: number;
+  offer_count?: number;
+  fulfillment_count?: number;
+  no_show_count?: number;
+  cooldown_violation_count?: number;
   last_confirmed_at?: Date | null;
   reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
@@ -301,6 +305,10 @@ export function mapDonor(row: DonorRow): Donor {
     locationLng: row.location_lng ?? null,
     publicListed: Boolean(row.public_listed),
     donationCount: row.donation_count ?? 0,
+    offerCount: row.offer_count ?? 0,
+    fulfillmentCount: row.fulfillment_count ?? 0,
+    noShowCount: row.no_show_count ?? 0,
+    cooldownViolationCount: row.cooldown_violation_count ?? 0,
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,
