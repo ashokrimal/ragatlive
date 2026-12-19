@@ -534,6 +534,14 @@ export async function handleIncomingMessage(
   }
 
   if (/^dispute(?:\s+no[- ]?show)?$/i.test(text)) {
+    const rl = await rateLimit(`dispute:${waId}`, LIMITS.relayPerSender);
+    if (!rl.allowed) {
+      return {
+        replies: [
+          `Too many dispute requests. Please wait ${rl.retryAfterSeconds}s.`,
+        ],
+      };
+    }
     const linked = await getDonorForWaId(waId);
     if (!linked || (linked.noShowCount ?? 0) < 1) {
       return {
