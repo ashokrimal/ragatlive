@@ -813,7 +813,7 @@ export function RequestForm({
             )}
 
             {formError && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2 text-[12px] font-medium text-blood-dark">
+              <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-blood/25 bg-blush px-3 py-2 text-[12px] font-medium text-blood-dark">
                 <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <div>
                   <p>{formError}</p>

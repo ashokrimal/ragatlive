@@ -9,6 +9,11 @@ import { retryFailedAlertsAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getServerDict();
+  return { title: t.admin.opsTitle };
+}
+
 export default async function AdminOpsPage() {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");

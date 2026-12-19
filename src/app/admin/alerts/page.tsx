@@ -12,6 +12,11 @@ import { getServerDict } from "@/shared/i18n/server";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getServerDict();
+  return { title: t.admin.failedAlertsTitle };
+}
+
 type PageProps = {
   searchParams: Promise<{
     error?: string;

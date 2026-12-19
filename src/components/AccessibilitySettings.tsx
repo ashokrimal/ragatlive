@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Accessibility, X } from "lucide-react";
 import { cn } from "@/shared/utils";
 import { useLang } from "./LanguageProvider";
 import { useA11y } from "./AccessibilityProvider";
+import { useDialogFocus } from "./useDialogFocus";
 
 export function AccessibilitySettings({
   className,
@@ -17,22 +18,7 @@ export function AccessibilitySettings({
   const a = t.accessibility;
   const { prefs, setPref } = useA11y();
   const [open, setOpen] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  useEffect(() => {
-    if (open && dialogRef.current) {
-      dialogRef.current.focus();
-    }
-  }, [open]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
 
   const items: {
     key: "reduceMotion" | "highContrast" | "largeText";

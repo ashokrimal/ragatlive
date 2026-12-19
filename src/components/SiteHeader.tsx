@@ -6,10 +6,12 @@ import { Menu, Plus, X } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { AccessibilitySettings } from "./AccessibilitySettings";
 import { Logo } from "./Logo";
+import { useDialogFocus } from "./useDialogFocus";
 
 export function SiteHeader() {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
+  const menuRef = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
 
   // Top-level journeys only. Secondary pages (donor directory, blood banks,
   // contributors) stay reachable from the footer.
@@ -22,17 +24,13 @@ export function SiteHeader() {
 
   const mobileLinks = links;
 
-  // Close the mobile menu on Escape and lock body scroll while open.
+  // Lock body scroll while the mobile menu is open. Focus handling lives in
+  // useDialogFocus so Escape and Tab stay inside the menu.
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
   }, [open]);
@@ -93,7 +91,9 @@ export function SiteHeader() {
       {open && (
         <div
           id="mobile-nav"
-          className="border-t border-line bg-white md:hidden"
+          ref={menuRef}
+          tabIndex={-1}
+          className="border-t border-line bg-white outline-none md:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={t.nav.mobileNav}

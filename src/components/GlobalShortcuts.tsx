@@ -6,6 +6,7 @@ import { Keyboard, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useLang } from "./LanguageProvider";
 import { EASE } from "./Motion";
+import { useDialogFocus } from "./useDialogFocus";
 
 export const FOCUS_BOARD_SEARCH_EVENT = "ragatlive:focus-search";
 export const OPEN_SHORTCUTS_EVENT = "ragatlive:open-shortcuts";
@@ -24,6 +25,7 @@ export function GlobalShortcuts() {
   const { t, toggle } = useLang();
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
+  const dialogRef = useDialogFocus<HTMLDivElement>(open, () => setOpen(false));
 
   const focusBoardSearch = useCallback(() => {
     if (pathname === "/") {
@@ -158,7 +160,9 @@ export function GlobalShortcuts() {
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          ref={dialogRef}
+          tabIndex={-1}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 outline-none"
           role="dialog"
           aria-modal="true"
           aria-labelledby="shortcuts-dialog-title"

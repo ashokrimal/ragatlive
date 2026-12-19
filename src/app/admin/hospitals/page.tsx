@@ -6,6 +6,11 @@ import { getServerDict } from "@/shared/i18n/server";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getServerDict();
+  return { title: t.admin.hospitalsTitle };
+}
+
 type PageProps = {
   searchParams: Promise<{ token?: string }>;
 };

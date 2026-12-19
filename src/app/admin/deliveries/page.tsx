@@ -6,6 +6,11 @@ import { listDonorAlerts } from "@/server/db";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata() {
+  const t = await getServerDict();
+  return { title: t.admin.deliveriesTitle };
+}
+
 type PageProps = {
   searchParams: Promise<{
     channel?: string;

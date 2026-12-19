@@ -19,10 +19,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Analytics · RagatLive",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  const t = await getServerDict();
+  return {
+    title: t.admin.analyticsTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 type PageProps = {
   searchParams: Promise<{
