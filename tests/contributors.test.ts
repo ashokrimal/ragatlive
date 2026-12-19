@@ -168,5 +168,8 @@ test("the contributors page shows roles and areas, with no badge or raw subjects
   assert.doesNotMatch(page, /Contributions predate the recent commit window/);
   assert.doesNotMatch(page, /Start a discussion/);
   assert.doesNotMatch(page, /run `npm install/);
+  assert.doesNotMatch(page, /timeZoneName/);
   assert.match(page, /timeZone: "UTC"/);
+  assert.match(page, / UTC`/);
+  assert.doesNotMatch(page, /`main`/);
 });

@@ -70,7 +70,7 @@ const STEPS = [
   },
   {
     title: "Send a pull request",
-    copy: "Open a PR against `main` explaining the problem it solves. Once merged, your name, role and the features you shipped appear on this page automatically.",
+    copy: "Open a PR against main explaining the problem it solves. Once merged, your name, role and the features you shipped appear on this page automatically.",
     href: NEW_ISSUE_URL,
     label: "Open an issue",
   },
@@ -79,12 +79,11 @@ const STEPS = [
 export default async function ContributorsPage() {
   const report = await getContributors();
   const contributors = report.contributors;
-  const lastSynced = new Date(report.fetchedAt).toLocaleString("en-GB", {
+  const lastSynced = `${new Date(report.fetchedAt).toLocaleString("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "UTC",
-    timeZoneName: "short",
-  });
+  })} UTC`;
 
   return (
     <div className="min-h-screen bg-paper hinge-aware">
