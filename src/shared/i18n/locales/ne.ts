@@ -724,6 +724,7 @@ export const ne: PartialDict = {
     reliabilityRecoveryTip:
       "अलर्टमा छिटो जवाफ दिनुहोस् र दान पूरा गरेर आफ्नो स्थिति सुधार्नुहोस्।",
     donationProofLink: "आफ्नो प्रमाणित दान प्रमाण हेर्नुहोस्",
+    helpfulDonations: "उपयोगी दान",
     donationProofMessage: "🩸 दान गर्नुभएकोमा धन्यवाद। तपाईंको प्रमाणित दान प्रमाण:",
     privacy: "तपाईंको मोबाइल नम्बर र इमेल सार्वजनिक बोर्डमा कहिल्यै देखाइँदैन।",
     seeRequests: "लाइभ अनुरोध हेर्नुहोस्",

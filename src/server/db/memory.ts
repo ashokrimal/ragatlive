@@ -238,6 +238,14 @@ interface MemoryNoShowDispute {
   resolvedAt: string | null;
 }
 
+interface MemoryDonorFeedback {
+  id: string;
+  requestId: string;
+  donorPhone: string;
+  helpful: boolean;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -252,6 +260,7 @@ interface MemoryStore {
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
+  donorFeedback: MemoryDonorFeedback[];
   noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
@@ -275,6 +284,7 @@ function emptyStore(): MemoryStore {
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
+    donorFeedback: [],
     noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
@@ -3653,6 +3663,34 @@ export function memResolveNoShowDispute(
     if (donor && (donor.noShowCount ?? 0) > 0) {
       donor.noShowCount = (donor.noShowCount ?? 0) - 1;
     }
+  }
+  return true;
+}
+
+
+export function memSubmitDonorFeedback(
+  requestId: string,
+  donorPhone: string,
+  helpful: boolean,
+): boolean {
+  const store = getStore();
+  const normalized = normalizePhone(donorPhone) ?? donorPhone.trim();
+  const existing = store.donorFeedback.find(
+    (f) => f.requestId === requestId && f.donorPhone === normalized,
+  );
+  if (existing) return false;
+  store.donorFeedback.push({
+    id: makeId(),
+    requestId,
+    donorPhone: normalized,
+    helpful,
+    createdAt: new Date().toISOString(),
+  });
+  if (helpful) {
+    const donor = store.donors.find(
+      (d) => d.phone === normalized || d.waId === normalized,
+    );
+    if (donor) donor.helpfulCount = (donor.helpfulCount ?? 0) + 1;
   }
   return true;
 }

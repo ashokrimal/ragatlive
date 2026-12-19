@@ -130,6 +130,7 @@ export interface Donor {
   emailVerified?: boolean;
   /** Self-reported donations recorded through the bot or the donor page. */
   donationCount?: number;
+  helpfulCount?: number;
   /** Offers made in response to donor alerts. */
   offerCount?: number;
   /** Donations that led to a fulfilled request. */
