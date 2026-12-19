@@ -136,9 +136,9 @@ export async function getAnalyticsSummary(
          )::text AS within_30
        FROM blood_requests br
        JOIN LATERAL (
-         SELECT min(do.created_at) AS first_offer
-           FROM donor_offers do
-          WHERE do.request_id = br.id
+         SELECT min(d.created_at) AS first_offer
+           FROM donor_offers d
+          WHERE d.request_id = br.id
        ) o ON o.first_offer IS NOT NULL
        WHERE ($1::date IS NULL OR br.created_at >= $1::date)
          AND ($2::date IS NULL OR br.created_at < $2::date + interval '1 day')

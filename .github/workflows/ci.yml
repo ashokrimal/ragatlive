@@ -59,3 +59,7 @@ jobs:
             exit 1
           fi
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          DATABASE_URL: postgres://ragatlive:ragatlive@localhost:5432/ragatlive_test

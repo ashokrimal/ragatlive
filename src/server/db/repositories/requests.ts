@@ -549,7 +549,7 @@ export async function listEscalationCandidates(
           OR (br.urgency <> 'CRITICAL' AND br.created_at <= now() - interval '60 minutes')
         )
         AND NOT EXISTS (
-          SELECT 1 FROM donor_offers do WHERE do.request_id = br.id
+          SELECT 1 FROM donor_offers d WHERE d.request_id = br.id
         )
       ORDER BY br.created_at ASC`,
   );
