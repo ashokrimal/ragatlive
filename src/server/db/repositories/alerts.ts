@@ -69,6 +69,8 @@ import {
   memGetEmailAlertDeliverySummary,
   memGetFulfilledTrend,
   memGetLatestActiveAlertForDonor,
+  memGetLatestPendingConfirmationAlertForDonor,
+  memMarkDonorAlertPendingConfirmation,
   memGetRequestByCode,
   memGetRequestById,
   memGetSession,
@@ -700,6 +702,81 @@ export async function recordDonorResponse(
     }
   }
   return ok;
+}
+
+
+export async function markDonorAlertPendingConfirmation(
+  requestId: string,
+  phone: string,
+): Promise<void> {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) {
+    memMarkDonorAlertPendingConfirmation(requestId, normalized);
+    return;
+  }
+  await getPool().query(
+    `UPDATE donor_alerts
+        SET donor_response = 'PENDING_CONFIRMATION',
+            responded_at = now()
+      WHERE request_id = $1::uuid AND phone = $2`,
+    [requestId, normalized],
+  );
+}
+
+export async function getLatestPendingConfirmationAlertForDonor(
+  phone: string,
+): Promise<{
+  requestId: string;
+  phone: string;
+  messageId: string | null;
+  shortCode: string;
+  requesterWaId: string | null;
+  contactPhone: string;
+  bloodGroup: BloodGroup;
+  hospitalName: string;
+  city: string;
+} | null> {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) {
+    return memGetLatestPendingConfirmationAlertForDonor(normalized);
+  }
+  const { rows } = await getPool().query<{
+    request_id: string;
+    phone: string;
+    message_id: string | null;
+    short_code: string;
+    requester_wa_id: string | null;
+    contact_phone: string;
+    blood_group: BloodGroup;
+    hospital_name: string;
+    city: string;
+  }>(
+    `SELECT da.request_id, da.phone, da.message_id,
+            r.short_code, r.requester_wa_id, r.contact_phone, r.blood_group,
+            r.hospital_name, r.city
+       FROM donor_alerts da
+       JOIN requests r ON r.id = da.request_id
+      WHERE (da.phone = $1 OR da.phone IN (SELECT phone FROM donors WHERE wa_id = $1))
+        AND da.donor_response = 'PENDING_CONFIRMATION'
+        AND r.status = 'ACTIVE'
+        AND r.expires_at > now()
+      ORDER BY da.created_at DESC
+      LIMIT 1`,
+    [normalized],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    requestId: row.request_id,
+    phone: row.phone,
+    messageId: row.message_id,
+    shortCode: row.short_code,
+    requesterWaId: row.requester_wa_id,
+    contactPhone: row.contact_phone,
+    bloodGroup: row.blood_group,
+    hospitalName: row.hospital_name,
+    city: row.city,
+  };
 }
 
 /**
