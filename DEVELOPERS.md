@@ -440,7 +440,7 @@ caller shares one rate-limit bucket.
 
 Known production gaps, each with an issue:
 
-- Database required and backups: #127, #128
+- Database required and backups: #127 (#128 runbook and manual backup script landed; configure provider daily backups)
 - SMS provider for OTP: #125 (Twilio support landed; a paid plan is still needed for public traffic)
 - Email domain and delivery events: #126 (Resend code sending landed; free `onboarding@resend.dev` only reaches the account owner)
 - Monitoring and alerting: #130 (hourly failed-alert summary and daily summary route landed; configure an external uptime check on `/api/health`)
