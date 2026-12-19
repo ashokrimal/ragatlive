@@ -1,4 +1,9 @@
-import { getAnalyticsSummary, getAlertDeliverySummary, listFailedDonorAlerts } from "@/server/db";
+import {
+  getAnalyticsSummary,
+  getAlertDeliverySummary,
+  listFailedDonorAlerts,
+  listLatestCronRuns,
+} from "@/server/db";
 
 const FAILED_NOTIFICATION_INTERVAL_MS = 60 * 60 * 1000;
 const LAST_FAILED_NOTIFICATION_KEY = "__ragatLiveLastFailedAlertNotificationAt";
@@ -55,6 +60,27 @@ function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+async function lastMonitoringRun(): Promise<{
+  ranAt: string;
+  failedAlertsNotified: boolean;
+  dailySummarySent: boolean;
+} | null> {
+  try {
+    const runs = await listLatestCronRuns();
+    const run = runs.find(
+      (item) => item.job === "monitoring" && item.status === "SUCCESS",
+    );
+    if (!run) return null;
+    return {
+      ranAt: run.ranAt,
+      failedAlertsNotified: run.summary?.failedAlertsNotified === true,
+      dailySummarySent: run.summary?.dailySummarySent === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getMonitoringSummary(): Promise<MonitoringSummary> {
   const [analytics, delivery, failed] = await Promise.all([
     getAnalyticsSummary(),
@@ -85,6 +111,14 @@ export async function sendFailedAlertNotification(
   const now = Date.now();
   const last = globalNumber(LAST_FAILED_NOTIFICATION_KEY);
   if (last !== undefined && now - last < FAILED_NOTIFICATION_INTERVAL_MS) {
+    return false;
+  }
+
+  const previous = await lastMonitoringRun();
+  if (
+    previous?.failedAlertsNotified &&
+    now - Date.parse(previous.ranAt) < FAILED_NOTIFICATION_INTERVAL_MS
+  ) {
     return false;
   }
 
@@ -119,6 +153,14 @@ export async function sendDailySummary(
 ): Promise<boolean> {
   const day = todayUtc();
   if (globalString(LAST_DAILY_SUMMARY_KEY) === day) return false;
+
+  const previous = await lastMonitoringRun();
+  if (
+    previous?.dailySummarySent &&
+    previous.ranAt.slice(0, 10) === day
+  ) {
+    return false;
+  }
 
   const url = webhookUrl();
   if (!url) return false;
