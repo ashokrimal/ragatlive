@@ -387,6 +387,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET`/`POST` | `/api/cron/purge` | Purge old personal data |
 | `GET`/`POST` | `/api/cron/donor-refresh` | Switch off stale donors and send re-engagement reminders (paused alerts, quiet hours, cooldown and repeat cap respected) |
 | `GET`/`POST` | `/api/cron/renew-reminders` | Send pre-expiry renew links |
+| `GET`/`POST` | `/api/cron/monitoring` | Hourly failed-alert notification and daily summary (no personal data) |
 | `GET`/`POST` | `/api/cron/predictive-alerts` | Weekly demand forecast by district/blood group; pre-alert opted-in donors in spiking cells |
 | `GET`/`POST` | `/api/webhooks/whatsapp` | WhatsApp verification and messages |
 | `POST` | `/api/webhooks/telegram` | Telegram updates |
@@ -442,7 +443,7 @@ Known production gaps, each with an issue:
 - Database required and backups: #127, #128
 - SMS provider for OTP: #125 (Twilio support landed; a paid plan is still needed for public traffic)
 - Email domain and delivery events: #126 (Resend code sending landed; free `onboarding@resend.dev` only reaches the account owner)
-- Monitoring and alerting: #130
+- Monitoring and alerting: #130 (hourly failed-alert summary and daily summary route landed; configure an external uptime check on `/api/health`)
 - Admin sign-in: #129
 - Bot production readiness: #21, #89, #133
 
@@ -459,4 +460,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-18
+Last reviewed: 2026-12-19
