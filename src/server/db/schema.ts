@@ -504,4 +504,6 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS health_ok boolean;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligibility_confirmed_at timestamptz;
 -- Donor outcome recency (issue #668): track when no-shows happened.
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS last_no_show_at timestamptz;
+-- Donor response time tracking (issue #671).
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS response_time_ms bigint;
 `;

@@ -140,6 +140,8 @@ export interface Donor {
   cooldownViolationCount?: number;
   /** Last time an offer by this donor ended without fulfillment. */
   lastNoShowAt?: string | null;
+  /** Last recorded response time from alert to offer, in milliseconds. */
+  responseTimeMs?: number | null;
   /** Last time the donor confirmed they are still willing to donate. */
   lastConfirmedAt?: string;
   /** Last time a re-engagement reminder was sent. */
