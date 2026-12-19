@@ -202,6 +202,10 @@ export interface DonorRow {
   fulfillment_count?: number;
   no_show_count?: number;
   cooldown_violation_count?: number;
+  age?: number | null;
+  weight_kg?: number | null;
+  health_ok?: boolean | null;
+  eligibility_confirmed_at?: Date | null;
   last_confirmed_at?: Date | null;
   reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
@@ -309,6 +313,12 @@ export function mapDonor(row: DonorRow): Donor {
     fulfillmentCount: row.fulfillment_count ?? 0,
     noShowCount: row.no_show_count ?? 0,
     cooldownViolationCount: row.cooldown_violation_count ?? 0,
+    age: row.age ?? null,
+    weightKg: row.weight_kg ?? null,
+    healthOk: row.health_ok ?? null,
+    eligibilityConfirmedAt: row.eligibility_confirmed_at
+      ? iso(row.eligibility_confirmed_at)
+      : null,
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,

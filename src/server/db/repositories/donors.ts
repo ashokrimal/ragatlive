@@ -78,6 +78,7 @@ import {
   memListRetryableDonorAlerts,
   memLogMessage,
   memMarkDonorAlert,
+  memConfirmDonorEligibility,
   memMarkDonorDonated,
   memMarkDonorDonatedById,
   memRecordDonorOffer,
@@ -794,6 +795,25 @@ export async function optOutDonorEmail(
  * without deleting their registration, so they re-enter matching automatically
  * once eligible again.
  */
+export async function confirmDonorEligibility(
+  phone: string,
+  screening?: { age?: number | null; weightKg?: number | null; healthOk?: boolean | null },
+): Promise<Donor | null> {
+  if (!(await ready())) return memConfirmDonorEligibility(phone, screening);
+  const { rows } = await getPool().query<DonorRow>(
+    `UPDATE donors
+        SET age = COALESCE($2, age),
+            weight_kg = COALESCE($3, weight_kg),
+            health_ok = COALESCE($4, health_ok),
+            eligibility_confirmed_at = now(),
+            last_confirmed_at = now()
+      WHERE phone = $1 OR wa_id = $1
+      RETURNING *`,
+    [phone, screening?.age ?? null, screening?.weightKg ?? null, screening?.healthOk ?? null],
+  );
+  return rows[0] ? mapDonor(rows[0]) : null;
+}
+
 export async function markDonorDonated(
   phone: string,
 ): Promise<Donor | null> {

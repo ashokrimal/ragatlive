@@ -497,4 +497,9 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS offer_count integer NOT NULL DEFAULT
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS fulfillment_count integer NOT NULL DEFAULT 0;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS no_show_count integer NOT NULL DEFAULT 0;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS cooldown_violation_count integer NOT NULL DEFAULT 0;
+-- Donor eligibility screening (issue #70): self-reported screening fields.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS age integer;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS weight_kg double precision;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS health_ok boolean;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligibility_confirmed_at timestamptz;
 `;

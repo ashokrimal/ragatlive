@@ -10,6 +10,7 @@ import {
   compatibleRecipientGroups,
   isReadyDonor,
 } from "@/shared/blood-logic";
+import { isEligibleDonor } from "@/shared/donor-eligibility";
 import { donorReliabilityScore } from "@/shared/donor-reputation";
 import {
   PREDICTIVE_ALERT_CAPS,
@@ -1038,6 +1039,22 @@ export function memOptOutDonorEmail(phone: string, email: string): Donor | null 
   return { ...found };
 }
 
+export function memConfirmDonorEligibility(
+  phone: string,
+  screening?: { age?: number | null; weightKg?: number | null; healthOk?: boolean | null },
+): Donor | null {
+  const found = getStore().donors.find(
+    (d) => d.phone === phone || d.waId === phone,
+  );
+  if (!found) return null;
+  if (screening?.age !== undefined) found.age = screening.age;
+  if (screening?.weightKg !== undefined) found.weightKg = screening.weightKg;
+  if (screening?.healthOk !== undefined) found.healthOk = screening.healthOk;
+  found.eligibilityConfirmedAt = new Date().toISOString();
+  found.lastConfirmedAt = new Date().toISOString();
+  return { ...found };
+}
+
 export function memMarkDonorDonated(phone: string): Donor | null {
   const found = getStore().donors.find(
     (d) => d.phone === phone || d.waId === phone,
@@ -1403,7 +1420,7 @@ export function memListAlertCandidates(
       ) {
         return false;
       }
-      if (!d.isAvailable) return false;
+      if (!isEligibleDonor(d)) return false;
       if (d.alertsPaused) return false;
       const quietHour = isQuietHour(d.quietHoursStart, d.quietHoursEnd, new Date());
       if (quietHour) return false;
