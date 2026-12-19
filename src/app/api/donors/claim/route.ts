@@ -34,6 +34,18 @@ function profile(donor: Donor) {
     emailVerified: Boolean(donor.emailVerified),
     donationCount: donor.donationCount ?? 0,
     lastDonatedAt: donor.lastDonatedAt,
+    emailOptIn: donor.emailOptIn,
+    whatsappOptIn: donor.whatsappOptIn,
+    smsOptIn: donor.smsOptIn ?? false,
+    voiceOptIn: donor.voiceOptIn ?? false,
+    alertsPaused: donor.alertsPaused ?? false,
+    dailyAlertCap: donor.dailyAlertCap ?? null,
+    quietHoursStart: donor.quietHoursStart ?? null,
+    quietHoursEnd: donor.quietHoursEnd ?? null,
+    alertPlatform: donor.alertPlatform ?? null,
+    alertDistricts: donor.alertDistricts ?? [],
+    alertBloodGroups: donor.alertBloodGroups ?? [],
+    locationConsent: donor.locationConsent ?? false,
   };
 }
 
