@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getRequestAlertDelivery, getRequestByCode, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getDonorByPhone, getRequestAlertDelivery, getRequestByCode, listDonorResponses, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
+import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -210,6 +211,27 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   const origin = requestOrigin(request);
+  if (updated?.outcome === "ARRANGED" && existing?.outcome !== "ARRANGED") {
+    if (useDonorMarking && donorPhone) {
+      const donor = await getDonorByPhone(donorPhone).catch(() => null);
+      if (donor) {
+        await sendWhatsAppText(
+          donor.waId || donor.phone,
+          `🩸 Thank you for donating. Your verified donation proof: ${origin}/donors/${donor.id}/certificate`,
+        ).catch(() => undefined);
+      }
+    } else {
+      const responses = await listDonorResponses(updated.id).catch(() => []);
+      for (const response of responses) {
+        const donor = await getDonorByPhone(response.phone).catch(() => null);
+        if (!donor) continue;
+        await sendWhatsAppText(
+          donor.waId || donor.phone,
+          `🩸 Thank you for donating. Your verified donation proof: ${origin}/donors/${donor.id}/certificate`,
+        ).catch(() => undefined);
+      }
+    }
+  }
   return NextResponse.json({
     request: toPublicRequest(updated, (await countDonorResponses(updated.id).catch(() => 0)) + (await countDonorOffers(updated.id).catch(() => 0))),
     shareMessage: buildShareMessage(updated, origin),
