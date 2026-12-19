@@ -931,7 +931,7 @@ export async function recordDonorNoShow(phone: string): Promise<void> {
     return;
   }
   await getPool().query(
-    `UPDATE donors SET no_show_count = no_show_count + 1 WHERE phone = $1 OR wa_id = $1`,
+    `UPDATE donors SET no_show_count = no_show_count + 1, last_no_show_at = now() WHERE phone = $1 OR wa_id = $1`,
     [phone],
   );
 }

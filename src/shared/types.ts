@@ -138,6 +138,8 @@ export interface Donor {
   noShowCount?: number;
   /** Times a donor donated inside the 90-day cooldown. */
   cooldownViolationCount?: number;
+  /** Last time an offer by this donor ended without fulfillment. */
+  lastNoShowAt?: string | null;
   /** Last time the donor confirmed they are still willing to donate. */
   lastConfirmedAt?: string;
   /** Last time a re-engagement reminder was sent. */

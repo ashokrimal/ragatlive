@@ -1847,7 +1847,9 @@ export function memRecordDonorOffer(phone: string): void {
   const donor = getStore().donors.find(
     (d) => d.phone === normalized || d.waId === normalized,
   );
-  if (donor) donor.offerCount = (donor.offerCount ?? 0) + 1;
+  if (donor) {
+    donor.offerCount = (donor.offerCount ?? 0) + 1;
+  }
 }
 
 export function memRecordDonorFulfillment(phone: string): void {
@@ -1855,7 +1857,9 @@ export function memRecordDonorFulfillment(phone: string): void {
   const donor = getStore().donors.find(
     (d) => d.phone === normalized || d.waId === normalized,
   );
-  if (donor) donor.fulfillmentCount = (donor.fulfillmentCount ?? 0) + 1;
+  if (donor) {
+    donor.fulfillmentCount = (donor.fulfillmentCount ?? 0) + 1;
+  }
 }
 
 export function memRecordDonorNoShow(phone: string): void {
@@ -1863,7 +1867,10 @@ export function memRecordDonorNoShow(phone: string): void {
   const donor = getStore().donors.find(
     (d) => d.phone === normalized || d.waId === normalized,
   );
-  if (donor) donor.noShowCount = (donor.noShowCount ?? 0) + 1;
+  if (donor) {
+    donor.noShowCount = (donor.noShowCount ?? 0) + 1;
+    donor.lastNoShowAt = new Date().toISOString();
+  }
 }
 
 export function memRecordDonorCooldownViolation(phone: string): void {

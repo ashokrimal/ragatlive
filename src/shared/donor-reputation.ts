@@ -15,6 +15,9 @@ export interface DonorOutcomeCounts {
   fulfillmentCount?: number | null;
   noShowCount?: number | null;
   cooldownViolationCount?: number | null;
+  lastNoShowAt?: string | null;
+  /** Reference time for decay. Defaults to now. */
+  now?: number;
 }
 
 function donorOutcomeCounts(donor: DonorOutcomeCounts): {
@@ -39,7 +42,12 @@ function donorOutcomeCounts(donor: DonorOutcomeCounts): {
 export function donorReliabilityScore(donor: DonorOutcomeCounts): number {
   const { offers, fulfillments, noShows, cooldownViolations } =
     donorOutcomeCounts(donor);
-  const total = offers + noShows;
+  const now = donor.now ?? Date.now();
+  // Recent problems matter more than old ones: a donor who has not missed
+  // recently should not carry an old no-show forever.
+  const noShowWeight = recencyWeight(donor.lastNoShowAt, now, 90);
+  const effectiveNoShows = noShows * noShowWeight;
+  const total = offers + effectiveNoShows;
   // Laplace smoothing keeps a brand-new donor at the neutral midpoint.
   const base = (fulfillments + 1) / (total + 2);
   const penalty = cooldownViolations * 0.05;
@@ -47,6 +55,19 @@ export function donorReliabilityScore(donor: DonorOutcomeCounts): number {
   if (score < 0) return 0;
   if (score > 1) return 1;
   return score;
+}
+
+function recencyWeight(
+  timestamp: string | null | undefined,
+  now: number,
+  halfLifeDays: number,
+): number {
+  if (!timestamp) return 1;
+  const time = Date.parse(timestamp);
+  if (!Number.isFinite(time)) return 1;
+  const days = (now - time) / 86_400_000;
+  if (days <= 0) return 1;
+  return Math.pow(0.5, days / halfLifeDays);
 }
 
 /** Human-readable tier for operator and requester-facing aggregate signals. */

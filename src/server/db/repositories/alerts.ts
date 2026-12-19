@@ -136,6 +136,7 @@ export async function listAlertCandidates(
     blood_group: BloodGroup;
     district: string;
     last_donated_at: Date | null;
+    last_no_show_at: Date | null;
     created_at: Date;
     location_consent: boolean;
     offer_count: number | null;
@@ -154,7 +155,8 @@ export async function listAlertCandidates(
             last_donated_at, created_at, location_consent, location_lat, location_lng,
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
             offer_count, fulfillment_count, no_show_count, cooldown_violation_count,
-            age, weight_kg, health_ok, eligibility_confirmed_at
+            age, weight_kg, health_ok, eligibility_confirmed_at,
+            last_offer_at, last_fulfillment_at, last_no_show_at
        FROM donors
       WHERE (
               (NOT $8::boolean AND (
@@ -236,12 +238,18 @@ export async function listAlertCandidates(
       fulfillmentCount: a.row.fulfillment_count,
       noShowCount: a.row.no_show_count,
       cooldownViolationCount: a.row.cooldown_violation_count,
+      lastNoShowAt: a.row.last_no_show_at
+        ? a.row.last_no_show_at.toISOString()
+        : null,
     });
     const bScore = donorReliabilityScore({
       offerCount: b.row.offer_count,
       fulfillmentCount: b.row.fulfillment_count,
       noShowCount: b.row.no_show_count,
       cooldownViolationCount: b.row.cooldown_violation_count,
+      lastNoShowAt: b.row.last_no_show_at
+        ? b.row.last_no_show_at.toISOString()
+        : null,
     });
     if (Math.abs(aScore - bScore) > 0.001) {
       return bScore - aScore;
