@@ -198,6 +198,7 @@ export interface DonorRow {
   location_lng?: number | null;
   public_listed?: boolean;
   donation_count?: number;
+  helpful_count?: number;
   offer_count?: number;
   fulfillment_count?: number;
   no_show_count?: number;
@@ -313,6 +314,7 @@ export function mapDonor(row: DonorRow): Donor {
     locationLng: row.location_lng ?? null,
     publicListed: Boolean(row.public_listed),
     donationCount: row.donation_count ?? 0,
+    helpfulCount: row.helpful_count ?? 0,
     offerCount: row.offer_count ?? 0,
     fulfillmentCount: row.fulfillment_count ?? 0,
     noShowCount: row.no_show_count ?? 0,

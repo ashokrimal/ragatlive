@@ -86,6 +86,7 @@ import {
   memOptOutDonorEmail,
   memRecordAbuseReport,
   memRecordDonorFulfillment,
+  memSubmitDonorFeedback,
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
@@ -837,3 +838,58 @@ export async function anonymizeRequestsByContactPhone(
  * changes nothing and an older event never overwrites a newer one. The update
  * is matched by message id — the caller never passes a phone number or a body.
  */
+
+export async function submitDonorFeedback(
+  requestId: string,
+  donorPhone: string,
+  helpful: boolean,
+): Promise<boolean> {
+  const normalized = normalizePhone(donorPhone) ?? donorPhone.trim();
+  if (!(await ready())) {
+    return memSubmitDonorFeedback(requestId, normalized, helpful);
+  }
+  try {
+    await getPool().query(
+      `INSERT INTO donor_feedback (id, request_id, donor_phone, helpful)
+       VALUES ($1::uuid, $2::uuid, $3, $4)`,
+      [makeId(), requestId, normalized, helpful],
+    );
+  } catch {
+    return false;
+  }
+  if (helpful) {
+    await getPool()
+      .query(
+        `UPDATE donors SET helpful_count = helpful_count + 1 WHERE phone = $1 OR wa_id = $1`,
+        [normalized],
+      )
+      .catch(() => undefined);
+  }
+  return true;
+}
+
+export async function listDonorFeedback(
+  requestId: string,
+): Promise<Array<{ donorPhone: string; helpful: boolean; createdAt: string }>> {
+  if (!(await ready())) {
+    return (globalThis as unknown as { __ragatLiveMemoryDb?: { donorFeedback: Array<{ requestId: string; donorPhone: string; helpful: boolean; createdAt: string }> } })
+      .__ragatLiveMemoryDb?.donorFeedback.filter((f) => f.requestId === requestId)
+      .map((f) => ({
+        donorPhone: f.donorPhone,
+        helpful: f.helpful,
+        createdAt: f.createdAt,
+      })) ?? [];
+  }
+  const { rows } = await getPool().query<{
+    donor_phone: string;
+    helpful: boolean;
+    created_at: Date;
+  }>(`SELECT donor_phone, helpful, created_at FROM donor_feedback WHERE request_id = $1::uuid`, [
+    requestId,
+  ]);
+  return rows.map((r) => ({
+    donorPhone: r.donor_phone,
+    helpful: r.helpful,
+    createdAt: r.created_at.toISOString(),
+  }));
+}
