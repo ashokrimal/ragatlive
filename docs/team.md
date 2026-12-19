@@ -90,6 +90,34 @@ suggested gift amounts (Rs 100, Rs 500 and Rs 1,000) as examples only, plus an
 Other chip to type another amount. A tap copies the plain number to paste in a
 wallet app. An empty or non-numeric entry shows a message and copies nothing.
 
+### Business sponsorship
+
+A shop, college or bank can sponsor RagatLive costs. The contact route is one
+GitHub issue titled "Sponsorship offer". Do not post bank details, card numbers
+or private company papers in an issue.
+
+What a business gets:
+
+- a logo and a short line on the supporters wall on `/support`,
+- a mention in the README.
+
+What the project will not do:
+
+- no business logo on a blood request or an alert,
+- no change to who gets alerted,
+- no effect on blood matching or request handling,
+- no patient or donor data shared with the sponsor.
+
+Short agreement:
+
+- Sponsorship pays for costs such as hosting, messages, printing and camp travel.
+  It never pays for blood and never pays a person for blood.
+- RagatLive is not a registered charity, so there is no tax receipt.
+- The sponsor's logo and short line appear only on the supporters wall and in the
+  README, and can be removed on request.
+- The sponsor has no access to private request, donor or patient data.
+- Either side can end the sponsorship at any time.
+
 ### Ways to give
 
 Direct payment inside Nepal is the recommended way to support the project.
