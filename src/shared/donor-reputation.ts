@@ -15,8 +15,6 @@ export interface DonorOutcomeCounts {
   fulfillmentCount?: number | null;
   noShowCount?: number | null;
   cooldownViolationCount?: number | null;
-  lastOfferAt?: string | null;
-  lastFulfillmentAt?: string | null;
   lastNoShowAt?: string | null;
   /** Reference time for decay. Defaults to now. */
   now?: number;

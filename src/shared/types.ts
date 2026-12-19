@@ -138,10 +138,6 @@ export interface Donor {
   noShowCount?: number;
   /** Times a donor donated inside the 90-day cooldown. */
   cooldownViolationCount?: number;
-  /** Last time this donor made an offer. */
-  lastOfferAt?: string | null;
-  /** Last time an offer by this donor was fulfilled. */
-  lastFulfillmentAt?: string | null;
   /** Last time an offer by this donor ended without fulfillment. */
   lastNoShowAt?: string | null;
   /** Last time the donor confirmed they are still willing to donate. */

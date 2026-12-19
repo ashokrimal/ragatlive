@@ -909,7 +909,7 @@ export async function recordDonorOffer(phone: string): Promise<void> {
     return;
   }
   await getPool().query(
-    `UPDATE donors SET offer_count = offer_count + 1, last_offer_at = now() WHERE phone = $1 OR wa_id = $1`,
+    `UPDATE donors SET offer_count = offer_count + 1 WHERE phone = $1 OR wa_id = $1`,
     [phone],
   );
 }
@@ -920,7 +920,7 @@ export async function recordDonorFulfillment(phone: string): Promise<void> {
     return;
   }
   await getPool().query(
-    `UPDATE donors SET fulfillment_count = fulfillment_count + 1, last_fulfillment_at = now() WHERE phone = $1 OR wa_id = $1`,
+    `UPDATE donors SET fulfillment_count = fulfillment_count + 1 WHERE phone = $1 OR wa_id = $1`,
     [phone],
   );
 }

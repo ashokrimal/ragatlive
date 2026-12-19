@@ -1849,7 +1849,6 @@ export function memRecordDonorOffer(phone: string): void {
   );
   if (donor) {
     donor.offerCount = (donor.offerCount ?? 0) + 1;
-    donor.lastOfferAt = new Date().toISOString();
   }
 }
 
@@ -1860,7 +1859,6 @@ export function memRecordDonorFulfillment(phone: string): void {
   );
   if (donor) {
     donor.fulfillmentCount = (donor.fulfillmentCount ?? 0) + 1;
-    donor.lastFulfillmentAt = new Date().toISOString();
   }
 }
 
