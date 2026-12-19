@@ -729,6 +729,7 @@ export const en = {
     reliabilityRecoveryTip:
       "Reply to alerts promptly and complete donations to improve your standing.",
     donationProofLink: "View your verified donation proof",
+    donationProofMessage: "🩸 Thank you for donating. Your verified donation proof:",
     privacy: "Your phone number and email are never shown publicly on the board.",
     seeRequests: "See live requests",
     whatsappBot: "WhatsApp bot",

@@ -31,7 +31,11 @@ export default async function CertificatePage({ params }: Props) {
   const { id } = await params;
   const donor = await getDonorById(id);
   if (!donor || !donor.publicListed) notFound();
-  if ((donor.donationCount ?? 0) < 1 && !donor.lastDonatedAt) notFound();
+  if (
+    (donor.donationCount ?? 0) + (donor.fulfillmentCount ?? 0) < 1 &&
+    !donor.lastDonatedAt
+  )
+    notFound();
 
   return (
     <div className="min-h-screen hinge-aware">

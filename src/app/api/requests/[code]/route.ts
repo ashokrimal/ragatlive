@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getDonorByPhone, getRequestAlertDelivery, getRequestByCode, listDonorResponses, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
+import { dictionaries } from "@/shared/i18n";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
@@ -217,7 +218,7 @@ export async function PATCH(request: Request, { params }: Context) {
       if (donor) {
         await sendWhatsAppText(
           donor.waId || donor.phone,
-          `🩸 Thank you for donating. Your verified donation proof: ${origin}/donors/${donor.id}/certificate`,
+          `${dictionaries.en.donorForm.donationProofMessage} ${origin}/donors/${donor.id}/certificate`,
         ).catch(() => undefined);
       }
     } else {
@@ -227,7 +228,7 @@ export async function PATCH(request: Request, { params }: Context) {
         if (!donor) continue;
         await sendWhatsAppText(
           donor.waId || donor.phone,
-          `🩸 Thank you for donating. Your verified donation proof: ${origin}/donors/${donor.id}/certificate`,
+          `${dictionaries.en.donorForm.donationProofMessage} ${origin}/donors/${donor.id}/certificate`,
         ).catch(() => undefined);
       }
     }
