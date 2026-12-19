@@ -18,7 +18,7 @@ test("registers a donor without console or request errors", async ({ page }) => 
   await page.locator("#donor-phone").fill("9800000001");
   await page.getByRole("button", { name: "A+", exact: true }).click();
 
-  const districtInput = page.getByRole("combobox");
+  const districtInput = page.getByPlaceholder(/select district/i);
   await districtInput.click();
   await districtInput.fill("Kathmandu");
   await page.getByRole("button", { name: "Kathmandu", exact: true }).click();

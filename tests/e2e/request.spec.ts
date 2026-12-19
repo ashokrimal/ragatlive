@@ -16,7 +16,7 @@ test("posts a blood request and opens its status page", async ({ page }) => {
 
   await page.getByRole("button", { name: "A+" }).click();
 
-  const districtInput = page.getByRole("combobox");
+  const districtInput = page.getByPlaceholder(/select district/i);
   await districtInput.click();
   await districtInput.fill("Kathmandu");
   await page.getByRole("button", { name: "Kathmandu", exact: true }).click();
