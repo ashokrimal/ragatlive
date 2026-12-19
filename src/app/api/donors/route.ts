@@ -27,6 +27,7 @@ import {
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
 import { getPool, ready } from "@/server/db/client";
+import { recordDataRequest } from "@/server/db";
 import { isSmsConfigured } from "@/server/sms";
 import { isVoiceConfigured } from "@/server/voice";
 
@@ -40,6 +41,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Verify your phone first." }, { status: 401 });
   }
   if (await ready()) {
+    await recordDataRequest("donor", claim.donorId, "delete");
     await getPool().query(
       `DELETE FROM donors WHERE id = $1::uuid AND phone = $2`,
       [claim.donorId, claim.phone],
