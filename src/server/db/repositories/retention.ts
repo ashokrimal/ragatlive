@@ -63,6 +63,26 @@ export async function purgeExpiredData(
     [at, RETENTION_DAYS.contactRelay],
   );
 
+  // Close relays that have been idle for a week before they are deleted.
+  await pool.query(
+    `UPDATE contact_relays
+        SET status = 'CLOSED'
+      WHERE status = 'OPEN'
+        AND created_at < $1::timestamptz - (7 * interval '1 day')
+        AND NOT EXISTS (
+              SELECT 1 FROM relay_messages
+               WHERE relay_id = contact_relays.id
+                 AND created_at > $1::timestamptz - (7 * interval '1 day')
+            )`,
+    [at],
+  );
+
+  const relayMessages = await pool.query(
+    `DELETE FROM relay_messages
+      WHERE created_at < $1::timestamptz - ($2::int * interval '1 day')`,
+    [at, RETENTION_DAYS.contactRelay],
+  );
+
   // Predictive alerts hold a donor phone number. The frequency caps only
   // look back 30 days, so older rows have no operational use.
   const predictiveAlerts = await pool.query(

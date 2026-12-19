@@ -156,6 +156,15 @@ interface MemoryContactRelay {
   createdAt: string;
 }
 
+interface MemoryRelayMessage {
+  id: string;
+  relayId: string;
+  senderWaId: string;
+  bodyHash: string;
+  bodyLength: number;
+  createdAt: string;
+}
+
 interface MemoryEmailVerification {
   id: string;
   email: string;
@@ -227,6 +236,7 @@ interface MemoryStore {
   emailVerifications: MemoryEmailVerification[];
   bloodBanks: MemoryBloodBank[];
   contactRelays: MemoryContactRelay[];
+  relayMessages: MemoryRelayMessage[];
   sessions: Map<string, WhatsAppSession>;
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
@@ -248,6 +258,7 @@ function emptyStore(): MemoryStore {
     emailVerifications: [],
     bloodBanks: [],
     contactRelays: [],
+    relayMessages: [],
     sessions: new Map(),
     messages: [],
     donorAlerts: [],
@@ -281,6 +292,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
+  g.__ragatLiveMemoryDb.relayMessages ??= [];
   g.__ragatLiveMemoryDb.cronRuns ??= [];
   return g.__ragatLiveMemoryDb;
 }
@@ -2768,6 +2780,7 @@ export function memCreateContactRelay(input: {
 }
 
 export function memGetContactRelayByCode(code: string): ContactRelay | null {
+  memCloseStaleRelays();
   const normalized = code.trim().toUpperCase();
   const found = getStore().contactRelays.find(
     (r) => r.code.toUpperCase() === normalized,
@@ -2791,6 +2804,11 @@ export function memCloseContactRelaysForRequest(requestId: string): void {
   }
 }
 
+export function memCloseContactRelay(relayId: string): void {
+  const found = getStore().contactRelays.find((r) => r.id === relayId);
+  if (found) found.status = "CLOSED";
+}
+
 export function memListContactRelaysForRequest(requestId: string): ContactRelay[] {
   return getStore()
     .contactRelays.filter((r) => r.requestId === requestId)
@@ -2807,6 +2825,43 @@ export function memListContactRelaysForRequest(requestId: string): ContactRelay[
 }
 
 /** In-memory twin of the retention sweep, used by tests and local dev. */
+export function memRecordRelayMessage(input: { relayId: string; senderWaId: string; body: string }): { id: string; count: number } {
+  const store = getStore();
+  const bodyHash = createHash("sha256").update(input.body).digest("hex");
+  const created: MemoryRelayMessage = {
+    id: makeId(),
+    relayId: input.relayId,
+    senderWaId: input.senderWaId,
+    bodyHash,
+    bodyLength: input.body.length,
+    createdAt: new Date().toISOString(),
+  };
+  store.relayMessages.push(created);
+  const count = store.relayMessages.filter((m) => m.relayId === input.relayId).length;
+  return { id: created.id, count };
+}
+
+export function memCountRelayMessages(relayId: string): number {
+  return getStore().relayMessages.filter((m) => m.relayId === relayId).length;
+}
+
+export function memCloseStaleRelays(now: Date = new Date()): number {
+  const cutoff = now.getTime() - 7 * 86400_000;
+  let count = 0;
+  for (const relay of getStore().contactRelays) {
+    if (relay.status !== "OPEN") continue;
+    if (Date.parse(relay.createdAt) >= cutoff) continue;
+    const lastMessage = getStore()
+      .relayMessages.filter((m) => m.relayId === relay.id)
+      .map((m) => Date.parse(m.createdAt))
+      .sort((a, b) => b - a)[0];
+    if (lastMessage !== undefined && lastMessage >= cutoff) continue;
+    relay.status = "CLOSED";
+    count += 1;
+  }
+  return count;
+}
+
 export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
   const store = getStore();
   const cutoff = (days: number) => now.getTime() - days * 86_400_000;
@@ -2861,6 +2916,10 @@ export function memPurgeExpiredData(now: Date = new Date()): PurgeSummary {
 
   const relays = store.contactRelays.length;
   store.contactRelays = store.contactRelays.filter(
+    (row) => !before(row.createdAt, RETENTION_DAYS.contactRelay),
+  );
+  const relayMessagesBefore = store.relayMessages.length;
+  store.relayMessages = store.relayMessages.filter(
     (row) => !before(row.createdAt, RETENTION_DAYS.contactRelay),
   );
 
