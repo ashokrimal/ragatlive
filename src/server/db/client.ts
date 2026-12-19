@@ -206,6 +206,9 @@ export interface DonorRow {
   weight_kg?: number | null;
   health_ok?: boolean | null;
   eligibility_confirmed_at?: Date | null;
+  last_offer_at?: Date | null;
+  last_fulfillment_at?: Date | null;
+  last_no_show_at?: Date | null;
   last_confirmed_at?: Date | null;
   reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
@@ -319,6 +322,11 @@ export function mapDonor(row: DonorRow): Donor {
     eligibilityConfirmedAt: row.eligibility_confirmed_at
       ? iso(row.eligibility_confirmed_at)
       : null,
+    lastOfferAt: row.last_offer_at ? iso(row.last_offer_at) : null,
+    lastFulfillmentAt: row.last_fulfillment_at
+      ? iso(row.last_fulfillment_at)
+      : null,
+    lastNoShowAt: row.last_no_show_at ? iso(row.last_no_show_at) : null,
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,

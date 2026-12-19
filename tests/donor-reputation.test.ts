@@ -123,3 +123,22 @@ test("marking a donation increments fulfillment and cooldown violation", async (
   assert.equal(updated?.fulfillmentCount, 1);
   assert.equal(updated?.cooldownViolationCount, 1);
 });
+
+test("recent no-shows lower the score more than old no-shows", () => {
+  const now = Date.now();
+  const recent = donorReliabilityScore({
+    offerCount: 5,
+    fulfillmentCount: 0,
+    noShowCount: 1,
+    lastNoShowAt: new Date(now).toISOString(),
+    now,
+  });
+  const old = donorReliabilityScore({
+    offerCount: 5,
+    fulfillmentCount: 0,
+    noShowCount: 1,
+    lastNoShowAt: new Date(now - 180 * 86_400_000).toISOString(),
+    now,
+  });
+  assert.ok(recent < old, "recent no-show should hurt more");
+});

@@ -502,4 +502,8 @@ ALTER TABLE donors ADD COLUMN IF NOT EXISTS age integer;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS weight_kg double precision;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS health_ok boolean;
 ALTER TABLE donors ADD COLUMN IF NOT EXISTS eligibility_confirmed_at timestamptz;
+-- Donor outcome recency (issue #668): track when offers, fulfillments and no-shows happened.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS last_offer_at timestamptz;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS last_fulfillment_at timestamptz;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS last_no_show_at timestamptz;
 `;
