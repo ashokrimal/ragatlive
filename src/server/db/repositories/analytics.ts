@@ -3,6 +3,7 @@ import {
   memGetAnalytics,
   memGetAnalyticsBreakdowns,
   memGetDonorRegistrationTrend,
+  memGetImpactBreakdowns,
 } from "../memory";
 
 export interface AnalyticsSummary {
@@ -26,9 +27,15 @@ export interface AnalyticsSummary {
     requestsWithOffer: number;
     averageMinutesToFirstOffer: number | null;
     medianMinutesToFirstOffer: number | null;
+    p90MinutesToFirstOffer: number | null;
     within30Minutes: number;
     /** Percent of requests with an offer that got it within 30 minutes. */
     within30MinutesPercent: number | null;
+  };
+  /** Donor offers received across the filtered requests. */
+  offers: {
+    total: number;
+    perRequest: number | null;
   };
   /** Donation outcomes recorded after a request closes. */
   outcomes: { arranged: number; notArranged: number };
@@ -71,6 +78,7 @@ export async function getAnalyticsSummary(
     { rows: requestRows },
     { rows: donorRows },
     { rows: responseRows },
+    { rows: offerRows },
   ] = await Promise.all([
     getPool().query<{
       total: string;
@@ -121,6 +129,7 @@ export async function getAnalyticsSummary(
       requests_with_offer: string;
       average_minutes: string | null;
       median_minutes: string | null;
+      p90_minutes: string | null;
       within_30: string;
     }>(
       `SELECT
@@ -131,6 +140,9 @@ export async function getAnalyticsSummary(
          percentile_cont(0.5) WITHIN GROUP (
            ORDER BY EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
          )::text AS median_minutes,
+         percentile_cont(0.9) WITHIN GROUP (
+           ORDER BY EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
+         )::text AS p90_minutes,
          count(*) FILTER (
            WHERE o.first_offer - br.created_at <= interval '30 minutes'
          )::text AS within_30
@@ -143,6 +155,15 @@ export async function getAnalyticsSummary(
        WHERE ($1::date IS NULL OR br.created_at >= $1::date)
          AND ($2::date IS NULL OR br.created_at < $2::date + interval '1 day')
          AND ($3::text IS NULL OR br.district = $3)`,
+      filterParams(filter),
+    ),
+    getPool().query<{ total: string }>(
+      `SELECT count(*)::text AS total
+         FROM donor_offers d
+         JOIN blood_requests br ON br.id = d.request_id
+        WHERE ($1::date IS NULL OR br.created_at >= $1::date)
+          AND ($2::date IS NULL OR br.created_at < $2::date + interval '1 day')
+          AND ($3::text IS NULL OR br.district = $3)`,
       filterParams(filter),
     ),
   ]);
@@ -159,7 +180,12 @@ export async function getAnalyticsSummary(
   const medianResponse = responses?.median_minutes
     ? Number(responses.median_minutes)
     : null;
+  const p90Response = responses?.p90_minutes
+    ? Number(responses.p90_minutes)
+    : null;
   const withOffer = Number(responses?.requests_with_offer ?? 0);
+  const totalOffers = Number(offerRows[0]?.total ?? 0);
+  const totalRequests = Number(requests?.total ?? 0);
   const within30 = Number(responses?.within_30 ?? 0);
 
   return {
@@ -191,9 +217,20 @@ export async function getAnalyticsSummary(
         medianResponse === null || !Number.isFinite(medianResponse)
           ? null
           : Math.round(medianResponse),
+      p90MinutesToFirstOffer:
+        p90Response === null || !Number.isFinite(p90Response)
+          ? null
+          : Math.round(p90Response),
       within30Minutes: within30,
       within30MinutesPercent:
         withOffer > 0 ? Math.round((within30 / withOffer) * 100) : null,
+    },
+    offers: {
+      total: totalOffers,
+      perRequest:
+        totalRequests > 0
+          ? Math.round((totalOffers / totalRequests) * 100) / 100
+          : null,
     },
   };
 }
@@ -266,4 +303,91 @@ export async function getDonorRegistrationTrend(
     date: row.day,
     count: Number(row.count ?? 0),
   }));
+}
+
+export interface ImpactBreakdown {
+  name: string;
+  requests: number;
+  fulfilled: number;
+  fulfilledSharePercent: number | null;
+  requestsWithOffer: number;
+  medianMinutesToFirstOffer: number | null;
+  p90MinutesToFirstOffer: number | null;
+  offersPerRequest: number | null;
+}
+
+export interface ImpactBreakdowns {
+  byUrgency: ImpactBreakdown[];
+  byDistrict: ImpactBreakdown[];
+}
+
+export async function getImpactBreakdowns(
+  filter: AnalyticsFilter = {},
+): Promise<ImpactBreakdowns> {
+  if (!(await ready())) return memGetImpactBreakdowns(filter);
+
+  async function grouped(column: "urgency" | "district"): Promise<ImpactBreakdown[]> {
+    const { rows } = await getPool().query<{
+      name: string;
+      requests: string;
+      fulfilled: string;
+      requests_with_offer: string;
+      median_minutes: string | null;
+      p90_minutes: string | null;
+      average_offers: string | null;
+    }>(
+      `SELECT br.${column} AS name,
+              count(*)::text AS requests,
+              count(*) FILTER (WHERE br.status = 'FULFILLED')::text AS fulfilled,
+              count(o.first_offer)::text AS requests_with_offer,
+              percentile_cont(0.5) WITHIN GROUP (
+                ORDER BY EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
+              ) FILTER (WHERE o.first_offer IS NOT NULL)::text AS median_minutes,
+              percentile_cont(0.9) WITHIN GROUP (
+                ORDER BY EXTRACT(EPOCH FROM (o.first_offer - br.created_at)) / 60
+              ) FILTER (WHERE o.first_offer IS NOT NULL)::text AS p90_minutes,
+              coalesce(avg(o.offer_count), 0)::text AS average_offers
+         FROM blood_requests br
+         LEFT JOIN LATERAL (
+           SELECT min(d.created_at) AS first_offer, count(*)::int AS offer_count
+             FROM donor_offers d
+            WHERE d.request_id = br.id
+         ) o ON true
+        WHERE ($1::date IS NULL OR br.created_at >= $1::date)
+          AND ($2::date IS NULL OR br.created_at < $2::date + interval '1 day')
+          AND ($3::text IS NULL OR br.district = $3)
+        GROUP BY br.${column}
+        ORDER BY count(*) DESC, br.${column} ASC
+        LIMIT 20`,
+      filterParams(filter),
+    );
+
+    return rows.map((row) => {
+      const requests = Number(row.requests ?? 0);
+      const fulfilled = Number(row.fulfilled ?? 0);
+      const median = row.median_minutes ? Number(row.median_minutes) : null;
+      const p90 = row.p90_minutes ? Number(row.p90_minutes) : null;
+      const averageOffers = row.average_offers ? Number(row.average_offers) : 0;
+      return {
+        name: row.name,
+        requests,
+        fulfilled,
+        fulfilledSharePercent:
+          requests > 0 ? Math.round((fulfilled / requests) * 100) : null,
+        requestsWithOffer: Number(row.requests_with_offer ?? 0),
+        medianMinutesToFirstOffer:
+          median === null || !Number.isFinite(median) ? null : Math.round(median),
+        p90MinutesToFirstOffer:
+          p90 === null || !Number.isFinite(p90) ? null : Math.round(p90),
+        offersPerRequest:
+          requests > 0 ? Math.round(averageOffers * 100) / 100 : null,
+      };
+    });
+  }
+
+  const [byUrgency, byDistrict] = await Promise.all([
+    grouped("urgency"),
+    grouped("district"),
+  ]);
+  return { byUrgency, byDistrict };
 }

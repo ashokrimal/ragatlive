@@ -1472,6 +1472,20 @@ export const ne: PartialDict = {
     operationsAllDistricts: "All districts",
     operationsAllUrgencies: "All urgencies",
     operationsApply: "Apply",
+    impactTitle: "Impact report",
+    impactLead:
+      "Median and 90th percentile time to first donor offer, offers per request, fulfilled share, and failed alerts. Aggregate data only.",
+    impactPublicTitle: "RagatLive impact",
+    impactPublicLead:
+      "Aggregate results only. No request codes, phone numbers, or names are shown.",
+    p90TimeToFirstOffer: "90th percentile time to first offer",
+    offersPerRequest: "Offers per request",
+    fulfilledShare: "Fulfilled share",
+    failedAlerts: "Failed alerts",
+    impactByUrgency: "By urgency",
+    impactByDistrict: "By district",
+    impactNoData: "No request data yet.",
+    smallCountsSuppressed: "Small groups are not shown.",
     retryFailedAlerts: "असफल अलर्ट फेरि पठाउनुहोस्",
     hospitalsTitle: "प्रमाणित अस्पताल",
     hospitalsLead:

@@ -65,6 +65,8 @@ export async function GET(request: Request) {
     `Requests with a donor offer,${summary.responseTime.requestsWithOffer}`,
     `Average minutes to first offer,${summary.responseTime.averageMinutesToFirstOffer ?? ""}`,
     `Median minutes to first offer,${summary.responseTime.medianMinutesToFirstOffer ?? ""}`,
+    `90th percentile minutes to first offer,${summary.responseTime.p90MinutesToFirstOffer ?? ""}`,
+    `Offers per request,${summary.offers.perRequest ?? ""}`,
     `First offer within 30 minutes,${summary.responseTime.within30Minutes}`,
     `First offer within 30 minutes percent,${summary.responseTime.within30MinutesPercent ?? ""}`,
     "",

@@ -2252,6 +2252,18 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
             firstOfferMinutes[requestsWithOffer / 2]) /
           2;
   const within30 = firstOfferMinutes.filter((value) => value <= 30).length;
+  const p90FirstOffer =
+    requestsWithOffer === 0
+      ? null
+      : firstOfferMinutes[
+          Math.min(
+            requestsWithOffer - 1,
+            Math.ceil(requestsWithOffer * 0.9) - 1,
+          )
+        ];
+  const totalOffers = store.donorOffers.filter((offer) =>
+    requests.some((request) => request.id === offer.requestId),
+  ).length;
   const now = Date.now();
   const active = requests.filter(
     (r) => r.status === "ACTIVE" && Date.parse(r.expiresAt) > now,
@@ -2286,10 +2298,19 @@ export function memGetAnalytics(filter: MemAnalyticsFilter = {}) {
         averageFirstOffer === null ? null : Math.round(averageFirstOffer),
       medianMinutesToFirstOffer:
         medianFirstOffer === null ? null : Math.round(medianFirstOffer),
+      p90MinutesToFirstOffer:
+        p90FirstOffer === null ? null : Math.round(p90FirstOffer),
       within30Minutes: within30,
       within30MinutesPercent:
         requestsWithOffer > 0
           ? Math.round((within30 / requestsWithOffer) * 100)
+          : null,
+    },
+    offers: {
+      total: totalOffers,
+      perRequest:
+        requests.length > 0
+          ? Math.round((totalOffers / requests.length) * 100) / 100
           : null,
     },
   };
@@ -3251,5 +3272,109 @@ export function memGetPredictiveAlertMetrics(): PredictiveAlertMetrics {
     conversionRate: rate(offered, sent),
     responseRate: rate(offered + declined, sent),
     byDistrictBloodGroup,
+  };
+}
+
+export function memGetImpactBreakdowns(filter: MemAnalyticsFilter = {}): {
+  byUrgency: Array<{
+    name: string;
+    requests: number;
+    fulfilled: number;
+    fulfilledSharePercent: number | null;
+    requestsWithOffer: number;
+    medianMinutesToFirstOffer: number | null;
+    p90MinutesToFirstOffer: number | null;
+    offersPerRequest: number | null;
+  }>;
+  byDistrict: Array<{
+    name: string;
+    requests: number;
+    fulfilled: number;
+    fulfilledSharePercent: number | null;
+    requestsWithOffer: number;
+    medianMinutesToFirstOffer: number | null;
+    p90MinutesToFirstOffer: number | null;
+    offersPerRequest: number | null;
+  }>;
+} {
+  const requests = getStore()
+    .requests.map(normalizeRequest)
+    .filter((r) => inAnalyticsFilter(r.createdAt, r.district, filter));
+
+  function groupBy(key: "urgency" | "district") {
+    const groups = new Map<
+      string,
+      { requests: number; fulfilled: number; firstOffers: number[]; offers: number }
+    >();
+    for (const request of requests) {
+      const name = key === "urgency" ? request.urgency : request.district;
+      const group = groups.get(name) ?? {
+        requests: 0,
+        fulfilled: 0,
+        firstOffers: [],
+        offers: 0,
+      };
+      group.requests += 1;
+      if (request.status === "FULFILLED") group.fulfilled += 1;
+      const offers = getStore().donorOffers.filter(
+        (offer) => offer.requestId === request.id,
+      );
+      group.offers += offers.length;
+      if (offers.length > 0) {
+        const firstOfferAt = offers.reduce(
+          (earliest, offer) =>
+            offer.createdAt < earliest ? offer.createdAt : earliest,
+          offers[0].createdAt,
+        );
+        group.firstOffers.push(
+          Math.max(
+            0,
+            Date.parse(firstOfferAt) - Date.parse(request.createdAt),
+          ) / 60_000,
+        );
+      }
+      groups.set(name, group);
+    }
+
+    return Array.from(groups.entries())
+      .map(([name, group]) => {
+        const sorted = [...group.firstOffers].sort((a, b) => a - b);
+        const median =
+          sorted.length === 0
+            ? null
+            : sorted.length % 2 === 1
+              ? sorted[(sorted.length - 1) / 2]
+              : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+        const p90 =
+          sorted.length === 0
+            ? null
+            : sorted[
+                Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.9) - 1)
+              ];
+        return {
+          name,
+          requests: group.requests,
+          fulfilled: group.fulfilled,
+          fulfilledSharePercent:
+            group.requests > 0
+              ? Math.round((group.fulfilled / group.requests) * 100)
+              : null,
+          requestsWithOffer: sorted.length,
+          medianMinutesToFirstOffer:
+            median === null ? null : Math.round(median),
+          p90MinutesToFirstOffer: p90 === null ? null : Math.round(p90),
+          offersPerRequest:
+            group.requests > 0
+              ? Math.round((group.offers / group.requests) * 100) / 100
+              : null,
+        };
+      })
+      .sort((a, b) => b.requests - a.requests || a.name.localeCompare(b.name))
+      .slice(0, 20);
+  }
+
+  return {
+    byUrgency: groupBy("urgency"),
+    byDistrict: groupBy("district"),
   };
 }

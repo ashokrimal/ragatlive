@@ -24,6 +24,10 @@
     {
       "path": "/api/cron/monitoring",
       "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/weekly-impact",
+      "schedule": "0 7 * * 1"
     }
   ]
 }
