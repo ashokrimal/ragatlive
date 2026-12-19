@@ -172,4 +172,6 @@ test("the contributors page shows roles and areas, with no badge or raw subjects
   assert.match(page, /timeZone: "UTC"/);
   assert.match(page, / UTC`/);
   assert.doesNotMatch(page, /`main`/);
+  assert.match(page, /px-2\.5 py-3 sm:px-4/);
+  assert.match(page, /text-sm[^"]*sm:text-xl/);
 });

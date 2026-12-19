@@ -113,12 +113,12 @@ export default async function ContributorsPage() {
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-3"
+                  className="rounded-xl border border-white/15 bg-white/5 px-2.5 py-3 sm:px-4"
                 >
                   <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">
                     {item.label}
                   </dt>
-                  <dd className="tabular mt-1 break-words text-xl font-extrabold text-white">
+                  <dd className="tabular mt-1 break-words text-sm font-extrabold text-white sm:text-xl">
                     {item.value}
                   </dd>
                 </div>
