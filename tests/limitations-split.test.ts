@@ -6,11 +6,12 @@ import test from "node:test";
 import { limitationsEn } from "../src/shared/i18n/locales/limitations-en";
 import { limitationsNe } from "../src/shared/i18n/locales/limitations-ne";
 
+async function read(relativePath: string): Promise<string> {
+  return readFile(path.join(process.cwd(), relativePath), "utf8");
+}
+
 async function readClient(): Promise<string> {
-  return readFile(
-    path.join(process.cwd(), "src/components/LimitationsPageClient.tsx"),
-    "utf8",
-  );
+  return read("src/components/LimitationsPageClient.tsx");
 }
 
 test("the family section has plain warnings with no issue numbers or admin jargon", () => {
@@ -25,37 +26,32 @@ test("the family section has plain warnings with no issue numbers or admin jargo
         "no admin jargon in family text",
       );
     }
+    assert.ok(dict.works.length >= 4, "family works list should be present");
+    assert.doesNotMatch(dict.works.join(" "), /Report abuse\./);
   }
 });
 
-test("the page has jump links to the family and developer sections in order", async () => {
+test("the public page keeps only the family section, with no developer list or issue links", async () => {
   const source = await readClient();
-  const know = source.indexOf('id="know"');
-  const developer = source.indexOf('id="developer"');
-  assert.ok(know > 0, "family section should have an id");
-  assert.ok(developer > 0, "developer section should have an id");
-  assert.ok(know < developer, "family section should come before developer section");
-  assert.match(source, /href="#know"/);
-  assert.match(source, /href="#developer"/);
+
+  assert.ok(source.indexOf('id="know"') > 0, "family section should have an id");
+  assert.doesNotMatch(source, /id="developer"/);
+  assert.doesNotMatch(source, /IssueLink|issueUrl|issueLink/);
+  assert.doesNotMatch(source, /l\.limited|l\.notReady|l\.checklist|l\.devTitle/);
+  assert.match(source, /l\.works/);
+  assert.match(source, /l\.know/);
   assert.match(source, /\{l\.summary\}/);
   assert.match(source, /scroll-mt-24/);
 });
 
-test("issue links and technical lists stay out of the family section", async () => {
-  const source = await readClient();
-  const developer = source.indexOf('id="developer"');
-  const family = source.slice(source.indexOf('id="know"'), developer);
-  const rest = source.slice(developer);
-
-  assert.doesNotMatch(family, /IssueLink|issueUrl|issueLink/);
-  assert.doesNotMatch(family, /l\.limited|l\.notReady|l\.checklist/);
-  assert.match(family, /l\.works/);
-  assert.match(family, /l\.know/);
-
-  assert.match(rest, /<IssueLink issue=\{item\.issue\} \/>/);
-  assert.match(rest, /l\.limited/);
-  assert.match(rest, /l\.notReady/);
-  assert.match(rest, /l\.checklist/);
+test("the developer readiness list lives in the repo", async () => {
+  const doc = await read("docs/limitations.md");
+  assert.match(doc, /Technical readiness/i);
+  assert.match(doc, /Checklist before presenting a deployment as production/);
+  assert.match(doc, /Backup and restore/i);
+  assert.match(doc, /Monitoring and alerting/i);
+  assert.match(doc, /Admin sign-in/);
+  assert.doesNotMatch(doc, /Admin access is a shared URL token/);
 });
 
 test("headings keep a valid order without skipped levels", async () => {
@@ -73,23 +69,20 @@ test("headings keep a valid order without skipped levels", async () => {
   }
 });
 
-test("the summary and jump labels exist in English and Nepali", () => {
+test("the family labels exist in English and Nepali", () => {
   for (const [lang, dict] of [
     ["en", limitationsEn],
     ["ne", limitationsNe],
   ] as const) {
     for (const value of [
       dict.summary,
-      dict.jumpLabel,
-      dict.jumpKnow,
-      dict.jumpDeveloper,
       dict.knowTitle,
       dict.knowIntro,
       dict.knowListTitle,
-      dict.devTitle,
-      dict.devIntro,
+      dict.worksTitle,
     ]) {
       assert.ok(value.trim().length > 0, `${lang} limitations label is empty`);
     }
+    assert.doesNotMatch(dict.summary, /Developer readiness/);
   }
 });

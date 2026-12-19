@@ -2,14 +2,7 @@ import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  BadgeCheck,
-  CalendarDays,
-  Droplet,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, BadgeCheck, MapPin, ShieldCheck } from "lucide-react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -43,15 +36,6 @@ export default async function DonorProfilePage({ params }: Props) {
   ) {
     notFound();
   }
-
-  const donations = donor.donationCount ?? 0;
-  const lastDonated = donor.lastDonatedAt
-    ? new Date(donor.lastDonatedAt).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : null;
 
   return (
     <div className="min-h-screen hinge-aware">
@@ -92,9 +76,9 @@ export default async function DonorProfilePage({ params }: Props) {
 
           <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-white">
             <div className="px-3 py-4 text-center">
-              <p className="text-xl font-extrabold text-ink">{donations}</p>
+              <p className="text-xl font-extrabold text-ink">{donor.district}</p>
               <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink-soft">
-                Donations
+                District
               </p>
             </div>
             <div className="px-3 py-4 text-center">
@@ -115,32 +99,11 @@ export default async function DonorProfilePage({ params }: Props) {
 
           <div className="space-y-4 p-6">
             <p className="flex items-start gap-2 text-[13px] leading-relaxed text-ink-soft">
-              <Droplet className="mt-0.5 h-4 w-4 shrink-0 text-blood" />
-              {donations > 0
-                ? `${donor.name.split(" ")[0]} has recorded ${donations} blood donation${donations === 1 ? "" : "s"} through RagatLive.`
-                : `${donor.name.split(" ")[0]} is listed as a willing donor. No donation has been recorded yet.`}
-            </p>
-            {lastDonated && (
-              <p className="flex items-center gap-2 text-[13px] text-ink-soft">
-                <CalendarDays className="h-4 w-4 text-ink-soft" />
-                Most recent donation: {lastDonated}
-              </p>
-            )}
-            <p className="flex items-start gap-2 rounded-xl border border-line bg-paper p-3 text-[12px] leading-relaxed text-ink-soft">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
-              Contact details stay private. To ask this donor for help, post a
-              request; RagatLive alerts matching donors without revealing anyone's
-              number.
+              {donor.name.split(" ")[0]} is listed as a willing donor. To ask this
+              donor for help, post a request; RagatLive alerts matching donors
+              without revealing anyone&apos;s number.
             </p>
-
-            {donations > 0 && (
-              <Link
-                href={`/donors/${donor.id}/certificate`}
-                className="btn btn-blood min-h-11 px-4 text-[13px]"
-              >
-                <Droplet className="h-4 w-4" /> View donation certificate
-              </Link>
-            )}
           </div>
         </section>
       </main>

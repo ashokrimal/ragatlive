@@ -23,7 +23,9 @@ test("support share links and copy button point to the site /support URL", async
   assert.match(source, /<CopyLinkButton url=\{shareUrl\} \/>/);
   assert.doesNotMatch(source, /<CopyLinkButton url=\{REPO_URL\} \/>/);
 
-  // Repo-specific actions still open GitHub.
-  assert.match(source, /href=\{`\$\{REPO_URL\}\/issues\/new`\}/);
-  assert.match(source, /href=\{`\$\{REPO_URL\}\/blob\/main\/docs\/adding-a-language\.md`\}/);
+  // Help actions stay on the local contributors and blood banks pages.
+  assert.match(source, /href="\/contributors"/);
+  assert.match(source, /href="\/blood-banks"/);
+  assert.doesNotMatch(source, /href=\{`\$\{REPO_URL\}\/issues\/new`\}/);
+  assert.doesNotMatch(source, /adding-a-language\.md/);
 });

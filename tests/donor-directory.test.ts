@@ -64,7 +64,7 @@ test("only opted-in donors are listed, without ranking", async () => {
     false,
   );
   assert.equal(directory.donors.some((donor) => donor.id === publicDonor.id), true);
-  assert.equal(directory.totals.donations, 3);
+  assert.equal("donations" in directory.totals, false);
   assert.equal("leaderboards" in directory, false);
   assert.deepEqual(
     directory.donors.map((donor) => donor.name),

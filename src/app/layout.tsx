@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     template: "%s · RagatLive",
   },
   description:
-    "Zero-login emergency blood coordination for Nepal. Post via web or WhatsApp, share a live status link, and close the request the moment blood is found.",
+    "Zero-login emergency blood coordination for Nepal. Post a request on the web, share a live status link, and close it the moment blood is found.",
   applicationName: "RagatLive",
   keywords: [
     "blood donation Nepal",
@@ -69,14 +69,14 @@ export const metadata: Metadata = {
     siteName: "RagatLive",
     title: "RagatLive — live blood requests across Nepal",
     description:
-      "Blood requests from hospitals across all 77 districts. Post via web or WhatsApp. Status updates automatically.",
+      "Blood requests from hospitals across all 77 districts. Post on the web. Status updates automatically.",
     url: siteUrl,
   },
   twitter: {
     card: "summary_large_image",
     title: "RagatLive — live blood requests across Nepal",
     description:
-      "Real-time blood requests from hospitals across all 77 districts. Post via web or WhatsApp.",
+      "Real-time blood requests from hospitals across all 77 districts. Post on the web.",
   },
   // Installable app: manifest + launcher icons (Chrome/Android, desktop, iOS).
   manifest: "/manifest.webmanifest",

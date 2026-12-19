@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Keyboard } from "lucide-react";
+import { GithubMark } from "./GithubMark";
+import { REPO_URL } from "@/shared/contributors";
 import { OPEN_SHORTCUTS_EVENT } from "./GlobalShortcuts";
 import { useLang } from "./LanguageProvider";
 import { LanguageToggle } from "./LanguageToggle";
@@ -75,6 +77,16 @@ export function SiteFooter() {
                 {t.home.footerDiscord}
               </Link>
             </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/telegram">
+                {t.home.footerTelegram}
+              </Link>
+            </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/whatsapp">
+                {t.home.footerWhatsapp}
+              </Link>
+            </li>
           </ul>
         </div>
 
@@ -84,6 +96,16 @@ export function SiteFooter() {
           </h3>
           <ul className="mt-4 space-y-2.5 text-sm text-ink-soft">
             <li>MIT licensed · Self-hostable</li>
+            <li>
+              <a
+                className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:text-blood hover:underline"
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <GithubMark className="h-4 w-4" /> {t.home.footerRepo}
+              </a>
+            </li>
             <li>
               <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/contributors">
                 {t.nav.contributors}

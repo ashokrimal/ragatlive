@@ -9,7 +9,7 @@ body:
         It lists every role and the work rules.
 
         Do not put a phone number, an email address, a password or a token in this form.
-        Say hello in the [contributor Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg) for a private talk.
+        Please do not add private contact details. A maintainer will answer in the issue.
 
   - type: dropdown
     id: role

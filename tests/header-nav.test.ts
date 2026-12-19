@@ -43,6 +43,8 @@ test("header and footer together reach every public page", async () => {
     "/contributors",
     "/support",
     "/discord",
+    "/telegram",
+    "/whatsapp",
     "/limitations",
     "/terms-of-service",
     "/privacy-policy",

@@ -21,8 +21,10 @@ test("the home page defaults to the active tab, even when no request is active",
 test("the board shows an honest empty state with a blood bank action", async () => {
   const board = await read("src/components/LiveBoard.tsx");
 
-  // The eyebrow does not claim live requests when none are active.
-  assert.match(board, /stats\.activeRequests > 0[\s\S]*?t\.board\.liveAcrossNepal[\s\S]*?t\.board\.quietEyebrow/);
+  // The board header keeps one eyebrow and does not repeat the hero stats.
+  assert.match(board, /t\.board\.liveAcrossNepal/);
+  assert.doesNotMatch(board, /t\.board\.quietEyebrow/);
+  assert.doesNotMatch(board, /t\.board\.stats/);
 
   // The active empty state links to the blood bank directory.
   assert.match(board, /t\.board\.callBloodBank/);
@@ -38,9 +40,11 @@ test("the board shows an honest empty state with a blood bank action", async () 
   assert.match(board, /t\.board\.tabAll, \{ n: activeCount \+ closedCount \}/);
 });
 
-test("the hero caption does not claim live coverage when no request is active", async () => {
+test("the hero caption no longer repeats the empty state or a post button", async () => {
   const sections = await read("src/components/HomeSections.tsx");
-  assert.match(sections, /t\.home\.heroCaptionQuiet/);
+  assert.match(sections, /t\.home\.heroCaption/);
+  assert.doesNotMatch(sections, /t\.home\.heroCaptionQuiet/);
+  assert.doesNotMatch(sections, /t\.home\.heroCaptionCta/);
 });
 
 test("old seed requests are deleted by a migration", async () => {

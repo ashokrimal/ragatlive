@@ -54,6 +54,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    const canonicalUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL || "https://ragatlive.vercel.app"
+    ).replace(/\/$/, "");
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "rakta.ashokrimal.com.np" }],
+        destination: `${canonicalUrl}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
   // `pg` is a native CommonJS driver; keep it out of the server bundle.
   serverExternalPackages: ["pg"],
   // The certificate route reads these files at runtime; include them in the

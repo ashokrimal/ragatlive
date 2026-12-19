@@ -220,11 +220,10 @@ Open the [volunteer form](https://github.com/ashokrimal/ragatlive/issues/new?tem
 and choose a role. Say how much time you have and what you already know. A
 maintainer will answer and help you start.
 
-You can also join the [contributor Slack](https://join.slack.com/t/raktaopensour-dxu1049/shared_invite/zt-4jkbelpsy-TTZhLjt2xy30_lOMlP9ohg)
-and say hello.
+To ask a question before you start, open an issue or send the volunteer form.
 
 All team members follow the [Code of Conduct](../CODE_OF_CONDUCT.md).
 
 ---
 
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-19

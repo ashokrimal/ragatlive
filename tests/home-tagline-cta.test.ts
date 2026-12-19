@@ -9,34 +9,24 @@ async function read(relativePath: string): Promise<string> {
   return readFile(path.join(process.cwd(), relativePath), "utf8");
 }
 
-test("the post-request action uses one English label everywhere", () => {
+test("the home page keeps one primary post-request label", async () => {
   const en = localeSources.en;
-  const labels = [
-    en.nav?.needBlood,
-    en.home?.ctaNeedBlood,
-    en.home?.heroCaptionCta,
-    en.home?.ctaBandPrimary,
-    en.board?.postRequest,
-    en.board?.postARequest,
-  ];
-  for (const label of labels) {
-    assert.equal(label, "Post a blood request");
-  }
+  assert.equal(en.home?.ctaNeedBlood, "Post a blood request");
+  assert.equal(en.nav?.needBlood, "Post request");
+  assert.equal(en.home?.ctaBandPrimary, "Post a request");
+  assert.equal(en.board?.postRequest, "Post request");
+  assert.equal(en.board?.postARequest, "Post a request");
+  const sections = await read("src/components/HomeSections.tsx");
+  assert.doesNotMatch(sections, /t\.home\.heroCaptionCta/);
 });
 
-test("the post-request action uses one Nepali label everywhere", () => {
+test("the post-request labels are short and natural in Nepali", () => {
   const ne = localeSources.ne;
-  const labels = [
-    ne.nav?.needBlood,
-    ne.home?.ctaNeedBlood,
-    ne.home?.heroCaptionCta,
-    ne.home?.ctaBandPrimary,
-    ne.board?.postRequest,
-    ne.board?.postARequest,
-  ];
-  for (const label of labels) {
-    assert.equal(label, "रगत अनुरोध राख्नुहोस्");
-  }
+  assert.equal(ne.home?.ctaNeedBlood, "रगत अनुरोध राख्नुहोस्");
+  assert.equal(ne.nav?.needBlood, "अनुरोध राख्नुहोस्");
+  assert.equal(ne.home?.ctaBandPrimary, "अनुरोध राख्नुहोस्");
+  assert.equal(ne.board?.postRequest, "अनुरोध राख्नुहोस्");
+  assert.equal(ne.board?.postARequest, "अनुरोध राख्नुहोस्");
 });
 
 test("the home hero has one tagline and no Nepali subtitle tagline", async () => {

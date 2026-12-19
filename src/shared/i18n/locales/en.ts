@@ -62,7 +62,7 @@ export const en = {
     bots: "Bots",
     contributors: "Contributors",
     support: "Support",
-    needBlood: "Post a blood request",
+    needBlood: "Post request",
     primary: "Primary",
     mobileNav: "Primary navigation",
     openMenu: "Open menu",
@@ -75,8 +75,8 @@ export const en = {
     betaNote:
       "All three channels are in beta. A channel can be offline on a given deployment and may answer late or not at all.",
     beta: "Beta",
-    notConfigured: "Not configured",
-    notConnected: "This channel is not connected on this deployment yet.",
+    notConfigured: "Not open yet",
+    notConnected: "This chat is not open yet. Use the website for now.",
     tryMessage: "Try a message",
     copied: "Copied",
     copyExampleAria: "Copy this example",
@@ -123,9 +123,9 @@ export const en = {
     commandNote:
       "The command words differ by channel: WhatsApp uses plain words such as DONE, Telegram and Discord use slash commands such as /done.",
     replyPrivacy:
-      "Replies are private in a chat with the bot. On Discord, commands run in a server channel that everyone in that channel can see, so do not post a phone number there.",
+      "On WhatsApp and Telegram, replies are private in a chat with the bot. On Discord, commands run in a server channel that everyone in that channel can see, so do not post a phone number there.",
     phoneNote:
-      "A phone number is still required to post or register, because it is the only way a family can be called. On Discord and Telegram you type it in the message or command. Replies are private on WhatsApp and Telegram; on Discord they are visible in the server channel, so do not post a phone number there.",
+      "A phone number is required to post a request or register as a donor, because it is the only way a family can be called.",
     setup: "Need the WhatsApp setup details?",
     setupLink: "Open the WhatsApp page",
   },
@@ -210,7 +210,7 @@ export const en = {
     heroTitle: "Blood found in minutes, not hours of calls.",
     heroNepali: "रगत, मिनेटभरमै। अवस्था प्रत्यक्ष हेर्नुहोस्।",
     heroBody:
-      "Post a request from the web or a WhatsApp message with no account. Share one live link with your groups — when blood is arranged, the page updates automatically to Fulfilled and hides the family's phone number.",
+      "Post a request on the web with no account. Share one live link with your groups — when blood is arranged, the page updates automatically to Fulfilled and hides the family's phone number.",
     ctaNeedBlood: "Post a blood request",
     ctaBecomeDonor: "Become a donor",
     assurances: "No login or app · Phone hidden on close · Works on slow 3G",
@@ -233,11 +233,11 @@ export const en = {
       "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
     mechanismImageAlt:
       "Illustration of a family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
-    mechanismWhatsappLink: "See WhatsApp bot instructions",
+    mechanismWhatsappLink: "See chat bot instructions",
     step1Num: "01.",
-    step1Title: "Post in 30 seconds — web or WhatsApp",
+    step1Title: "Post in 30 seconds on the web",
     step1Body:
-      "Fill four fields on the web, or forward a natural message in Nepali, Roman Nepali, or English. The parser extracts the blood group, hospital, and contact automatically.",
+      "Fill four fields on the web. When a chat channel is open, a bot can also take a request from a message in Nepali, Roman Nepali or English and extract the blood group, hospital and contact.",
     step2Num: "02.",
     step2Title: "Share one self-updating link",
     step2Body:
@@ -245,13 +245,13 @@ export const en = {
     step3Num: "03.",
     step3Title: "Close once, hide the phone number",
     step3Body:
-      "Reply DONE on WhatsApp, use /done on Telegram or Discord, or tap Mark as fulfilled on your private close link. Every shared link updates automatically and removes the family's phone number everywhere.",
+      "Use the private close link from your post and tap Mark as fulfilled. If you posted in a chat bot, reply DONE in that chat or use /done where supported. Every shared link updates automatically and removes the family's phone number everywhere.",
     ctaBandEyebrow: "Emergency? Don't wait for a group reply.",
     ctaBandTitle:
       "Post the request. Share the link. Stop the calls the moment it's done.",
     ctaBandBody:
       "Designed for low-bandwidth 3G connections at the hospital gate — in English, Nepali, and Roman Nepali.",
-    ctaBandPrimary: "Post a blood request",
+    ctaBandPrimary: "Post a request",
     ctaBandSecondary: "Register as a donor",
     footerTagline: "Zero-login emergency blood coordination for Nepal.",
     footerNepali: "रगत खोज्नुहोस्, अवस्था अद्यावधिक राख्नुहोस्।",
@@ -264,7 +264,10 @@ export const en = {
     footerTerms: "Terms of Service",
     footerPrivacy: "Privacy Policy",
     footerLimitations: "Limitations",
-    footerDiscord: "Discord bot",
+    footerDiscord: "Discord instructions",
+    footerTelegram: "Telegram instructions",
+    footerWhatsapp: "WhatsApp instructions",
+    footerRepo: "GitHub repository",
     footerBottomLeft: "RagatLive · Nepal emergency blood network",
     footerBottomRight: "Built for low-bandwidth 3G/4G · no account needed",
     trendTitle: "Fulfilled requests · last 30 days",
@@ -281,7 +284,7 @@ export const en = {
     items: [
       {
         q: "How do I post or close a request without creating an account?",
-        a: "Fill four short fields on the Request page or send a message on WhatsApp. Every request gets a live link immediately. Web posts also get a private close link with a secret close token. When blood is arranged, open that private link and tap Mark as fulfilled. If you posted on WhatsApp, reply DONE in that chat. On Telegram or Discord, use /done.",
+        a: "Fill four short fields on the Request page. Every request gets a live link immediately. Web posts also get a private close link with a secret close token. When blood is arranged, open that private link and tap Mark as fulfilled. If you posted in a chat bot, reply DONE in that chat, or use /done where supported.",
       },
       {
         q: "Is my family's or donor's phone number kept private?",
@@ -312,7 +315,7 @@ export const en = {
     stats: "{active} active · {critical} critical · {donors} donors ready",
     synced: "synced {time}",
     refresh: "Refresh",
-    postRequest: "Post a blood request",
+    postRequest: "Post request",
     tabActive: "Active ({n})",
     tabFulfilled: "Fulfilled ({n})",
     tabExpired: "Expired ({n})",
@@ -346,11 +349,11 @@ export const en = {
       "Know someone who needs blood? Post a request, or become a donor and help the next family.",
     emptyActiveTitle: "No active blood requests right now",
     emptyActiveBody:
-      "If you or someone near you needs blood, call a blood bank directly. You can also post a request and nearby donors get an alert within seconds.",
+      "If you or someone near you needs blood, call a blood bank directly. You can also post a request. Matching donors may get an alert.",
     callBloodBank: "Call a blood bank",
     becomeDonor: "Become a donor",
     clearFilters: "Clear filters",
-    postARequest: "Post a blood request",
+    postARequest: "Post a request",
     loading: "Loading…",
     loadMore: "Load {n} more",
   },
@@ -777,12 +780,12 @@ export const en = {
     helpShareCta: "Share",
     helpTranslateTitle: "Translate",
     helpTranslateBody:
-      "Help finish the Nepali text or add your own language. English stays the source.",
-    helpTranslateCta: "How to add a language",
+      "Help finish the Nepali text or add your own language. English stays the source. Open the contributor page to start.",
+    helpTranslateCta: "How to contribute",
     helpReportTitle: "Report a wrong detail",
     helpReportBody:
-      "A wrong hospital, phone number or district costs a family time. Tell us and we fix it.",
-    helpReportCta: "Open an issue",
+      "A wrong hospital, phone number or district costs a family time. Check the blood bank directory or report the request from its status page.",
+    helpReportCta: "Open blood banks",
     shareSection: "Spread the word",
     spreadWord: "Share with your community",
     spreadBody:
@@ -801,7 +804,7 @@ export const en = {
       "Pay from your bank or wallet app. On this phone, copy the number. On a second phone or a printout, scan the QR code. This is the easiest way to sponsor from Nepal, and it works without a card.",
     samePhoneTitle: "Paying on this phone?",
     samePhoneBody:
-      "You cannot scan this QR code on the same screen. Copy the number and paste it in your {method} app, or save the QR image and open it in the app from your gallery.",
+      "You cannot scan a QR code on the same screen. Copy the number from the option you want and paste it in your wallet or bank app, or save the QR image and open it in the app from your gallery.",
     saveQr: "Save QR image",
     saveQrAria: "Save the {method} QR image",
     scanQr:
@@ -940,7 +943,7 @@ export const en = {
     donorAnswer:
       "Register in under a minute with your blood group, district, and phone number. Your number stays private and a 90-day cooldown protects your health.",
     closeAnswer:
-      "Open the private close link you got when posting and tap 'Mark as fulfilled', or reply DONE in WhatsApp. On Telegram or Discord, use /done.",
+      "Open the private close link you got when posting and tap 'Mark as fulfilled', or reply DONE in the bot chat. On Telegram or Discord, use /done.",
     phoneAnswer:
       "Family phone numbers are only visible while a request is active. As soon as it is fulfilled or expires after 24 hours, the number is hidden.",
     groupsAnswer:
@@ -983,7 +986,7 @@ export const en = {
     closeNeedsPrivateLink:
       "To close this request, open the private link you saved when posting. It has the close token in it.",
     closeWhatsappHint:
-      "Posted from WhatsApp? Reply DONE in that chat instead. On Telegram or Discord, use /done.",
+      "Posted in a chat bot? Reply DONE in that chat instead. On Telegram or Discord, use /done.",
     verifyPhoneTitle: "Verify this phone to show a Verified phone badge",
     verifyPhoneBody:
       "Optional. We send a 6-digit SMS code to the family contact number. You can skip this.",
@@ -1161,7 +1164,7 @@ export const en = {
     pill: "Public donor directory",
     title: "Donors who chose to be seen.",
     lead:
-      "Every person here turned on the public profile while registering. Phone numbers are never shown. Open a profile to see their district, city and donation count.",
+      "Every person here turned on the public profile while registering. Phone numbers are never shown. Open a profile to see their district and city.",
     join: "Join the directory",
     seeRequests: "See live requests",
     statListed: "Listed donors",
@@ -1169,7 +1172,7 @@ export const en = {
     statDonations: "Donations",
     emptyTitle: "No public donors yet.",
     emptyBody:
-      "Register as a donor and tick “Show me in the donor directory” to appear here. You can turn it off at any time.",
+      "Register as a donor and tick “Show me in the donor directory” to appear here. A verified phone number or email is needed to be listed. You can turn it off at any time.",
     register: "Register as a donor",
     allListed: "All listed donors",
     available: "Available",
@@ -1229,6 +1232,16 @@ export const en = {
   reengagement: {
     message:
       "RagatLive: it has been a while since you confirmed your donor availability. If you can still donate, open {url} and turn availability on, or reply AVAILABLE. To stop alerts, reply PAUSE.",
+  },
+  notFound: {
+    eyebrow: "404 · Page not found",
+    title: "This page does not exist.",
+    body:
+      "The link may be mistyped, or the page was removed. If you followed a request link, check the short code. Use one of the links below to continue.",
+    board: "Back to the live board",
+    bloodBanks: "Find a blood bank",
+    request: "Post a blood request",
+    donor: "Become a donor",
   },
   accessibility: {
     title: "Accessibility settings",

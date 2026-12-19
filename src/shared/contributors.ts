@@ -188,13 +188,19 @@ export function buildContributorReport(
       const share = person.contributions / totalCommits;
       const isBot = isBotLogin(person.login, person.type);
 
+      const baseRole = inferRole({ login: person.login, share, features, isBot });
+      const role =
+        features.length === 0 && messages.length === 0 && baseRole === "Contributor"
+          ? "Early contributor"
+          : baseRole;
+
       return {
         login: person.login,
         avatarUrl: person.avatarUrl,
         htmlUrl: person.htmlUrl,
         commits: person.contributions,
         share,
-        role: inferRole({ login: person.login, share, features, isBot }),
+        role,
         features,
         isBot,
       } satisfies ContributorProfile;

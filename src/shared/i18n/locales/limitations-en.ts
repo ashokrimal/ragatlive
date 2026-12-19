@@ -3,11 +3,11 @@ import type { LimitationsDict } from "./limitations";
 export const limitationsEn: LimitationsDict = {
   eyebrow: "Transparency",
   title: "What works today, and what does not",
-  updated: "Last updated: 16 December 2026",
+  updated: "Last updated: 19 December 2026",
   intro:
     "RagatLive is a small, open-source project. This page shows what you can trust today, what is still limited, and what is not ready for real use.",
   summary:
-    "If you need blood now, read What you should know first. It has plain facts for families. Developer readiness lists the technical limits and issue links.",
+    "If you need blood now, read What you should know first. It has plain facts for families.",
   jumpLabel: "Jump to a section",
   jumpKnow: "What you should know",
   jumpDeveloper: "Developer readiness",
@@ -44,12 +44,12 @@ export const limitationsEn: LimitationsDict = {
   ],
   worksTitle: "What works today",
   works: [
-    "Post a request from the web, WhatsApp, Telegram or Discord and get a live link.",
+    "Post a request on the web, or in a chat bot when it is open, and get a live link.",
     "Find active requests by blood group, district and urgency on the live board.",
-    "Get alerts when a request matches your blood group and district.",
+    "Matching requests can send an alert if a channel is set up. Alerts can be late or fail.",
     "Join the donor directory and get alerts for requests near you.",
     "Close a request when blood is arranged. The phone number is then hidden from the public page.",
-    "Report abuse. The 90-day donation gap and the 24-hour expiry rule apply.",
+    "Report a fake or wrong request from its status page. The 90-day donation gap and the 24-hour expiry rule apply.",
   ],
   devTitle: "Developer readiness",
   devIntro:

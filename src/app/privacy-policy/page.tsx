@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/privacy-policy",
 });
 
-const UPDATED = "9 December 2026";
+const UPDATED = "19 December 2026";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -41,8 +41,9 @@ export default function PrivacyPolicyPage() {
                 <strong className="text-ink">Blood requests:</strong> blood
                 group, units needed, urgency, hospital, city, district, contact
                 number, optional patient name, optional notes, the source
-                (web, WhatsApp or Telegram) and the requester's channel id. Web
-                requests also store whether the phone and hospital are verified.
+                (web, WhatsApp, Telegram or Discord) and the requester's channel
+                id. Web requests also store whether the phone and hospital are
+                verified.
               </p>
               <p>
                 <strong className="text-ink">Donors:</strong> name, phone
@@ -63,6 +64,13 @@ export default function PrivacyPolicyPage() {
                 creating a duplicate. Message text sent to the bot is stored in
                 a message log for a short time.
               </p>
+              <p>
+                <strong className="text-ink">Voice input:</strong> the request and
+                donor forms can use your browser&apos;s speech recognition. Your
+                browser or its speech provider may process the audio. We do not
+                receive or store the recording. We only use the text you confirm
+                in the form.
+              </p>
             </>
           ),
         },
@@ -71,7 +79,7 @@ export default function PrivacyPolicyPage() {
           body: (
             <ul className="list-disc space-y-1.5 pl-5">
               <li>Match a request with compatible, available donors nearby.</li>
-              <li>Send the alert you asked for on WhatsApp, Telegram or email.</li>
+              <li>Send the alert you asked for on WhatsApp, Telegram, Discord or email.</li>
               <li>Let a requester close a request and hide the number.</li>
               <li>Stop spam, fake requests and abuse.</li>
               <li>Show the optional public profile.</li>
@@ -98,14 +106,14 @@ export default function PrivacyPolicyPage() {
               </p>
               <p>
                 <strong className="text-ink">Donor directory:</strong> only if the
-                donor opts in. It shows name, blood group, city, district,
-                availability and reported donation count. It never shows a phone
-                number, email or exact location.
+                donor opts in and has a verified phone number or email. It shows
+                name, blood group, city, district and availability. It never shows
+                a phone number, email, donation count or exact location.
               </p>
               <p>
-                <strong className="text-ink">Moderators:</strong> people with the
-                moderator secret can see reports, including a reporter number if
-                one was given, and failed alert details.
+                <strong className="text-ink">Moderators:</strong> people with an
+                approved admin account can sign in to see reports, including a
+                reporter number if one was given, and failed alert details.
               </p>
             </>
           ),
@@ -116,9 +124,9 @@ export default function PrivacyPolicyPage() {
             <>
               <p>
                 We share only what a provider needs to do its job: WhatsApp
-                (Meta) and Telegram to deliver messages, an email provider for
-                email alerts, an SMS provider for the phone code, and our hosting,
-                database and rate-limit providers to run the site. The
+                (Meta), Telegram and Discord to deliver messages, an email
+                provider for email alerts, an SMS provider for the phone code, and
+                our hosting, database and rate-limit providers to run the site. The
                 contributors page reads public GitHub data.
               </p>
               <p>
@@ -150,12 +158,22 @@ export default function PrivacyPolicyPage() {
         {
           heading: "Cookies and local storage",
           body: (
-            <p>
-              The site uses a signed, HttpOnly cookie only when you claim a
-              device for donor profile management. Language and theme choices may
-              be stored in your browser. We do not use advertising cookies or
-              third-party trackers.
-            </p>
+            <>
+              <p>
+                We set a language cookie to remember your choice. We set a
+                signed, HttpOnly cookie only when you claim a device for donor
+                profile management, or when an approved admin signs in. Language,
+                accessibility settings and recent district choices are stored in
+                your browser.
+              </p>
+              <p>
+                To recover from a slow or interrupted connection, the request and
+                donor forms save a draft in local storage on your device for up to
+                24 hours. You can discard the draft from the form. The chat widget
+                keeps a tab session id in session storage. We do not use
+                advertising cookies or third-party trackers.
+              </p>
+            </>
           ),
         },
         {
@@ -184,7 +202,7 @@ export default function PrivacyPolicyPage() {
                 You can pause donor alerts with PAUSE, leave the public directory
                 with PUBLIC OFF, or forget a claimed device on the donor page.
                 You can close a request from its status page or with DONE in the
-                bot.
+                bot chat.
               </p>
               <p>
                 To ask for a copy, correction or deletion of your data, open a

@@ -15,7 +15,6 @@ import {
   Languages,
   QrCode,
   Share2,
-  ShieldCheck,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -37,7 +36,7 @@ import {
   type Supporter,
   type TierBand,
 } from "@/data/supporters";
-import { REPO_NAME, REPO_OWNER, REPO_URL } from "@/shared/contributors";
+import { REPO_OWNER, REPO_URL } from "@/shared/contributors";
 import { DIRECT_SPONSORS } from "@/shared/direct-sponsors";
 import { normalizeCustomAmount } from "@/shared/amounts";
 import { absoluteUrl } from "@/shared/utils";
@@ -275,26 +274,6 @@ export function SupportPageClient({
             <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/85">
               {s.heroBody}
             </p>
-
-            <dl className="mt-8 grid max-w-xl grid-cols-3 gap-3">
-              {[
-                { label: s.statSupporters, value: supporters.length },
-                { label: s.statRepo, value: REPO_NAME },
-                { label: s.statLicense, value: "MIT" },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-3"
-                >
-                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/75">
-                    {item.label}
-                  </dt>
-                  <dd className="tabular mt-1 truncate text-xl font-extrabold text-white">
-                    {item.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
 
             <div className="mt-6 flex flex-wrap gap-2">
               <a
@@ -742,7 +721,16 @@ export function SupportPageClient({
               </p>
             </div>
 
-            <ul className="mt-6 space-y-3">
+            <div className="mt-6 rounded-xl border border-line bg-paper/70 p-4">
+              <p className="text-[13px] font-bold text-ink">
+                {s.samePhoneTitle}
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
+                {s.samePhoneBody}
+              </p>
+            </div>
+
+            <ul className="mt-4 space-y-3">
               {DIRECT_SPONSORS.filter((item) => !item.hidden).map((item) => {
                 const isOpen = !!openCards[item.id];
                 const copied =
@@ -843,13 +831,7 @@ export function SupportPageClient({
                           {item.payTo && (
                             <>
                               <div className="rounded-xl border border-line bg-white p-3">
-                                <p className="text-[13px] font-bold text-ink">
-                                  {s.samePhoneTitle}
-                                </p>
-                                <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                                  {s.samePhoneBody.replace("{method}", item.name)}
-                                </p>
-                                <div className="mt-3 flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -905,28 +887,6 @@ export function SupportPageClient({
                                     item.holder,
                                   )}
                                 </p>
-                              )}
-                              {item.holder && (
-                                <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2">
-                                  <p className="flex items-start gap-1.5 text-[12px] font-semibold leading-snug text-ink">
-                                    <ShieldCheck
-                                      className="mt-0.5 h-4 w-4 shrink-0 text-blood"
-                                      aria-hidden="true"
-                                    />
-                                    <span>
-                                      {s.accountCheck.replace(
-                                        "{name}",
-                                        item.holder,
-                                      )}
-                                    </span>
-                                  </p>
-                                  <a
-                                    href="#qr-safety"
-                                    className="mt-1 inline-flex min-h-11 items-center text-[12px] font-semibold text-blood hover:underline"
-                                  >
-                                    {s.qrSafetyLink}
-                                  </a>
-                                </div>
                               )}
                             </>
                           )}
@@ -1095,14 +1055,12 @@ export function SupportPageClient({
                 <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
                   {s.helpTranslateBody}
                 </p>
-                <a
-                  href={`${REPO_URL}/blob/main/docs/adding-a-language.md`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/contributors"
                   className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
                 >
-                  {s.helpTranslateCta} <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                  {s.helpTranslateCta} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </li>
               <li className="rounded-xl border border-line-strong bg-paper/70 p-5">
                 <Flag className="h-5 w-5 text-blood" aria-hidden="true" />
@@ -1112,14 +1070,12 @@ export function SupportPageClient({
                 <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
                   {s.helpReportBody}
                 </p>
-                <a
-                  href={`${REPO_URL}/issues/new`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/blood-banks"
                   className="mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-blood hover:underline"
                 >
-                  {s.helpReportCta} <ExternalLink className="h-3.5 w-3.5" />
-                </a>
+                  {s.helpReportCta} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </li>
             </ul>
           </div>

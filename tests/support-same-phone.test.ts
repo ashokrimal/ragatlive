@@ -17,7 +17,6 @@ test("the same-phone box uses dictionary text in English and Nepali", async () =
   const source = await readSupport();
   assert.match(source, /s\.samePhoneTitle/);
   assert.match(source, /s\.samePhoneBody/);
-  assert.match(source, /s\.samePhoneTitle/);
   assert.match(source, /s\.copyNumber/);
   assert.match(source, /s\.saveQr/);
   assert.match(source, /s\.saveQrAria/);
@@ -32,22 +31,34 @@ test("the same-phone box uses dictionary text in English and Nepali", async () =
     assert.ok(String(en.support?.[key] ?? "").trim().length > 0, `en.${key}`);
     assert.ok(String(ne.support?.[key] ?? "").trim().length > 0, `ne.${key}`);
   }
-  assert.match(String(en.support?.samePhoneBody), /\{method\}/);
-  assert.match(String(ne.support?.samePhoneBody), /\{method\}/);
+  assert.doesNotMatch(String(en.support?.samePhoneBody), /\{method\}/);
+  assert.doesNotMatch(String(ne.support?.samePhoneBody), /\{method\}/);
   assert.match(String(en.support?.saveQrAria), /\{method\}/);
   assert.match(String(ne.support?.saveQrAria), /\{method\}/);
 });
 
-test("the same-phone path has a visible primary copy button and save link", async () => {
+test("the same-phone note is shown once before the sponsor list", async () => {
   const source = await readSupport();
-  const boxStart = source.indexOf("s.samePhoneTitle");
-  const boxEnd = source.indexOf("s.scanQr", boxStart);
-  const box = source.slice(boxStart, boxEnd);
-  assert.match(box, /onClick=\{\(\)\s*=>\s*copyNumber\(item\.id, item\.payTo!\)\s*\}/);
-  assert.match(box, /className="btn btn-blood min-h-11 px-3 text-\[13px\]"/);
-  assert.match(box, /<a[\s\S]*?href=\{item\.qrSrc\}[\s\S]*?download=/);
-  assert.match(box, /<Download/);
-  assert.doesNotMatch(box, />\s*\{item\.payTo\}\s*</);
+  assert.equal(
+    source.split("s.samePhoneTitle").length - 1,
+    1,
+    "same-phone title should appear once",
+  );
+  const note = source.indexOf("s.samePhoneTitle");
+  const list = source.indexOf("DIRECT_SPONSORS.filter");
+  assert.ok(note > 0 && list > note, "same-phone note should come before the list");
+  const box = source.slice(note, list);
+  assert.doesNotMatch(box, /copyNumber|item\.payTo|item\.qrSrc/);
+});
+
+test("each sponsor still has a copy button and a QR save link", async () => {
+  const source = await readSupport();
+  assert.match(source, /onClick=\{\s*\(\)\s*=>\s*item\.payTo && copyNumber\(item\.id, item\.payTo\)\s*\}/);
+  assert.match(source, /copyNumber\(item\.id, item\.payTo!\)/);
+  assert.match(source, /className="btn btn-blood min-h-11 px-3 text-\[13px\]"/);
+  assert.match(source, /<a[\s\S]*?href=\{item\.qrSrc\}[\s\S]*?download=/);
+  assert.match(source, /<Download/);
+  assert.doesNotMatch(source, />\s*\{item\.payTo\}\s*</);
 });
 
 test("the QR scan path is kept for a second phone or a printout", () => {

@@ -242,32 +242,11 @@ export function LiveBoard({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-blood">
-            {stats.activeRequests > 0
-              ? t.board.liveAcrossNepal
-              : t.board.quietEyebrow}
+            {t.board.liveAcrossNepal}
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t.board.title}
           </h2>
-          <p className="mt-1.5 tabular text-sm text-ink-soft">
-            {fill(t.board.stats, {
-              active: stats.activeRequests,
-              critical: stats.criticalRequests,
-              donors: stats.availableDonors,
-            })}
-            {updatedAt && (
-              <span className="hidden sm:inline">
-                {" "}
-                ·{" "}
-                {fill(t.board.synced, {
-                  time: new Date(updatedAt).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }),
-                })}
-              </span>
-            )}
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -472,6 +451,17 @@ export function LiveBoard({
         </p>
         <p className="hidden items-center gap-1.5 sm:flex">
           {t.board.autoRefresh}
+          {updatedAt && (
+            <>
+              {" · "}
+              {fill(t.board.synced, {
+                time: new Date(updatedAt).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }),
+              })}
+            </>
+          )}
         </p>
       </div>
 
