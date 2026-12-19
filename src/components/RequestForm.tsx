@@ -38,6 +38,11 @@ import {
   saveFormDraft,
 } from "@/features/forms/draft";
 import { useLang } from "./LanguageProvider";
+import {
+  enqueueOfflineRequest,
+  loadOfflineQueue,
+  saveOfflineQueue,
+} from "@/shared/offline-board";
 import { VoiceButton } from "./VoiceButton";
 import {
   changedVoiceFields,
@@ -110,6 +115,7 @@ export function RequestForm({
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [retryAvailable, setRetryAvailable] = useState(false);
+  const [queuedOffline, setQueuedOffline] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -194,6 +200,41 @@ export function RequestForm({
     }, 400);
     return () => clearTimeout(timer);
   }, [draftReady, form, preset]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    async function syncQueue() {
+      if (cancelled || !navigator.onLine) return;
+      const queue = loadOfflineQueue();
+      if (queue.length === 0) return;
+      const remaining: typeof queue = [];
+      for (const item of queue) {
+        try {
+          const response = await fetch("/api/requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item.payload),
+          });
+          if (!response.ok) {
+            remaining.push(item);
+            break;
+          }
+        } catch {
+          remaining.push(item);
+          break;
+        }
+      }
+      saveOfflineQueue(remaining);
+      if (remaining.length === 0) setQueuedOffline(false);
+    }
+    void syncQueue();
+    window.addEventListener("online", syncQueue);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", syncQueue);
+    };
+  }, []);
 
   function discardDraft() {
     if (typeof window !== "undefined") {
@@ -374,6 +415,13 @@ export function RequestForm({
       }
       router.push(posterStatusPath(data.request.shortCode, token, true));
     } catch {
+      if (typeof window !== "undefined") {
+        enqueueOfflineRequest({
+          ...form,
+          city: form.city || districtInfo?.cities[0] || form.district,
+        });
+        setQueuedOffline(true);
+      }
       setFormError(t.requestForm.errNetwork);
       setRetryAvailable(true);
     } finally {
@@ -809,6 +857,11 @@ export function RequestForm({
             {draftSaved && !draftRestored && (
               <p role="status" className="mt-2 text-[11px] text-ink-soft">
                 {t.common.draftSaved}
+              </p>
+            )}
+            {queuedOffline && (
+              <p role="status" className="mt-2 text-[11px] text-ink-soft">
+                {t.common.savedOffline}
               </p>
             )}
 

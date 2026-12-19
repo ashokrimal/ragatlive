@@ -23,6 +23,10 @@ import { cn } from "@/shared/utils";
 import { fill } from "@/shared/i18n";
 import { FOCUS_BOARD_SEARCH_EVENT } from "./GlobalShortcuts";
 import { useLang } from "./LanguageProvider";
+import {
+  loadOfflineBoard,
+  saveOfflineBoard,
+} from "@/shared/offline-board";
 import { EASE } from "./Motion";
 import { RequestCard } from "./RequestCard";
 
@@ -99,6 +103,10 @@ export function LiveBoard({
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [offline, setOffline] = useState(
+    typeof navigator !== "undefined" ? !navigator.onLine : false,
+  );
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
   const { t } = useLang();
@@ -122,6 +130,11 @@ export function LiveBoard({
       setTotal(data.total);
       setNow(Date.now());
       setUpdatedAt(Date.now());
+      saveOfflineBoard({
+        requests: data.requests,
+        stats: data.stats,
+        total: data.total,
+      });
     },
     [tab, district, bloodGroup, urgency],
   );
@@ -138,6 +151,25 @@ export function LiveBoard({
   }, [loadPage]);
 
   const firstRun = useRef(true);
+
+  useEffect(() => {
+    const updateStatus = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", updateStatus);
+    window.addEventListener("offline", updateStatus);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const cached = loadOfflineBoard();
+      if (cached) {
+        setRequests(cached.requests as PublicRequest[]);
+        setStats(cached.stats as BoardStats);
+        setTotal(cached.total);
+        setCachedAt(cached.savedAt);
+      }
+    }
+    return () => {
+      window.removeEventListener("online", updateStatus);
+      window.removeEventListener("offline", updateStatus);
+    };
+  }, []);
   useEffect(() => {
     // The first render already came with this view's first page from the server.
     if (firstRun.current) {
@@ -149,11 +181,11 @@ export function LiveBoard({
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
     }, 10_000);
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -302,6 +334,13 @@ export function LiveBoard({
           );
         })}
       </div>
+
+      {offline && (
+        <div className="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-[13px] text-ink-soft">
+          {t.common.offlineBoardCached}
+          {cachedAt ? ` ${new Date(cachedAt).toLocaleTimeString()}` : ""}.
+        </div>
+      )}
 
       <motion.div
         layout
