@@ -2,6 +2,7 @@ import { getAdminSession } from "@/server/auth/admin";
 import { getServerDict } from "@/shared/i18n/server";
 import { redirect } from "next/navigation";
 import { listNoShowDisputes, resolveNoShowDispute } from "@/server/db";
+import { sendWhatsAppText } from "@/features/whatsapp/client";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,19 @@ export default async function NoShowDisputesPage() {
     const id = String(formData.get("id") ?? "");
     const decision = String(formData.get("decision") ?? "");
     if (id && (decision === "RESOLVED" || decision === "REJECTED")) {
-      await resolveNoShowDispute(id, decision as "RESOLVED" | "REJECTED");
+      const disputes = await listNoShowDisputes();
+      const dispute = disputes.find((d) => d.id === id);
+      const ok = await resolveNoShowDispute(
+        id,
+        decision as "RESOLVED" | "REJECTED",
+      );
+      if (ok && dispute) {
+        const message =
+          decision === "RESOLVED"
+            ? "Your no-show dispute has been resolved. Thank you."
+            : "Your no-show dispute has been reviewed and rejected.";
+        await sendWhatsAppText(dispute.phone, message).catch(() => undefined);
+      }
     }
   }
 
