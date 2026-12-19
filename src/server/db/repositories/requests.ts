@@ -491,6 +491,7 @@ export async function setRequestOutcome(
   const value = normalizeOutcome(outcome);
   if (!value) return null;
   if (!(await ready())) return memSetRequestOutcome(code, value);
+  const existing = await getRequestByCode(code);
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET outcome = $2::text,
@@ -499,7 +500,7 @@ export async function setRequestOutcome(
       RETURNING *`,
     [code.trim().toUpperCase(), value],
   );
-  if (rows[0] && value === "ARRANGED") {
+  if (rows[0] && value === "ARRANGED" && existing?.outcome !== "ARRANGED") {
     const { rows: offerRows } = await getPool().query<{ phone: string }>(
       `SELECT DISTINCT phone FROM donor_alerts
         WHERE request_id = $1::uuid AND donor_response = 'OFFERED'`,
@@ -548,7 +549,7 @@ export async function setRequestOutcomeByDonor(
       RETURNING *`,
     [code.trim().toUpperCase(), value],
   );
-  if (rows[0] && value === "ARRANGED") {
+  if (rows[0] && value === "ARRANGED" && found.outcome !== "ARRANGED") {
     await recordDonorFulfillment(donorPhone).catch(() => undefined);
   }
   return rows[0] ? mapRequest(rows[0]) : null;

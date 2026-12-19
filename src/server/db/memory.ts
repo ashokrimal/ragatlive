@@ -592,9 +592,10 @@ export function memSetRequestOutcome(
   if (!found) return null;
   const value = normalizeOutcome(outcome);
   if (!value) return null;
+  const wasArranged = found.outcome === "ARRANGED";
   found.outcome = value as any;
   found.outcomeAt = new Date().toISOString();
-  if (value === "ARRANGED") {
+  if (value === "ARRANGED" && !wasArranged) {
     const phones = new Set(
       getStore()
         .donorAlerts.filter(
@@ -627,9 +628,10 @@ export function memSetRequestOutcomeByDonor(
       (normalizePhone(a.phone) || a.phone.trim()) === normalizedDonor,
   );
   if (!responded) return null;
+  const wasArranged = found.outcome === "ARRANGED";
   found.outcome = value as any;
   found.outcomeAt = new Date().toISOString();
-  if (value === "ARRANGED") memRecordDonorFulfillment(donorPhone);
+  if (value === "ARRANGED" && !wasArranged) memRecordDonorFulfillment(donorPhone);
   return normalizeRequest(found);
 }
 
