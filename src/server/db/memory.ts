@@ -11,7 +11,7 @@ import {
   isReadyDonor,
 } from "@/shared/blood-logic";
 import { isEligibleDonor } from "@/shared/donor-eligibility";
-import { donorReliabilityScore } from "@/shared/donor-reputation";
+import { donorReliabilityScore, donorReliabilityTier } from "@/shared/donor-reputation";
 import {
   PREDICTIVE_ALERT_CAPS,
   PREDICTIVE_CLAIM_STALE_MINUTES,
@@ -1434,6 +1434,7 @@ export function memListAlertCandidates(
         return false;
       }
       if (!isEligibleDonor(d)) return false;
+      if (donorReliabilityTier(d) === "watch") return false;
       if (d.alertsPaused) return false;
       const quietHour = isQuietHour(d.quietHoursStart, d.quietHoursEnd, new Date());
       if (quietHour) return false;

@@ -9,7 +9,7 @@ import {
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
 import { getDonorByPhone, recordDonorOffer } from "./donors";
 import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
-import { donorReliabilityScore } from "@/shared/donor-reputation";
+import { donorReliabilityScore, donorReliabilityTier } from "@/shared/donor-reputation";
 import type {
   BloodGroup,
   BloodRequest,
@@ -156,7 +156,7 @@ export async function listAlertCandidates(
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
             offer_count, fulfillment_count, no_show_count, cooldown_violation_count,
             age, weight_kg, health_ok, eligibility_confirmed_at,
-            last_offer_at, last_fulfillment_at, last_no_show_at
+            last_no_show_at
        FROM donors
       WHERE (
               (NOT $8::boolean AND (
@@ -198,7 +198,20 @@ export async function listAlertCandidates(
   );
 
   const hosp = hospitalCoordinates(request.hospitalName, request.district);
-  const withDistance = rows.map((row) => {
+  const eligibleRows = rows.filter((row) => {
+    const tier = donorReliabilityTier({
+      offerCount: row.offer_count,
+      fulfillmentCount: row.fulfillment_count,
+      noShowCount: row.no_show_count,
+      cooldownViolationCount: row.cooldown_violation_count,
+      lastNoShowAt: row.last_no_show_at
+        ? row.last_no_show_at.toISOString()
+        : null,
+    });
+    return tier !== "watch";
+  });
+
+  const withDistance = eligibleRows.map((row) => {
     let distance: number | null = null;
     if (
       row.location_consent &&
