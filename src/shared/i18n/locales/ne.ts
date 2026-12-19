@@ -710,6 +710,12 @@ export const ne: PartialDict = {
     },
     cooldownNotice:
       "हालै रक्तदान गरेको चिन्ह लगाउनुभएकोले ९० दिनको आराम अवधिमा राखिएको छ।",
+    eligibilityEducation:
+      "You can donate if you are 18 to 65 years old, weigh at least 50 kg, are healthy today, and your last donation was at least 90 days ago. Confirm only if all of these are true.",
+    eligibilityConfirmLabel: "I confirm I am eligible to donate today.",
+    errEligibility: "Please confirm that you are eligible to donate.",
+    ineligibleOfferNotice:
+      "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
     privacy: "तपाईंको मोबाइल नम्बर र इमेल सार्वजनिक बोर्डमा कहिल्यै देखाइँदैन।",
     seeRequests: "लाइभ अनुरोध हेर्नुहोस्",
     whatsappBot: "ह्वाट्सएप बोट",

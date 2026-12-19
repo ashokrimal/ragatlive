@@ -51,6 +51,7 @@ import {
   verifyPhoneOtp,
 } from "@/server/db";
 import { sendWhatsAppText } from "./client";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { sendTelegramMessage } from "@/features/telegram/client";
 import { sendDiscordMessage } from "@/features/discord/alerts";
 import { donorOfferedText, telegramChatId } from "@/features/telegram/alerts";
@@ -703,6 +704,14 @@ export async function handleIncomingMessage(
               "Reply to the alert message, or send *HELP* to see what I can do.",
             ],
       };
+    }
+
+    if (isOffer) {
+      const donor = await getDonorForWaId(waId);
+      if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
+        const dict = dictionaries[isNe ? "ne" : "en"].donorForm;
+        return { replies: [dict.ineligibleOfferNotice] };
+      }
     }
 
     const response = isOffer ? "OFFERED" : "DECLINED";

@@ -1,9 +1,11 @@
 import { getActiveCountryPack } from "@/data/countries";
 import { NextResponse } from "next/server";
 import { isEligibleToDonate } from "@/shared/blood-logic";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { donorInputSchema } from "@/features/donors/schema";
 import { z } from "zod";
 import {
+  confirmDonorEligibility,
   getDonorById,
   isEmailVerified,
   isPhoneVerified,
@@ -230,7 +232,7 @@ export async function POST(request: Request) {
   const rawLat = typeof body.locationLat === "number" ? body.locationLat : null;
   const rawLng = typeof body.locationLng === "number" ? body.locationLng : null;
 
-  const donor = await registerDonor({
+  let donor = await registerDonor({
     name,
     bloodGroup: bloodGroup as BloodGroup,
     phone: phone as string,
@@ -251,6 +253,15 @@ export async function POST(request: Request) {
     locationLng: locationConsent && rawLng !== null ? Math.round(rawLng * 100) / 100 : null,
   });
 
+  if (body.eligibilityConfirmed === true) {
+    const confirmed = await confirmDonorEligibility(phone as string, {
+      age: typeof body.age === "number" ? body.age : null,
+      weightKg: typeof body.weightKg === "number" ? body.weightKg : null,
+      healthOk: typeof body.healthOk === "boolean" ? body.healthOk : null,
+    }).catch(() => null);
+    if (confirmed) donor = confirmed;
+  }
+
   return NextResponse.json(
     {
       donor: {
@@ -270,7 +281,7 @@ export async function POST(request: Request) {
         publicListed: Boolean(donor.publicListed),
         phoneVerified: Boolean(donor.phoneVerified),
         emailVerified: Boolean(donor.emailVerified),
-        eligibleNow: isEligibleToDonate(donor.lastDonatedAt),
+        eligibleNow: isEligibleDonor(toEligibilityDonor(donor)),
       },
     },
     { status: 201 },

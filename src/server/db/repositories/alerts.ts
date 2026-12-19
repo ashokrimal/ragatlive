@@ -7,7 +7,8 @@ import {
   compatibleRecipientGroups,
 } from "@/shared/blood-logic";
 import { hospitalCoordinates, haversineKm } from "@/shared/hospitals";
-import { recordDonorOffer } from "./donors";
+import { getDonorByPhone, recordDonorOffer } from "./donors";
+import { isEligibleDonor, toEligibilityDonor } from "@/shared/donor-eligibility";
 import { donorReliabilityScore } from "@/shared/donor-reputation";
 import type {
   BloodGroup,
@@ -621,6 +622,12 @@ export async function recordDonorResponse(
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
   const normalized = normalizePhone(phone) ?? phone.trim();
+  if (response === "OFFERED") {
+    const donor = await getDonorByPhone(normalized).catch(() => null);
+    if (donor && !isEligibleDonor(toEligibilityDonor(donor))) {
+      return false;
+    }
+  }
   const inMemory = !(await ready());
   let wasOffered = false;
   if (!inMemory) {
