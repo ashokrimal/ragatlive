@@ -1507,6 +1507,13 @@ export function memListAlertCandidates(
     if (Math.abs(aScore - bScore) > 0.001) {
       return bScore - aScore;
     }
+    const aResponseTime = a.donor.responseTimeMs ?? null;
+    const bResponseTime = b.donor.responseTimeMs ?? null;
+    if (aResponseTime != null && bResponseTime != null && aResponseTime !== bResponseTime) {
+      return aResponseTime - bResponseTime;
+    }
+    if (aResponseTime != null && bResponseTime == null) return -1;
+    if (aResponseTime == null && bResponseTime != null) return 1;
     if (!a.donor.lastDonatedAt && b.donor.lastDonatedAt) return -1;
     if (a.donor.lastDonatedAt && !b.donor.lastDonatedAt) return 1;
     if (a.donor.lastDonatedAt && b.donor.lastDonatedAt) {
@@ -1835,10 +1842,20 @@ export function memRecordDonorResponse(
   );
   if (!row) return false;
   const wasOffered = row.donorResponse === "OFFERED";
+  const responseTimeMs =
+    response === "OFFERED" && !wasOffered && row.createdAt
+      ? Math.max(0, Date.now() - new Date(row.createdAt).getTime())
+      : null;
   row.donorResponse = response;
   row.respondedAt = new Date().toISOString();
   if (response === "OFFERED" && !wasOffered) {
     memRecordDonorOffer(normalized);
+    if (responseTimeMs !== null) {
+      const donor = getStore().donors.find(
+        (d) => d.phone === normalized || d.waId === normalized,
+      );
+      if (donor) donor.responseTimeMs = responseTimeMs;
+    }
   }
   return true;
 }

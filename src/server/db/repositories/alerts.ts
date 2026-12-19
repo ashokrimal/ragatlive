@@ -143,6 +143,7 @@ export async function listAlertCandidates(
     fulfillment_count: number | null;
     no_show_count: number | null;
     cooldown_violation_count: number | null;
+    response_time_ms: number | null;
     location_lat: number | null;
     location_lng: number | null;
     whatsapp_opt_in: boolean;
@@ -156,7 +157,7 @@ export async function listAlertCandidates(
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
             offer_count, fulfillment_count, no_show_count, cooldown_violation_count,
             age, weight_kg, health_ok, eligibility_confirmed_at,
-            last_no_show_at
+            last_no_show_at, response_time_ms
        FROM donors
       WHERE (
               (NOT $8::boolean AND (
@@ -267,6 +268,13 @@ export async function listAlertCandidates(
     if (Math.abs(aScore - bScore) > 0.001) {
       return bScore - aScore;
     }
+    const aResponseTime = a.row.response_time_ms;
+    const bResponseTime = b.row.response_time_ms;
+    if (aResponseTime != null && bResponseTime != null && aResponseTime !== bResponseTime) {
+      return aResponseTime - bResponseTime;
+    }
+    if (aResponseTime != null && bResponseTime == null) return -1;
+    if (aResponseTime == null && bResponseTime != null) return 1;
     const aLast = a.row.last_donated_at ? a.row.last_donated_at.toISOString() : null;
     const bLast = b.row.last_donated_at ? b.row.last_donated_at.toISOString() : null;
     if (!aLast && bLast) return -1;
@@ -651,12 +659,17 @@ export async function recordDonorResponse(
   }
   const inMemory = !(await ready());
   let wasOffered = false;
+  let alertCreatedAt: Date | null = null;
   if (!inMemory) {
-    const { rows: existing } = await getPool().query<{ donor_response: string | null }>(
-      `SELECT donor_response FROM donor_alerts WHERE request_id = $1::uuid AND phone = $2`,
+    const { rows: existing } = await getPool().query<{
+      donor_response: string | null;
+      created_at: Date;
+    }>(
+      `SELECT donor_response, created_at FROM donor_alerts WHERE request_id = $1::uuid AND phone = $2`,
       [requestId, normalized],
     );
     wasOffered = existing[0]?.donor_response === "OFFERED";
+    alertCreatedAt = existing[0]?.created_at ?? null;
   }
   let ok = false;
   if (inMemory) {
@@ -673,6 +686,15 @@ export async function recordDonorResponse(
   }
   if (ok && response === "OFFERED" && !inMemory && !wasOffered) {
     await recordDonorOffer(normalized).catch(() => undefined);
+    if (alertCreatedAt) {
+      const ms = Date.now() - new Date(alertCreatedAt).getTime();
+      await getPool()
+        .query(
+          `UPDATE donors SET response_time_ms = $2 WHERE phone = $1 OR wa_id = $1`,
+          [normalized, ms],
+        )
+        .catch(() => undefined);
+    }
   }
   return ok;
 }

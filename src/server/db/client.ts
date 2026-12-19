@@ -207,6 +207,7 @@ export interface DonorRow {
   health_ok?: boolean | null;
   eligibility_confirmed_at?: Date | null;
   last_no_show_at?: Date | null;
+  response_time_ms?: number | null;
   last_confirmed_at?: Date | null;
   reengagement_sent_at?: Date | null;
   visibility_prompted_at?: Date | null;
@@ -321,6 +322,10 @@ export function mapDonor(row: DonorRow): Donor {
       ? iso(row.eligibility_confirmed_at)
       : null,
     lastNoShowAt: row.last_no_show_at ? iso(row.last_no_show_at) : null,
+    responseTimeMs:
+      row.response_time_ms === null || row.response_time_ms === undefined
+        ? null
+        : Number(row.response_time_ms),
     lastConfirmedAt: row.last_confirmed_at
       ? iso(row.last_confirmed_at)
       : undefined,
