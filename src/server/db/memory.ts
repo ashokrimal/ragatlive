@@ -3935,6 +3935,7 @@ export function memRecordRequestFulfilledBank(input: {
   bloodGroup: BloodGroup;
   unitsUsed: number;
 }): boolean {
+  memReleaseBankStockReservation(input.code);
   const store = getStore();
   const code = input.code.trim().toUpperCase();
   const found = store.requests.find(
@@ -4051,28 +4052,12 @@ export function memCreditRecordedBloodBankForRequest(code: string): void {
       s.bloodGroup === found.fulfilledBankGroup,
   );
   if (!row) return;
-  const reservedSame =
-    found.reservedBankId === found.fulfilledBankId &&
-    found.reservedBankGroup === found.fulfilledBankGroup;
   row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
-  if (reservedSame) {
-    row.reservedUnits = Math.max(
-      0,
-      (row.reservedUnits ?? 0) - (found.fulfilledBankUnits ?? 0),
-    );
-  } else {
-    row.unitsAvailable = Math.max(
-      0,
-      (row.unitsAvailable ?? 0) - (found.fulfilledBankUnits ?? 0),
-    );
-  }
+  row.unitsAvailable = Math.max(
+    0,
+    (row.unitsAvailable ?? 0) - (found.fulfilledBankUnits ?? 0),
+  );
   found.bankCreditedAt = new Date().toISOString();
-  if (reservedSame) {
-    found.reservedBankId = null;
-    found.reservedBankGroup = null;
-    found.reservedBankUnits = null;
-    found.bankReservedAt = null;
-  }
 }
 
 export function memListRequestsAwaitingFulfilledBank(
