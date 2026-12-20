@@ -3672,13 +3672,13 @@ export function memSubmitDonorFeedback(
   requestId: string,
   donorPhone: string,
   helpful: boolean,
-): boolean {
+): "saved" | "duplicate" | "error" {
   const store = getStore();
   const normalized = normalizePhone(donorPhone) ?? donorPhone.trim();
   const existing = store.donorFeedback.find(
     (f) => f.requestId === requestId && f.donorPhone === normalized,
   );
-  if (existing) return false;
+  if (existing) return "duplicate";
   store.donorFeedback.push({
     id: makeId(),
     requestId,
@@ -3692,5 +3692,5 @@ export function memSubmitDonorFeedback(
     );
     if (donor) donor.helpfulCount = (donor.helpfulCount ?? 0) + 1;
   }
-  return true;
+  return "saved";
 }

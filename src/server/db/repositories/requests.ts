@@ -843,7 +843,7 @@ export async function submitDonorFeedback(
   requestId: string,
   donorPhone: string,
   helpful: boolean,
-): Promise<boolean> {
+): Promise<"saved" | "duplicate" | "error"> {
   const normalized = normalizePhone(donorPhone) ?? donorPhone.trim();
   if (!(await ready())) {
     return memSubmitDonorFeedback(requestId, normalized, helpful);
@@ -854,8 +854,9 @@ export async function submitDonorFeedback(
        VALUES ($1::uuid, $2::uuid, $3, $4)`,
       [makeId(), requestId, normalized, helpful],
     );
-  } catch {
-    return false;
+  } catch (error) {
+    if ((error as { code?: string }).code === "23505") return "duplicate";
+    return "error";
   }
   if (helpful) {
     await getPool()
@@ -865,7 +866,7 @@ export async function submitDonorFeedback(
       )
       .catch(() => undefined);
   }
-  return true;
+  return "saved";
 }
 
 export async function listDonorFeedback(

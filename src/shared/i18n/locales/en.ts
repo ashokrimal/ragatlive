@@ -1116,6 +1116,8 @@ export const en = {
     feedbackBody:
       "Tell us if a donor truly helped. This improves donor ranking.",
     feedbackDonorPhone: "Donor phone number",
+    feedbackPickDonor: "Pick the donor who offered",
+    feedbackNoDonors: "No offered donors found. Enter the donor phone number.",
     feedbackHelpful: "This donor helped",
     feedbackSubmit: "Send feedback",
     feedbackThanks: "Thank you. Your feedback was saved.",
