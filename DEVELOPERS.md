@@ -413,11 +413,11 @@ They are not linked from the public site.
 | --- | --- |
 | `/admin/alerts` | Failed donor alerts and delivery counts |
 | `/admin/ops` | Operator health check: latest cron run per job, stale jobs, recent failed alerts and an admin-only retry action |
-| `/admin/operations` | Active requests with donor offers, alert delivery, Mark fulfilled with an optional matching blood bank, stock group and units used, and escalate actions |
+| `/admin/operations` | Active requests with donor offers, alert delivery, Mark fulfilled with an optional matching blood bank, stock group and units used (shows an error when the bank record is rejected), and escalate actions |
 | `/admin/moderation` | Reported requests |
 | `/admin/hospitals` | Verified hospital list |
 | `/admin/analytics` | Anonymous usage and impact totals |
-| `/admin/blood-banks` | Blood-bank stock with fallback and fulfillment counts per blood group; record the one bank, stock group and units used that fulfilled any fulfilled or arranged request so only it gets the credit and its stock drops by those units |
+| `/admin/blood-banks` | Blood-bank stock with fallback and fulfillment counts per blood group; record the one bank, stock group and units used that fulfilled any fulfilled or arranged request so only it gets the credit and its stock drops by those units, with an error when the record is rejected |
 
 ## Testing
 

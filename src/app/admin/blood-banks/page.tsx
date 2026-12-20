@@ -14,9 +14,14 @@ import { BLOOD_GROUPS, type BloodGroup } from "@/shared/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminBloodBanksPage() {
+type PageProps = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+export default async function AdminBloodBanksPage({ searchParams }: PageProps) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
+  const { error } = await searchParams;
   const t = await getServerDict();
   const [banks, stock, awaiting] = await Promise.all([
     listApprovedBloodBanks(),
@@ -49,18 +54,22 @@ export default async function AdminBloodBanksPage() {
     const code = String(formData.get("code") ?? "").trim();
     const choice = String(formData.get("bankStock") ?? "");
     const separator = choice.indexOf(":");
-    if (!code || separator <= 0) return;
+    if (!code || separator <= 0) {
+      redirect("/admin/blood-banks?error=bank_fulfill");
+    }
     const bankId = choice.slice(0, separator);
     const bloodGroup = choice.slice(separator + 1);
     const unitsUsed = Number(formData.get("unitsUsed") ?? 0);
-    if (!BLOOD_GROUPS.includes(bloodGroup as BloodGroup)) return;
+    if (!BLOOD_GROUPS.includes(bloodGroup as BloodGroup)) {
+      redirect("/admin/blood-banks?error=bank_fulfill");
+    }
     const ok = await recordRequestFulfilledBank({
       code,
       bankId,
       bloodGroup: bloodGroup as BloodGroup,
       unitsUsed,
     });
-    if (!ok) return;
+    if (!ok) redirect("/admin/blood-banks?error=bank_fulfill");
     recordAdminAction(session ?? "admin", "blood_bank.record_fulfillment", code, {
       bankId,
       bloodGroup,
@@ -73,6 +82,14 @@ export default async function AdminBloodBanksPage() {
     <main className="mx-auto max-w-4xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">{t.admin.bloodBankStockTitle}</h1>
       <p className="mt-1 text-sm text-ink-soft">{t.admin.bloodBankStockLead}</p>
+      {error === "bank_fulfill" && (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-blood/25 bg-blush px-4 py-3 text-sm font-medium text-blood-dark"
+        >
+          {t.admin.bloodBankFulfillFailed}
+        </p>
+      )}
       <form action={updateStock} className="card mt-6 grid gap-3 p-4 sm:grid-cols-4">
         <label className="text-xs text-ink-soft">
           {t.admin.bloodBankStockBank}

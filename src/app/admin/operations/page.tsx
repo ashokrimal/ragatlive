@@ -22,6 +22,7 @@ type PageProps = {
   searchParams: Promise<{
     district?: string;
     urgency?: string;
+    error?: string;
   }>;
 };
 
@@ -29,7 +30,7 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
   const t = await getServerDict();
-  const { district, urgency } = await searchParams;
+  const { district, urgency, error } = await searchParams;
 
   const allActive = await listRequests({ status: "ACTIVE", limit: 100, offset: 0 }).catch(
     () => ({ requests: [], total: 0 }),
@@ -85,6 +86,15 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
         {t.admin.operationsTitle}
       </h1>
       <p className="mt-1 text-sm text-ink-soft">{t.admin.operationsLead}</p>
+
+      {error === "bank_fulfill" && (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl border border-blood/25 bg-blush px-4 py-3 text-sm font-medium text-blood-dark"
+        >
+          {t.admin.bloodBankFulfillFailed}
+        </p>
+      )}
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
         <label className="text-sm">
