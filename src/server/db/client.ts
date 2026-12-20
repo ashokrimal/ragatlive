@@ -163,6 +163,10 @@ export interface RequestRow {
   renew_token_hash?: string | null;
   renewal_claim_expires_at?: Date | null;
   renewed_at?: Date | null;
+  reserved_bank_id?: string | null;
+  reserved_bank_group?: BloodGroup | null;
+  reserved_bank_units?: number | null;
+  bank_reserved_at?: Date | null;
   hospital_confirmation_token_hash?: string | null;
   hospital_confirmation_expires_at?: Date | null;
   hospital_confirmed_at?: Date | null;
@@ -286,6 +290,10 @@ export function mapRequest(row: RequestRow): BloodRequest {
       ? iso(row.renewal_claim_expires_at)
       : null,
     renewedAt: row.renewed_at ? iso(row.renewed_at) : null,
+    reservedBankId: row.reserved_bank_id ?? null,
+    reservedBankGroup: row.reserved_bank_group ?? null,
+    reservedBankUnits: row.reserved_bank_units ?? null,
+    bankReservedAt: row.bank_reserved_at ? iso(row.bank_reserved_at) : null,
     hospitalConfirmationTokenHash: row.hospital_confirmation_token_hash ?? null,
     hospitalConfirmationExpiresAt: row.hospital_confirmation_expires_at
       ? iso(row.hospital_confirmation_expires_at)
