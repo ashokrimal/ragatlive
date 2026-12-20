@@ -17,6 +17,7 @@ export async function fulfillRequestAction(formData: FormData): Promise<void> {
   if (!code) return;
   await setRequestStatus(code, "FULFILLED");
   const choice = String(formData.get("bankStock") ?? "").trim();
+  const unitsUsed = Number(formData.get("unitsUsed") ?? 0);
   const separator = choice.indexOf(":");
   if (separator > 0) {
     const bankId = choice.slice(0, separator);
@@ -26,13 +27,14 @@ export async function fulfillRequestAction(formData: FormData): Promise<void> {
         code,
         bankId,
         bloodGroup: bloodGroup as BloodGroup,
+        unitsUsed,
       });
       if (ok) {
         recordAdminAction(
           session,
           "blood_bank.record_fulfillment",
           code,
-          { bankId, bloodGroup },
+          { bankId, bloodGroup, unitsUsed },
         );
       }
     }

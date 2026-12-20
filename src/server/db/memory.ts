@@ -543,6 +543,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     outcomeAt: null,
     fulfilledBankId: null,
     fulfilledBankGroup: null,
+    fulfilledBankUnits: null,
     bankCreditedAt: null,
     urgency: input.urgency ?? "URGENT",
     patientName: input.patientName?.trim() || null,
@@ -3923,6 +3924,7 @@ export function memRecordRequestFulfilledBank(input: {
   code: string;
   bankId: string;
   bloodGroup: BloodGroup;
+  unitsUsed: number;
 }): boolean {
   const store = getStore();
   const code = input.code.trim().toUpperCase();
@@ -3930,6 +3932,13 @@ export function memRecordRequestFulfilledBank(input: {
     (r) => r.shortCode.toUpperCase() === code,
   );
   if (!found) return false;
+  if (
+    !Number.isInteger(input.unitsUsed) ||
+    input.unitsUsed < 1 ||
+    input.unitsUsed > found.unitsNeeded
+  ) {
+    return false;
+  }
   const bank = store.bloodBanks.find(
     (b) =>
       b.id === input.bankId &&
@@ -3946,13 +3955,26 @@ export function memRecordRequestFulfilledBank(input: {
   const same =
     found.fulfilledBankId === input.bankId &&
     found.fulfilledBankGroup === input.bloodGroup;
+  const oldUnits = found.fulfilledBankUnits ?? 0;
+  const eligible = memIsRequestBankEligible(found);
   if (same) {
-    if (!found.bankCreditedAt && memIsRequestBankEligible(found)) {
+    const restored = found.bankCreditedAt ? oldUnits : 0;
+    if ((newRow.unitsAvailable ?? 0) + restored < input.unitsUsed) return false;
+    if (found.bankCreditedAt) {
+      newRow.unitsAvailable =
+        (newRow.unitsAvailable ?? 0) + oldUnits - input.unitsUsed;
+      found.fulfilledBankUnits = input.unitsUsed;
+    } else if (eligible) {
       newRow.fulfilledCount = (newRow.fulfilledCount ?? 0) + 1;
+      newRow.unitsAvailable = (newRow.unitsAvailable ?? 0) - input.unitsUsed;
+      found.fulfilledBankUnits = input.unitsUsed;
       found.bankCreditedAt = new Date().toISOString();
+    } else {
+      found.fulfilledBankUnits = input.unitsUsed;
     }
     return true;
   }
+  if ((newRow.unitsAvailable ?? 0) < input.unitsUsed) return false;
   if (
     found.bankCreditedAt &&
     found.fulfilledBankId &&
@@ -3965,13 +3987,16 @@ export function memRecordRequestFulfilledBank(input: {
     );
     if (oldRow) {
       oldRow.fulfilledCount = Math.max(0, (oldRow.fulfilledCount ?? 0) - 1);
+      oldRow.unitsAvailable = (oldRow.unitsAvailable ?? 0) + oldUnits;
     }
   }
   found.fulfilledBankId = input.bankId;
   found.fulfilledBankGroup = input.bloodGroup;
+  found.fulfilledBankUnits = input.unitsUsed;
   found.bankCreditedAt = null;
-  if (memIsRequestBankEligible(found)) {
+  if (eligible) {
     newRow.fulfilledCount = (newRow.fulfilledCount ?? 0) + 1;
+    newRow.unitsAvailable = (newRow.unitsAvailable ?? 0) - input.unitsUsed;
     found.bankCreditedAt = new Date().toISOString();
   }
   return true;
@@ -3999,6 +4024,10 @@ export function memCreditRecordedBloodBankForRequest(code: string): void {
   );
   if (!row) return;
   row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+  row.unitsAvailable = Math.max(
+    0,
+    (row.unitsAvailable ?? 0) - (found.fulfilledBankUnits ?? 0),
+  );
   found.bankCreditedAt = new Date().toISOString();
 }
 

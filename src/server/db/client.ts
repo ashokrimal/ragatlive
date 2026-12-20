@@ -158,6 +158,7 @@ export interface RequestRow {
   escalated_at?: Date | null;
   fulfilled_bank_id?: string | null;
   fulfilled_bank_group?: BloodGroup | null;
+  fulfilled_bank_units?: number | null;
   bank_credited_at?: Date | null;
   renew_token_hash?: string | null;
   renewal_claim_expires_at?: Date | null;
@@ -273,6 +274,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     escalatedAt: row.escalated_at ? iso(row.escalated_at) : null,
     fulfilledBankId: row.fulfilled_bank_id ?? null,
     fulfilledBankGroup: row.fulfilled_bank_group ?? null,
+    fulfilledBankUnits: row.fulfilled_bank_units ?? null,
     bankCreditedAt: row.bank_credited_at ? iso(row.bank_credited_at) : null,
     renewTokenHash: row.renew_token_hash ?? null,
     renewalClaimExpiresAt: row.renewal_claim_expires_at

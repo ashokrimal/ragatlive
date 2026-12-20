@@ -58,6 +58,8 @@ export interface BloodRequest {
   /** Blood bank and stock group recorded as the source of a fallback fulfillment. */
   fulfilledBankId?: string | null;
   fulfilledBankGroup?: BloodGroup | null;
+  /** Units taken from the recorded bank stock row. */
+  fulfilledBankUnits?: number | null;
   /** When the recorded bank was credited with a fulfillment. */
   bankCreditedAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */

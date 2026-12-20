@@ -1529,10 +1529,11 @@ export const en = {
     bloodBankStockFulfilled: "Fulfilled: {n}",
     bloodBankFulfillTitle: "Bank fulfillment",
     bloodBankFulfillLead:
-      "Record which blood bank actually fulfilled a closed or arranged request. Only that bank gets the fulfillment count.",
+      "Record which blood bank actually fulfilled a closed or arranged request and how many units it used. Only that bank gets the fulfillment count and its stock is reduced.",
     bloodBankFulfillRequest: "Request",
     bloodBankFulfillBank: "Blood bank that fulfilled",
     bloodBankFulfillSelect: "Choose a blood bank",
+    bloodBankFulfillUnits: "Units used",
     bloodBankFulfillSave: "Record bank",
     bloodBankFulfillEmpty: "No closed or arranged request needs a bank record.",
     bloodBankFulfillNoStock: "No matching bank stock in this district.",

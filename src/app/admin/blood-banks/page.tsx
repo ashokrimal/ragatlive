@@ -52,16 +52,19 @@ export default async function AdminBloodBanksPage() {
     if (!code || separator <= 0) return;
     const bankId = choice.slice(0, separator);
     const bloodGroup = choice.slice(separator + 1);
+    const unitsUsed = Number(formData.get("unitsUsed") ?? 0);
     if (!BLOOD_GROUPS.includes(bloodGroup as BloodGroup)) return;
     const ok = await recordRequestFulfilledBank({
       code,
       bankId,
       bloodGroup: bloodGroup as BloodGroup,
+      unitsUsed,
     });
     if (!ok) return;
     recordAdminAction(session ?? "admin", "blood_bank.record_fulfillment", code, {
       bankId,
       bloodGroup,
+      unitsUsed,
     });
     revalidatePath("/admin/blood-banks");
   }
@@ -120,6 +123,7 @@ export default async function AdminBloodBanksPage() {
               return (
                 Boolean(bank) &&
                 bank?.district === request.district &&
+                row.unitsAvailable > 0 &&
                 compatible.includes(row.bloodGroup)
               );
             });
@@ -146,6 +150,18 @@ export default async function AdminBloodBanksPage() {
                           );
                         })}
                       </select>
+                    </label>
+                    <label className="text-xs text-ink-soft">
+                      {t.admin.bloodBankFulfillUnits}
+                      <input
+                        name="unitsUsed"
+                        type="number"
+                        min={1}
+                        max={request.unitsNeeded}
+                        required
+                        defaultValue={request.unitsNeeded}
+                        className="mt-1 block w-20 rounded border border-line px-2 py-1.5 text-sm"
+                      />
                     </label>
                     <button type="submit" className="btn btn-outline min-h-10 px-3 text-xs">
                       {t.admin.bloodBankFulfillSave}
