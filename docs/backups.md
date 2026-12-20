@@ -1,6 +1,6 @@
 # Database backups and restore drill
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20
 
 This runbook covers production data for RagatLive. It applies to the
 PostgreSQL database that holds requests, donors and alerts.
@@ -9,6 +9,12 @@ PostgreSQL database that holds requests, donors and alerts.
 
 The project owner is responsible for backups and restores. A second
 maintainer may be named in `docs/team.md` when one is available.
+
+## Backup schedule
+
+- Managed PostgreSQL automatic daily backups with point-in-time recovery.
+- One manual backup before every migration or schema change: `npm run backup`.
+- Manual backups are kept for 14 days.
 
 ## Backup plan
 
@@ -35,7 +41,15 @@ It keeps the last 14 manual dumps and removes older ones.
    `gunzip -c backups/ragatlive-*.sql.gz | psql "$TEST_DATABASE_URL"`.
 3. Run `npm run typecheck` and `npm test` against the restored database.
 4. Record the date, backup file and result in this document or the issue.
-5. Repeat the drill at least once a month.
+5. Or run `bash scripts/restore-drill.sh` with `TEST_DATABASE_URL` and
+   `BACKUP_FILE` set.
+6. Repeat the drill at least once a month.
+
+## Recorded drills
+
+| Date | Backup file | Result |
+| --- | --- | --- |
+| Not yet run | — | Pending |
 
 ## Retention and deletion
 
