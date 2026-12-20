@@ -36,16 +36,22 @@ export async function POST(request: Request) {
   if (!bankId) {
     return NextResponse.json({ error: "Missing bankId." }, { status: 400 });
   }
-  const action = String(body.action ?? "").trim().toUpperCase();
-  if (action === "FULFILLED") {
-    await recordBloodBankFulfillment(bankId);
-    return NextResponse.json({ ok: true });
-  }
-  if (action === "FALLBACK") {
-    await recordBloodBankFallback(bankId);
-    return NextResponse.json({ ok: true });
-  }
   const bloodGroup = String(body.bloodGroup ?? "").trim();
+  const action = String(body.action ?? "").trim().toUpperCase();
+  if (action === "FULFILLED" || action === "FALLBACK") {
+    if (!isBloodGroup(bloodGroup)) {
+      return NextResponse.json(
+        { error: "Choose a valid blood group." },
+        { status: 400 },
+      );
+    }
+    if (action === "FULFILLED") {
+      await recordBloodBankFulfillment(bankId, bloodGroup);
+    } else {
+      await recordBloodBankFallback(bankId, bloodGroup);
+    }
+    return NextResponse.json({ ok: true });
+  }
   const unitsAvailable = Number(body.unitsAvailable ?? 0);
   if (!isBloodGroup(bloodGroup)) {
     return NextResponse.json({ error: "Choose a valid blood group." }, { status: 400 });

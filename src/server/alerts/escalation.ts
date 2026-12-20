@@ -88,8 +88,14 @@ export async function escalateUnansweredRequests(): Promise<EscalationResult> {
       district: request.district,
       bloodGroup: request.bloodGroup,
     }).catch(() => []);
-    for (const bankId of new Set(bankStock.map((s) => s.bankId))) {
-      await recordBloodBankFallback(bankId).catch(() => undefined);
+    const seenBankGroups = new Set<string>();
+    for (const stock of bankStock) {
+      const key = `${stock.bankId}:${stock.bloodGroup}`;
+      if (seenBankGroups.has(key)) continue;
+      seenBankGroups.add(key);
+      await recordBloodBankFallback(stock.bankId, stock.bloodGroup).catch(
+        () => undefined,
+      );
     }
     const bankLine =
       bankStock.length > 0

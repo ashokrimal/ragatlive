@@ -41,6 +41,7 @@ import {
 } from "../client";
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
+import { recordBloodBankFulfillmentForRequest } from "./blood-bank-stock";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -474,6 +475,13 @@ export async function markRequestPhoneVerified(
 }
 
 
+async function creditBankForOutcome(request: BloodRequest): Promise<void> {
+  await recordBloodBankFulfillmentForRequest({
+    district: request.district,
+    bloodGroup: request.bloodGroup,
+  }).catch(() => undefined);
+}
+
 function normalizeOutcome(value: unknown): "ARRANGED" | "NOT_ARRANGED" | null {
   if (value === null || value === undefined) return null;
   if (typeof value === "boolean") return value ? "ARRANGED" : "NOT_ARRANGED";
@@ -491,8 +499,19 @@ export async function setRequestOutcome(
 ): Promise<BloodRequest | null> {
   const value = normalizeOutcome(outcome);
   if (!value) return null;
-  if (!(await ready())) return memSetRequestOutcome(code, value);
   const existing = await getRequestByCode(code);
+  if (!(await ready())) {
+    const updated = memSetRequestOutcome(code, value);
+    if (
+      updated &&
+      value === "ARRANGED" &&
+      existing?.outcome !== "ARRANGED" &&
+      existing?.status !== "FULFILLED"
+    ) {
+      await creditBankForOutcome(updated);
+    }
+    return updated;
+  }
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET outcome = $2::text,
@@ -511,7 +530,16 @@ export async function setRequestOutcome(
       await recordDonorFulfillment(offer.phone).catch(() => undefined);
     }
   }
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const updated = rows[0] ? mapRequest(rows[0]) : null;
+  if (
+    updated &&
+    value === "ARRANGED" &&
+    existing?.outcome !== "ARRANGED" &&
+    existing?.status !== "FULFILLED"
+  ) {
+    await creditBankForOutcome(updated);
+  }
+  return updated;
 }
 
 export const markRequestOutcome = setRequestOutcome;
@@ -533,8 +561,19 @@ export async function setRequestOutcomeByDonor(
 ): Promise<BloodRequest | null> {
   const value = normalizeOutcome(outcome);
   if (!value) return null;
-  if (!(await ready())) return memSetRequestOutcomeByDonor(code, donorPhone, value);
   const found = await getRequestByCode(code);
+  if (!(await ready())) {
+    const updated = memSetRequestOutcomeByDonor(code, donorPhone, value);
+    if (
+      updated &&
+      value === "ARRANGED" &&
+      found?.outcome !== "ARRANGED" &&
+      found?.status !== "FULFILLED"
+    ) {
+      await creditBankForOutcome(updated);
+    }
+    return updated;
+  }
   if (!found) return null;
   const responses = await listDonorResponses(found.id);
   const normalizedDonor = normalizePhone(donorPhone) || donorPhone.trim();
@@ -553,7 +592,16 @@ export async function setRequestOutcomeByDonor(
   if (rows[0] && value === "ARRANGED" && found.outcome !== "ARRANGED") {
     await recordDonorFulfillment(donorPhone).catch(() => undefined);
   }
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const updated = rows[0] ? mapRequest(rows[0]) : null;
+  if (
+    updated &&
+    value === "ARRANGED" &&
+    found.outcome !== "ARRANGED" &&
+    found.status !== "FULFILLED"
+  ) {
+    await creditBankForOutcome(updated);
+  }
+  return updated;
 }
 
 export const markRequestOutcomeByDonor = setRequestOutcomeByDonor;
@@ -598,8 +646,19 @@ export async function setRequestStatus(
   code: string,
   status: RequestStatus,
 ): Promise<BloodRequest | null> {
-  if (!(await ready())) return memSetRequestStatus(code, status);
   const existing = await getRequestByCode(code);
+  if (!(await ready())) {
+    const updated = memSetRequestStatus(code, status);
+    if (
+      updated &&
+      status === "FULFILLED" &&
+      existing?.status === "ACTIVE" &&
+      existing.outcome !== "ARRANGED"
+    ) {
+      await creditBankForOutcome(updated);
+    }
+    return updated;
+  }
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -626,7 +685,16 @@ export async function setRequestStatus(
       await recordNoShowsForRequest(rows[0].id).catch(() => undefined);
     }
   }
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const updated = rows[0] ? mapRequest(rows[0]) : null;
+  if (
+    updated &&
+    status === "FULFILLED" &&
+    existing?.status === "ACTIVE" &&
+    existing.outcome !== "ARRANGED"
+  ) {
+    await creditBankForOutcome(updated);
+  }
+  return updated;
 }
 
 export interface ExpiredRequestInfo {

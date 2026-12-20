@@ -1523,6 +1523,8 @@ export const en = {
     bloodBankStockUnits: "Units available",
     bloodBankStockSave: "Save stock",
     bloodBankStockEmpty: "No bank stock recorded yet.",
+    bloodBankStockFallback: "Fallback uses: {n}",
+    bloodBankStockFulfilled: "Fulfilled: {n}",
     proofAdminTitle: "Donor blood group proofs",
     proofAdminLead: "Private proof files uploaded by donors. Viewing a file is logged.",
     proofAdminEmpty: "No donor proofs uploaded yet.",

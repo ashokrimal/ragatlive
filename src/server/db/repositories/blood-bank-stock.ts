@@ -7,6 +7,7 @@ import {
   memListBloodBanks,
   memRecordBloodBankFallback,
   memRecordBloodBankFulfillment,
+  memRecordBloodBankFulfillmentForRequest,
   memUpsertBloodBankStock,
 } from "../memory";
 
@@ -173,24 +174,62 @@ export async function listMatchingBloodBankStock(input: {
   }));
 }
 
-export async function recordBloodBankFallback(bankId: string): Promise<void> {
+export async function recordBloodBankFallback(
+  bankId: string,
+  bloodGroup: BloodGroup,
+): Promise<void> {
   if (!(await ready())) {
-    memRecordBloodBankFallback(bankId);
+    memRecordBloodBankFallback(bankId, bloodGroup);
     return;
   }
   await getPool().query(
-    `UPDATE blood_bank_stock SET fallback_count = fallback_count + 1 WHERE bank_id = $1::uuid`,
-    [bankId],
+    `UPDATE blood_bank_stock
+        SET fallback_count = fallback_count + 1
+      WHERE bank_id = $1::uuid
+        AND blood_group = $2`,
+    [bankId, bloodGroup],
   );
 }
 
-export async function recordBloodBankFulfillment(bankId: string): Promise<void> {
+export async function recordBloodBankFulfillment(
+  bankId: string,
+  bloodGroup: BloodGroup,
+): Promise<void> {
   if (!(await ready())) {
-    memRecordBloodBankFulfillment(bankId);
+    memRecordBloodBankFulfillment(bankId, bloodGroup);
     return;
   }
   await getPool().query(
-    `UPDATE blood_bank_stock SET fulfilled_count = fulfilled_count + 1 WHERE bank_id = $1::uuid`,
-    [bankId],
+    `UPDATE blood_bank_stock
+        SET fulfilled_count = fulfilled_count + 1
+      WHERE bank_id = $1::uuid
+        AND blood_group = $2`,
+    [bankId, bloodGroup],
+  );
+}
+
+/**
+ * Credit approved blood-bank stock rows that can serve a request outcome.
+ * Called when a request becomes FULFILLED or its outcome becomes ARRANGED.
+ */
+export async function recordBloodBankFulfillmentForRequest(input: {
+  district: string;
+  bloodGroup: BloodGroup;
+}): Promise<void> {
+  if (!(await ready())) {
+    memRecordBloodBankFulfillmentForRequest(input);
+    return;
+  }
+  const compatible = (COMPATIBLE_DONORS[input.bloodGroup] ?? []) as BloodGroup[];
+  if (compatible.length === 0) return;
+  await getPool().query(
+    `UPDATE blood_bank_stock s
+        SET fulfilled_count = s.fulfilled_count + 1
+       FROM blood_banks b
+      WHERE b.id = s.bank_id
+        AND b.status = 'APPROVED'
+        AND b.district = $1
+        AND s.blood_group = ANY($2::text[])`,
+    [input.district, compatible],
   );
 }

@@ -31,6 +31,8 @@ test("registers a donor without console or request errors", async ({ page }) => 
   await districtInput.fill("Kathmandu");
   await page.getByRole("button", { name: "Kathmandu", exact: true }).click();
 
+  await page.getByLabel(/confirm i am eligible/i).check();
+
   await page.getByRole("button", { name: /register as donor/i }).click();
 
   await expect(page.getByText(/on the donor list/i)).toBeVisible();
