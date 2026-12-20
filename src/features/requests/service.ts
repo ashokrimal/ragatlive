@@ -16,6 +16,7 @@ import {
   setRequestOutcomeByDonor,
   listMatchingBloodBankStock,
   recordBloodBankFallback,
+  markBankFallbackRecorded,
 } from "@/server/db";
 import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
 import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -421,10 +422,13 @@ export async function getBloodBankFallback(
     district: request.district,
     bloodGroup: request.bloodGroup,
   });
-  for (const match of matches) {
-    await recordBloodBankFallback(match.bankId, match.bloodGroup as any).catch(
-      () => undefined,
-    );
+  if (!request.bankFallbackRecordedAt) {
+    for (const match of matches) {
+      await recordBloodBankFallback(match.bankId, match.bloodGroup as any).catch(
+        () => undefined,
+      );
+    }
+    await markBankFallbackRecorded(request.id).catch(() => undefined);
   }
   return {
     request,

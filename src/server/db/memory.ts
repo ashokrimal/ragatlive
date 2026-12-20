@@ -578,6 +578,7 @@ export function memCreateRequestDetailed(input: CreateRequestInput): { request: 
     unitsArranged: 0,
     outcome: null,
     outcomeAt: null,
+    bankFallbackRecordedAt: null,
     fulfilledBankId: null,
     fulfilledBankGroup: null,
     fulfilledBankUnits: null,
@@ -701,6 +702,13 @@ export function memMarkRequestEscalated(id: string): BloodRequest | null {
   const found = getStore().requests.find((r) => r.id === id);
   if (!found) return null;
   found.escalatedAt = new Date().toISOString();
+  return normalizeRequest(found);
+}
+
+export function memMarkBankFallbackRecorded(id: string): BloodRequest | null {
+  const found = getStore().requests.find((r) => r.id === id);
+  if (!found) return null;
+  found.bankFallbackRecordedAt = new Date().toISOString();
   return normalizeRequest(found);
 }
 

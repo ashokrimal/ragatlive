@@ -86,6 +86,7 @@ import {
   memMarkDonorDonated,
   memMarkDonorEmailAlert,
   memMarkRequestEscalated,
+  memMarkBankFallbackRecorded,
   memMarkRequestPhoneVerified,
   memMarkRenewalReminderSent,
   memOptOutDonorEmail,
@@ -678,6 +679,20 @@ export async function markRequestEscalated(
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET escalated_at = now()
+      WHERE id = $1::uuid
+      RETURNING *`,
+    [id],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
+export async function markBankFallbackRecorded(
+  id: string,
+): Promise<BloodRequest | null> {
+  if (!(await ready())) return memMarkBankFallbackRecorded(id);
+  const { rows } = await getPool().query<RequestRow>(
+    `UPDATE blood_requests
+        SET bank_fallback_recorded_at = now()
       WHERE id = $1::uuid
       RETURNING *`,
     [id],
