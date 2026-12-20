@@ -42,6 +42,7 @@ export interface CreateRequestInput {
   urgency?: unknown;
   patientName?: unknown;
   hospitalName?: unknown;
+  hospitalNames?: unknown;
   city?: unknown;
   district?: unknown;
   contactPhone?: unknown;
@@ -121,7 +122,13 @@ export function validateRequestInput(
     fieldErrors.component = "Choose a valid blood component.";
   }
 
-  const hospitalName = text(input.hospitalName);
+  let hospitalName = text(input.hospitalName);
+  if (Array.isArray(input.hospitalNames)) {
+    const names = input.hospitalNames
+      .map((value) => text(value))
+      .filter((value) => value.length > 0);
+    if (names.length > 0) hospitalName = names.join(", ");
+  }
   if (hospitalName.length < 2) {
     fieldErrors.hospitalName = "Hospital name is required.";
   }
