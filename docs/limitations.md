@@ -32,8 +32,11 @@ This is the developer-facing list that used to sit on the public
 
 - **Backup and restore drill.** There is no scheduled backup and no tested
   restore process for production data.
-- **Monitoring and alerting.** The team has no uptime page, error tracker or
-  alert for failed messages.
+- **Monitoring and alerting.** `/api/health` reports app and database status,
+  configuration and failed-alert counts. Failed outbound alerts are visible on
+  `/admin/alerts` and `/admin/ops`, and the monitoring cron sends a failed-alert
+  notification and a daily summary when a webhook URL is configured. An
+  external uptime check on `/api/health` is still recommended.
 - **End-to-end browser tests.** Unit and accessibility checks exist. A full
   browser test of the request and donor flows is still missing.
 - **Legal and financial form.** The project has no registered legal entity,
