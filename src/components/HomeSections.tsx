@@ -181,7 +181,9 @@ export function HomeHeroAndStats({
               ) : (
                 <div className="relative z-10 p-6 text-white">
                   <p className="text-sm font-medium text-white/90">
-                    {t.home.heroCaption}
+                    {stats.activeRequests > 0
+                      ? t.home.heroCaption
+                      : t.home.heroCaptionQuiet}
                   </p>
                 </div>
               )}
