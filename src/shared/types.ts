@@ -91,6 +91,8 @@ export interface BloodRequest {
   phoneVerified?: boolean;
   /** Lowercase country pack code, e.g. "np". */
   countryCode?: string;
+  /** Client-supplied idempotency key for request creation. */
+  idempotencyKey?: string | null;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;

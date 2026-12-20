@@ -522,8 +522,24 @@ export function memFindRecentDuplicateRequest(
   return matches[0] ?? null;
 }
 
+export function memFindRequestByIdempotencyKey(
+  key: string,
+): BloodRequest | null {
+  if (!key) return null;
+  const match = getStore()
+    .requests.map(normalizeRequest)
+    .find((request) => request.idempotencyKey === key);
+  return match ?? null;
+}
+
 export function memCreateRequest(input: CreateRequestInput): BloodRequest {
   const store = getStore();
+  if (input.idempotencyKey) {
+    const existing = store.requests
+      .map(normalizeRequest)
+      .find((r) => r.idempotencyKey === input.idempotencyKey);
+    if (existing) return { ...existing, closeToken: undefined };
+  }
   const codes = new Set(store.requests.map((r) => r.shortCode));
   const shortCode = makeShortCode(codes);
   const now = new Date();
@@ -572,6 +588,7 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     countryCode: input.countryCode ?? getActiveCountryPack().code,
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
+    idempotencyKey: input.idempotencyKey ?? null,
     createdAt: now.toISOString(),
     fulfilledAt: null,
     expiresAt: new Date(
