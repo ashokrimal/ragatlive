@@ -110,6 +110,11 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_updated_at timestampt
 -- and that offer is recorded here, then surfaced to the requester.
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS donor_response varchar(12);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS responded_at timestamptz;
+-- Donor check-in at hospital: a donor who offered can mark "at hospital" and
+-- "donated", optionally with proof. Feeds reputation and closes the loop.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS check_in_proof_file_name varchar(255);
+CREATE INDEX IF NOT EXISTS donor_alerts_checked_in_idx ON donor_alerts (request_id, checked_in_at);
 CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
   ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
 

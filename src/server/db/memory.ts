@@ -94,6 +94,8 @@ interface MemoryDonorAlert {
   deliveryUpdatedAt: string | null;
   donorResponse: "OFFERED" | "DECLINED" | "PENDING" | null;
   respondedAt: string | null;
+  checkedInAt: string | null;
+  checkInProofFileName: string | null;
   retryCount: number;
   lastRetryAt: string | null;
   lastRetryError: string | null;
@@ -203,6 +205,8 @@ interface MemoryPredictiveAlert {
   error: string | null;
   donorResponse: "OFFERED" | "DECLINED" | "PENDING" | null;
   respondedAt: string | null;
+  checkedInAt: string | null;
+  checkInProofFileName: string | null;
   createdAt: string;
 }
 
@@ -1913,6 +1917,8 @@ export function memClaimDonorAlerts(
         deliveryUpdatedAt: null,
         donorResponse: null,
         respondedAt: null,
+        checkedInAt: null,
+        checkInProofFileName: null,
         retryCount: 0,
         lastRetryAt: null,
         lastRetryError: null,
@@ -2009,6 +2015,49 @@ export function memRecordDonorResponse(
   return true;
 }
 
+export function memRecordDonorCheckIn(
+  requestId: string,
+  phone: string,
+  status: "AT_HOSPITAL" | "DONATED",
+  proofFileName: string | null = null,
+): boolean {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  let row = getStore().donorAlerts.find(
+    (a) => a.requestId === requestId && a.phone === normalized,
+  );
+  if (!row) {
+    row = {
+      id: makeId(),
+      requestId,
+      phone: normalized,
+      status: "SENT",
+      error: null,
+      channel: "WHATSAPP",
+      createdAt: new Date().toISOString(),
+      messageId: null,
+      deliveryStatus: null,
+      deliveryError: null,
+      deliveryUpdatedAt: null,
+      donorResponse: status === "DONATED" ? "OFFERED" : null,
+      respondedAt: status === "DONATED" ? new Date().toISOString() : null,
+      checkedInAt: new Date().toISOString(),
+      checkInProofFileName: proofFileName,
+      retryCount: 0,
+      lastRetryAt: null,
+      lastRetryError: null,
+    };
+    getStore().donorAlerts.push(row);
+    return true;
+  }
+  if (!row.checkedInAt) row.checkedInAt = new Date().toISOString();
+  if (proofFileName) row.checkInProofFileName = proofFileName;
+  if (status === "DONATED") {
+    row.donorResponse = "OFFERED";
+    if (!row.respondedAt) row.respondedAt = new Date().toISOString();
+  }
+  return true;
+}
+
 export function memRecordDonorOffer(phone: string): void {
   const normalized = normalizePhone(phone) ?? phone.trim();
   const donor = getStore().donors.find(
@@ -2022,7 +2071,11 @@ export function memRecordDonorOffer(phone: string): void {
 export function memRecordDonorFulfillment(phone: string): void {
   const normalized = normalizePhone(phone) ?? phone.trim();
   const donor = getStore().donors.find(
-    (d) => d.phone === normalized || d.waId === normalized,
+    (d) =>
+      d.phone === phone ||
+      d.phone === normalized ||
+      d.waId === phone ||
+      d.waId === normalized,
   );
   if (donor) {
     donor.fulfillmentCount = (donor.fulfillmentCount ?? 0) + 1;
@@ -3510,6 +3563,8 @@ export function memClaimPredictiveAlerts(
         error: null,
         donorResponse: null,
         respondedAt: null,
+        checkedInAt: null,
+        checkInProofFileName: null,
         createdAt: now,
       });
       claimed.push({ phone: target.phone, channel: target.channel });
