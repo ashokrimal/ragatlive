@@ -608,9 +608,25 @@ export async function claimDonorAlerts(
 export async function claimAlertDispatch(key: string): Promise<boolean> {
   if (!key) return true;
   if (!(await ready())) return memClaimAlertDispatch(key);
-  // No durable table yet; keep the decision in the in-memory store so a
-  // replay within this process is still deduped.
-  return memClaimAlertDispatch(key);
+  try {
+    const { rows } = await getPool().query<{ id: string }>(
+      `INSERT INTO alert_dispatches (id, idempotency_key)
+       VALUES (gen_random_uuid(), $1)
+       ON CONFLICT (idempotency_key) DO NOTHING
+       RETURNING id`,
+      [key],
+    );
+    // Keep the in-memory store in sync so a replay in this process is
+    // deduped even without another database round trip.
+    memClaimAlertDispatch(key);
+    return rows.length > 0;
+  } catch (error) {
+    console.error(
+      "[ragatlive] alert dispatch idempotency check failed",
+      (error as Error).message,
+    );
+    return memClaimAlertDispatch(key);
+  }
 }
 
 export async function markDonorAlert(

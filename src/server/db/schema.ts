@@ -599,4 +599,13 @@ ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_reserved_at timestamptz
 -- POST never creates a second request. Only non-null keys are unique.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS idempotency_key varchar(64);
 CREATE UNIQUE INDEX IF NOT EXISTS blood_requests_idempotency_key_key ON blood_requests (idempotency_key) WHERE idempotency_key IS NOT NULL;
+-- Durable idempotency keys for donor alert dispatch: a retried trigger with the
+-- same key never sends a second alert, even across processes.
+CREATE TABLE IF NOT EXISTS alert_dispatches (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  idempotency_key varchar(64) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS alert_dispatches_idempotency_key_key
+  ON alert_dispatches (idempotency_key);
 `;
