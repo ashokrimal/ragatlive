@@ -15,6 +15,7 @@ import { isSmsConfigured } from "@/server/sms";
 import { isVoiceConfigured } from "@/server/voice";
 import { DeviceClaim } from "@/components/DeviceClaim";
 import { DonorForm, ManageAlerts } from "@/components/DonorForm";
+import { DonorProofUpload } from "@/components/DonorProofUpload";
 import { DonorHero } from "@/components/DonorHero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -171,6 +172,7 @@ export default async function DonorPage({
             </div>
 
             <ManageAlerts />
+            <DonorProofUpload />
           </aside>
         </div>
 

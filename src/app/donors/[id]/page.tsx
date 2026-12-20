@@ -6,7 +6,8 @@ import { ArrowLeft, BadgeCheck, MapPin, ShieldCheck } from "lucide-react";
 
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
-import { getDonorById } from "@/server/db";
+import { donorHasProof, getDonorById } from "@/server/db";
+import { getServerDict } from "@/shared/i18n/server";
 import { ReliabilityBadge } from "@/components/ReliabilityBadge";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,8 @@ export default async function DonorProfilePage({ params }: Props) {
   ) {
     notFound();
   }
+  const t = await getServerDict();
+  const hasProof = await donorHasProof(donor.id).catch(() => false);
 
   return (
     <div className="min-h-screen hinge-aware">
@@ -66,6 +69,11 @@ export default async function DonorProfilePage({ params }: Props) {
                 {(donor.phoneVerified || donor.emailVerified) && (
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-safe/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
                     <BadgeCheck className="h-3.5 w-3.5" /> Verified donor
+                  </p>
+                )}
+                {hasProof && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-safe">
+                    <ShieldCheck className="h-3.5 w-3.5" /> {t.requestStatus.proofOnFile}
                   </p>
                 )}
                 <ReliabilityBadge donor={donor} />
