@@ -40,8 +40,10 @@ import {
 import { useLang } from "./LanguageProvider";
 import {
   enqueueOfflineRequest,
+  flushOfflineRequestQueue,
   loadOfflineQueue,
-  saveOfflineQueue,
+  OFFLINE_QUEUE_EVENT,
+  removeOfflineRequestsByPayload,
 } from "@/shared/offline-board";
 import { VoiceButton } from "./VoiceButton";
 import {
@@ -203,37 +205,10 @@ export function RequestForm({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    let cancelled = false;
-    async function syncQueue() {
-      if (cancelled || !navigator.onLine) return;
-      const queue = loadOfflineQueue();
-      if (queue.length === 0) return;
-      const remaining: typeof queue = [];
-      for (const item of queue) {
-        try {
-          const response = await fetch("/api/requests", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item.payload),
-          });
-          if (!response.ok) {
-            remaining.push(item);
-            break;
-          }
-        } catch {
-          remaining.push(item);
-          break;
-        }
-      }
-      saveOfflineQueue(remaining);
-      if (remaining.length === 0) setQueuedOffline(false);
-    }
-    void syncQueue();
-    window.addEventListener("online", syncQueue);
-    return () => {
-      cancelled = true;
-      window.removeEventListener("online", syncQueue);
-    };
+    const updateQueued = () => setQueuedOffline(loadOfflineQueue().length > 0);
+    updateQueued();
+    window.addEventListener(OFFLINE_QUEUE_EVENT, updateQueued);
+    return () => window.removeEventListener(OFFLINE_QUEUE_EVENT, updateQueued);
   }, []);
 
   function discardDraft() {
@@ -362,14 +337,15 @@ export function RequestForm({
     setSubmitting(true);
     setFormError(null);
     setRetryAvailable(false);
+    const payload = {
+      ...form,
+      city: form.city || districtInfo?.cities[0] || form.district,
+    };
     try {
       const response = await fetch("/api/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          city: form.city || districtInfo?.cities[0] || form.district,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = (await response.json()) as {
         request?: { shortCode: string };
@@ -404,6 +380,8 @@ export function RequestForm({
       }
 
       setVoiceConfirmed(false);
+      removeOfflineRequestsByPayload(payload);
+      setQueuedOffline(false);
       if (typeof window !== "undefined") {
         clearFormDraft(window.localStorage, DRAFT_KEYS.request);
       }
@@ -416,12 +394,46 @@ export function RequestForm({
       router.push(posterStatusPath(data.request.shortCode, token, true));
     } catch {
       if (typeof window !== "undefined") {
-        enqueueOfflineRequest({
-          ...form,
-          city: form.city || districtInfo?.cities[0] || form.district,
-        });
+        enqueueOfflineRequest(payload);
         setQueuedOffline(true);
       }
+      setFormError(t.requestForm.errNetwork);
+      setRetryAvailable(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function retryQueuedRequest() {
+    setSubmitting(true);
+    setFormError(null);
+    setRetryAvailable(false);
+    try {
+      const result = await flushOfflineRequestQueue();
+      const delivered = result.sent[result.sent.length - 1];
+      if (delivered) {
+        const token = delivered.closeToken?.trim() ?? "";
+        if (typeof window !== "undefined") {
+          clearFormDraft(window.localStorage, DRAFT_KEYS.request);
+          if (token) {
+            savePosterToken(window.sessionStorage, delivered.shortCode, token);
+          }
+        }
+        setDraftRestored(false);
+        setDraftSaved(false);
+        setQueuedOffline(loadOfflineQueue().length > 0);
+        router.push(posterStatusPath(delivered.shortCode, token, true));
+        return;
+      }
+      const rejected = result.rejected[0];
+      if (rejected) {
+        setFormError(
+          translateServerMessage(lang, rejected.error ?? t.requestForm.errGeneric),
+        );
+        setQueuedOffline(loadOfflineQueue().length > 0);
+        return;
+      }
+      setQueuedOffline(loadOfflineQueue().length > 0);
       setFormError(t.requestForm.errNetwork);
       setRetryAvailable(true);
     } finally {
@@ -874,7 +886,9 @@ export function RequestForm({
                     <button
                       type="button"
                       disabled={submitting}
-                      onClick={() => void sendRequest()}
+                      onClick={() =>
+                        void (queuedOffline ? retryQueuedRequest() : sendRequest())
+                      }
                       className="mt-1.5 inline-flex min-h-9 items-center font-semibold text-blood underline disabled:opacity-60"
                     >
                       {t.common.tryAgain}

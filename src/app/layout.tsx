@@ -11,6 +11,7 @@ import { GlobalShortcuts } from "@/components/GlobalShortcuts";
 import { AccessibilityProvider } from "@/components/AccessibilityProvider";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { MotionProvider } from "@/components/MotionProvider";
+import { OfflineRequestSync } from "@/components/OfflineRequestSync";
 import { Preloader } from "@/components/Preloader";
 import { PwaInstall } from "@/components/PwaInstall";
 import { SkipLink } from "@/components/SkipLink";
@@ -118,6 +119,7 @@ export default function RootLayout({
               <SkipLink />
             <ToastProvider>
               <DevNotice />
+              <OfflineRequestSync />
               {children}
               <GlobalShortcuts />
               <PwaInstall />
