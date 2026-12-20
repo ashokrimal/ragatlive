@@ -361,7 +361,7 @@ export async function creditRecordedBloodBankForRequest(
   );
 }
 
-/** Escalated requests closed as fulfilled or arranged with no bank recorded. */
+/** Requests closed as fulfilled or arranged with no bank recorded. */
 export async function listRequestsAwaitingFulfilledBank(
   limit = 50,
 ): Promise<Array<Pick<BloodRequest, "id" | "shortCode" | "bloodGroup" | "district" | "hospitalName" | "status" | "outcome" | "escalatedAt">>> {
@@ -370,10 +370,9 @@ export async function listRequestsAwaitingFulfilledBank(
   }
   const { rows } = await getPool().query<RequestRow>(
     `SELECT * FROM blood_requests
-      WHERE escalated_at IS NOT NULL
-        AND fulfilled_bank_id IS NULL
+      WHERE fulfilled_bank_id IS NULL
         AND (status = 'FULFILLED' OR outcome = 'ARRANGED')
-      ORDER BY COALESCE(fulfilled_at, outcome_at, escalated_at) DESC
+      ORDER BY COALESCE(fulfilled_at, outcome_at, escalated_at, created_at) DESC
       LIMIT $1`,
     [Math.min(200, Math.max(1, limit))],
   );

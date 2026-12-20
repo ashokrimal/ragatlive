@@ -7,6 +7,7 @@ import {
   countDonorResponses,
   getRequestAlertDelivery,
   listFailedDonorAlerts,
+  listMatchingBloodBankStock,
   listRequests,
 } from "@/server/db";
 import { CopyShareLink } from "@/components/CopyShareLink";
@@ -59,14 +60,19 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
 
   const enriched = await Promise.all(
     rows.map(async (request) => {
-      const [offers, delivery] = await Promise.all([
+      const [offers, delivery, bankMatches] = await Promise.all([
         countDonorResponses(request.id).catch(() => 0),
         getRequestAlertDelivery(request.id).catch(() => null),
+        listMatchingBloodBankStock({
+          district: request.district,
+          bloodGroup: request.bloodGroup,
+        }).catch(() => []),
       ]);
       return {
         request,
         offers,
         delivery,
+        bankMatches,
         lastError: lastErrorByRequest.get(request.id) ?? delivery?.lastFailure?.error ?? null,
       };
     }),
@@ -141,7 +147,7 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
                 </td>
               </tr>
             )}
-            {enriched.map(({ request, offers, delivery, lastError }) => {
+            {enriched.map(({ request, offers, delivery, bankMatches, lastError }) => {
               const ageMinutes = Math.max(
                 0,
                 Math.round(
@@ -195,8 +201,27 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
                         code={request.shortCode}
                         label={t.admin.operationsShare}
                       />
-                      <form action={fulfillRequestAction}>
+                      <form action={fulfillRequestAction} className="flex flex-wrap items-end gap-1">
                         <input type="hidden" name="code" value={request.shortCode} />
+                        {bankMatches.length > 0 && (
+                          <label className="text-[11px] text-ink-soft">
+                            {t.admin.operationsFulfillBank}
+                            <select
+                              name="bankStock"
+                              className="mt-1 block min-h-11 rounded border border-line px-2 py-1 text-[12px]"
+                            >
+                              <option value="">{t.admin.operationsFulfillBankNone}</option>
+                              {bankMatches.map((match) => (
+                                <option
+                                  key={`${match.bankId}:${match.bloodGroup}`}
+                                  value={`${match.bankId}:${match.bloodGroup}`}
+                                >
+                                  {match.bankName} · {match.bloodGroup} · {match.unitsAvailable} {t.common.units}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                         <button
                           type="submit"
                           className="btn btn-outline min-h-11 px-3 text-[12px]"

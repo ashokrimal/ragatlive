@@ -4009,12 +4009,7 @@ export function memListRequestsAwaitingFulfilledBank(
   const timestamp = (r: BloodRequest) =>
     new Date(r.fulfilledAt ?? r.outcomeAt ?? r.escalatedAt ?? r.createdAt).getTime();
   return store.requests
-    .filter(
-      (r) =>
-        Boolean(r.escalatedAt) &&
-        !r.fulfilledBankId &&
-        memIsRequestBankEligible(r),
-    )
+    .filter((r) => !r.fulfilledBankId && memIsRequestBankEligible(r))
     .sort((a, b) => timestamp(b) - timestamp(a))
     .slice(0, Math.max(1, limit))
     .map(normalizeRequest);

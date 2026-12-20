@@ -299,7 +299,7 @@ test("rejects a bank outside the district, an incompatible group, missing stock,
   assert.ok(stock.every((row) => row.fulfilledCount === 0));
 });
 
-test("lists escalated closed requests waiting for a bank record", async () => {
+test("lists closed requests waiting for a bank record", async () => {
   memResetStore();
   const bank = await addPendingBloodBank({
     name: "Waiting Bank",
@@ -311,27 +311,55 @@ test("lists escalated closed requests waiting for a bank record", async () => {
   await approveBloodBank(bank.id);
   await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "A+", unitsAvailable: 2 });
 
-  const escalated = await createRequest({
+  const fulfilled = await createRequest({
     bloodGroup: "A+",
     hospitalName: "Test Hospital",
     city: "Kathmandu",
     district: "Kathmandu",
     contactPhone: "9800000006",
   });
-  await markRequestEscalated(escalated.id);
-  await setRequestStatus(escalated.shortCode, "FULFILLED");
-  const normal = await createRequest({
+  await setRequestStatus(fulfilled.shortCode, "FULFILLED");
+  const arranged = await createRequest({
     bloodGroup: "A+",
     hospitalName: "Test Hospital",
     city: "Kathmandu",
     district: "Kathmandu",
     contactPhone: "9800000007",
   });
-  await setRequestStatus(normal.shortCode, "FULFILLED");
+  await setRequestOutcome(arranged.shortCode, "ARRANGED");
+  const escalated = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000008",
+  });
+  await markRequestEscalated(escalated.id);
+  await setRequestStatus(escalated.shortCode, "FULFILLED");
+  const active = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000009",
+  });
+  await markRequestEscalated(active.id);
 
   let awaiting = await listRequestsAwaitingFulfilledBank();
-  assert.deepEqual(awaiting.map((r) => r.shortCode), [escalated.shortCode]);
+  assert.deepEqual(
+    awaiting.map((r) => r.shortCode).sort(),
+    [fulfilled.shortCode, arranged.shortCode, escalated.shortCode].sort(),
+  );
+  assert.ok(!awaiting.some((r) => r.shortCode === active.shortCode));
 
+  await recordRequestFulfilledBank({ code: fulfilled.shortCode, bankId: bank.id, bloodGroup: "A+" });
+  awaiting = await listRequestsAwaitingFulfilledBank();
+  assert.deepEqual(
+    awaiting.map((r) => r.shortCode).sort(),
+    [arranged.shortCode, escalated.shortCode].sort(),
+  );
+
+  await recordRequestFulfilledBank({ code: arranged.shortCode, bankId: bank.id, bloodGroup: "A+" });
   await recordRequestFulfilledBank({ code: escalated.shortCode, bankId: bank.id, bloodGroup: "A+" });
   awaiting = await listRequestsAwaitingFulfilledBank();
   assert.equal(awaiting.length, 0);
