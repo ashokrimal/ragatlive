@@ -120,6 +120,27 @@ test("the bot now shares the per-phone burst limit", async () => {
   assert.ok(fourth.retryAfterSeconds >= 1);
 });
 
+test("a retried request with the same idempotency key returns the original", async () => {
+  const key = "retry-key-749-a";
+  const first = await createBloodRequest(
+    input({ contactPhone: "9800000020", district: "Kathmandu", idempotencyKey: key }),
+    web,
+  );
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+  assert.equal(first.idempotent, undefined);
+
+  const second = await createBloodRequest(
+    input({ contactPhone: "9800000020", district: "Kathmandu", idempotencyKey: key }),
+    web,
+  );
+  assert.equal(second.ok, true);
+  if (!second.ok) return;
+  assert.equal(second.idempotent, true);
+  assert.equal(second.request.shortCode, first.request.shortCode);
+  assert.equal(second.request.id, first.request.id);
+});
+
 test("the bot now shares the active-request cap", async () => {
   const phone = "+9779800000014";
   // Seeded directly: one live request that predates this attempt.
