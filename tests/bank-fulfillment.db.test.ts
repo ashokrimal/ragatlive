@@ -282,49 +282,54 @@ test("rejects a bank outside the district, an incompatible group, missing stock,
   assert.equal(stored.bankCreditedAt, null);
 });
 
-test("lists escalated closed requests waiting for a bank record", { skip }, async () => {
+test("lists closed requests waiting for a bank record", { skip }, async () => {
   const bank = await approvedBank({
     name: "Waiting Bank",
     phone: "+9779800000214",
   });
   await db.upsertBloodBankStock({ bankId: bank.id, bloodGroup: "A+", unitsAvailable: 2 });
 
-  const escalated = await newRequest("9800000007");
+  const fulfilled = await newRequest("9800000007");
+  await db.setRequestStatus(fulfilled.shortCode, "FULFILLED");
+
+  const arranged = await newRequest("9800000008");
+  await db.setRequestOutcome(arranged.shortCode, "ARRANGED");
+
+  const escalated = await newRequest("9800000009");
   await db.markRequestEscalated(escalated.id);
   await db.setRequestStatus(escalated.shortCode, "FULFILLED");
 
-  const arranged = await newRequest("9800000008");
-  await db.markRequestEscalated(arranged.id);
-  await db.setRequestOutcome(arranged.shortCode, "ARRANGED");
-
-  const stillActive = await newRequest("9800000009");
-  await db.markRequestEscalated(stillActive.id);
-
-  const normal = await newRequest("9800000010");
-  await db.setRequestStatus(normal.shortCode, "FULFILLED");
+  const active = await newRequest("9800000010");
+  await db.markRequestEscalated(active.id);
 
   let awaiting = await db.listRequestsAwaitingFulfilledBank();
   assert.deepEqual(
     awaiting.map((request) => request.shortCode).sort(),
-    [escalated.shortCode, arranged.shortCode].sort(),
+    [fulfilled.shortCode, arranged.shortCode, escalated.shortCode].sort(),
   );
+  assert.ok(!awaiting.some((request) => request.shortCode === active.shortCode));
 
   const limited = await db.listRequestsAwaitingFulfilledBank(1);
   assert.equal(limited.length, 1);
 
   await db.recordRequestFulfilledBank({
-    code: escalated.shortCode,
+    code: fulfilled.shortCode,
     bankId: bank.id,
     bloodGroup: "A+",
   });
   awaiting = await db.listRequestsAwaitingFulfilledBank();
   assert.deepEqual(
-    awaiting.map((request) => request.shortCode),
-    [arranged.shortCode],
+    awaiting.map((request) => request.shortCode).sort(),
+    [arranged.shortCode, escalated.shortCode].sort(),
   );
 
   await db.recordRequestFulfilledBank({
     code: arranged.shortCode,
+    bankId: bank.id,
+    bloodGroup: "A+",
+  });
+  await db.recordRequestFulfilledBank({
+    code: escalated.shortCode,
     bankId: bank.id,
     bloodGroup: "A+",
   });

@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { getAdminSession } from "@/server/auth/admin";
-import { markRequestEscalated, setRequestStatus } from "@/server/db";
+import { getAdminSession, recordAdminAction } from "@/server/auth/admin";
+import {
+  markRequestEscalated,
+  recordRequestFulfilledBank,
+  setRequestStatus,
+} from "@/server/db";
+import { BLOOD_GROUPS, type BloodGroup } from "@/shared/types";
 
 export async function fulfillRequestAction(formData: FormData): Promise<void> {
   const session = await getAdminSession();
@@ -11,7 +16,29 @@ export async function fulfillRequestAction(formData: FormData): Promise<void> {
   const code = String(formData.get("code") ?? "").trim();
   if (!code) return;
   await setRequestStatus(code, "FULFILLED");
+  const choice = String(formData.get("bankStock") ?? "").trim();
+  const separator = choice.indexOf(":");
+  if (separator > 0) {
+    const bankId = choice.slice(0, separator);
+    const bloodGroup = choice.slice(separator + 1);
+    if (BLOOD_GROUPS.includes(bloodGroup as BloodGroup)) {
+      const ok = await recordRequestFulfilledBank({
+        code,
+        bankId,
+        bloodGroup: bloodGroup as BloodGroup,
+      });
+      if (ok) {
+        recordAdminAction(
+          session,
+          "blood_bank.record_fulfillment",
+          code,
+          { bankId, bloodGroup },
+        );
+      }
+    }
+  }
   revalidatePath("/admin/operations");
+  revalidatePath("/admin/blood-banks");
 }
 
 export async function escalateRequestAction(formData: FormData): Promise<void> {
