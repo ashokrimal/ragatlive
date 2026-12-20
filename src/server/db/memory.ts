@@ -279,6 +279,8 @@ interface MemoryBloodBankStock {
   unitsAvailable: number;
   source: string | null;
   updatedAt: string;
+  fallbackCount: number;
+  fulfilledCount: number;
 }
 
 interface MemoryStore {
@@ -3863,6 +3865,10 @@ export function memUpsertBloodBankStock(input: {
   const existing = store.bloodBankStock.find(
     (s) => s.bankId === input.bankId && s.bloodGroup === input.bloodGroup,
   );
+  for (const row of store.bloodBankStock) {
+    row.fallbackCount ??= 0;
+    row.fulfilledCount ??= 0;
+  }
   if (existing) {
     existing.unitsAvailable = Math.max(0, Math.round(input.unitsAvailable));
     existing.source = input.source ?? existing.source;
@@ -3876,9 +3882,24 @@ export function memUpsertBloodBankStock(input: {
     unitsAvailable: Math.max(0, Math.round(input.unitsAvailable)),
     source: input.source ?? null,
     updatedAt: new Date().toISOString(),
+    fallbackCount: 0,
+    fulfilledCount: 0,
   });
 }
 
 export function memListBloodBankStock(): MemoryBloodBankStock[] {
   return [...getStore().bloodBankStock];
+}
+
+
+export function memRecordBloodBankFallback(bankId: string): void {
+  const store = getStore();
+  const rows = store.bloodBankStock.filter((s) => s.bankId === bankId);
+  for (const row of rows) row.fallbackCount = (row.fallbackCount ?? 0) + 1;
+}
+
+export function memRecordBloodBankFulfillment(bankId: string): void {
+  const store = getStore();
+  const rows = store.bloodBankStock.filter((s) => s.bankId === bankId);
+  for (const row of rows) row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
 }
