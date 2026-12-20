@@ -42,6 +42,7 @@ export const ne: PartialDict = {
     offlineQueuedSent: "सुरक्षित अनुरोध पठाइयो।",
     offlineQueuedNotSent: "सुरक्षित अनुरोध पठाइएन।",
     offlineQueuedRejected: "सुरक्षित अनुरोध पठाइएन: {reason}",
+    offlineQueuedExpired: "पुरानो सुरक्षित अनुरोधको समय सकिएकोले पठाइएन।",
     offlineQueuedView: "अनुरोध हेर्नुहोस्",
     offlineQueuedDismiss: "हटाउनुहोस्",
     draftDiscard: "मस्यौदा हटाउनुहोस्",

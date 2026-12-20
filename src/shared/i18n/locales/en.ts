@@ -41,6 +41,7 @@ export const en = {
     offlineQueuedSent: "Saved request sent.",
     offlineQueuedNotSent: "Saved request not sent.",
     offlineQueuedRejected: "Saved request not sent: {reason}",
+    offlineQueuedExpired: "An old saved request expired and was not sent.",
     offlineQueuedView: "View request",
     offlineQueuedDismiss: "Dismiss",
     draftDiscard: "Discard draft",

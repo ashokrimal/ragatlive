@@ -4,10 +4,12 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  OFFLINE_REQUEST_TTL_MS,
   enqueueOfflineRequest,
   flushOfflineRequestQueue,
   loadOfflineQueue,
   removeOfflineRequestsByPayload,
+  saveOfflineQueue,
 } from "../src/shared/offline-board";
 
 function memoryStorage() {
@@ -127,6 +129,54 @@ test("network, rate-limit and server failures stay queued for retry", async () =
   assert.equal(loadOfflineQueue(storage).length, 0);
 });
 
+test("expired or invalid queued requests are dropped instead of sent", async () => {
+  const storage = memoryStorage();
+  const now = Date.now();
+  saveOfflineQueue(
+    [
+      {
+        id: "old",
+        payload: { bloodGroup: "A+" },
+        createdAt: new Date(now - OFFLINE_REQUEST_TTL_MS - 1000).toISOString(),
+      },
+      {
+        id: "invalid",
+        payload: { bloodGroup: "B+" },
+        createdAt: "not-a-date",
+      },
+      {
+        id: "fresh",
+        payload: { bloodGroup: "O+" },
+        createdAt: new Date(now - 1000).toISOString(),
+      },
+    ],
+    storage,
+  );
+  assert.deepEqual(
+    loadOfflineQueue(storage, now).map((item) => item.id),
+    ["fresh"],
+  );
+
+  let calls = 0;
+  const fetchImpl = (async (_url: string, init?: RequestInit) => {
+    calls += 1;
+    const payload = JSON.parse(String(init?.body)) as { bloodGroup: string };
+    assert.equal(payload.bloodGroup, "O+");
+    return fakeResponse(200, {
+      request: { shortCode: "F66666" },
+      closeToken: "token-f",
+    });
+  }) as unknown as typeof fetch;
+
+  const result = await flushOfflineRequestQueue({ storage, fetchImpl, now });
+  assert.equal(calls, 1);
+  assert.equal(result.expired, 2);
+  assert.equal(result.sent.length, 1);
+  assert.equal(result.sent[0]?.shortCode, "F66666");
+  assert.equal(result.remaining, 0);
+  assert.equal(loadOfflineQueue(storage, now).length, 0);
+});
+
 test("rejected queued requests are dropped and reported, not retried forever", async () => {
   const storage = memoryStorage();
   enqueueOfflineRequest({ bloodGroup: "A+" }, storage);
@@ -215,6 +265,7 @@ test("offline retry is mounted globally and request form uses the shared helper"
       "offlineQueuedSent:",
       "offlineQueuedNotSent:",
       "offlineQueuedRejected:",
+      "offlineQueuedExpired:",
       "offlineQueuedView:",
       "offlineQueuedDismiss:",
     ]) {
