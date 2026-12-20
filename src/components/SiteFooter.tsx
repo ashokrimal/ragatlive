@@ -136,6 +136,16 @@ export function SiteFooter() {
                 {t.home.footerPrivacy}
               </Link>
             </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/request/data">
+                {t.home.footerRequestData}
+              </Link>
+            </li>
+            <li>
+              <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-blood hover:underline" href="/donor/privacy">
+                {t.home.footerDonorPrivacy}
+              </Link>
+            </li>
             <li className="pt-2 text-xs text-ink-soft">
               {t.home.footerPrivacyNote}
             </li>
