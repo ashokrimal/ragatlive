@@ -256,6 +256,7 @@ export async function createBloodRequest(
     bloodGroup: value.bloodGroup,
     district: value.district,
     hospitalName: value.hospitalName,
+    patientName: value.patientName,
   });
   // An idempotent retry may look like a content duplicate once the original
   // is committed; treat it as success instead of a duplicate rejection.

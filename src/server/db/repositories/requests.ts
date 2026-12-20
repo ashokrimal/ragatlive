@@ -322,6 +322,12 @@ export async function findRecentDuplicateRequest(
             AND created_at > now() - ($4::int * interval '1 millisecond')
             AND blood_group = $2
             AND (contact_phone = $1 OR requester_wa_id = $1)
+            AND (
+              $6::text IS NULL
+              OR patient_name IS NULL
+              OR lower(btrim(regexp_replace(patient_name, '[^a-zA-Z0-9]+', ' ', 'g'))) =
+                 lower(btrim(regexp_replace($6::text, '[^a-zA-Z0-9]+', ' ', 'g')))
+            )
        ) candidates
       WHERE lower(district) = lower($3)
          OR (
@@ -337,6 +343,7 @@ export async function findRecentDuplicateRequest(
       candidate.district.trim(),
       Math.max(1, Math.round(windowMs)),
       hospitalKey,
+      candidate.patientName?.trim() || null,
     ],
   );
   return rows[0] ? mapRequest(rows[0]) : null;

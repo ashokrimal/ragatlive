@@ -24,6 +24,8 @@ export interface DuplicateCandidate {
   bloodGroup: BloodGroup;
   district: string;
   hospitalName: string;
+  /** Optional patient name; when both sides have one it must match. */
+  patientName?: string | null;
 }
 
 /**
@@ -71,6 +73,12 @@ export function isDuplicateRequest(
     existing.requesterWaId === candidate.phone;
   if (!samePhone || existing.status !== "ACTIVE") return false;
   if (existing.bloodGroup !== candidate.bloodGroup) return false;
+  // When both sides name a patient, a different patient means new demand.
+  const existingPatient = existing.patientName?.trim().toLowerCase() ?? "";
+  const candidatePatient = candidate.patientName?.trim().toLowerCase() ?? "";
+  if (existingPatient && candidatePatient && existingPatient !== candidatePatient) {
+    return false;
+  }
   const sameDistrict =
     existing.district.trim().toLowerCase() ===
     candidate.district.trim().toLowerCase();
