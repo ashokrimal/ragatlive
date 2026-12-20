@@ -42,6 +42,7 @@ import {
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
 import { creditRecordedBloodBankForRequest, releaseBankStockReservation } from "./blood-bank-stock";
+import { notifyRequesterStatusChange } from "@/server/notifications/request-status";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -666,6 +667,9 @@ export async function setRequestStatus(
     ) {
       await creditBankForOutcome(updated);
     }
+    if (updated && status !== "ACTIVE" && existing?.status === "ACTIVE") {
+      await notifyRequesterStatusChange(existing, status).catch(() => undefined);
+    }
     return updated;
   }
   if (status !== "ACTIVE") {
@@ -711,6 +715,9 @@ export async function setRequestStatus(
     existing.outcome !== "ARRANGED"
   ) {
     await creditBankForOutcome(updated);
+  }
+  if (updated && status !== "ACTIVE" && existing?.status === "ACTIVE") {
+    await notifyRequesterStatusChange(existing, status).catch(() => undefined);
   }
   return updated;
 }
