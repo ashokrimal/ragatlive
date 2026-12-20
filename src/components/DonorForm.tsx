@@ -92,6 +92,7 @@ export function DonorForm({
   const [retryAvailable, setRetryAvailable] = useState(false);
   const [result, setResult] = useState<DonorResult | null>(null);
   const [available, setAvailable] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
@@ -619,13 +620,43 @@ export function DonorForm({
 
   async function toggleAvailability() {
     setToggling(true);
+    setAvailabilityError(null);
     try {
       const res = await fetch("/api/donors", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contactPhone: phone, isAvailable: !available }),
       });
-      if (res.ok) setAvailable((value) => !value);
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!res.ok) {
+        const message = translateServerMessage(
+          lang,
+          data.error ??
+            (t.donorForm.availabilityToggleError ||
+              t.donorForm.availabilityError ||
+              t.donorForm.availabilityToggleFailed ||
+              t.donorForm.availabilityUpdateFailed ||
+              t.donorForm.availabilityUpdateError ||
+              t.donorForm.toggleAvailabilityError ||
+              t.donorForm.toggleError ||
+              t.donorForm.toggleFailed ||
+              t.donorForm.errAvailability ||
+              t.donorForm.errToggle ||
+              t.donorForm.errAvailabilityToggle ||
+              t.donorForm.errGeneric),
+        );
+        setAvailabilityError(message);
+        showToast({ title: message, variant: "error" });
+        return;
+      }
+      setAvailable((value) => !value);
+    } catch {
+      const message = t.donorForm.errNetwork;
+      setAvailabilityError(message);
+      showToast({ title: message, variant: "error" });
     } finally {
       setToggling(false);
     }
@@ -722,6 +753,14 @@ export function DonorForm({
               />
             </button>
           </div>
+          {availabilityError && (
+            <p
+              role="alert"
+              className="mt-2 text-[11px] font-medium text-blood"
+            >
+              {availabilityError}
+            </p>
+          )}
 
           <div className="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-safe-soft text-safe">
