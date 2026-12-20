@@ -252,6 +252,7 @@ This is a conceptual overview, not an exhaustive listing.
 | `src/features/telegram/` | Telegram webhook, replies and inline buttons |
 | `src/features/discord/` | Discord interactions |
 | `src/shared/contributors.ts` | GitHub contributor data and feature attribution |
+| `src/shared/offline-board.ts` | Offline board cache and retried request queue |
 | `src/data/` | Nepal district, city and hospital data |
 | `src/app/api/` | Backend API endpoints |
 | `src/components/` | Reusable interface components |

@@ -1,6 +1,6 @@
 # Technical readiness and limits
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20
 
 This is the developer-facing list that used to sit on the public
 `/limitations` page. The public page keeps only plain facts for families.
@@ -21,8 +21,9 @@ This is the developer-facing list that used to sit on the public
   deletion tool yet.
 - **Some deployments use a temporary store.** Without PostgreSQL, data is kept
   in memory and disappears when the process restarts.
-- **No offline mode.** The site needs a network connection. Typed request and
-  donor form values are saved as a draft on the device for 24 hours.
+- **No full offline mode.** The site needs a network connection. Typed request
+  and donor form values are saved as a draft on the device for 24 hours. A
+  request saved offline is queued on the device and sent again after reconnect.
 - **No hospital inventory link.** RagatLive does not show real blood-bank
   stock. Call the bank to confirm units.
 
