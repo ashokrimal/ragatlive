@@ -55,6 +55,8 @@ export interface BloodRequest {
   renewalReminderSentAt?: string | null;
   /** When the request was escalated because no donor offered in time. */
   escalatedAt?: string | null;
+  /** When the blood-bank fallback was first recorded for this request. */
+  bankFallbackRecordedAt?: string | null;
   /** Blood bank and stock group recorded as the source of a fallback fulfillment. */
   fulfilledBankId?: string | null;
   fulfilledBankGroup?: BloodGroup | null;

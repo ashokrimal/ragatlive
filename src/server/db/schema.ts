@@ -431,6 +431,8 @@ DELETE FROM blood_requests
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS component varchar(20) NOT NULL DEFAULT 'WHOLE_BLOOD' CHECK (component IN ('WHOLE_BLOOD','PLATELETS','PLASMA'));
 -- Escalation: when a request with no donor offers was escalated to the requester and coordinator.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS escalated_at timestamptz;
+-- Blood-bank fallback: when the request's fallback was first recorded (idempotent).
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_fallback_recorded_at timestamptz;
 CREATE INDEX IF NOT EXISTS blood_requests_escalation_due_idx
   ON blood_requests (created_at)
   WHERE status = 'ACTIVE' AND escalated_at IS NULL;

@@ -41,4 +41,10 @@ test("blood-bank fallback surfaces approved stock and records fallback", async (
   assert.ok(result);
   assert.equal(result.banks.length, 1);
   assert.equal(result.banks[0].bankName, "Central Bank");
+
+  // Repeated reads must not inflate fallback counts.
+  await getBloodBankFallback(request.shortCode);
+  const stock = (await import("../src/server/db")).listMatchingBloodBankStock;
+  const matches = await stock({ district: "Kathmandu", bloodGroup: "A+" });
+  assert.equal(matches[0].fallbackCount, 1);
 });
