@@ -272,6 +272,15 @@ interface MemoryEmailSuppression {
   createdAt: string;
 }
 
+interface MemoryBloodBankStock {
+  id: string;
+  bankId: string;
+  bloodGroup: string;
+  unitsAvailable: number;
+  source: string | null;
+  updatedAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -290,6 +299,7 @@ interface MemoryStore {
   adminAuditLog: MemoryAdminAuditEntry[];
   donorProofs: MemoryDonorProof[];
   emailSuppressions: MemoryEmailSuppression[];
+  bloodBankStock: MemoryBloodBankStock[];
   noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
@@ -317,6 +327,7 @@ function emptyStore(): MemoryStore {
     adminAuditLog: [],
     donorProofs: [],
     emailSuppressions: [],
+    bloodBankStock: [],
     noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
@@ -348,6 +359,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.adminAuditLog ??= [];
   g.__ragatLiveMemoryDb.donorProofs ??= [];
   g.__ragatLiveMemoryDb.emailSuppressions ??= [];
+  g.__ragatLiveMemoryDb.bloodBankStock ??= [];
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
@@ -3838,4 +3850,35 @@ export function memSuppressDonorEmail(email: string, reason: string): number {
 export function memIsEmailSuppressed(email: string): boolean {
   const normalized = email.trim().toLowerCase();
   return getStore().emailSuppressions.some((s) => s.email === normalized);
+}
+
+
+export function memUpsertBloodBankStock(input: {
+  bankId: string;
+  bloodGroup: string;
+  unitsAvailable: number;
+  source?: string | null;
+}): void {
+  const store = getStore();
+  const existing = store.bloodBankStock.find(
+    (s) => s.bankId === input.bankId && s.bloodGroup === input.bloodGroup,
+  );
+  if (existing) {
+    existing.unitsAvailable = Math.max(0, Math.round(input.unitsAvailable));
+    existing.source = input.source ?? existing.source;
+    existing.updatedAt = new Date().toISOString();
+    return;
+  }
+  store.bloodBankStock.push({
+    id: makeId(),
+    bankId: input.bankId,
+    bloodGroup: input.bloodGroup,
+    unitsAvailable: Math.max(0, Math.round(input.unitsAvailable)),
+    source: input.source ?? null,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function memListBloodBankStock(): MemoryBloodBankStock[] {
+  return [...getStore().bloodBankStock];
 }

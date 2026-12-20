@@ -105,6 +105,16 @@ export function RequestStatusView({
   const [verifySending, setVerifySending] = useState(false);
   const [verifyChecking, setVerifyChecking] = useState(false);
   const [secondsAgo, setSecondsAgo] = useState(0);
+  const [bankStock, setBankStock] = useState<
+    Array<{
+      bankId: string;
+      bankName: string;
+      bloodGroup: string;
+      unitsAvailable: number;
+      phone: string;
+      updatedAt: string;
+    }>
+  >([]);
   const [alerts, setAlerts] = useState<{
     tracked: number;
     sent: number;
@@ -218,6 +228,39 @@ export function RequestStatusView({
       if (stored) setCloseToken(stored);
     }
   }, [request.shortCode]);
+
+  useEffect(() => {
+    if (request.status !== "ACTIVE") return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/requests/${request.shortCode}/bank-stock`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { stock?: typeof bankStock };
+        if (!cancelled) setBankStock(data.stock ?? []);
+      } catch {
+        /* ignore */
+      }
+    }, 15000);
+    void (async () => {
+      try {
+        const res = await fetch(`/api/requests/${request.shortCode}/bank-stock`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as { stock?: typeof bankStock };
+        if (!cancelled) setBankStock(data.stock ?? []);
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [request.status, request.shortCode]);
 
   useEffect(() => {
     setManageUnits(request.unitsNeeded);
@@ -914,6 +957,27 @@ export function RequestStatusView({
                       : t.requestStatus.offeredVerbMany,
                 })}
               </span>
+            </div>
+          )}
+
+          {bankStock.length > 0 && (
+            <div className="mt-4 rounded-xl border border-safe/25 bg-safe-soft px-3.5 py-3 text-[13px] text-ink">
+              <p className="font-bold">{t.requestStatus.bankStockTitle}</p>
+              <p className="mt-0.5 text-[12px] text-ink-soft">
+                {t.requestStatus.bankStockLead}
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {bankStock.map((s) => (
+                  <li key={`${s.bankId}-${s.bloodGroup}`} className="text-[12px]">
+                    <strong>{s.bankName}</strong> · {s.bloodGroup} ·{" "}
+                    {fill(t.requestStatus.bankStockUnits, { n: s.unitsAvailable })} ·{" "}
+                    {s.phone} ·{" "}
+                    {fill(t.requestStatus.bankStockUpdated, {
+                      at: relativeTime(lang, s.updatedAt, now, t),
+                    })}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
