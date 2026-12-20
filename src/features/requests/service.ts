@@ -14,6 +14,8 @@ import {
   recordDonorCheckIn,
   recordDonorFulfillment,
   setRequestOutcomeByDonor,
+  listMatchingBloodBankStock,
+  recordBloodBankFallback,
 } from "@/server/db";
 import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
 import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -395,4 +397,45 @@ export async function recordDonorCheckInAtHospital(
     );
   }
   return request;
+}
+
+export interface BloodBankFallbackResult {
+  request: BloodRequest;
+  banks: Array<{
+    bankId: string;
+    bankName: string;
+    district: string;
+    city: string;
+    phone: string;
+    bloodGroup: string;
+    unitsAvailable: number;
+  }>;
+}
+
+export async function getBloodBankFallback(
+  requestCode: string,
+): Promise<BloodBankFallbackResult | null> {
+  const request = await getRequestByCode(requestCode);
+  if (!request || request.status !== "ACTIVE") return null;
+  const matches = await listMatchingBloodBankStock({
+    district: request.district,
+    bloodGroup: request.bloodGroup,
+  });
+  for (const match of matches) {
+    await recordBloodBankFallback(match.bankId, match.bloodGroup as any).catch(
+      () => undefined,
+    );
+  }
+  return {
+    request,
+    banks: matches.map((m) => ({
+      bankId: m.bankId,
+      bankName: m.bankName,
+      district: m.district,
+      city: m.city,
+      phone: m.phone,
+      bloodGroup: m.bloodGroup,
+      unitsAvailable: m.unitsAvailable,
+    })),
+  };
 }
