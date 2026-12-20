@@ -592,6 +592,7 @@ export function memCreateRequestDetailed(input: CreateRequestInput): { request: 
     source: input.source ?? "WEB",
     notes: input.notes?.trim() || null,
     idempotencyKey: input.idempotencyKey ?? null,
+    anomalyFlag: input.anomalyFlag ?? false,
     createdAt: now.toISOString(),
     fulfilledAt: null,
     expiresAt: new Date(

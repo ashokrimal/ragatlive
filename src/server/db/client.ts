@@ -173,6 +173,7 @@ export interface RequestRow {
   hospital_confirmed_by_name?: string | null;
   hospital_confirmed_by_role?: string | null;
   idempotency_key?: string | null;
+  anomaly_flag?: boolean | null;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
 }
@@ -305,6 +306,7 @@ export function mapRequest(row: RequestRow): BloodRequest {
     hospitalConfirmedByName: row.hospital_confirmed_by_name ?? null,
     hospitalConfirmedByRole: row.hospital_confirmed_by_role ?? null,
     idempotencyKey: row.idempotency_key ?? null,
+    anomalyFlag: Boolean(row.anomaly_flag),
   };
 }
 

@@ -608,4 +608,6 @@ CREATE TABLE IF NOT EXISTS alert_dispatches (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS alert_dispatches_idempotency_key_key
   ON alert_dispatches (idempotency_key);
+-- Anomaly flag: a phone posted many requests in a short window.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS anomaly_flag boolean NOT NULL DEFAULT false;
 `;

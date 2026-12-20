@@ -306,11 +306,13 @@ export async function createBloodRequest(
   const phoneVerified =
     value.source === "WHATSAPP" || (await isPhoneVerified(value.contactPhone));
 
+  const anomalyFlag = activeCount >= 2;
   const created = await createRequestDetailed({
     ...value,
     requesterWaId: options.requesterWaId ?? value.contactPhone,
     hospitalVerified,
     phoneVerified,
+    anomalyFlag,
   });
 
   // A concurrent retry may have won the insert race; in that case the row
