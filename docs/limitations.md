@@ -17,8 +17,11 @@ This is the developer-facing list that used to sit on the public
 - **Accessibility is not fully audited.** Automated checks cover fixed colour
   tokens and public page structure. A manual device pass with screen readers
   and 200% zoom is tracked in issues #629, #630 and #631.
-- **Data export and deletion are manual.** There is no self-service export or
-  deletion tool yet.
+- **Self-service data export and deletion.** Requesters verify their phone with a
+  short code and can then export or delete their request data. Donors can do the
+  same from the privacy center. Deletion removes or anonymises records, and
+  contact details are hidden once a request is closed. An SMS provider is still
+  needed for the code.
 - **Some deployments use a temporary store.** Without PostgreSQL, data is kept
   in memory and disappears when the process restarts.
 - **No full offline mode.** The site needs a network connection. Typed request

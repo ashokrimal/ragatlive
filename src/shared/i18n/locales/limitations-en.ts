@@ -79,9 +79,9 @@ export const limitationsEn: LimitationsDict = {
       issue: 122,
     },
     {
-      title: "Data export and deletion are manual",
-      body: "You can ask the maintainer to export or delete your data. There is no self-service tool yet.",
-      issue: 134,
+      title: "Data export and deletion are self-service",
+      body: "Requesters verify their phone with a short code, then export or delete their request data. Donors can do the same from the privacy center. Deletion removes or anonymises records, and contact details are hidden once a request is closed. An SMS provider is still needed for the code.",
+      issue: 771,
     },
     {
       title: "Some deployments use a temporary store",
