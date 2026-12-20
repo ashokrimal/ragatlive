@@ -311,6 +311,7 @@ interface MemoryStore {
   supporterNameRequests: MemorySupporterNameRequest[];
   cronRuns: CronRun[];
   webhookDeliveries: Map<string, number>;
+  alertDispatchKeys: string[];
 }
 
 function emptyStore(): MemoryStore {
@@ -341,6 +342,7 @@ function emptyStore(): MemoryStore {
     webhookDeliveries: new Map(),
     demandForecasts: [],
     predictiveAlerts: [],
+    alertDispatchKeys: [],
   };
 }
 
@@ -368,6 +370,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.contactRelays ??= [];
   g.__ragatLiveMemoryDb.relayMessages ??= [];
   g.__ragatLiveMemoryDb.cronRuns ??= [];
+  g.__ragatLiveMemoryDb.alertDispatchKeys ??= [];
   return g.__ragatLiveMemoryDb;
 }
 
@@ -1893,6 +1896,13 @@ export function memClaimDonorAlerts(
     }
   }
   return claimed;
+}
+
+export function memClaimAlertDispatch(key: string): boolean {
+  const store = getStore();
+  if (store.alertDispatchKeys.includes(key)) return false;
+  store.alertDispatchKeys.push(key);
+  return true;
 }
 
 export function memMarkDonorAlert(
