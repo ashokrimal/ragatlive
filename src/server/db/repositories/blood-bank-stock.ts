@@ -60,7 +60,7 @@ export async function upsertBloodBankStock(input: {
 }
 
 export async function listBloodBankStock(): Promise<
-  Array<{ bankId: string; bloodGroup: BloodGroup; unitsAvailable: number; source: string | null; updatedAt: string; fallbackCount: number; fulfilledCount: number }>
+  Array<{ bankId: string; bloodGroup: BloodGroup; unitsAvailable: number; source: string | null; updatedAt: string; fallbackCount: number; fulfilledCount: number; reservedUnits: number }>
 > {
   if (!(await ready())) {
     return memListBloodBankStock().map((s) => ({
@@ -71,6 +71,7 @@ export async function listBloodBankStock(): Promise<
       updatedAt: s.updatedAt,
       fallbackCount: s.fallbackCount ?? 0,
       fulfilledCount: s.fulfilledCount ?? 0,
+      reservedUnits: s.reservedUnits ?? 0,
     }));
   }
   const { rows } = await getPool().query<{
@@ -81,8 +82,9 @@ export async function listBloodBankStock(): Promise<
     updated_at: Date;
     fallback_count: number;
     fulfilled_count: number;
+    reserved_units: number;
   }>(
-    `SELECT bank_id, blood_group, units_available, source, updated_at, fallback_count, fulfilled_count
+    `SELECT bank_id, blood_group, units_available, source, updated_at, fallback_count, fulfilled_count, reserved_units
        FROM blood_bank_stock ORDER BY updated_at DESC`,
   );
   return rows.map((r) => ({
@@ -93,6 +95,7 @@ export async function listBloodBankStock(): Promise<
     updatedAt: r.updated_at.toISOString(),
     fallbackCount: r.fallback_count ?? 0,
     fulfilledCount: r.fulfilled_count ?? 0,
+    reservedUnits: r.reserved_units ?? 0,
   }));
 }
 
@@ -234,8 +237,10 @@ export async function recordRequestFulfilledBank(input: {
   if (!code || !input.bankId) return false;
   if (!Number.isInteger(input.unitsUsed) || input.unitsUsed < 1) return false;
   if (!(await ready())) {
+    memReleaseBankStockReservation(code);
     return memRecordRequestFulfilledBank({ ...input, code });
   }
+  await releaseBankStockReservation(code).catch(() => undefined);
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
@@ -294,9 +299,6 @@ export async function recordRequestFulfilledBank(input: {
     const same =
       request.fulfilled_bank_id === input.bankId &&
       request.fulfilled_bank_group === input.bloodGroup;
-    const reservedSame =
-      request.reserved_bank_id === input.bankId &&
-      request.reserved_bank_group === input.bloodGroup;
     const eligible = isFulfilledOrArranged(request.status, request.outcome);
     const oldUnits = request.fulfilled_bank_units ?? 0;
     const credited = Boolean(request.bank_credited_at);
@@ -318,32 +320,18 @@ export async function recordRequestFulfilledBank(input: {
           [request.id, input.unitsUsed],
         );
       } else if (eligible) {
-        if (reservedSame) {
-          await client.query(
-            `UPDATE blood_bank_stock
-                SET fulfilled_count = fulfilled_count + 1,
-                    reserved_units = GREATEST(0, reserved_units - $3::int)
-              WHERE bank_id = $1::uuid AND blood_group = $2`,
-            [input.bankId, input.bloodGroup, input.unitsUsed],
-          );
-        } else {
-          await client.query(
-            `UPDATE blood_bank_stock
-                SET fulfilled_count = fulfilled_count + 1,
-                    units_available = units_available - $3::int
-              WHERE bank_id = $1::uuid AND blood_group = $2`,
-            [input.bankId, input.bloodGroup, input.unitsUsed],
-          );
-        }
+        await client.query(
+          `UPDATE blood_bank_stock
+              SET fulfilled_count = fulfilled_count + 1,
+                  units_available = units_available - $3::int
+            WHERE bank_id = $1::uuid AND blood_group = $2`,
+          [input.bankId, input.bloodGroup, input.unitsUsed],
+        );
         await client.query(
           `UPDATE blood_requests
-              SET fulfilled_bank_units = $2, bank_credited_at = now(),
-                  reserved_bank_id = CASE WHEN $3::boolean THEN NULL ELSE reserved_bank_id END,
-                  reserved_bank_group = CASE WHEN $3::boolean THEN NULL ELSE reserved_bank_group END,
-                  reserved_bank_units = CASE WHEN $3::boolean THEN NULL ELSE reserved_bank_units END,
-                  bank_reserved_at = CASE WHEN $3::boolean THEN NULL ELSE bank_reserved_at END
+              SET fulfilled_bank_units = $2, bank_credited_at = now()
             WHERE id = $1::uuid`,
-          [request.id, input.unitsUsed, reservedSame],
+          [request.id, input.unitsUsed],
         );
       } else {
         await client.query(
@@ -356,23 +344,13 @@ export async function recordRequestFulfilledBank(input: {
         await client.query("ROLLBACK");
         return false;
       }
-      const oldReservedSame =
-        request.reserved_bank_id === request.fulfilled_bank_id &&
-        request.reserved_bank_group === request.fulfilled_bank_group;
       if (credited && request.fulfilled_bank_id && request.fulfilled_bank_group) {
         await client.query(
           `UPDATE blood_bank_stock
               SET fulfilled_count = GREATEST(0, fulfilled_count - 1),
-                  units_available = units_available + $3::int,
-                  reserved_units = CASE WHEN $4::boolean THEN GREATEST(0, reserved_units - $5::int) ELSE reserved_units END
+                  units_available = units_available + $3::int
             WHERE bank_id = $1::uuid AND blood_group = $2`,
-          [
-            request.fulfilled_bank_id,
-            request.fulfilled_bank_group,
-            oldUnits,
-            oldReservedSame,
-            oldUnits,
-          ],
+          [request.fulfilled_bank_id, request.fulfilled_bank_group, oldUnits],
         );
       }
       await client.query(
@@ -380,58 +358,18 @@ export async function recordRequestFulfilledBank(input: {
             SET fulfilled_bank_id = $2::uuid,
                 fulfilled_bank_group = $3,
                 fulfilled_bank_units = $4::int,
-                bank_credited_at = CASE WHEN $5::boolean THEN now() ELSE NULL END,
-                reserved_bank_id = CASE WHEN $6::boolean THEN NULL ELSE reserved_bank_id END,
-                reserved_bank_group = CASE WHEN $6::boolean THEN NULL ELSE reserved_bank_group END,
-                reserved_bank_units = CASE WHEN $6::boolean THEN NULL ELSE reserved_bank_units END,
-                bank_reserved_at = CASE WHEN $6::boolean THEN NULL ELSE bank_reserved_at END
+                bank_credited_at = CASE WHEN $5::boolean THEN now() ELSE NULL END
           WHERE id = $1::uuid`,
-        [request.id, input.bankId, input.bloodGroup, input.unitsUsed, eligible, reservedSame],
+        [request.id, input.bankId, input.bloodGroup, input.unitsUsed, eligible],
       );
-      // release old reservation if bank changed
-      if (
-        request.reserved_bank_id &&
-        request.reserved_bank_id !== input.bankId
-      ) {
+      if (eligible) {
         await client.query(
           `UPDATE blood_bank_stock
-              SET reserved_units = GREATEST(0, reserved_units - $3::int),
-                  units_available = units_available + $3::int
+              SET fulfilled_count = fulfilled_count + 1,
+                  units_available = units_available - $3::int
             WHERE bank_id = $1::uuid AND blood_group = $2`,
-          [
-            request.reserved_bank_id,
-            request.reserved_bank_group,
-            request.reserved_bank_units ?? 0,
-          ],
+          [input.bankId, input.bloodGroup, input.unitsUsed],
         );
-        await client.query(
-          `UPDATE blood_requests
-              SET reserved_bank_id = NULL,
-                  reserved_bank_group = NULL,
-                  reserved_bank_units = NULL,
-                  bank_reserved_at = NULL
-            WHERE id = $1::uuid AND reserved_bank_id = $2::uuid`,
-          [request.id, request.reserved_bank_id],
-        );
-      }
-      if (eligible) {
-        if (reservedSame) {
-          await client.query(
-            `UPDATE blood_bank_stock
-                SET fulfilled_count = fulfilled_count + 1,
-                    reserved_units = GREATEST(0, reserved_units - $3::int)
-              WHERE bank_id = $1::uuid AND blood_group = $2`,
-            [input.bankId, input.bloodGroup, input.unitsUsed],
-          );
-        } else {
-          await client.query(
-            `UPDATE blood_bank_stock
-                SET fulfilled_count = fulfilled_count + 1,
-                    units_available = units_available - $3::int
-              WHERE bank_id = $1::uuid AND blood_group = $2`,
-            [input.bankId, input.bloodGroup, input.unitsUsed],
-          );
-        }
       }
     }
     await client.query("COMMIT");
@@ -456,70 +394,26 @@ export async function creditRecordedBloodBankForRequest(
     memCreditRecordedBloodBankForRequest(normalized);
     return;
   }
-  const client = await getPool().connect();
-  try {
-    await client.query("BEGIN");
-    const { rows } = await client.query<{
-      fulfilled_bank_id: string;
-      fulfilled_bank_group: BloodGroup;
-      fulfilled_bank_units: number | null;
-      reserved_bank_id: string | null;
-      reserved_bank_group: BloodGroup | null;
-    }>(
-      `SELECT fulfilled_bank_id, fulfilled_bank_group, fulfilled_bank_units,
-              reserved_bank_id, reserved_bank_group
-         FROM blood_requests
+  await getPool().query(
+    `WITH claimed AS (
+       UPDATE blood_requests
+          SET bank_credited_at = now()
         WHERE upper(short_code) = $1
           AND fulfilled_bank_id IS NOT NULL
           AND fulfilled_bank_group IS NOT NULL
           AND bank_credited_at IS NULL
           AND (status = 'FULFILLED' OR outcome = 'ARRANGED')
-        FOR UPDATE`,
-      [normalized],
-    );
-    const r = rows[0];
-    if (!r) {
-      await client.query("ROLLBACK");
-      return;
-    }
-    const unitsUsed = r.fulfilled_bank_units ?? 0;
-    const reservedSame =
-      r.reserved_bank_id === r.fulfilled_bank_id &&
-      r.reserved_bank_group === r.fulfilled_bank_group;
-    await client.query(
-      `UPDATE blood_requests
-          SET bank_credited_at = now(),
-              reserved_bank_id = CASE WHEN $2::boolean THEN NULL ELSE reserved_bank_id END,
-              reserved_bank_group = CASE WHEN $2::boolean THEN NULL ELSE reserved_bank_group END,
-              reserved_bank_units = CASE WHEN $2::boolean THEN NULL ELSE reserved_bank_units END,
-              bank_reserved_at = CASE WHEN $2::boolean THEN NULL ELSE bank_reserved_at END
-        WHERE upper(short_code) = $1`,
-      [normalized, reservedSame],
-    );
-    if (reservedSame) {
-      await client.query(
-        `UPDATE blood_bank_stock
-            SET fulfilled_count = fulfilled_count + 1,
-                reserved_units = GREATEST(0, reserved_units - $3::int)
-          WHERE bank_id = $1::uuid AND blood_group = $2`,
-        [r.fulfilled_bank_id, r.fulfilled_bank_group, unitsUsed],
-      );
-    } else {
-      await client.query(
-        `UPDATE blood_bank_stock
-            SET fulfilled_count = fulfilled_count + 1,
-                units_available = GREATEST(0, units_available - $3::int)
-          WHERE bank_id = $1::uuid AND blood_group = $2`,
-        [r.fulfilled_bank_id, r.fulfilled_bank_group, unitsUsed],
-      );
-    }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+        RETURNING fulfilled_bank_id, fulfilled_bank_group,
+                  COALESCE(fulfilled_bank_units, 0) AS units_used
+     )
+     UPDATE blood_bank_stock s
+        SET fulfilled_count = s.fulfilled_count + 1,
+            units_available = GREATEST(0, s.units_available - c.units_used)
+       FROM claimed c
+      WHERE s.bank_id = c.fulfilled_bank_id
+        AND s.blood_group = c.fulfilled_bank_group`,
+    [normalized],
+  );
 }
 
 /** Requests closed as fulfilled or arranged with no bank recorded. */
