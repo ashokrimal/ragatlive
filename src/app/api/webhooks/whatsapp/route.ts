@@ -3,6 +3,8 @@ import { claimWhatsAppMessage, recordWhatsAppDelivery } from "@/server/db";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import { handleIncomingMessage } from "@/features/whatsapp/handlers";
 import { sendWhatsAppButtons, sendWhatsAppText } from "@/features/whatsapp/client";
+import { dictionaries } from "@/shared/i18n";
+import type { Lang } from "@/shared/i18n";
 import {
   SIGNATURE_HEADER,
   verifyMetaSignature,
@@ -151,20 +153,22 @@ export async function POST(request: Request) {
             // Voice notes are not transcribed (no transcription service). Offer
             // a button-based fallback so the sender can pick a quick action
             // instead of typing, and never create a request from a guess.
+            // WhatsApp sends no language code, so pick the language from the
+            // sender's phone country code (Nepal => Nepali), default English.
+            const isNe = /^\+?977/.test(from.replace(/\s/g, ""));
+            const lang: Lang = isNe ? "ne" : "en";
+            const t = dictionaries[lang].whatsappVoiceNote;
             const sent = await sendWhatsAppButtons(
               from,
-              "I can't listen to voice notes yet. Tap a button to get started, or type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+              t.fallbackText,
               [
-                { id: "HELP", title: "How to post" },
-                { id: "STATUS", title: "My request" },
-                { id: "BOARD", title: "Live board" },
+                { id: "HELP", title: t.buttonHowToPost },
+                { id: "STATUS", title: t.buttonMyRequest },
+                { id: "BOARD", title: t.buttonLiveBoard },
               ],
             );
             if (!sent) {
-              await sendWhatsAppText(
-                from,
-                "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
-              );
+              await sendWhatsAppText(from, t.fallbackTextNoButtons);
             }
           }
           continue;
