@@ -31,3 +31,17 @@ model CronRun {
   @@index([job, ranAt(sort: Desc)], map: "cron_runs_job_ran_idx")
   @@map("cron_runs")
 }
+
+// Audit log of request status changes.
+model RequestStatusChange {
+  id         String   @id @db.Uuid
+  requestId  String?  @map("request_id") @db.Uuid
+  shortCode  String   @map("short_code") @db.VarChar(8)
+  fromStatus String?  @map("from_status") @db.VarChar(12)
+  toStatus   String   @map("to_status") @db.VarChar(12)
+  actor      String?  @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([requestId, createdAt(sort: Desc)], map: "request_status_changes_request_idx")
+  @@map("request_status_changes")
+}
