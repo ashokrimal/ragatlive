@@ -290,6 +290,104 @@ export function parseScheduleText(input: string): AvailabilitySchedule | null {
   return sortSchedule(windows);
 }
 
+/** Build an ICS calendar file from an availability schedule. */
+export function buildAvailabilityIcs(
+  schedule: AvailabilitySchedule | null | undefined,
+  timeZone: string = SCHEDULE_TIMEZONE,
+): string {
+  const windows = normalizeSchedule(schedule);
+  const dayCodes = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+  const stamp = formatIcsUtc(new Date());
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//RagatLive//Donor Availability//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE",
+    `TZID:${timeZone}`,
+    "BEGIN:STANDARD",
+    "DTSTART:19700101T000000",
+    "TZOFFSETFROM:+0545",
+    "TZOFFSETTO:+0545",
+    "TZNAME:NPT",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+  ];
+  windows.forEach((window, index) => {
+    const start = window.start.replace(":", "");
+    let endDayOffset = 0;
+    let end = window.end;
+    if (end === "24:00") {
+      end = "00:00";
+      endDayOffset = 1;
+    }
+    const endClock = end.replace(":", "");
+    const refDate = nextWeekdayDate(window.day, timeZone);
+    const endDate = addDays(refDate, endDayOffset);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:ragatlive-availability-${window.day}-${start}-${index}@ragatlive`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;TZID=${timeZone}:${refDate}T${start}00`,
+      `DTEND;TZID=${timeZone}:${endDate}T${endClock}00`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${dayCodes[window.day]}`,
+      "SUMMARY:Available to donate blood",
+      "END:VEVENT",
+    );
+  });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+export const availabilityToIcs = buildAvailabilityIcs;
+export const exportAvailabilityIcs = buildAvailabilityIcs;
+export const buildAvailabilityCalendar = buildAvailabilityIcs;
+
+function formatIcsUtc(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`;
+}
+
+function nextWeekdayDate(day: number, timeZone: string): string {
+  const now = new Date();
+  for (let offset = 0; offset < 8; offset += 1) {
+    const candidate = new Date(now.getTime() + offset * 86_400_000);
+    if (weekdayIndex(candidate, timeZone) === day) {
+      return zonedDate(candidate, timeZone);
+    }
+  }
+  return zonedDate(now, timeZone);
+}
+
+function zonedDate(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  let year = "";
+  let month = "";
+  let day = "";
+  for (const part of parts) {
+    if (part.type === "year") year = part.value;
+    if (part.type === "month") month = part.value;
+    if (part.type === "day") day = part.value;
+  }
+  return `${year}${month}${day}`;
+}
+
+function addDays(yyyymmdd: string, days: number): string {
+  if (days === 0) return yyyymmdd;
+  const year = Number(yyyymmdd.slice(0, 4));
+  const month = Number(yyyymmdd.slice(4, 6));
+  const day = Number(yyyymmdd.slice(6, 8));
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}`;
+}
+
 /** Human-readable schedule summary; empty means no restriction. */
 export function formatSchedule(
   schedule: AvailabilitySchedule | null | undefined,

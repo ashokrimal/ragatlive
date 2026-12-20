@@ -734,6 +734,7 @@ export const en = {
       clear: "Match any time",
       saved: "Schedule saved.",
       cleared: "Schedule cleared. Matching any time.",
+      export: "Export to calendar",
       invalid: "Check that each day's end time is after its start time.",
       addWindow: "Add window",
       removeWindow: "Remove window",
