@@ -25,9 +25,12 @@ export function toPublicRequest(
     notes: request.notes,
     hospitalVerified: request.hospitalVerified ?? false,
     phoneVerified: request.phoneVerified ?? false,
-    hospitalConfirmedAt: request.hospitalConfirmedAt ?? null,
-    hospitalConfirmedByName: request.hospitalConfirmedByName ?? null,
-    hospitalConfirmedByRole: request.hospitalConfirmedByRole ?? null,
+    hospitalConfirmedAt:
+      request.status === "ACTIVE" ? (request.hospitalConfirmedAt ?? null) : null,
+    hospitalConfirmedByName:
+      request.status === "ACTIVE" ? (request.hospitalConfirmedByName ?? null) : null,
+    hospitalConfirmedByRole:
+      request.status === "ACTIVE" ? (request.hospitalConfirmedByRole ?? null) : null,
     createdAt: request.createdAt,
     fulfilledAt: request.fulfilledAt,
     expiresAt: request.expiresAt,

@@ -464,6 +464,9 @@ export const en = {
     hospitalListed: "Listed hospital",
     hospitalListedHint:
       "This hospital is on the admin list. Hospital staff have not confirmed this request.",
+    hospitalConfirmed: "Confirmed by hospital",
+    hospitalConfirmedHint:
+      "Hospital staff confirmed this request is real. The mark clears when the request closes.",
     shareActive:
       "🚨 {urgency} — {group} blood needed at {hospital}, {place}. {units} needed.\nLive status & contact: {url}",
     shareActiveComponent:

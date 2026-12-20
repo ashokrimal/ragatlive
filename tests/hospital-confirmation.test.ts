@@ -9,6 +9,7 @@ import {
   revokeHospitalConfirmation,
   isHospitalConfirmed,
   getHospitalConfirmation,
+  setRequestStatus,
 } from "../src/server/db";
 
 function clearMemoryStore() {
@@ -98,4 +99,50 @@ test("issue fails for a non-active request", async () => {
   const request = await seedRequest();
   await (await import("../src/server/db")).setRequestStatus(request.shortCode, "CANCELLED");
   assert.equal(await issueHospitalConfirmation(request.shortCode), null);
+});
+test("an expired token does not confirm", async () => {
+  clearMemoryStore();
+  const request = await seedRequest();
+  const issued = await issueHospitalConfirmation(request.shortCode, 0);
+  assert.ok(issued);
+  assert.equal(
+    await confirmHospitalRequest(request.shortCode, issued!.token, "Dr. X", "Nurse"),
+    false,
+  );
+});
+
+test("issue fails for a missing request", async () => {
+  clearMemoryStore();
+  assert.equal(await issueHospitalConfirmation("NOPE99"), null);
+});
+
+test("confirm is rejected once the request is closed", async () => {
+  clearMemoryStore();
+  const request = await seedRequest();
+  const issued = await issueHospitalConfirmation(request.shortCode);
+  assert.ok(issued);
+  await setRequestStatus(request.shortCode, "CANCELLED");
+  assert.equal(
+    await confirmHospitalRequest(request.shortCode, issued!.token, "Dr. X", "Nurse"),
+    false,
+  );
+  assert.equal(await isHospitalConfirmed(request.shortCode), false);
+});
+
+
+test("confirmation mark clears when the request closes", async () => {
+  clearMemoryStore();
+  const request = await seedRequest();
+  const issued = await issueHospitalConfirmation(request.shortCode);
+  assert.ok(issued);
+  assert.equal(
+    await confirmHospitalRequest(request.shortCode, issued!.token, "Dr. Sharma", "Consultant"),
+    true,
+  );
+  assert.equal(await isHospitalConfirmed(request.shortCode), true);
+  await setRequestStatus(request.shortCode, "FULFILLED");
+  assert.equal(await isHospitalConfirmed(request.shortCode), false);
+  const info = await getHospitalConfirmation(request.shortCode);
+  assert.equal(info.confirmed, false);
+  assert.equal(info.confirmedAt, null);
 });

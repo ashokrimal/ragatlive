@@ -837,6 +837,15 @@ export function RequestStatusView({
                     {t.card.hospitalListed}
                   </span>
                 )}
+                {request.hospitalConfirmedAt && (
+                  <span
+                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-900 align-middle"
+                    title={t.card.hospitalConfirmedHint}
+                    aria-label={`${t.card.hospitalConfirmed}. ${t.card.hospitalConfirmedHint}`}
+                  >
+                    {t.card.hospitalConfirmed}
+                  </span>
+                )}
                 {trust.requesterVerified ? (
                   <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-urgent align-middle">
                     {t.common.phoneVerified}

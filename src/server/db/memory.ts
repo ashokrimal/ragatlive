@@ -662,6 +662,9 @@ export function memSetRequestStatus(
     found.requesterWaId = null;
     found.hospitalConfirmationTokenHash = null;
     found.hospitalConfirmationExpiresAt = null;
+    found.hospitalConfirmedAt = null;
+    found.hospitalConfirmedByName = null;
+    found.hospitalConfirmedByRole = null;
     memReleaseBankStockReservation(found.shortCode);
   }
   if (previousStatus !== status) {
