@@ -2032,7 +2032,11 @@ export function memRecordDonorFulfillment(phone: string): void {
 export function memRecordDonorNoShow(phone: string): void {
   const normalized = normalizePhone(phone) ?? phone.trim();
   const donor = getStore().donors.find(
-    (d) => d.phone === normalized || d.waId === normalized,
+    (d) =>
+      d.phone === phone ||
+      d.phone === normalized ||
+      d.waId === phone ||
+      d.waId === normalized,
   );
   if (donor) {
     donor.noShowCount = (donor.noShowCount ?? 0) + 1;
