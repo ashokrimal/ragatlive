@@ -42,6 +42,7 @@ import {
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
 import { creditRecordedBloodBankForRequest, releaseBankStockReservation } from "./blood-bank-stock";
+import { recordRequestStatusChange } from "./request-status-audit";
 import { notifyRequesterStatusChange } from "@/server/notifications/request-status";
 import {
   memCancelForAbuse,
@@ -687,10 +688,11 @@ export async function markRequestEscalated(
 export async function setRequestStatus(
   code: string,
   status: RequestStatus,
+  actor: string | null = null,
 ): Promise<BloodRequest | null> {
   const existing = await getRequestByCode(code);
   if (!(await ready())) {
-    const updated = memSetRequestStatus(code, status);
+    const updated = memSetRequestStatus(code, status, actor);
     if (
       updated &&
       status === "FULFILLED" &&
@@ -740,6 +742,15 @@ export async function setRequestStatus(
     }
   }
   const updated = rows[0] ? mapRequest(rows[0]) : null;
+  if (updated && existing?.status && existing.status !== status) {
+    await recordRequestStatusChange({
+      shortCode: updated.shortCode,
+      requestId: updated.id,
+      fromStatus: existing.status,
+      toStatus: status,
+      actor,
+    }).catch(() => undefined);
+  }
   if (
     updated &&
     status === "FULFILLED" &&

@@ -255,6 +255,16 @@ interface MemoryAdminAuditEntry {
   metadata?: Record<string, unknown>;
 }
 
+interface MemoryRequestStatusChange {
+  id: string;
+  at: string;
+  shortCode: string;
+  requestId: string | null;
+  fromStatus: string | null;
+  toStatus: string;
+  actor: string | null;
+}
+
 interface MemoryDonorProof {
   id: string;
   donorId: string;
@@ -300,6 +310,7 @@ interface MemoryStore {
   donorAlerts: MemoryDonorAlert[];
   donorFeedback: MemoryDonorFeedback[];
   adminAuditLog: MemoryAdminAuditEntry[];
+  requestStatusChanges: MemoryRequestStatusChange[];
   donorProofs: MemoryDonorProof[];
   emailSuppressions: MemoryEmailSuppression[];
   bloodBankStock: MemoryBloodBankStock[];
@@ -329,6 +340,7 @@ function emptyStore(): MemoryStore {
     donorAlerts: [],
     donorFeedback: [],
     adminAuditLog: [],
+    requestStatusChanges: [],
     donorProofs: [],
     emailSuppressions: [],
     bloodBankStock: [],
@@ -362,6 +374,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.adminAuditLog ??= [];
+  g.__ragatLiveMemoryDb.requestStatusChanges ??= [];
   g.__ragatLiveMemoryDb.donorProofs ??= [];
   g.__ragatLiveMemoryDb.emailSuppressions ??= [];
   g.__ragatLiveMemoryDb.bloodBankStock ??= [];
@@ -610,12 +623,14 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
 export function memSetRequestStatus(
   code: string,
   status: RequestStatus,
+  actor: string | null = null,
 ): BloodRequest | null {
   const normalized = code.trim().toUpperCase();
   const found = getStore().requests.find(
     (r) => r.shortCode.toUpperCase() === normalized,
   );
   if (!found) return null;
+  const previousStatus = found.status;
   const wasActive = found.status === "ACTIVE";
   found.status = status;
   found.fulfilledAt = status === "FULFILLED" ? new Date().toISOString() : null;
@@ -643,6 +658,15 @@ export function memSetRequestStatus(
     found.hospitalConfirmationTokenHash = null;
     found.hospitalConfirmationExpiresAt = null;
     memReleaseBankStockReservation(found.shortCode);
+  }
+  if (previousStatus !== status) {
+    memRecordRequestStatusChange({
+      shortCode: found.shortCode,
+      requestId: found.id,
+      fromStatus: previousStatus,
+      toStatus: status,
+      actor,
+    });
   }
   return normalizeRequest(found);
 }
@@ -3820,6 +3844,50 @@ export function memListAdminAudit(limit = 200): Array<{
     .adminAuditLog.slice()
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, Math.max(1, limit))
+    .map((entry) => ({ ...entry }));
+}
+
+export function memRecordRequestStatusChange(entry: {
+  shortCode: string;
+  requestId?: string | null;
+  fromStatus?: string | null;
+  toStatus: string;
+  actor?: string | null;
+  at?: string;
+}): void {
+  const store = getStore();
+  store.requestStatusChanges.unshift({
+    id: makeId(),
+    at: entry.at ?? new Date().toISOString(),
+    shortCode: entry.shortCode,
+    requestId: entry.requestId ?? null,
+    fromStatus: entry.fromStatus ?? null,
+    toStatus: entry.toStatus,
+    actor: entry.actor ?? null,
+  });
+  if (store.requestStatusChanges.length > 1000) store.requestStatusChanges.length = 1000;
+}
+
+export function memListRequestStatusChanges(
+  shortCode: string,
+  limit = 200,
+): Array<{
+  id: string;
+  at: string;
+  shortCode: string;
+  requestId: string | null;
+  fromStatus: string | null;
+  toStatus: string;
+  actor: string | null;
+}> {
+  const safeLimit = Math.min(1000, Math.max(1, limit));
+  return getStore()
+    .requestStatusChanges.filter(
+      (entry) => entry.shortCode.toUpperCase() === shortCode.trim().toUpperCase(),
+    )
+    .slice()
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, safeLimit)
     .map((entry) => ({ ...entry }));
 }
 

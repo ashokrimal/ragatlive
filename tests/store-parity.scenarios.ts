@@ -30,7 +30,7 @@ type Candidate = ReturnType<typeof memListAlertCandidates>[number];
 export interface Store {
   createRequest(input: CreateInput): Promise<Request>;
   getRequestByCode(code: string): Promise<Request | null>;
-  setRequestStatus(code: string, status: Request["status"]): Promise<Request | null>;
+  setRequestStatus(code: string, status: Request["status"], actor?: string | null): Promise<Request | null>;
   updateRequestManage(code: string, patch: RequestPatch): Promise<Request | null>;
   registerDonor(input: RegisterInput): Promise<Donor>;
   getDonorByPhone(phone: string): Promise<Donor | null>;
