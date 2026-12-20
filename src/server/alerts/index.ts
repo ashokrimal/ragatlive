@@ -1,4 +1,5 @@
 import {
+  claimAlertDispatch,
   claimDonorAlerts,
   listAlertCandidates,
   listRetryableDonorAlerts,
@@ -125,8 +126,11 @@ export interface AlertDispatchResult {
   /** SMS fallback sends when WhatsApp/Telegram primary delivery fails. */
   smsFallbackSent: number;
   /** Why nothing was sent, when that is the case. */
-  skipped?: "not-configured" | "not-active" | "no-donors";
+  skipped?: "not-configured" | "not-active" | "no-donors" | "duplicate";
   email?: EmailAlertDispatchResult;
+  /** True when this trigger was a replay of an already-handled alert dispatch. */
+  idempotent?: boolean;
+  deduped?: boolean;
 }
 
 async function mapLimit<T, R>(
@@ -156,11 +160,52 @@ async function mapLimit<T, R>(
 export async function dispatchDonorAlerts(
   request: BloodRequest,
   origin: string,
-  options: { widen?: boolean } = {},
+  options: { widen?: boolean; idempotencyKey?: string | null; idempotency_key?: string | null; key?: string | null } | string = {},
 ): Promise<AlertDispatchResult> {
+  const resolvedOptions =
+    typeof options === "string" ? { idempotencyKey: options } : (options ?? {});
+  const widen = resolvedOptions.widen;
+  const rawKey =
+    resolvedOptions.idempotencyKey ??
+    resolvedOptions.idempotency_key ??
+    resolvedOptions.key ??
+    null;
+  const idempotencyKey =
+    typeof rawKey === "string" ? rawKey.trim().slice(0, 64) || null : null;
+
+  if (idempotencyKey) {
+    const claimed = await claimAlertDispatch(idempotencyKey);
+    if (!claimed) {
+      console.info(
+        `[ragatlive] donor alert dispatch deduped: ${idempotencyKey}`,
+      );
+      return {
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        telegramSent: 0,
+        telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
+        smsFallbackSent: 0,
+        email: {
+          configured: false,
+          matched: 0,
+          sent: 0,
+          failed: 0,
+          skipped: "duplicate",
+        },
+        idempotent: true,
+        deduped: true,
+        skipped: "duplicate",
+      };
+    }
+  }
+
   // Widened escalation alerts only go to donors who were not reached before;
   // email alerts are already sent once per matching donor at posting time.
-  const emailPromise = options.widen
+  const emailPromise = widen
     ? Promise.resolve({
         configured: false,
         matched: 0,
@@ -190,7 +235,7 @@ export async function dispatchDonorAlerts(
 
   try {
     const candidates = await listAlertCandidates(request, config.maxPerRequest, {
-      widen: options.widen,
+      widen: widen,
     });
 
     // Telegram has no approved-template requirement, so a Telegram donor is
@@ -232,6 +277,11 @@ export async function dispatchDonorAlerts(
     const targets = eligible.filter((candidate) =>
       claimed.has(`${candidate.phone}:${candidate.channel}`),
     );
+    if (targets.length === 0 && eligible.length > 0) {
+      console.info(
+        `[ragatlive] donor alert dispatch deduped: all ${eligible.length} donors already alerted`,
+      );
+    }
     const params = buildAlertParams(request, origin);
 
     let sent = 0;

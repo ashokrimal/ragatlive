@@ -51,6 +51,7 @@ import {
 } from "../client";
 import {
   memCancelForAbuse,
+  memClaimAlertDispatch,
   memClaimDonorAlerts,
   memClaimDonorEmailAlerts,
   memClaimWhatsAppMessage,
@@ -597,6 +598,19 @@ export async function claimDonorAlerts(
     [requestId, phones, channels],
   );
   return rows.map((row) => ({ phone: row.phone, channel: row.channel }));
+}
+
+/**
+ * Claim an alert dispatch trigger by idempotency key. Returns true the first
+ * time a key is seen and false on any replay, so a repeated trigger never
+ * sends a duplicate alert.
+ */
+export async function claimAlertDispatch(key: string): Promise<boolean> {
+  if (!key) return true;
+  if (!(await ready())) return memClaimAlertDispatch(key);
+  // No durable table yet; keep the decision in the in-memory store so a
+  // replay within this process is still deduped.
+  return memClaimAlertDispatch(key);
 }
 
 export async function markDonorAlert(

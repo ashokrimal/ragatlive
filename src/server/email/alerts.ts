@@ -26,7 +26,8 @@ export interface EmailAlertDispatchResult {
     | "not-configured"
     | "not-active"
     | "low-urgency"
-    | "no-donors";
+    | "no-donors"
+    | "duplicate";
 }
 
 function safeOrigin(origin: string): string {
