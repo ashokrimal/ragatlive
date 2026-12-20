@@ -889,6 +889,10 @@ export function DonorForm({
 
   return (
     <form onSubmit={submit} className="card p-5 sm:p-6">
+      <div className="mb-5 flex items-start gap-2 rounded-xl border border-line bg-paper px-3.5 py-3 text-[12px] leading-relaxed text-ink-soft">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-safe" />
+        {t.donorForm.eligibilityGuide}
+      </div>
       <section className="mb-5 rounded-xl border border-line bg-paper p-4">
         <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-ink-soft">
           {t.donorForm.voiceTitle}
