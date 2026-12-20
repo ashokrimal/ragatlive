@@ -19,3 +19,15 @@ model VerifiedHospital {
   @@index([district], map: "verified_hospitals_district_idx")
   @@map("verified_hospitals")
 }
+
+// One row per cron sweep attempt, shown on the operator page.
+model CronRun {
+  id      String   @id @db.Uuid
+  job     String   @db.VarChar(60)
+  status  String   @db.VarChar(10)
+  summary Json?
+  ranAt   DateTime @default(now()) @map("ran_at") @db.Timestamptz(6)
+
+  @@index([job, ranAt(sort: Desc)], map: "cron_runs_job_ran_idx")
+  @@map("cron_runs")
+}
