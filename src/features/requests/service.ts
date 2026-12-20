@@ -6,9 +6,11 @@ import {
   countActiveRequestsForPhone,
   createRequestDetailed,
   findRecentDuplicateRequest,
+  getRequestByCode,
   isPhoneVerified,
   isVerifiedHospital,
   findRequestByIdempotencyKey,
+  recordDonorNoShow,
 } from "@/server/db";
 import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
 import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -343,4 +345,21 @@ export async function createBloodRequest(
   const alerts = await dispatchDonorAlerts(request, options.origin);
 
   return { ok: true, request, alerts };
+}
+
+/**
+ * Report that a donor who was alerted for a request did not show up. Records
+ * the no-show against the donor's reliability record and re-alerts the next
+ * compatible donors for the still-open request.
+ */
+export async function reportDonorNoShow(
+  requestCode: string,
+  donorPhone: string,
+  origin: string,
+): Promise<{ request: BloodRequest; alerts: AlertDispatchResult } | null> {
+  const request = await getRequestByCode(requestCode);
+  if (!request || request.status !== "ACTIVE") return null;
+  await recordDonorNoShow(donorPhone);
+  const alerts = await dispatchDonorAlerts(request, origin);
+  return { request, alerts };
 }
