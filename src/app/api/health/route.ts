@@ -7,7 +7,8 @@ import {
   pingDatabase,
   poolStats,
 } from "@/server/db";
-import { emailAlertConfig } from "@/server/email/client";
+import { emailAlertConfig, emailDeliveryMode } from "@/server/email/client";
+import { resendWebhookConfigured } from "@/server/email/webhook";
 import { getSmsFailedSendCount, isSmsConfigured } from "@/server/sms";
 import { getBotMetrics, safeErrorName } from "@/server/metrics";
 import { bearerMatches } from "@/server/auth/cron";
@@ -154,6 +155,9 @@ export async function GET(request?: Request) {
         },
         donorEmailAlerts: {
           configured: emailAlerts.configured,
+          deliveryMode: emailDeliveryMode(),
+          testMode: Boolean(emailAlerts.testRecipient),
+          webhookConfigured: resendWebhookConfigured(),
           fromConfigured: Boolean(emailAlerts.from),
           maxPerRequest: emailAlerts.maxPerRequest,
           ...(emailDelivery ? { delivery: emailDelivery } : {}),

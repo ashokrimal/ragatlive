@@ -610,7 +610,7 @@ export const en = {
     channelWhatsapp: "WhatsApp",
     channelWhatsappHint: "Instant WhatsApp alerts",
     channelEmail: "Email only",
-    channelEmailHint: "High-urgency requests only",
+    channelEmailHint: "Critical and urgent requests, at most one email per request. Unsubscribe any time.",
     channelBoth: "Both",
     channelBothHint: "WhatsApp + high-urgency email",
     emailLabel: "Email address for urgent alerts",

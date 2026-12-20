@@ -459,6 +459,7 @@ export async function listEmailAlertCandidates(
         AND email_opt_in
         AND email IS NOT NULL
         AND email <> ''
+        AND NOT EXISTS (SELECT 1 FROM email_suppressions s WHERE s.email = lower(donors.email))
         AND blood_group = ANY($2::text[])
         AND phone <> $3
         AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')

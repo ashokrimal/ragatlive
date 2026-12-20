@@ -606,7 +606,7 @@ export const ne: PartialDict = {
     channelWhatsapp: "ह्वाट्सएप",
     channelWhatsappHint: "तुरुन्त ह्वाट्सएप सूचना",
     channelEmail: "इमेल मात्र",
-    channelEmailHint: "अति जरुरी अनुरोधका लागि मात्र",
+    channelEmailHint: "Critical and urgent requests, at most one email per request. Unsubscribe any time.",
     channelBoth: "दुवै",
     channelBothHint: "ह्वाट्सएप + अति जरुरी इमेल",
     emailLabel: "जरुरी सूचनाका लागि इमेल ठेगाना",
