@@ -266,6 +266,12 @@ interface MemoryDonorProof {
   viewedAt: string | null;
 }
 
+interface MemoryEmailSuppression {
+  email: string;
+  reason: string;
+  createdAt: string;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -283,6 +289,7 @@ interface MemoryStore {
   donorFeedback: MemoryDonorFeedback[];
   adminAuditLog: MemoryAdminAuditEntry[];
   donorProofs: MemoryDonorProof[];
+  emailSuppressions: MemoryEmailSuppression[];
   noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
@@ -309,6 +316,7 @@ function emptyStore(): MemoryStore {
     donorFeedback: [],
     adminAuditLog: [],
     donorProofs: [],
+    emailSuppressions: [],
     noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
@@ -339,6 +347,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.adminAuditLog ??= [];
   g.__ragatLiveMemoryDb.donorProofs ??= [];
+  g.__ragatLiveMemoryDb.emailSuppressions ??= [];
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
@@ -1703,6 +1712,7 @@ export function memListEmailAlertCandidates(
       if (!districtOk) return false;
       if (!d.isAvailable) return false;
       if (!d.emailOptIn || !d.email) return false;
+      if (memIsEmailSuppressed(d.email)) return false;
       if (!groups.includes(d.bloodGroup)) return false;
       if (d.phone === request.contactPhone) return false;
       if (
@@ -3801,4 +3811,31 @@ export function memListDonorProofs(): Array<Omit<MemoryDonorProof, "data">> {
 export function memMarkDonorProofViewed(donorId: string): void {
   const found = getStore().donorProofs.find((p) => p.donorId === donorId);
   if (found) found.viewedAt = new Date().toISOString();
+}
+
+
+export function memSuppressDonorEmail(email: string, reason: string): number {
+  const store = getStore();
+  const normalized = email.trim().toLowerCase();
+  const existing = store.emailSuppressions.find((s) => s.email === normalized);
+  if (!existing) {
+    store.emailSuppressions.push({
+      email: normalized,
+      reason,
+      createdAt: new Date().toISOString(),
+    });
+  }
+  let count = 0;
+  for (const donor of store.donors) {
+    if ((donor.email ?? "").toLowerCase() === normalized && donor.emailOptIn) {
+      donor.emailOptIn = false;
+      count += 1;
+    }
+  }
+  return count;
+}
+
+export function memIsEmailSuppressed(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  return getStore().emailSuppressions.some((s) => s.email === normalized);
 }

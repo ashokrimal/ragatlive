@@ -91,6 +91,7 @@ import {
   memMarkDonorPhoneVerified,
   memMarkDonorEmailAlert,
   memOptOutDonorEmail,
+  memSuppressDonorEmail,
   memRecordAbuseReport,
   memRecordDonorResponse,
   memRecordWhatsAppDelivery,
@@ -775,6 +776,26 @@ export async function updateDonorAlertPreferencesById(
   const refreshed = await getDonorById(id);
   if (refreshed) return refreshed;
   return rows[0] ? mapDonor(rows[0]) : null;
+}
+
+export async function suppressDonorEmail(
+  email: string,
+  reason: string,
+): Promise<number> {
+  if (!(await ready())) return memSuppressDonorEmail(email, reason);
+  const normalized = email.trim().toLowerCase();
+  await getPool().query(
+    `INSERT INTO email_suppressions (email, reason)
+     VALUES ($1, $2)
+     ON CONFLICT (email) DO NOTHING`,
+    [normalized, reason],
+  );
+  const { rowCount } = await getPool().query(
+    `UPDATE donors SET email_opt_in = false
+      WHERE lower(email) = $1 AND email_opt_in = true`,
+    [normalized],
+  );
+  return rowCount ?? 0;
 }
 
 export async function optOutDonorEmail(

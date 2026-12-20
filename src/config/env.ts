@@ -116,6 +116,15 @@ export function envProblems(): string[] {
     problems.push(`Discord is half-configured; missing ${missing.join(", ")}`);
   }
 
+  // Email is optional, but half-configured mail is a problem: the key alone
+  // sends nothing, and the sender alone cannot send.
+  const emailKey = optionalEnv("RESEND_API_KEY");
+  const emailFrom = optionalEnv("EMAIL_FROM");
+  if (Boolean(emailKey) !== Boolean(emailFrom)) {
+    const missing = !emailKey ? "RESEND_API_KEY" : "EMAIL_FROM";
+    problems.push(`Email is half-configured; missing ${missing}`);
+  }
+
   // CRON_SECRET and ALERT_SIGNING_SECRET are optional at boot: missing them
   // must not take the site down. Cron routes fail closed with 503 until the
   // secret is set, and unsubscribe tokens fall back to a per-process random

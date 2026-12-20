@@ -3,12 +3,14 @@ import { isSafeHttpUrl, maskEmail } from "@/shared/utils";
 export const EMAIL_API_KEY_VAR = "RESEND_API_KEY";
 export const EMAIL_FROM_VAR = "EMAIL_FROM";
 export const EMAIL_ALERT_MAX_VAR = "DONOR_EMAIL_ALERT_MAX";
+export const EMAIL_TEST_RECIPIENT_VAR = "EMAIL_TEST_RECIPIENT";
 export const DEFAULT_EMAIL_ALERT_MAX = 25;
 
 export interface EmailAlertConfig {
   configured: boolean;
   from: string | null;
   maxPerRequest: number;
+  testRecipient: string | null;
 }
 
 export type EmailDeliveryMode = "off" | "test" | "live";
@@ -19,8 +21,9 @@ export type EmailDeliveryMode = "off" | "test" | "live";
  * code that cannot arrive.
  */
 export function emailDeliveryMode(): EmailDeliveryMode {
-  const { configured, from } = emailAlertConfig();
+  const { configured, from, testRecipient } = emailAlertConfig();
   if (!configured) return "off";
+  if (testRecipient) return "test";
   return /resend\.dev/i.test(from ?? "") ? "test" : "live";
 }
 
@@ -45,6 +48,8 @@ export function emailAlertConfig(): EmailAlertConfig {
     configured: Boolean(apiKey && from),
     from,
     maxPerRequest,
+    testRecipient:
+      (process.env[EMAIL_TEST_RECIPIENT_VAR] ?? "").trim() || null,
   };
 }
 
@@ -95,6 +100,11 @@ export async function sendTransactionalEmail(input: {
       ? input.unsubscribeUrl
       : undefined;
 
+  const testRecipient = (process.env[EMAIL_TEST_RECIPIENT_VAR] ?? "").trim();
+  const recipient = testRecipient || input.to;
+  const subjectBase = input.subject.replace(/[\r\n]+/g, " ").slice(0, 160);
+  const subject = testRecipient ? `[TEST] ${subjectBase}` : subjectBase;
+
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -104,8 +114,8 @@ export async function sendTransactionalEmail(input: {
       },
       body: JSON.stringify({
         from,
-        to: [input.to],
-        subject: input.subject.replace(/[\r\n]+/g, " ").slice(0, 160),
+        to: [recipient],
+        subject,
         html: input.html,
         text: input.text,
         ...(safeUnsubscribe
