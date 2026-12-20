@@ -13,7 +13,7 @@ import {
 
 import { getActiveCountryPack } from "@/data/countries";
 import { translateServerMessage } from "@/shared/i18n";
-import type { AvailabilitySchedule } from "@/shared/availability";
+import { buildAvailabilityIcs, type AvailabilitySchedule } from "@/shared/availability";
 import type { BloodGroup } from "@/shared/types";
 import { isValidPhoneInput } from "@/shared/utils";
 import {
@@ -253,6 +253,17 @@ export function DeviceClaim() {
     }
   }
 
+  function downloadSchedule() {
+    const ics = buildAvailabilityIcs(donor?.availabilitySchedule);
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ragatlive-availability.ics";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function clearSchedule() {
     setScheduleRows(emptyWeek());
     setBusy(true);
@@ -460,6 +471,13 @@ export function DeviceClaim() {
                     className="btn btn-outline min-h-10 px-4 text-[12px] disabled:opacity-50"
                   >
                     {t.donorForm.schedule.clear}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadSchedule}
+                    className="btn btn-outline min-h-10 px-4 text-[12px]"
+                  >
+                    {t.donorForm.schedule.export}
                   </button>
                 </div>
               </div>
