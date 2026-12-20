@@ -25,7 +25,7 @@ export interface DonorOutcomeCounts {
 
 const RARE_BLOOD_GROUPS = new Set(["A-", "B-", "AB-", "O-"]);
 
-function isRareBloodGroup(bloodGroup: string | null | undefined): boolean {
+export function isRareBloodGroup(bloodGroup: string | null | undefined): boolean {
   return !!bloodGroup && RARE_BLOOD_GROUPS.has(bloodGroup);
 }
 
