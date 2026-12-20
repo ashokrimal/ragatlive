@@ -694,6 +694,8 @@ export const en = {
     availableBody: "You can be matched with urgent requests in your district.",
     pausedBody: "Alerts are paused. Toggle back on whenever you are ready.",
     toggleAria: "Toggle donor availability",
+    markDonated: "I donated",
+    donationRecorded: "Donation recorded. You are on a 90-day cooldown.",
     availabilityError: "Could not update availability. Try again.",
     availabilityToggleError: "Could not update availability. Try again.",
     availabilityToggleFailed: "Could not update availability. Try again.",
