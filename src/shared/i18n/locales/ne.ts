@@ -1110,6 +1110,14 @@ export const ne: PartialDict = {
     outcomeNotArranged: "व्यवस्था भएन",
     outcomeRecorded: "नतिजा रेकर्ड भयो।",
     outcomeDonorPhone: "रक्तदाताको फोन नम्बर",
+    feedbackTitle: "Rate donor help",
+    feedbackBody:
+      "Tell us if a donor truly helped. This improves donor ranking.",
+    feedbackDonorPhone: "Donor phone number",
+    feedbackHelpful: "This donor helped",
+    feedbackSubmit: "Send feedback",
+    feedbackThanks: "Thank you. Your feedback was saved.",
+    feedbackError: "Could not save feedback. Try again.",
     liveTitle: "तपाईंको अनुरोध सक्रिय भयो।",
     liveShare:
       "तलको लिङ्क आफ्नो WhatsApp समूहमा साझा गर्नुहोस् — यो आफैँ अपडेट हुन्छ।",
