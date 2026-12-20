@@ -1625,6 +1625,15 @@ export const en = {
     takeDown: "Take down",
     takenDown: "Taken down",
   },
+  whatsappVoiceNote: {
+    fallbackText:
+      "I can't listen to voice notes yet. Tap a button to get started, or type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+    fallbackTextNoButtons:
+      "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+    buttonHowToPost: "How to post",
+    buttonMyRequest: "My request",
+    buttonLiveBoard: "Live board",
+  },
   limitations: limitationsEn,
 };
 

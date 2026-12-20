@@ -5,7 +5,8 @@ import { POST } from "../src/app/api/webhooks/whatsapp/route";
 import { resetRateLimitClient } from "@/server/rate-limit";
 
 const SECRET = "test-app-secret";
-const FROM = "9779800000002";
+const NEPAL_FROM = "9779800000002";
+const OTHER_FROM = "14155550000";
 
 let originalFetch: typeof globalThis.fetch;
 
@@ -13,7 +14,7 @@ function sign(body: string) {
   return `sha256=${createHmac("sha256", SECRET).update(body, "utf8").digest("hex")}`;
 }
 
-function audioPayload(messageId: string) {
+function audioPayload(messageId: string, from: string) {
   return {
     object: "whatsapp_business_account",
     entry: [
@@ -24,7 +25,7 @@ function audioPayload(messageId: string) {
               messages: [
                 {
                   id: messageId,
-                  from: FROM,
+                  from: from,
                   type: "audio",
                   audio: { id: "media-123", mime_type: "audio/ogg" },
                 },
@@ -72,53 +73,60 @@ beforeEach(() => {
   resetRateLimitClient();
 });
 
-test("a WhatsApp voice note gets the button-based fallback and no request", async () => {
+function runAudio(from: string) {
   const calls: Array<{ body: Record<string, unknown> }> = [];
   globalThis.fetch = async (_url, init) => {
     calls.push({ body: JSON.parse(String(init?.body)) });
     return new Response("{}", { status: 200 });
   };
+  return { calls, from };
+}
 
-  const { status } = await post(audioPayload(`voice-${randomUUID()}`));
+test("a Nepal sender gets the Nepali fallback with buttons", async () => {
+  const { calls } = runAudio(NEPAL_FROM);
+  const { status } = await post(audioPayload(`voice-${randomUUID()}`, NEPAL_FROM));
   assert.equal(status, 200);
-
-  assert.equal(calls.length, 1, "one outbound message (buttons) was sent");
-  const payload = calls[0].body;
-  assert.equal(payload.type, "interactive");
-  const interactive = payload.interactive as {
+  assert.equal(calls.length, 1);
+  const interactive = (calls[0].body.interactive as {
     type: string;
     body: { text: string };
-    action: { buttons: Array<{ reply: { id: string } }> };
-  };
+    action: { buttons: Array<{ reply: { id: string; title: string } }> };
+  });
+  assert.equal(interactive.type, "button");
+  const ids = interactive.action.buttons.map((b) => b.reply.id);
+  assert.deepEqual(ids, ["HELP", "STATUS", "BOARD"]);
+  // Nepali text: contains Devanagari
+  assert.match(interactive.body.text, /[\u0900-\u097F]/);
+  assert.match(interactive.action.buttons[0].reply.title, /[\u0900-\u097F]/);
+});
+
+test("a non-Nepal sender gets the English fallback with buttons", async () => {
+  const { calls } = runAudio(OTHER_FROM);
+  const { status } = await post(audioPayload(`voice-${randomUUID()}`, OTHER_FROM));
+  assert.equal(status, 200);
+  assert.equal(calls.length, 1);
+  const interactive = (calls[0].body.interactive as {
+    type: string;
+    body: { text: string };
+    action: { buttons: Array<{ reply: { id: string; title: string } }> };
+  });
   assert.equal(interactive.type, "button");
   assert.match(interactive.body.text, /voice notes/i);
   const ids = interactive.action.buttons.map((b) => b.reply.id);
   assert.deepEqual(ids, ["HELP", "STATUS", "BOARD"]);
+  assert.equal(interactive.action.buttons[0].reply.title, "How to post");
 });
 
 test("a second voice note still gets the fallback (memory claim per id)", async () => {
-  const calls: Array<{ body: Record<string, unknown> }> = [];
-  globalThis.fetch = async (_url, init) => {
-    calls.push({ body: JSON.parse(String(init?.body)) });
-    return new Response("{}", { status: 200 });
-  };
-
-  const { status } = await post(audioPayload(`voice-${randomUUID()}`));
+  const { calls } = runAudio(NEPAL_FROM);
+  const { status } = await post(audioPayload(`voice-${randomUUID()}`, NEPAL_FROM));
   assert.equal(status, 200);
   assert.equal(calls.length, 1);
 });
 
 test("an unclear voice note never creates a request", async () => {
-  // The audio path never calls handleIncomingMessage, so no request is posted.
-  // This test just re-asserts the fallback shape for a Nepali-sounding sender id
-  // context (no transcription attempted).
-  const calls: Array<{ body: Record<string, unknown> }> = [];
-  globalThis.fetch = async (_url, init) => {
-    calls.push({ body: JSON.parse(String(init?.body)) });
-    return new Response("{}", { status: 200 });
-  };
-
-  const { status } = await post(audioPayload(`voice-${randomUUID()}`));
+  const { calls } = runAudio(OTHER_FROM);
+  const { status } = await post(audioPayload(`voice-${randomUUID()}`, OTHER_FROM));
   assert.equal(status, 200);
   assert.equal(calls.length, 1);
   const payload = calls[0].body as { type: string };

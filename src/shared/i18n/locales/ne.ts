@@ -1623,5 +1623,14 @@ export const ne: PartialDict = {
     takeDown: "हटाउनुहोस्",
     takenDown: "हटाइयो",
   },
+  whatsappVoiceNote: {
+    fallbackText:
+      "म अहिले भ्वाइस नोट सुन्न सक्दिनँ। सुरु गर्न बटन थिच्नुहोस्, वा आफ्नो अनुरोध टाइप गर्नुहोस्। उदाहरण: O+ रगत चाहियो लुम्बिनी अस्पताल बुटवल 98XXXXXXXX",
+    fallbackTextNoButtons:
+      "म अहिले भ्वाइस नोट सुन्न सक्दिनँ — कृपया आफ्नो अनुरोध टाइप गर्नुहोस्। उदाहरण: O+ रगत चाहियो लुम्बिनी अस्पताल बुटवल 98XXXXXXXX",
+    buttonHowToPost: "कसरी पोस्ट गर्ने",
+    buttonMyRequest: "मेरो अनुरोध",
+    buttonLiveBoard: "लाइभ बोर्ड",
+  },
   limitations: limitationsNe,
 };
