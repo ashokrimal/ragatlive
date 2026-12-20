@@ -143,6 +143,7 @@ export async function listAlertCandidates(
     location_consent: boolean;
     offer_count: number | null;
     fulfillment_count: number | null;
+    helpful_count: number | null;
     no_show_count: number | null;
     cooldown_violation_count: number | null;
     response_time_ms: number | null;
@@ -158,7 +159,7 @@ export async function listAlertCandidates(
             blood_group, district,
             last_donated_at, created_at, location_consent, location_lat, location_lng,
             whatsapp_opt_in, sms_opt_in, voice_opt_in, availability_schedule,
-            offer_count, fulfillment_count, no_show_count, cooldown_violation_count,
+            offer_count, fulfillment_count, helpful_count, no_show_count, cooldown_violation_count,
             age, weight_kg, health_ok, eligibility_confirmed_at,
             last_no_show_at, response_time_ms, avg_response_time_ms
        FROM donors
@@ -206,6 +207,7 @@ export async function listAlertCandidates(
     const tier = donorReliabilityTier({
       offerCount: row.offer_count,
       fulfillmentCount: row.fulfillment_count,
+      helpfulCount: row.helpful_count,
       noShowCount: row.no_show_count,
       cooldownViolationCount: row.cooldown_violation_count,
       lastNoShowAt: row.last_no_show_at
@@ -254,6 +256,7 @@ export async function listAlertCandidates(
     const aScore = donorReliabilityScore({
       offerCount: a.row.offer_count,
       fulfillmentCount: a.row.fulfillment_count,
+      helpfulCount: a.row.helpful_count,
       noShowCount: a.row.no_show_count,
       cooldownViolationCount: a.row.cooldown_violation_count,
       lastNoShowAt: a.row.last_no_show_at
@@ -264,6 +267,7 @@ export async function listAlertCandidates(
     const bScore = donorReliabilityScore({
       offerCount: b.row.offer_count,
       fulfillmentCount: b.row.fulfillment_count,
+      helpfulCount: b.row.helpful_count,
       noShowCount: b.row.no_show_count,
       cooldownViolationCount: b.row.cooldown_violation_count,
       lastNoShowAt: b.row.last_no_show_at

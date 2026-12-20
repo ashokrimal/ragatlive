@@ -1112,6 +1112,14 @@ export const en = {
     outcomeNotArranged: "Not arranged",
     outcomeRecorded: "Outcome recorded.",
     outcomeDonorPhone: "Donor phone number",
+    feedbackTitle: "Rate donor help",
+    feedbackBody:
+      "Tell us if a donor truly helped. This improves donor ranking.",
+    feedbackDonorPhone: "Donor phone number",
+    feedbackHelpful: "This donor helped",
+    feedbackSubmit: "Send feedback",
+    feedbackThanks: "Thank you. Your feedback was saved.",
+    feedbackError: "Could not save feedback. Try again.",
     liveTitle: "Your request is live.",
     liveShare:
       "Share the link below in your WhatsApp groups — it updates automatically.",

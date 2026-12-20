@@ -85,6 +85,9 @@ export function RequestStatusView({
   const [manageBusy, setManageBusy] = useState(false);
   const [manageMessage, setManageMessage] = useState<string | null>(null);
   const [donorPhoneInput, setDonorPhoneInput] = useState("");
+  const [feedbackDonorPhone, setFeedbackDonorPhone] = useState("");
+  const [feedbackHelpful, setFeedbackHelpful] = useState(true);
+  const [feedbackStatus, setFeedbackStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [offerOpen, setOfferOpen] = useState(false);
   const [offerName, setOfferName] = useState("");
   const [offerEta, setOfferEta] = useState(60);
@@ -369,6 +372,32 @@ export function RequestStatusView({
       setMarkError(t.requestStatus.errNetwork);
     } finally {
       setMarking(false);
+    }
+  }
+
+  async function submitFeedback(event: React.FormEvent) {
+    event.preventDefault();
+    if (!closeToken || !feedbackDonorPhone.trim()) return;
+    setFeedbackStatus("sending");
+    try {
+      const res = await fetch(`/api/requests/${request.shortCode}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          donorPhone: feedbackDonorPhone.trim(),
+          helpful: feedbackHelpful,
+          closeToken,
+        }),
+      });
+      const data = (await res.json()) as { ok?: boolean };
+      if (!res.ok || !data.ok) {
+        setFeedbackStatus("error");
+        return;
+      }
+      setFeedbackStatus("done");
+      setFeedbackDonorPhone("");
+    } catch {
+      setFeedbackStatus("error");
     }
   }
 
@@ -1248,6 +1277,57 @@ export function RequestStatusView({
             </div>
           )}
         </section>
+        {fulfilled && closeToken && (
+          <section className="card p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink-soft">
+              {t.requestStatus.feedbackTitle}
+            </p>
+            <p className="mt-1 text-[12px] text-ink-soft">
+              {t.requestStatus.feedbackBody}
+            </p>
+            {feedbackStatus === "done" ? (
+              <p className="mt-3 text-[13px] font-semibold text-safe">
+                {t.requestStatus.feedbackThanks}
+              </p>
+            ) : (
+              <form onSubmit={submitFeedback} className="mt-3 space-y-3">
+                <label className="block text-[12px] text-ink-soft">
+                  {t.requestStatus.feedbackDonorPhone}
+                  <input
+                    type="tel"
+                    value={feedbackDonorPhone}
+                    onChange={(e) => setFeedbackDonorPhone(e.target.value)}
+                    required
+                    className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-[13px]"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-[12px] text-ink">
+                  <input
+                    type="checkbox"
+                    checked={feedbackHelpful}
+                    onChange={(e) => setFeedbackHelpful(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  {t.requestStatus.feedbackHelpful}
+                </label>
+                {feedbackStatus === "error" && (
+                  <p className="text-[11px] font-medium text-blood">
+                    {t.requestStatus.feedbackError}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={feedbackStatus === "sending"}
+                  className="btn btn-blood min-h-11 px-4 text-[13px] disabled:opacity-60"
+                >
+                  {feedbackStatus === "sending"
+                    ? t.requestStatus.sending
+                    : t.requestStatus.feedbackSubmit}
+                </button>
+              </form>
+            )}
+          </section>
+        )}
         {/* Hospital district orientation map */}
         <section className="card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5 sm:px-6">

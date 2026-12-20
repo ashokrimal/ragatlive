@@ -15,6 +15,7 @@ export interface DonorOutcomeCounts {
   fulfillmentCount?: number | null;
   noShowCount?: number | null;
   cooldownViolationCount?: number | null;
+  helpfulCount?: number | null;
   lastNoShowAt?: string | null;
   /** Donor blood group, used to scope reputation for rare types. */
   bloodGroup?: string | null;
@@ -64,7 +65,8 @@ export function donorReliabilityScore(donor: DonorOutcomeCounts): number {
   const smoothing = rare ? 4 : 2;
   const base = (fulfillments + prior) / (total + smoothing);
   const penalty = cooldownViolations * 0.05;
-  const score = base - penalty;
+  const helpfulBonus = Math.min(Math.max(0, donor.helpfulCount ?? 0), 10) * 0.02;
+  const score = base + helpfulBonus - penalty;
   if (score < 0) return 0;
   if (score > 1) return 1;
   return score;
