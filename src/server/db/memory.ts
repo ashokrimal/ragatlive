@@ -2030,38 +2030,17 @@ export function memRecordDonorCheckIn(
   proofFileName: string | null = null,
 ): boolean {
   const normalized = normalizePhone(phone) ?? phone.trim();
-  let row = getStore().donorAlerts.find(
-    (a) => a.requestId === requestId && a.phone === normalized,
+  const row = getStore().donorAlerts.find(
+    (a) =>
+      a.requestId === requestId &&
+      (a.phone === normalized || a.phone === phone) &&
+      a.donorResponse === "OFFERED",
   );
-  if (!row) {
-    row = {
-      id: makeId(),
-      requestId,
-      phone: normalized,
-      status: "SENT",
-      error: null,
-      channel: "WHATSAPP",
-      createdAt: new Date().toISOString(),
-      messageId: null,
-      deliveryStatus: null,
-      deliveryError: null,
-      deliveryUpdatedAt: null,
-      donorResponse: status === "DONATED" ? "OFFERED" : null,
-      respondedAt: status === "DONATED" ? new Date().toISOString() : null,
-      checkedInAt: new Date().toISOString(),
-      checkInProofFileName: proofFileName,
-      retryCount: 0,
-      lastRetryAt: null,
-      lastRetryError: null,
-    };
-    getStore().donorAlerts.push(row);
-    return true;
-  }
+  if (!row) return false;
   if (!row.checkedInAt) row.checkedInAt = new Date().toISOString();
   if (proofFileName) row.checkInProofFileName = proofFileName;
-  if (status === "DONATED") {
-    row.donorResponse = "OFFERED";
-    if (!row.respondedAt) row.respondedAt = new Date().toISOString();
+  if (status === "DONATED" && !row.respondedAt) {
+    row.respondedAt = new Date().toISOString();
   }
   return true;
 }
