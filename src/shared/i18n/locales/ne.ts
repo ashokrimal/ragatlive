@@ -323,6 +323,8 @@ export const ne: PartialDict = {
     footerTerms: "सेवाका सर्तहरू",
     footerPrivacy: "गोपनीयता नीति",
     footerLimitations: "सीमाहरू",
+    footerRequestData: "अनुरोध डेटा केन्द्र",
+    footerDonorPrivacy: "रक्तदाता गोपनीयता केन्द्र",
     footerDiscord: "डिस्कोर्ड निर्देशन",
     footerTelegram: "टेलिग्राम निर्देशन",
     footerWhatsapp: "ह्वाट्सएप निर्देशन",

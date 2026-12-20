@@ -326,6 +326,8 @@ export const en = {
     footerTerms: "Terms of Service",
     footerPrivacy: "Privacy Policy",
     footerLimitations: "Limitations",
+    footerRequestData: "Request data center",
+    footerDonorPrivacy: "Donor privacy center",
     footerDiscord: "Discord instructions",
     footerTelegram: "Telegram instructions",
     footerWhatsapp: "WhatsApp instructions",
