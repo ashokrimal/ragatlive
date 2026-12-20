@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { claimWhatsAppMessage } from "@/server/db";
-import { rateLimit } from "@/server/rate-limit";
+import { LIMITS, rateLimit } from "@/server/rate-limit";
 import {
   handleDiscordInteraction,
+  isDiscordGuildInteraction,
   isNepaliDiscordInteraction,
   type DiscordInteraction,
 } from "@/features/discord/interactions";
@@ -74,6 +75,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Duplicate interaction." }, { status: 409 });
   }
 
+  // In a server, reply only to the person who ran the command. This keeps
+  // phone numbers, request codes and account details out of the public channel.
+  const ephemeral = isDiscordGuildInteraction(interaction);
+  const reply = (content: string) =>
+    NextResponse.json({
+      type: 4,
+      data: { content, ...(ephemeral ? { flags: 64 } : {}) },
+    });
+
   const user = interaction.member?.user ?? interaction.user;
   if (user?.id) {
     const allowed = await rateLimit(`discord:${user.id}`, {
@@ -81,21 +91,34 @@ export async function POST(request: Request) {
       windowMs: 60 * 60 * 1000,
     });
     if (!allowed.allowed) {
-      return NextResponse.json({
-        type: 4,
-        data: {
-          content: isNepaliDiscordInteraction(interaction)
-            ? "धेरै आदेशहरू। पछि फेरि प्रयास गर्नुहोस्।"
-            : "Too many commands. Try again later.",
-        },
-      });
+      return reply(
+        isNepaliDiscordInteraction(interaction)
+          ? "धेरै आदेशहरू। पछि फेरि प्रयास गर्नुहोस्।"
+          : "Too many commands. Try again later.",
+      );
+    }
+  }
+
+  // A server gets its own limit as well, so many members cannot together
+  // flood the bot.
+  if (ephemeral && interaction.guild_id) {
+    const allowed = await rateLimit(
+      `dcguild:${interaction.guild_id}`,
+      LIMITS.discordGuildPerHour,
+    );
+    if (!allowed.allowed) {
+      return reply(
+        isNepaliDiscordInteraction(interaction)
+          ? "यो सर्भरमा धेरै आदेशहरू। पछि फेरि प्रयास गर्नुहोस्।"
+          : "Too many commands in this server. Try again later.",
+      );
     }
   }
 
   const origin = new URL(request.url).origin;
   try {
     const content = await handleDiscordInteraction(interaction, origin);
-    return NextResponse.json({ type: 4, data: { content } });
+    return reply(content);
   } catch (error) {
     recordWebhookError("DISCORD", {
       reference: interaction.id,
@@ -107,13 +130,10 @@ export async function POST(request: Request) {
       command: interaction.data?.name,
       error: (error as Error).message,
     });
-    return NextResponse.json({
-      type: 4,
-      data: {
-        content: isNepaliDiscordInteraction(interaction)
-          ? "केही गडबड भयो। फेरि प्रयास गर्नुहोस्।"
-          : "Something went wrong. Please try again.",
-      },
-    });
+    return reply(
+      isNepaliDiscordInteraction(interaction)
+        ? "केही गडबड भयो। फेरि प्रयास गर्नुहोस्।"
+        : "Something went wrong. Please try again.",
+    );
   }
 }

@@ -54,6 +54,8 @@ export function telegramPreferredLang(
 
 export interface TelegramChat {
   id: number;
+  /** Telegram chat type: "private", "group", "supergroup" or "channel". */
+  type?: string;
 }
 
 export interface TelegramContact {
@@ -98,6 +100,51 @@ export function telegramSenderId(userId: number): string {
  * already understands (`start`, `help`, `done`), so the same commands work on
  * both channels.
  */
+/**
+ * Telegram reports group and supergroup chats with a negative id and a
+ * `type`. Both signals are checked so a stripped-down update is still recognised.
+ */
+export function isTelegramGroupChat(
+  chat: TelegramChat | undefined | null,
+): boolean {
+  if (!chat) return false;
+  if (chat.type === "group" || chat.type === "supergroup") return true;
+  return chat.id < 0;
+}
+
+/**
+ * Commands a group may use. These only read public information, so the reply
+ * cannot expose a phone number, request code or account detail to the group.
+ * Everything else (posting a request, registering a donor, linking an account,
+ * verification) stays in a private chat.
+ */
+export const TELEGRAM_GROUP_COMMANDS = [
+  "start",
+  "help",
+  "board",
+  "support",
+  "contributors",
+  "contribute",
+  "site",
+  "id",
+] as const;
+
+/** The lowercase command word of a slash command, or null for free text. */
+export function telegramCommandWord(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/")) return null;
+  const word = commandText(trimmed).split(/\s+/)[0]?.toLowerCase();
+  return word || null;
+}
+
+export function isTelegramGroupCommand(raw: string): boolean {
+  const word = telegramCommandWord(raw);
+  return word !== null && (TELEGRAM_GROUP_COMMANDS as readonly string[]).includes(word);
+}
+
+export const TELEGRAM_GROUP_PRIVATE_HINT =
+  "For privacy, send this in a private chat with the bot. Only public commands like /help and /board work in groups.";
+
 export function commandText(raw: string): string {
   return raw
     .trim()
@@ -246,6 +293,10 @@ export async function handleTelegramUpdate(
     // Stop the button's spinner first: Telegram shows it until this is called.
     await answerTelegramCallback(callback.id);
 
+    // Inline buttons belong to a private request or donor flow. Never act on
+    // one in a group, where the result would be public.
+    if (isTelegramGroupChat(callback.message?.chat)) return true;
+
     const chatId = callback.message?.chat?.id;
     const senderId = callback.from?.id;
     const data = callback.data?.trim();
@@ -267,7 +318,11 @@ export async function handleTelegramUpdate(
   const senderId = message?.from?.id;
   if (chatId === undefined || senderId === undefined) return false;
 
+  const inGroup = isTelegramGroupChat(message?.chat);
+
   if (message?.contact) {
+    // A shared contact is personal data. Never verify or reply in a group.
+    if (inGroup) return false;
     await handleTelegramContact(chatId, senderId, message.contact);
     return true;
   }
@@ -277,9 +332,25 @@ export async function handleTelegramUpdate(
   // Check this before the shared bot brain: the token is not a chat command.
   const verifyStart = text?.match(/^\/start(?:@\w+)?\s+verify_([A-Za-z0-9_-]{16,})$/);
   if (verifyStart) {
+    if (inGroup) {
+      await sendTelegramMessage(chatId, TELEGRAM_GROUP_PRIVATE_HINT);
+      return true;
+    }
     recordCommand("TELEGRAM", "start");
     await beginTelegramVerification(chatId, verifyStart[1]);
     return true;
+  }
+
+  // Group privacy mode: ignore ordinary chatter and act only on public
+  // commands. Private request/donor/verification flows must run in a direct
+  // chat with the bot, so nothing personal is posted to the group.
+  if (inGroup) {
+    if (!text || telegramCommandWord(text) === null) return false;
+    if (!isTelegramGroupCommand(text)) {
+      recordCommand("TELEGRAM", telegramMetricCommand(text));
+      await sendTelegramMessage(chatId, TELEGRAM_GROUP_PRIVATE_HINT);
+      return true;
+    }
   }
 
   const idMatch = text?.match(/^\/id(?:@\w+)?$/i);

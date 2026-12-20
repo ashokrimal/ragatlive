@@ -109,6 +109,13 @@ messages. The Telegram command menu is `TELEGRAM_COMMANDS` in
 `src/features/telegram/commands.ts`; `npm run telegram:webhook` sends it to
 Telegram together with the bot description.
 
+In a group, Telegram privacy mode ignores ordinary chatter and answers only
+public slash commands (`/start`, `/help`, `/board`, `/support`, `/contributors`,
+`/contribute`, `/site`, `/id`). Private flows (posting a request, registering
+or linking a donor, verification, shared contacts) are refused with a hint to
+message the bot privately. Turn on BotFather's privacy mode for the bot so
+Telegram sends it only commands and mentions.
+
 ### Discord bot
 
 `npm run discord:commands` registers the slash commands from
@@ -125,6 +132,10 @@ same links.
 
 The slash commands and the interactions endpoint need no other host: Discord
 posts to `/api/webhooks/discord` on the same deployment as the web app.
+
+In a server, every reply is ephemeral: only the person who ran the command
+sees it. This keeps phone numbers, request codes and account details out of
+the public channel. Direct messages get normal replies.
 
 ### Run the bot setup on each push
 

@@ -199,6 +199,10 @@ export const LIMITS = {
   webChatPerIp: { limit: 60, windowMs: 60_000 },
   whatsappMessagePerSender: { limit: 30, windowMs: 60_000 },
   telegramMessagePerSender: { limit: 30, windowMs: 60_000 },
+  // A busy group can have many members; cap the whole chat so one group
+  // cannot flood the bot or the logs.
+  telegramGroupPerChat: { limit: 20, windowMs: 60_000 },
+  discordGuildPerHour: { limit: 120, windowMs: 60 * 60_000 },
   relayPerSender: { limit: 20, windowMs: 60_000 },
   linkAttemptPerSender: { limit: 5, windowMs: 10 * 60_000 },
 } satisfies Record<string, RateLimitOptions>;

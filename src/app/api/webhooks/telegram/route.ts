@@ -3,6 +3,7 @@ import { claimWhatsAppMessage } from "@/server/db";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import {
   handleTelegramUpdate,
+  isTelegramGroupChat,
   type TelegramUpdate,
 } from "@/features/telegram/updates";
 import {
@@ -79,6 +80,20 @@ export async function POST(request: Request) {
     const allowed = await rateLimit(`tg:${senderId}`, LIMITS.telegramMessagePerSender);
     if (!allowed.allowed) {
       console.warn(`[ragatlive] rate limited Telegram sender ${senderId}`);
+      return NextResponse.json({ ok: true, rateLimited: true });
+    }
+  }
+
+  // Groups get a second limit for the whole chat, so many members cannot
+  // together flood the bot.
+  const chat =
+    update.message?.chat ??
+    update.edited_message?.chat ??
+    update.callback_query?.message?.chat;
+  if (isTelegramGroupChat(chat) && chat) {
+    const allowed = await rateLimit(`tggroup:${chat.id}`, LIMITS.telegramGroupPerChat);
+    if (!allowed.allowed) {
+      console.warn(`[ragatlive] rate limited Telegram group ${chat.id}`);
       return NextResponse.json({ ok: true, rateLimited: true });
     }
   }
