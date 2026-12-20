@@ -246,6 +246,15 @@ interface MemoryDonorFeedback {
   createdAt: string;
 }
 
+interface MemoryAdminAuditEntry {
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  target: string | null;
+  metadata?: Record<string, unknown>;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -261,6 +270,7 @@ interface MemoryStore {
   messages: MessageLog[];
   donorAlerts: MemoryDonorAlert[];
   donorFeedback: MemoryDonorFeedback[];
+  adminAuditLog: MemoryAdminAuditEntry[];
   noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
@@ -285,6 +295,7 @@ function emptyStore(): MemoryStore {
     messages: [],
     donorAlerts: [],
     donorFeedback: [],
+    adminAuditLog: [],
     noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
@@ -313,6 +324,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb ??= emptyStore();
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
+  g.__ragatLiveMemoryDb.adminAuditLog ??= [];
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
@@ -3693,4 +3705,39 @@ export function memSubmitDonorFeedback(
     if (donor) donor.helpfulCount = (donor.helpfulCount ?? 0) + 1;
   }
   return "saved";
+}
+
+
+export function memRecordAdminAudit(entry: {
+  at: string;
+  actor: string;
+  action: string;
+  target: string | null;
+  metadata?: Record<string, unknown>;
+}): void {
+  const store = getStore();
+  store.adminAuditLog.unshift({
+    id: makeId(),
+    at: entry.at,
+    actor: entry.actor,
+    action: entry.action,
+    target: entry.target,
+    metadata: entry.metadata,
+  });
+  if (store.adminAuditLog.length > 1000) store.adminAuditLog.length = 1000;
+}
+
+export function memListAdminAudit(limit = 200): Array<{
+  id: string;
+  at: string;
+  actor: string;
+  action: string;
+  target: string | null;
+  metadata?: Record<string, unknown>;
+}> {
+  return getStore()
+    .adminAuditLog.slice()
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, Math.max(1, limit))
+    .map((entry) => ({ ...entry }));
 }

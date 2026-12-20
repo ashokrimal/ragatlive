@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { recordAdminAudit } from "@/server/db";
 
 export const ADMIN_COOKIE_NAME = "ragatlive_admin";
 export const ADMIN_LOGIN_PATH = "/admin/login";
@@ -209,6 +210,7 @@ export function recordAdminAction(
   };
   auditLog.push(entry);
   while (auditLog.length > MAX_AUDIT_ENTRIES) auditLog.shift();
+  void recordAdminAudit(entry).catch(() => undefined);
   console.info("[admin:audit]", JSON.stringify(entry));
 }
 
