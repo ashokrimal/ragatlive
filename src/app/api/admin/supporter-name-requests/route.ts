@@ -68,7 +68,7 @@ export async function PATCH(request: Request) {
     const ok = await doneSupporterNameRequest(id);
     if (ok) {
       const actor = getAdminSessionFromRequest(request) ?? "api";
-      recordAdminAction(actor, "supporter_name_request.done", id);
+      await recordAdminAction(actor, "supporter_name_request.done", id);
     }
     return ok
       ? NextResponse.json({ ok: true, action })

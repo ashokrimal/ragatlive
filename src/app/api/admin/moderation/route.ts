@@ -82,12 +82,12 @@ export async function POST(request: Request) {
   if (action === "cancel") {
     const ok = await cancelForAbuse(shortCode);
     const actor = getAdminSessionFromRequest(request) ?? "api";
-    recordAdminAction(actor, "request.cancel_for_abuse", shortCode);
+    await recordAdminAction(actor, "request.cancel_for_abuse", shortCode);
     return NextResponse.json({ ok, action: "cancel", shortCode });
   }
   if (action === "dismiss") {
     const actor = getAdminSessionFromRequest(request) ?? "api";
-    recordAdminAction(actor, "report.dismiss", shortCode);
+    await recordAdminAction(actor, "report.dismiss", shortCode);
     // No persistent dismiss state yet; just acknowledge.
     return NextResponse.json({ ok: true, action: "dismiss", shortCode });
   }

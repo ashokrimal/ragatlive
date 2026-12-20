@@ -34,7 +34,7 @@ export async function fulfillRequestAction(formData: FormData): Promise<void> {
         unitsUsed,
       });
       if (ok) {
-        recordAdminAction(
+        await recordAdminAction(
           session,
           "blood_bank.record_fulfillment",
           code,

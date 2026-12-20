@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: Context) {
   }
   await markDonorProofViewed(proof.donorId).catch(() => undefined);
   const actor = getAdminSessionFromRequest(request) ?? "api";
-  recordAdminAction(actor, "donor_proof.view", proof.donorId);
+  await recordAdminAction(actor, "donor_proof.view", proof.donorId);
   return new NextResponse(new Uint8Array(proof.data), {
     headers: {
       "Content-Type": proof.mimeType,

@@ -64,7 +64,7 @@ export async function PATCH(request: Request) {
     const ok = await approveSponsorReport(id);
     if (ok) {
       const actor = getAdminSessionFromRequest(request) ?? "api";
-      recordAdminAction(actor, "sponsor.approve", id);
+      await recordAdminAction(actor, "sponsor.approve", id);
     }
     return ok
       ? NextResponse.json({ ok: true, action })
@@ -77,7 +77,7 @@ export async function PATCH(request: Request) {
     const ok = await hideSponsorReport(id);
     if (ok) {
       const actor = getAdminSessionFromRequest(request) ?? "api";
-      recordAdminAction(actor, "sponsor.hide", id);
+      await recordAdminAction(actor, "sponsor.hide", id);
     }
     return ok
       ? NextResponse.json({ ok: true, action })
