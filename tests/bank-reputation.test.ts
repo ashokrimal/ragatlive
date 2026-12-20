@@ -8,8 +8,11 @@ import {
   createRequest,
   listBloodBankStock,
   listMatchingBloodBankStock,
+  listRequestsAwaitingFulfilledBank,
+  markRequestEscalated,
   recordBloodBankFallback,
   recordBloodBankFulfillment,
+  recordRequestFulfilledBank,
   setRequestOutcome,
   setRequestStatus,
   upsertBloodBankStock,
@@ -83,19 +86,27 @@ test("fallback and fulfillment counts stay per blood group", async () => {
   assert.equal(oNeg.fulfilledCount, 1);
 });
 
-test("request fulfillment credits matching approved bank stock once", async () => {
+test("fulfillment without a recorded bank credits no bank", async () => {
   memResetStore();
-  const bank = await addPendingBloodBank({
-    name: "Outcome Bank",
+  const first = await addPendingBloodBank({
+    name: "First Bank",
     district: "Kathmandu",
     city: "Kathmandu",
     address: "A",
     phone: "+9779800000204",
   });
-  await approveBloodBank(bank.id);
-  await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "A+", unitsAvailable: 2 });
-  await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "O-", unitsAvailable: 2 });
-  await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "B+", unitsAvailable: 2 });
+  const second = await addPendingBloodBank({
+    name: "Second Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "B",
+    phone: "+9779800000205",
+  });
+  await approveBloodBank(first.id);
+  await approveBloodBank(second.id);
+  await upsertBloodBankStock({ bankId: first.id, bloodGroup: "A+", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: first.id, bloodGroup: "O-", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: second.id, bloodGroup: "A+", unitsAvailable: 2 });
 
   const request = await createRequest({
     bloodGroup: "A+",
@@ -104,25 +115,115 @@ test("request fulfillment credits matching approved bank stock once", async () =
     district: "Kathmandu",
     contactPhone: "9800000001",
   });
-  const updated = await setRequestStatus(request.shortCode, "FULFILLED");
-  assert.ok(updated);
   await setRequestStatus(request.shortCode, "FULFILLED");
 
   const stock = await listBloodBankStock();
-  const byGroup = (group: string) => stock.find((row) => row.bloodGroup === group);
-  assert.equal(byGroup("A+")?.fulfilledCount, 1);
-  assert.equal(byGroup("O-")?.fulfilledCount, 1);
-  assert.equal(byGroup("B+")?.fulfilledCount, 0);
+  assert.ok(stock.every((row) => row.fulfilledCount === 0));
 });
 
-test("arranged outcome credits matching bank stock and does not double count", async () => {
+test("recording the fulfilling bank credits only that bank and group once", async () => {
+  memResetStore();
+  const first = await addPendingBloodBank({
+    name: "Chosen Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "A",
+    phone: "+9779800000206",
+  });
+  const second = await addPendingBloodBank({
+    name: "Other Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "B",
+    phone: "+9779800000207",
+  });
+  await approveBloodBank(first.id);
+  await approveBloodBank(second.id);
+  await upsertBloodBankStock({ bankId: first.id, bloodGroup: "A+", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: first.id, bloodGroup: "O-", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: second.id, bloodGroup: "A+", unitsAvailable: 2 });
+
+  const request = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000002",
+  });
+  await setRequestStatus(request.shortCode, "FULFILLED");
+  assert.equal(
+    await recordRequestFulfilledBank({
+      code: request.shortCode,
+      bankId: first.id,
+      bloodGroup: "A+",
+    }),
+    true,
+  );
+  await setRequestStatus(request.shortCode, "FULFILLED");
+  await setRequestOutcome(request.shortCode, "ARRANGED");
+  await recordRequestFulfilledBank({
+    code: request.shortCode,
+    bankId: first.id,
+    bloodGroup: "A+",
+  });
+
+  const stock = await listBloodBankStock();
+  const firstA = stock.find((row) => row.bankId === first.id && row.bloodGroup === "A+");
+  const firstO = stock.find((row) => row.bankId === first.id && row.bloodGroup === "O-");
+  const secondA = stock.find((row) => row.bankId === second.id && row.bloodGroup === "A+");
+  assert.equal(firstA?.fulfilledCount, 1);
+  assert.equal(firstO?.fulfilledCount, 0);
+  assert.equal(secondA?.fulfilledCount, 0);
+});
+
+test("changing the recorded bank moves one fulfillment", async () => {
+  memResetStore();
+  const first = await addPendingBloodBank({
+    name: "Move From Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "A",
+    phone: "+9779800000208",
+  });
+  const second = await addPendingBloodBank({
+    name: "Move To Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "B",
+    phone: "+9779800000209",
+  });
+  await approveBloodBank(first.id);
+  await approveBloodBank(second.id);
+  await upsertBloodBankStock({ bankId: first.id, bloodGroup: "A+", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: second.id, bloodGroup: "A+", unitsAvailable: 2 });
+
+  const request = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000003",
+  });
+  await setRequestStatus(request.shortCode, "FULFILLED");
+  await recordRequestFulfilledBank({ code: request.shortCode, bankId: first.id, bloodGroup: "A+" });
+  await recordRequestFulfilledBank({ code: request.shortCode, bankId: second.id, bloodGroup: "A+" });
+  await recordRequestFulfilledBank({ code: request.shortCode, bankId: second.id, bloodGroup: "A+" });
+
+  const stock = await listBloodBankStock();
+  const firstRow = stock.find((row) => row.bankId === first.id);
+  const secondRow = stock.find((row) => row.bankId === second.id);
+  assert.equal(firstRow?.fulfilledCount, 0);
+  assert.equal(secondRow?.fulfilledCount, 1);
+});
+
+test("recording a bank before the arranged outcome credits once", async () => {
   memResetStore();
   const bank = await addPendingBloodBank({
     name: "Arranged Bank",
     district: "Kathmandu",
     city: "Kathmandu",
     address: "A",
-    phone: "+9779800000205",
+    phone: "+9779800000210",
   });
   await approveBloodBank(bank.id);
   await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "A+", unitsAvailable: 2 });
@@ -132,13 +233,106 @@ test("arranged outcome credits matching bank stock and does not double count", a
     hospitalName: "Test Hospital",
     city: "Kathmandu",
     district: "Kathmandu",
-    contactPhone: "9800000002",
+    contactPhone: "9800000004",
   });
+  assert.equal(
+    await recordRequestFulfilledBank({ code: request.shortCode, bankId: bank.id, bloodGroup: "A+" }),
+    true,
+  );
+  let stock = await listBloodBankStock();
+  assert.equal(stock[0]?.fulfilledCount, 0);
+
   await setRequestOutcome(request.shortCode, "ARRANGED");
   await setRequestStatus(request.shortCode, "FULFILLED");
   await setRequestOutcome(request.shortCode, "ARRANGED");
+  stock = await listBloodBankStock();
+  assert.equal(stock[0]?.fulfilledCount, 1);
+});
+
+test("rejects a bank outside the district, an incompatible group, missing stock, or an unapproved bank", async () => {
+  memResetStore();
+  const local = await addPendingBloodBank({
+    name: "Local Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "A",
+    phone: "+9779800000211",
+  });
+  await approveBloodBank(local.id);
+  await upsertBloodBankStock({ bankId: local.id, bloodGroup: "A+", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: local.id, bloodGroup: "O-", unitsAvailable: 2 });
+  await upsertBloodBankStock({ bankId: local.id, bloodGroup: "B+", unitsAvailable: 2 });
+  const remote = await addPendingBloodBank({
+    name: "Remote Bank",
+    district: "Pokhara",
+    city: "Pokhara",
+    address: "A",
+    phone: "+9779800000212",
+  });
+  await approveBloodBank(remote.id);
+  await upsertBloodBankStock({ bankId: remote.id, bloodGroup: "A+", unitsAvailable: 2 });
+  const pending = await addPendingBloodBank({
+    name: "Pending Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "B",
+    phone: "+9779800000213",
+  });
+  await upsertBloodBankStock({ bankId: pending.id, bloodGroup: "A+", unitsAvailable: 2 });
+
+  const request = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000005",
+  });
+  await setRequestStatus(request.shortCode, "FULFILLED");
+
+  assert.equal(await recordRequestFulfilledBank({ code: request.shortCode, bankId: remote.id, bloodGroup: "A+" }), false);
+  assert.equal(await recordRequestFulfilledBank({ code: request.shortCode, bankId: local.id, bloodGroup: "B+" }), false);
+  assert.equal(await recordRequestFulfilledBank({ code: request.shortCode, bankId: local.id, bloodGroup: "A-" }), false);
+  assert.equal(await recordRequestFulfilledBank({ code: request.shortCode, bankId: pending.id, bloodGroup: "A+" }), false);
+  assert.equal(await recordRequestFulfilledBank({ code: "UNKNOWN", bankId: local.id, bloodGroup: "A+" }), false);
 
   const stock = await listBloodBankStock();
-  const row = stock.find((s) => s.bloodGroup === "A+");
-  assert.equal(row?.fulfilledCount, 1);
+  assert.ok(stock.every((row) => row.fulfilledCount === 0));
+});
+
+test("lists escalated closed requests waiting for a bank record", async () => {
+  memResetStore();
+  const bank = await addPendingBloodBank({
+    name: "Waiting Bank",
+    district: "Kathmandu",
+    city: "Kathmandu",
+    address: "A",
+    phone: "+9779800000214",
+  });
+  await approveBloodBank(bank.id);
+  await upsertBloodBankStock({ bankId: bank.id, bloodGroup: "A+", unitsAvailable: 2 });
+
+  const escalated = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000006",
+  });
+  await markRequestEscalated(escalated.id);
+  await setRequestStatus(escalated.shortCode, "FULFILLED");
+  const normal = await createRequest({
+    bloodGroup: "A+",
+    hospitalName: "Test Hospital",
+    city: "Kathmandu",
+    district: "Kathmandu",
+    contactPhone: "9800000007",
+  });
+  await setRequestStatus(normal.shortCode, "FULFILLED");
+
+  let awaiting = await listRequestsAwaitingFulfilledBank();
+  assert.deepEqual(awaiting.map((r) => r.shortCode), [escalated.shortCode]);
+
+  await recordRequestFulfilledBank({ code: escalated.shortCode, bankId: bank.id, bloodGroup: "A+" });
+  awaiting = await listRequestsAwaitingFulfilledBank();
+  assert.equal(awaiting.length, 0);
 });
