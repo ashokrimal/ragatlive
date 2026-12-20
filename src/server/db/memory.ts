@@ -3935,6 +3935,7 @@ export function memRecordRequestFulfilledBank(input: {
   bloodGroup: BloodGroup;
   unitsUsed: number;
 }): boolean {
+  memReleaseBankStockReservation(input.code);
   const store = getStore();
   const code = input.code.trim().toUpperCase();
   const found = store.requests.find(
