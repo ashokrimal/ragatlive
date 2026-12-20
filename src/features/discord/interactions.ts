@@ -42,9 +42,22 @@ export interface DiscordInteraction {
   };
   member?: { user?: { id?: string; username?: string } };
   user?: { id?: string; username?: string };
+  /** Present when the command runs in a server; absent in a direct message. */
+  guild_id?: string;
   /** Discord sends the user's locale, e.g. "ne" or "en-US". */
   locale?: string;
   guild_locale?: string;
+}
+
+/**
+ * Discord includes `guild_id` for every server interaction and omits it in a
+ * direct message. Server replies are made ephemeral so phone numbers, request
+ * codes and account details are never posted to the whole server.
+ */
+export function isDiscordGuildInteraction(
+  interaction: DiscordInteraction,
+): boolean {
+  return typeof interaction.guild_id === "string" && interaction.guild_id.trim().length > 0;
 }
 
 const HELP_EN = [
