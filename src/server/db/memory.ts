@@ -255,6 +255,17 @@ interface MemoryAdminAuditEntry {
   metadata?: Record<string, unknown>;
 }
 
+interface MemoryDonorProof {
+  id: string;
+  donorId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  data: Buffer;
+  uploadedAt: string;
+  viewedAt: string | null;
+}
+
 interface MemoryStore {
   requests: BloodRequest[];
   donors: Donor[];
@@ -271,6 +282,7 @@ interface MemoryStore {
   donorAlerts: MemoryDonorAlert[];
   donorFeedback: MemoryDonorFeedback[];
   adminAuditLog: MemoryAdminAuditEntry[];
+  donorProofs: MemoryDonorProof[];
   noShowDisputes: MemoryNoShowDispute[];
   donorEmailAlerts: MemoryDonorEmailAlert[];
   donorOffers: MemoryDonorOffer[];
@@ -296,6 +308,7 @@ function emptyStore(): MemoryStore {
     donorAlerts: [],
     donorFeedback: [],
     adminAuditLog: [],
+    donorProofs: [],
     noShowDisputes: [],
     donorEmailAlerts: [],
     donorOffers: [],
@@ -325,6 +338,7 @@ function getStore(): MemoryStore {
   g.__ragatLiveMemoryDb.donorEmailAlerts ??= [];
   g.__ragatLiveMemoryDb.donorOffers ??= [];
   g.__ragatLiveMemoryDb.adminAuditLog ??= [];
+  g.__ragatLiveMemoryDb.donorProofs ??= [];
   g.__ragatLiveMemoryDb.demandForecasts ??= [];
   g.__ragatLiveMemoryDb.predictiveAlerts ??= [];
   g.__ragatLiveMemoryDb.contactRelays ??= [];
@@ -3740,4 +3754,51 @@ export function memListAdminAudit(limit = 200): Array<{
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, Math.max(1, limit))
     .map((entry) => ({ ...entry }));
+}
+
+
+export function memUpsertDonorProof(input: {
+  donorId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  data: Buffer;
+}): void {
+  const store = getStore();
+  store.donorProofs = store.donorProofs.filter((p) => p.donorId !== input.donorId);
+  store.donorProofs.push({
+    id: makeId(),
+    donorId: input.donorId,
+    fileName: input.fileName,
+    mimeType: input.mimeType,
+    sizeBytes: input.sizeBytes,
+    data: Buffer.from(input.data),
+    uploadedAt: new Date().toISOString(),
+    viewedAt: null,
+  });
+}
+
+export function memGetDonorProof(donorId: string): MemoryDonorProof | null {
+  const found = getStore().donorProofs.find((p) => p.donorId === donorId);
+  return found ? { ...found, data: Buffer.from(found.data) } : null;
+}
+
+export function memDeleteDonorProof(donorId: string): boolean {
+  const store = getStore();
+  const before = store.donorProofs.length;
+  store.donorProofs = store.donorProofs.filter((p) => p.donorId !== donorId);
+  return store.donorProofs.length < before;
+}
+
+export function memDonorHasProof(donorId: string): boolean {
+  return getStore().donorProofs.some((p) => p.donorId === donorId);
+}
+
+export function memListDonorProofs(): Array<Omit<MemoryDonorProof, "data">> {
+  return getStore().donorProofs.map(({ data: _data, ...rest }) => ({ ...rest }));
+}
+
+export function memMarkDonorProofViewed(donorId: string): void {
+  const found = getStore().donorProofs.find((p) => p.donorId === donorId);
+  if (found) found.viewedAt = new Date().toISOString();
 }

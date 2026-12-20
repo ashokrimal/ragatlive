@@ -27,3 +27,4 @@ export * from "./repositories/supporter-name-requests";
 export * from "./repositories/cron-runs";
 export * from "./repositories/data-requests";
 export * from "./repositories/admin-audit";
+export * from "./repositories/donor-proofs";
