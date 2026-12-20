@@ -415,6 +415,7 @@ They are not linked from the public site.
 | `/admin/moderation` | Reported requests |
 | `/admin/hospitals` | Verified hospital list |
 | `/admin/analytics` | Anonymous usage and impact totals |
+| `/admin/blood-banks` | Blood-bank stock with fallback and fulfillment counts per blood group |
 
 ## Testing
 
@@ -460,4 +461,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-20

@@ -3892,14 +3892,41 @@ export function memListBloodBankStock(): MemoryBloodBankStock[] {
 }
 
 
-export function memRecordBloodBankFallback(bankId: string): void {
-  const store = getStore();
-  const rows = store.bloodBankStock.filter((s) => s.bankId === bankId);
-  for (const row of rows) row.fallbackCount = (row.fallbackCount ?? 0) + 1;
+export function memRecordBloodBankFallback(
+  bankId: string,
+  bloodGroup: string,
+): void {
+  const row = getStore().bloodBankStock.find(
+    (s) => s.bankId === bankId && s.bloodGroup === bloodGroup,
+  );
+  if (row) row.fallbackCount = (row.fallbackCount ?? 0) + 1;
 }
 
-export function memRecordBloodBankFulfillment(bankId: string): void {
+export function memRecordBloodBankFulfillment(
+  bankId: string,
+  bloodGroup: string,
+): void {
+  const row = getStore().bloodBankStock.find(
+    (s) => s.bankId === bankId && s.bloodGroup === bloodGroup,
+  );
+  if (row) row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+}
+
+export function memRecordBloodBankFulfillmentForRequest(input: {
+  district: string;
+  bloodGroup: string;
+}): void {
+  const compatible = (COMPATIBLE_GROUPS[input.bloodGroup as BloodGroup] ?? []) as string[];
+  if (compatible.length === 0) return;
   const store = getStore();
-  const rows = store.bloodBankStock.filter((s) => s.bankId === bankId);
-  for (const row of rows) row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+  const banks = new Map(
+    store.bloodBanks
+      .filter((b) => b.status === "APPROVED" && b.district === input.district)
+      .map((b) => [b.id, b]),
+  );
+  for (const row of store.bloodBankStock) {
+    if (!banks.has(row.bankId)) continue;
+    if (!compatible.includes(row.bloodGroup)) continue;
+    row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+  }
 }

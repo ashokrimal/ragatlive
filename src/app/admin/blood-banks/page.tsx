@@ -87,7 +87,17 @@ export default async function AdminBloodBanksPage() {
           return (
             <div key={`${row.bankId}-${row.bloodGroup}`} className="card p-3 text-sm">
               <span className="font-semibold">{bank?.name ?? row.bankId}</span>{" "}
-              · {row.bloodGroup} · {row.unitsAvailable} units · {row.updatedAt}
+              · {row.bloodGroup} · {row.unitsAvailable} units ·{" "}
+              {t.admin.bloodBankStockFallback.replace(
+                "{n}",
+                String(row.fallbackCount),
+              )}{" "}
+              ·{" "}
+              {t.admin.bloodBankStockFulfilled.replace(
+                "{n}",
+                String(row.fulfilledCount),
+              )}{" "}
+              · {row.updatedAt}
             </div>
           );
         })}
