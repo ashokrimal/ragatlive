@@ -93,6 +93,8 @@ export interface BloodRequest {
   countryCode?: string;
   /** Client-supplied idempotency key for request creation. */
   idempotencyKey?: string | null;
+  /** Set when a phone posts many requests in a short window. */
+  anomalyFlag?: boolean;
   createdAt: string;
   fulfilledAt: string | null;
   expiresAt: string;
