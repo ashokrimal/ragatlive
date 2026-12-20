@@ -1541,6 +1541,8 @@ export const ne: PartialDict = {
     bloodBankFulfillBank: "Blood bank that fulfilled",
     bloodBankFulfillSelect: "Choose a blood bank",
     bloodBankFulfillUnits: "Units used",
+    bloodBankFulfillFailed:
+      "ब्लड बैंक पूर्ति रेकर्ड गर्न सकिएन। बैंक समूह, प्रयोग भएको युनिट र उपलब्ध स्टक जाँच्नुहोस्।",
     bloodBankFulfillSave: "Record bank",
     bloodBankFulfillEmpty: "No closed or arranged request needs a bank record.",
     bloodBankFulfillNoStock: "No matching bank stock in this district.",

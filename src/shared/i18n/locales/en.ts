@@ -1543,6 +1543,8 @@ export const en = {
     bloodBankFulfillBank: "Blood bank that fulfilled",
     bloodBankFulfillSelect: "Choose a blood bank",
     bloodBankFulfillUnits: "Units used",
+    bloodBankFulfillFailed:
+      "Could not record the blood bank fulfillment. Check the bank group, units used, and available stock.",
     bloodBankFulfillSave: "Record bank",
     bloodBankFulfillEmpty: "No closed or arranged request needs a bank record.",
     bloodBankFulfillNoStock: "No matching bank stock in this district.",
