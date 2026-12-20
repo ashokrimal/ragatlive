@@ -23,7 +23,8 @@ This is the developer-facing list that used to sit on the public
   in memory and disappears when the process restarts.
 - **No full offline mode.** The site needs a network connection. Typed request
   and donor form values are saved as a draft on the device for 24 hours. A
-  request saved offline is queued on the device and sent again after reconnect.
+  request saved offline is queued on the device, sent again after reconnect,
+  and expires after 24 hours.
 - **No hospital inventory link.** RagatLive does not show real blood-bank
   stock. Call the bank to confirm units.
 

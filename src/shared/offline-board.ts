@@ -6,6 +6,7 @@
 export const OFFLINE_BOARD_KEY = "ragatlive.offlineBoard.v1";
 export const OFFLINE_REQUEST_QUEUE_KEY = "ragatlive.offlineRequestQueue.v1";
 export const OFFLINE_QUEUE_EVENT = "ragatlive:offline-queue-changed";
+export const OFFLINE_REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface OfflineBoardSnapshot {
   requests: unknown[];
@@ -40,6 +41,7 @@ export interface OfflineRejectedRequest {
 export interface OfflineFlushResult {
   sent: OfflineSentRequest[];
   rejected: OfflineRejectedRequest[];
+  expired: number;
   remaining: number;
 }
 
@@ -47,6 +49,7 @@ export interface OfflineFlushOptions {
   storage?: OfflineQueueStorage | null;
   fetchImpl?: typeof fetch;
   endpoint?: string;
+  now?: number;
 }
 
 function browserStorage(): OfflineQueueStorage | null {
@@ -95,19 +98,48 @@ export function saveOfflineBoard(snapshot: Omit<OfflineBoardSnapshot, "savedAt">
   }
 }
 
+function readOfflineQueue(
+  storage: OfflineQueueStorage | null,
+  now = Date.now(),
+): { queue: QueuedOfflineRequest[]; expired: number } {
+  if (!storage) return { queue: [], expired: 0 };
+  try {
+    const raw = storage.getItem(OFFLINE_REQUEST_QUEUE_KEY);
+    if (!raw) return { queue: [], expired: 0 };
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return { queue: [], expired: 0 };
+    const queue: QueuedOfflineRequest[] = [];
+    let expired = 0;
+    for (const item of parsed) {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        typeof item.id !== "string" ||
+        typeof item.createdAt !== "string" ||
+        !item.payload ||
+        typeof item.payload !== "object"
+      ) {
+        expired += 1;
+        continue;
+      }
+      const createdAt = Date.parse(item.createdAt);
+      if (!Number.isFinite(createdAt) || now - createdAt > OFFLINE_REQUEST_TTL_MS) {
+        expired += 1;
+        continue;
+      }
+      queue.push(item as QueuedOfflineRequest);
+    }
+    return { queue, expired };
+  } catch {
+    return { queue: [], expired: 0 };
+  }
+}
+
 export function loadOfflineQueue(
   storage?: OfflineQueueStorage | null,
+  now = Date.now(),
 ): QueuedOfflineRequest[] {
-  const target = resolveStorage(storage);
-  if (!target) return [];
-  try {
-    const raw = target.getItem(OFFLINE_REQUEST_QUEUE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as QueuedOfflineRequest[]) : [];
-  } catch {
-    return [];
-  }
+  return readOfflineQueue(resolveStorage(storage), now).queue;
 }
 
 export function saveOfflineQueue(
@@ -179,7 +211,10 @@ async function runFlush(options: OfflineFlushOptions): Promise<OfflineFlushResul
   const endpoint = options.endpoint ?? "/api/requests";
   const sent: OfflineSentRequest[] = [];
   const rejected: OfflineRejectedRequest[] = [];
-  const queue = loadOfflineQueue(storage);
+  const state = readOfflineQueue(storage, options.now);
+  const queue = state.queue;
+  const expired = state.expired;
+  if (expired > 0) saveOfflineQueue(queue, storage);
 
   for (const item of queue) {
     let response: Response;
@@ -191,7 +226,12 @@ async function runFlush(options: OfflineFlushOptions): Promise<OfflineFlushResul
       });
     } catch {
       // Network failure: keep this item and the rest for the next retry.
-      return { sent, rejected, remaining: loadOfflineQueue(storage).length };
+      return {
+        sent,
+        rejected,
+        expired,
+        remaining: loadOfflineQueue(storage, options.now).length,
+      };
     }
 
     let data: {
@@ -218,7 +258,12 @@ async function runFlush(options: OfflineFlushOptions): Promise<OfflineFlushResul
 
     if (response.status === 429 || response.status >= 500) {
       // Retryable failure: keep this item and stop to keep request order.
-      return { sent, rejected, remaining: loadOfflineQueue(storage).length };
+      return {
+        sent,
+        rejected,
+        expired,
+        remaining: loadOfflineQueue(storage, options.now).length,
+      };
     }
 
     // Rejected request (for example a validation error): drop it instead of
@@ -227,7 +272,12 @@ async function runFlush(options: OfflineFlushOptions): Promise<OfflineFlushResul
     removeOfflineRequestById(item.id, storage);
   }
 
-  return { sent, rejected, remaining: loadOfflineQueue(storage).length };
+  return {
+    sent,
+    rejected,
+    expired,
+    remaining: loadOfflineQueue(storage, options.now).length,
+  };
 }
 
 let activeFlush: Promise<OfflineFlushResult> | null = null;

@@ -33,6 +33,7 @@ export function OfflineRequestSync() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<SentRequest[]>([]);
   const [rejectedError, setRejectedError] = useState<string | null>(null);
+  const [expiredCount, setExpiredCount] = useState(0);
   const flushingRef = useRef(false);
 
   const runFlush = useCallback(async () => {
@@ -62,6 +63,7 @@ export function OfflineRequestSync() {
       if (result.rejected.length > 0) {
         setRejectedError(result.rejected[0]?.error ?? "");
       }
+      if (result.expired > 0) setExpiredCount(result.expired);
       setPending(result.remaining);
     } finally {
       flushingRef.current = false;
@@ -104,11 +106,18 @@ export function OfflineRequestSync() {
     };
   }, [runFlush]);
 
-  if (pending === 0 && sent.length === 0 && !rejectedError && !sending) {
+  if (
+    pending === 0 &&
+    sent.length === 0 &&
+    !rejectedError &&
+    expiredCount === 0 &&
+    !sending
+  ) {
     return null;
   }
 
-  const hasResult = sent.length > 0 || Boolean(rejectedError);
+  const hasResult =
+    sent.length > 0 || Boolean(rejectedError) || expiredCount > 0;
 
   return (
     <div
@@ -134,6 +143,11 @@ export function OfflineRequestSync() {
             <>
               <CheckCircle2 className="h-3.5 w-3.5 text-safe" aria-hidden />
               {t.common.offlineQueuedSent}
+            </>
+          ) : expiredCount > 0 && !rejectedError ? (
+            <>
+              <AlertCircle className="h-3.5 w-3.5 text-blood" aria-hidden />
+              {t.common.offlineQueuedExpired}
             </>
           ) : (
             <>
@@ -167,6 +181,7 @@ export function OfflineRequestSync() {
               onClick={() => {
                 setSent([]);
                 setRejectedError(null);
+                setExpiredCount(0);
               }}
               className="inline-flex min-h-9 items-center font-semibold text-ink-soft underline"
             >
@@ -185,6 +200,12 @@ export function OfflineRequestSync() {
           })}
         </p>
       )}
+      {expiredCount > 0 &&
+        (sending || pending > 0 || sent.length > 0 || rejectedError !== null) && (
+          <p className="mx-auto mt-1 max-w-5xl text-blood-dark">
+            {t.common.offlineQueuedExpired}
+          </p>
+        )}
     </div>
   );
 }
