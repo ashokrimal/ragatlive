@@ -11,6 +11,9 @@ import {
   isVerifiedHospital,
   findRequestByIdempotencyKey,
   recordDonorNoShow,
+  recordDonorCheckIn,
+  recordDonorFulfillment,
+  setRequestOutcomeByDonor,
 } from "@/server/db";
 import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
 import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -369,4 +372,27 @@ export async function reportDonorNoShow(
   await recordDonorNoShow(donorPhone);
   const alerts = await dispatchDonorAlerts(request, origin);
   return { request, alerts };
+}
+
+export async function recordDonorCheckInAtHospital(
+  requestCode: string,
+  donorPhone: string,
+  status: "AT_HOSPITAL" | "DONATED",
+  proofFileName: string | null = null,
+): Promise<BloodRequest | null> {
+  const request = await getRequestByCode(requestCode);
+  if (!request || request.status !== "ACTIVE") return null;
+  const ok = await recordDonorCheckIn(
+    request.id,
+    donorPhone,
+    status,
+    proofFileName,
+  );
+  if (!ok) return null;
+  if (status === "DONATED") {
+    await setRequestOutcomeByDonor(requestCode, donorPhone, "ARRANGED").catch(
+      () => undefined,
+    );
+  }
+  return request;
 }

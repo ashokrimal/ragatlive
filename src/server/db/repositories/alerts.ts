@@ -93,6 +93,7 @@ import {
   memOptOutDonorEmail,
   memRecordAbuseReport,
   memRecordDonorResponse,
+  memRecordDonorCheckIn,
   memRecordWhatsAppDelivery,
   memRegisterDonor,
   memSaveSession,
@@ -746,6 +747,35 @@ export async function recordDonorResponse(
     }
   }
   return ok;
+}
+
+/**
+ * Record a donor's check-in at the hospital ("at hospital" or "donated").
+ * Returns true when an alert row existed for this (request, donor).
+ */
+export async function recordDonorCheckIn(
+  requestId: string,
+  phone: string,
+  status: "AT_HOSPITAL" | "DONATED",
+  proofFileName: string | null = null,
+): Promise<boolean> {
+  const normalized = normalizePhone(phone) ?? phone.trim();
+  if (!(await ready())) {
+    return memRecordDonorCheckIn(requestId, normalized, status, proofFileName);
+  }
+  const donorResponse = status === "DONATED" ? "OFFERED" : null;
+  const { rowCount } = await getPool().query(
+    `INSERT INTO donor_alerts (id, request_id, phone, status, donor_response, responded_at, checked_in_at, check_in_proof_file_name)
+     VALUES ($4::uuid, $1::uuid, $2, 'SENT', $5, CASE WHEN $5 IS NOT NULL THEN now() ELSE NULL END, now(), $3)
+     ON CONFLICT (request_id, phone) DO UPDATE SET
+       checked_in_at = COALESCE(donor_alerts.checked_in_at, now()),
+       check_in_proof_file_name = COALESCE($3, donor_alerts.check_in_proof_file_name),
+       donor_response = COALESCE(donor_alerts.donor_response, $5),
+       responded_at = COALESCE(donor_alerts.responded_at, CASE WHEN $5 IS NOT NULL THEN now() ELSE NULL END)
+     RETURNING id`,
+    [requestId, normalized, proofFileName, makeId(), donorResponse],
+  );
+  return (rowCount ?? 0) > 0;
 }
 
 
