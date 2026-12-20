@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
+  getDonorByPhone,
   getRequestByCode,
+  listDonorResponses,
   submitDonorFeedback,
 } from "@/server/db";
 import crypto from "node:crypto";
@@ -8,6 +10,51 @@ import crypto from "node:crypto";
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ code: string }> };
+
+function closeTokenMatches(stored: string, provided: string): boolean {
+  const providedHash = provided
+    ? crypto.createHash("sha256").update(provided).digest("hex")
+    : "";
+  return (
+    stored.length > 0 &&
+    providedHash.length === stored.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(providedHash, "hex"),
+      Buffer.from(stored, "hex"),
+    )
+  );
+}
+
+export async function GET(request: Request, { params }: Context) {
+  const { code } = await params;
+  const found = await getRequestByCode(code);
+  if (!found) {
+    return NextResponse.json({ error: "Request not found." }, { status: 404 });
+  }
+  if (found.status !== "FULFILLED") {
+    return NextResponse.json(
+      { error: "Feedback is only accepted after fulfillment." },
+      { status: 409 },
+    );
+  }
+  const url = new URL(request.url);
+  const provided = (url.searchParams.get("closeToken") ?? "").trim();
+  if (!closeTokenMatches(found.closeTokenHash ?? "", provided)) {
+    return NextResponse.json({ error: "Invalid close token." }, { status: 403 });
+  }
+
+  const responses = await listDonorResponses(found.id);
+  const donors = await Promise.all(
+    responses.map(async (response) => {
+      const donor = await getDonorByPhone(response.phone).catch(() => null);
+      return {
+        phone: response.phone,
+        name: donor?.name ?? `Donor ${response.phone.slice(-4)}`,
+      };
+    }),
+  );
+  return NextResponse.json({ donors });
+}
 
 export async function POST(request: Request, { params }: Context) {
   const { code } = await params;
@@ -37,21 +84,16 @@ export async function POST(request: Request, { params }: Context) {
 
   // Gate on the close token issued at creation time.
   const provided = String(body.closeToken ?? "").trim();
-  const providedHash = provided
-    ? crypto.createHash("sha256").update(provided).digest("hex")
-    : "";
-  const stored = found.closeTokenHash ?? "";
-  const match =
-    stored.length > 0 &&
-    providedHash.length === stored.length &&
-    crypto.timingSafeEqual(
-      Buffer.from(providedHash, "hex"),
-      Buffer.from(stored, "hex"),
-    );
-  if (!match) {
+  if (!closeTokenMatches(found.closeTokenHash ?? "", provided)) {
     return NextResponse.json({ error: "Invalid close token." }, { status: 403 });
   }
 
-  const ok = await submitDonorFeedback(found.id, donorPhone, helpful);
-  return NextResponse.json({ ok });
+  const result = await submitDonorFeedback(found.id, donorPhone, helpful);
+  if (result === "error") {
+    return NextResponse.json(
+      { error: "Could not save feedback." },
+      { status: 500 },
+    );
+  }
+  return NextResponse.json({ ok: true, duplicate: result === "duplicate" });
 }

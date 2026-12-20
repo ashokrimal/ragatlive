@@ -86,6 +86,8 @@ export function RequestStatusView({
   const [manageMessage, setManageMessage] = useState<string | null>(null);
   const [donorPhoneInput, setDonorPhoneInput] = useState("");
   const [feedbackDonorPhone, setFeedbackDonorPhone] = useState("");
+  const [feedbackDonors, setFeedbackDonors] = useState<Array<{ phone: string; name: string }>>([]);
+  const [feedbackDonorsLoaded, setFeedbackDonorsLoaded] = useState(false);
   const [feedbackHelpful, setFeedbackHelpful] = useState(true);
   const [feedbackStatus, setFeedbackStatus] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [offerOpen, setOfferOpen] = useState(false);
@@ -374,6 +376,33 @@ export function RequestStatusView({
       setMarking(false);
     }
   }
+
+  useEffect(() => {
+    if (request.status !== "FULFILLED" || !closeToken) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/requests/${request.shortCode}/feedback?closeToken=${encodeURIComponent(closeToken)}`,
+          { cache: "no-store" },
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          donors?: Array<{ phone: string; name: string }>;
+        };
+        if (cancelled) return;
+        const donors = data.donors ?? [];
+        setFeedbackDonors(donors);
+        setFeedbackDonorsLoaded(true);
+        if (donors.length > 0) setFeedbackDonorPhone(donors[0].phone);
+      } catch {
+        /* keep manual input */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [request.status, request.shortCode, closeToken]);
 
   async function submitFeedback(event: React.FormEvent) {
     event.preventDefault();
@@ -1291,16 +1320,44 @@ export function RequestStatusView({
               </p>
             ) : (
               <form onSubmit={submitFeedback} className="mt-3 space-y-3">
-                <label className="block text-[12px] text-ink-soft">
-                  {t.requestStatus.feedbackDonorPhone}
-                  <input
-                    type="tel"
-                    value={feedbackDonorPhone}
-                    onChange={(e) => setFeedbackDonorPhone(e.target.value)}
-                    required
-                    className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-[13px]"
-                  />
-                </label>
+                {feedbackDonors.length > 0 ? (
+                  <fieldset className="space-y-2">
+                    <legend className="text-[12px] text-ink-soft">
+                      {t.requestStatus.feedbackPickDonor}
+                    </legend>
+                    {feedbackDonors.map((donor) => (
+                      <label
+                        key={donor.phone}
+                        className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] text-ink"
+                      >
+                        <input
+                          type="radio"
+                          name="feedbackDonor"
+                          value={donor.phone}
+                          checked={feedbackDonorPhone === donor.phone}
+                          onChange={() => setFeedbackDonorPhone(donor.phone)}
+                          required
+                          className="h-4 w-4"
+                        />
+                        <span className="font-semibold">{donor.name}</span>
+                        <span className="text-ink-soft">{donor.phone}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <label className="block text-[12px] text-ink-soft">
+                    {feedbackDonorsLoaded &&
+                      t.requestStatus.feedbackNoDonors}{" "}
+                    {t.requestStatus.feedbackDonorPhone}
+                    <input
+                      type="tel"
+                      value={feedbackDonorPhone}
+                      onChange={(e) => setFeedbackDonorPhone(e.target.value)}
+                      required
+                      className="mt-1 w-full rounded-lg border border-line px-3 py-2 text-[13px]"
+                    />
+                  </label>
+                )}
                 <label className="flex items-center gap-2 text-[12px] text-ink">
                   <input
                     type="checkbox"

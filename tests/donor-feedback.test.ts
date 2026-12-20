@@ -25,7 +25,7 @@ test("submitting helpful feedback increments helpful count once", async () => {
   });
 
   const first = await submitDonorFeedback("req-1", donor.phone, true);
-  assert.equal(first, true);
+  assert.equal(first, "saved");
 
   const listed = await listDonorFeedback("req-1");
   assert.equal(listed.length, 1);
@@ -45,9 +45,9 @@ test("duplicate feedback is rejected and does not increment helpful count", asyn
     district: "Kathmandu",
   });
 
-  assert.equal(await submitDonorFeedback("req-2", donor.phone, true), true);
-  assert.equal(await submitDonorFeedback("req-2", donor.phone, true), false);
-  assert.equal(await submitDonorFeedback("req-2", donor.phone, false), false);
+  assert.equal(await submitDonorFeedback("req-2", donor.phone, true), "saved");
+  assert.equal(await submitDonorFeedback("req-2", donor.phone, true), "duplicate");
+  assert.equal(await submitDonorFeedback("req-2", donor.phone, false), "duplicate");
 
   const listed = await listDonorFeedback("req-2");
   assert.equal(listed.length, 1);
@@ -66,7 +66,7 @@ test("non-helpful feedback is stored without increasing helpful count", async ()
     district: "Kathmandu",
   });
 
-  assert.equal(await submitDonorFeedback("req-3", donor.phone, false), true);
+  assert.equal(await submitDonorFeedback("req-3", donor.phone, false), "saved");
   const listed = await listDonorFeedback("req-3");
   assert.equal(listed.length, 1);
   assert.equal(listed[0].helpful, false);
