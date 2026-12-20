@@ -148,10 +148,24 @@ export async function POST(request: Request) {
 
         if (!text || message.type === "audio") {
           if (message.type === "audio") {
-            await sendWhatsAppText(
+            // Voice notes are not transcribed (no transcription service). Offer
+            // a button-based fallback so the sender can pick a quick action
+            // instead of typing, and never create a request from a guess.
+            const sent = await sendWhatsAppButtons(
               from,
-              "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+              "I can't listen to voice notes yet. Tap a button to get started, or type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+              [
+                { id: "HELP", title: "How to post" },
+                { id: "STATUS", title: "My request" },
+                { id: "BOARD", title: "Live board" },
+              ],
             );
+            if (!sent) {
+              await sendWhatsAppText(
+                from,
+                "I can't listen to voice notes yet — please type your request. Example: O+ ragat chahiyo Lumbini Hospital Butwal 98XXXXXXXX",
+              );
+            }
           }
           continue;
         }
