@@ -577,6 +577,8 @@ export const en = {
     pill: "Voluntary donor network",
     title: "Become a blood donor.",
     lead: "Register once with your blood group and district. When a matching emergency happens nearby, you can be alerted — and a 90-day cooldown protects your health.",
+    eligibilityGuide:
+      "To donate: be 18–65 years old, weigh at least 50 kg, be in good health, and wait 90 days between donations.",
     statDonors: "Registered",
     statAvailable: "Ready now",
     statDistricts: "Districts",
@@ -634,6 +636,8 @@ export const en = {
     emailTestNote:
       "Email codes are being tested and may not arrive. Verify your phone instead.",
     verifyPhoneOptional: "Verify this phone (optional)",
+    eligibilityGuide:
+      "To donate: be 18–65 years old, weigh at least 50 kg, be in good health, and wait 90 days between donations.",
     publicOffHint:
       "Your phone number and email stay private. You can turn this off any time with PUBLIC OFF to the bot.",
     alertGroupsLabel: "Blood groups to cover:",
