@@ -223,9 +223,12 @@ test("admin pages and components do not embed English text", async () => {
     "src/app/admin/analytics/page.tsx",
     "src/app/admin/ops/page.tsx",
     "src/app/admin/hospitals/page.tsx",
+    "src/app/admin/hospital-confirmations/page.tsx",
     "src/app/admin/moderation/page.tsx",
     "src/components/AdminAlertsTable.tsx",
     "src/components/VerifiedHospitalsManager.tsx",
+    "src/components/HospitalConfirmationManager.tsx",
+    "src/components/HospitalConfirmationForm.tsx",
     "src/components/ModerationQueue.tsx",
   ];
   const sources = await Promise.all(

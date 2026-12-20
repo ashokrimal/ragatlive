@@ -614,6 +614,8 @@ export function memSetRequestStatus(
     found.notes = null;
     found.contactPhone = "purged";
     found.requesterWaId = null;
+    found.hospitalConfirmationTokenHash = null;
+    found.hospitalConfirmationExpiresAt = null;
   }
   return normalizeRequest(found);
 }
@@ -1373,6 +1375,8 @@ export function memExpireStale(): ExpiredRequestInfo[] {
       r.notes = null;
       r.contactPhone = "purged";
       r.requesterWaId = null;
+      r.hospitalConfirmationTokenHash = null;
+      r.hospitalConfirmationExpiresAt = null;
     }
   }
   return expired;
@@ -4042,4 +4046,70 @@ export function memListRequestsAwaitingFulfilledBank(
     .sort((a, b) => timestamp(b) - timestamp(a))
     .slice(0, Math.max(1, limit))
     .map(normalizeRequest);
+}
+
+export function memIssueHospitalConfirmation(
+  code: string,
+  ttlMs = 24 * 60 * 60 * 1000,
+): string | null {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized && r.status === "ACTIVE",
+  );
+  if (!found) return null;
+  const token = randomBytes(32).toString("hex");
+  found.hospitalConfirmationTokenHash = createHash("sha256")
+    .update(token)
+    .digest("hex");
+  found.hospitalConfirmationExpiresAt = new Date(Date.now() + ttlMs).toISOString();
+  found.hospitalConfirmedAt = null;
+  found.hospitalConfirmedByName = null;
+  found.hospitalConfirmedByRole = null;
+  return token;
+}
+
+export function memConfirmHospitalRequest(
+  code: string,
+  token: string,
+  name: string,
+  role: string,
+): boolean {
+  const normalized = code.trim().toUpperCase();
+  const trimmed = token.trim();
+  if (!trimmed || !name.trim() || !role.trim()) return false;
+  const tokenHash = createHash("sha256").update(trimmed).digest("hex");
+  const found = getStore().requests.find(
+    (r) =>
+      r.shortCode.toUpperCase() === normalized &&
+      r.status === "ACTIVE" &&
+      r.hospitalConfirmationTokenHash === tokenHash &&
+      r.hospitalConfirmationExpiresAt !== null &&
+      Date.parse(r.hospitalConfirmationExpiresAt as string) > Date.now(),
+  );
+  if (!found) return false;
+  found.hospitalConfirmedAt = new Date().toISOString();
+  found.hospitalConfirmedByName = name.trim().slice(0, 120);
+  found.hospitalConfirmedByRole = role.trim().slice(0, 120);
+  found.hospitalVerified = true;
+  found.hospitalConfirmationTokenHash = null;
+  found.hospitalConfirmationExpiresAt = null;
+  return true;
+}
+
+export function memRevokeHospitalConfirmation(code: string): void {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  if (!found) return;
+  found.hospitalConfirmationTokenHash = null;
+  found.hospitalConfirmationExpiresAt = null;
+}
+
+export function memIsHospitalConfirmed(code: string): boolean {
+  const normalized = code.trim().toUpperCase();
+  const found = getStore().requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  return Boolean(found?.hospitalConfirmedAt);
 }
