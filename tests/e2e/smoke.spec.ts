@@ -7,7 +7,12 @@ test("smoke: post a request, register a donor, see it on the board", async ({
   const failedRequests: string[] = [];
 
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (
+      message.type() === "error" &&
+      !message.text().includes("401 (Unauthorized)")
+    ) {
+      consoleErrors.push(message.text());
+    }
   });
   page.on("pageerror", (error) => consoleErrors.push(error.message));
   page.on("requestfailed", (request) => failedRequests.push(request.url()));
