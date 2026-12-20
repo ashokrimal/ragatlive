@@ -4236,3 +4236,39 @@ export function memHasBankReservation(found: BloodRequest): boolean {
       found.reservedBankUnits,
   );
 }
+
+export function memExportRequestData(code: string): BloodRequest | null {
+  const store = getStore();
+  const found = store.requests.find(
+    (r) => r.shortCode.toUpperCase() === code.trim().toUpperCase(),
+  );
+  return found ? { ...found } : null;
+}
+
+export function memDeleteRequestData(code: string): boolean {
+  const store = getStore();
+  const idx = store.requests.findIndex(
+    (r) => r.shortCode.toUpperCase() === code.trim().toUpperCase(),
+  );
+  if (idx === -1) return false;
+  const found = store.requests[idx];
+  memReleaseBankStockReservation(found.shortCode);
+  const requestId = found.id;
+  store.requests.splice(idx, 1);
+  store.contactRelays = store.contactRelays.filter(
+    (r) => r.requestId !== requestId,
+  );
+  store.donorAlerts = store.donorAlerts.filter((a) => a.requestId !== requestId);
+  store.donorOffers = store.donorOffers.filter((o) => o.requestId !== requestId);
+  store.abuseReports = store.abuseReports.filter(
+    (r) => r.requestId !== requestId,
+  );
+  memRecordAdminAudit({
+    at: new Date().toISOString(),
+    actor: "requester",
+    action: "requester_data_deleted",
+    target: found.shortCode,
+    metadata: { requestId },
+  });
+  return true;
+}
