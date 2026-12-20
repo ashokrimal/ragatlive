@@ -69,7 +69,9 @@ export default function PrivacyPolicyPage() {
                 donor forms can use your browser&apos;s speech recognition. Your
                 browser or its speech provider may process the audio. We do not
                 receive or store the recording. We only use the text you confirm
-                in the form.
+                in the form. WhatsApp voice notes sent to the bot are not
+                downloaded, stored or transcribed; we reply with a short button
+                form and keep only the message id.
               </p>
             </>
           ),
