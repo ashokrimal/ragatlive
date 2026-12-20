@@ -64,6 +64,16 @@ export interface BloodRequest {
   bankCreditedAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */
   renewTokenHash?: string | null;
+  /** Hash of the one-time hospital confirmation token. */
+  hospitalConfirmationTokenHash?: string | null;
+  /** Expiry of the pending hospital confirmation token. */
+  hospitalConfirmationExpiresAt?: string | null;
+  /** When a hospital confirmed this request. */
+  hospitalConfirmedAt?: string | null;
+  /** Name of the person who confirmed at the hospital. */
+  hospitalConfirmedByName?: string | null;
+  /** Role of the person who confirmed at the hospital. */
+  hospitalConfirmedByRole?: string | null;
   /** Short lease held while the reminder is being sent. */
   renewalClaimExpiresAt?: string | null;
   /** Last time the requester renewed this request. */
@@ -229,6 +239,9 @@ export interface PublicRequest {
   notes: string | null;
   hospitalVerified: boolean;
   phoneVerified: boolean;
+  hospitalConfirmedAt?: string | null;
+  hospitalConfirmedByName?: string | null;
+  hospitalConfirmedByRole?: string | null;
   countryCode?: string;
   createdAt: string;
   fulfilledAt: string | null;

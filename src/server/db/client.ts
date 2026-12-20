@@ -163,6 +163,11 @@ export interface RequestRow {
   renew_token_hash?: string | null;
   renewal_claim_expires_at?: Date | null;
   renewed_at?: Date | null;
+  hospital_confirmation_token_hash?: string | null;
+  hospital_confirmation_expires_at?: Date | null;
+  hospital_confirmed_at?: Date | null;
+  hospital_confirmed_by_name?: string | null;
+  hospital_confirmed_by_role?: string | null;
   /** Present on list queries: the filtered row count from `count(*) OVER ()`. */
   total_count?: string;
 }
@@ -281,6 +286,15 @@ export function mapRequest(row: RequestRow): BloodRequest {
       ? iso(row.renewal_claim_expires_at)
       : null,
     renewedAt: row.renewed_at ? iso(row.renewed_at) : null,
+    hospitalConfirmationTokenHash: row.hospital_confirmation_token_hash ?? null,
+    hospitalConfirmationExpiresAt: row.hospital_confirmation_expires_at
+      ? iso(row.hospital_confirmation_expires_at)
+      : null,
+    hospitalConfirmedAt: row.hospital_confirmed_at
+      ? iso(row.hospital_confirmed_at)
+      : null,
+    hospitalConfirmedByName: row.hospital_confirmed_by_name ?? null,
+    hospitalConfirmedByRole: row.hospital_confirmed_by_role ?? null,
   };
 }
 

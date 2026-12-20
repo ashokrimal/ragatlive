@@ -148,4 +148,4 @@ Ship this only after one hospital agrees to a pilot:
 - Nepal Privacy Act, 2075 (2018). Get the official text and legal review before
   a donor-data pilot.
 
-Last reviewed: 2026-12-17
+Last reviewed: 2026-12-20

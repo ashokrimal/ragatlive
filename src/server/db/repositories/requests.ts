@@ -136,7 +136,9 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
               patient_name = NULL,
               notes = NULL,
               contact_phone = 'purged',
-              requester_wa_id = NULL
+              requester_wa_id = NULL,
+              hospital_confirmation_token_hash = NULL,
+              hospital_confirmation_expires_at = NULL
         WHERE status = 'ACTIVE'
           AND expires_at <= now()`,
     )
@@ -665,7 +667,9 @@ export async function setRequestStatus(
             patient_name = CASE WHEN $2::text = 'ACTIVE' THEN patient_name ELSE NULL END,
             notes = CASE WHEN $2::text = 'ACTIVE' THEN notes ELSE NULL END,
             contact_phone = CASE WHEN $2::text = 'ACTIVE' THEN contact_phone ELSE 'purged' END,
-            requester_wa_id = CASE WHEN $2::text = 'ACTIVE' THEN requester_wa_id ELSE NULL END
+            requester_wa_id = CASE WHEN $2::text = 'ACTIVE' THEN requester_wa_id ELSE NULL END,
+            hospital_confirmation_token_hash = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_token_hash ELSE NULL END,
+            hospital_confirmation_expires_at = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_expires_at ELSE NULL END
       WHERE upper(short_code) = $1
       RETURNING *`,
     [code.trim().toUpperCase(), status],

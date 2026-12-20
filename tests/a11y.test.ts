@@ -41,6 +41,7 @@ const ADMIN_PAGES = [
   "/admin/deliveries",
   "/admin/analytics",
   "/admin/hospitals",
+  "/admin/hospital-confirmations",
   "/admin/moderation",
   "/admin/ops",
 ];
