@@ -576,6 +576,8 @@ export const ne: PartialDict = {
     statDonors: "दर्ता भएका",
     statAvailable: "अहिले तयार",
     statDistricts: "जिल्लाहरू",
+    eligibilityGuide:
+      "रक्तदान गर्न: १८ देखि ६५ वर्ष उमेर, कम्तीमा ५० किलो तौल, राम्रो स्वास्थ्य, र दानहरू बिच ९० दिनको आराम।",
   },
   donorForm: {
     name: "तपाईंको नाम",
@@ -738,6 +740,8 @@ export const ne: PartialDict = {
       "You can donate if you are 18 to 65 years old, weigh at least 50 kg, are healthy today, and your last donation was at least 90 days ago. Confirm only if all of these are true.",
     eligibilityConfirmLabel: "I confirm I am eligible to donate today.",
     errEligibility: "Please confirm that you are eligible to donate.",
+    eligibilityGuide:
+      "रक्तदान गर्न: १८ देखि ६५ वर्ष उमेर, कम्तीमा ५० किलो तौल, राम्रो स्वास्थ्य, र दानहरू बिच ९० दिनको आराम।",
     ineligibleOfferNotice:
       "You are not eligible to donate right now. Please wait for the 90-day recovery period or update your health screening, then try again.",
     lowReliabilityConfirmNotice:
