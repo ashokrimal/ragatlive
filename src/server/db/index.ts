@@ -6,6 +6,7 @@
 export * from "./client";
 export * from "./schema";
 export * from "./repositories/requests";
+export * from "./repositories/requester-data";
 export * from "./repositories/donors";
 export * from "./repositories/whatsapp";
 export * from "./repositories/alerts";
