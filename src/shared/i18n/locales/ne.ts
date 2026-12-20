@@ -461,6 +461,9 @@ export const ne: PartialDict = {
     hospitalListed: "सूचीबद्ध अस्पताल",
     hospitalListedHint:
       "यो अस्पताल प्रशासकको सूचीमा छ। अस्पतालका कर्मचारीले यो अनुरोध पुष्टि गरेका छैनन्।",
+    hospitalConfirmed: "अस्पतालले पुष्टि गरेको",
+    hospitalConfirmedHint:
+      "अस्पतालका कर्मचारीले यो अनुरोध वास्तविक भएको पुष्टि गरे। अनुरोध बन्द हुँदा यो चिन्ह हट्छ।",
     shareActive:
       "🚨 {urgency} — {place} को {hospital} मा {group} रगत ({units}) चाहियो।\nलाइभ लिङ्क र सम्पर्क: {url}",
     shareActiveComponent:
