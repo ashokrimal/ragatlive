@@ -2,6 +2,7 @@ import {
   listEscalationCandidates,
   listMatchingBloodBankStock,
   markRequestEscalated,
+  recordBloodBankFallback,
 } from "@/server/db";
 import { dispatchDonorAlerts } from "@/server/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
@@ -87,6 +88,9 @@ export async function escalateUnansweredRequests(): Promise<EscalationResult> {
       district: request.district,
       bloodGroup: request.bloodGroup,
     }).catch(() => []);
+    for (const bankId of new Set(bankStock.map((s) => s.bankId))) {
+      await recordBloodBankFallback(bankId).catch(() => undefined);
+    }
     const bankLine =
       bankStock.length > 0
         ? ` Matching blood bank stock: ${bankStock

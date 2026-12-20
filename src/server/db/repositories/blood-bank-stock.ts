@@ -5,6 +5,8 @@ import { makeId } from "@/shared/utils";
 import {
   memListBloodBankStock,
   memListBloodBanks,
+  memRecordBloodBankFallback,
+  memRecordBloodBankFulfillment,
   memUpsertBloodBankStock,
 } from "../memory";
 
@@ -18,6 +20,17 @@ export interface BankStockMatch {
   unitsAvailable: number;
   source: string | null;
   updatedAt: string;
+  fallbackCount: number;
+  fulfilledCount: number;
+}
+
+export function bloodBankReliabilityScore(input: {
+  fulfilledCount?: number | null;
+  fallbackCount?: number | null;
+}): number {
+  const fulfilled = Math.max(0, input.fulfilledCount ?? 0);
+  const fallback = Math.max(0, input.fallbackCount ?? 0);
+  return (fulfilled + 1) / (fallback + 2);
 }
 
 export async function upsertBloodBankStock(input: {
@@ -42,7 +55,7 @@ export async function upsertBloodBankStock(input: {
 }
 
 export async function listBloodBankStock(): Promise<
-  Array<{ bankId: string; bloodGroup: BloodGroup; unitsAvailable: number; source: string | null; updatedAt: string }>
+  Array<{ bankId: string; bloodGroup: BloodGroup; unitsAvailable: number; source: string | null; updatedAt: string; fallbackCount: number; fulfilledCount: number }>
 > {
   if (!(await ready())) {
     return memListBloodBankStock().map((s) => ({
@@ -51,6 +64,8 @@ export async function listBloodBankStock(): Promise<
       unitsAvailable: s.unitsAvailable,
       source: s.source,
       updatedAt: s.updatedAt,
+      fallbackCount: s.fallbackCount ?? 0,
+      fulfilledCount: s.fulfilledCount ?? 0,
     }));
   }
   const { rows } = await getPool().query<{
@@ -59,8 +74,10 @@ export async function listBloodBankStock(): Promise<
     units_available: number;
     source: string | null;
     updated_at: Date;
+    fallback_count: number;
+    fulfilled_count: number;
   }>(
-    `SELECT bank_id, blood_group, units_available, source, updated_at
+    `SELECT bank_id, blood_group, units_available, source, updated_at, fallback_count, fulfilled_count
        FROM blood_bank_stock ORDER BY updated_at DESC`,
   );
   return rows.map((r) => ({
@@ -69,6 +86,8 @@ export async function listBloodBankStock(): Promise<
     unitsAvailable: r.units_available,
     source: r.source,
     updatedAt: r.updated_at.toISOString(),
+    fallbackCount: r.fallback_count ?? 0,
+    fulfilledCount: r.fulfilled_count ?? 0,
   }));
 }
 
@@ -104,7 +123,13 @@ export async function listMatchingBloodBankStock(input: {
           unitsAvailable: s.unitsAvailable,
           source: s.source,
           updatedAt: s.updatedAt,
+          fallbackCount: s.fallbackCount ?? 0,
+          fulfilledCount: s.fulfilledCount ?? 0,
         };
+      })
+      .sort((a, b) => {
+        const diff = bloodBankReliabilityScore(b) - bloodBankReliabilityScore(a);
+        return diff !== 0 ? diff : b.updatedAt.localeCompare(a.updatedAt);
       });
   }
 
@@ -118,16 +143,19 @@ export async function listMatchingBloodBankStock(input: {
     units_available: number;
     source: string | null;
     updated_at: Date;
+    fallback_count: number;
+    fulfilled_count: number;
   }>(
     `SELECT b.id AS bank_id, b.name AS bank_name, b.district, b.city, b.phone,
-            s.blood_group, s.units_available, s.source, s.updated_at
+            s.blood_group, s.units_available, s.source, s.updated_at,
+            s.fallback_count, s.fulfilled_count
        FROM blood_bank_stock s
        JOIN blood_banks b ON b.id = s.bank_id
       WHERE b.status = 'APPROVED'
         AND b.district = $1
         AND s.units_available > 0
         AND s.blood_group = ANY($2::text[])
-      ORDER BY s.updated_at DESC, b.name ASC`,
+      ORDER BY ((s.fulfilled_count + 1.0) / (s.fallback_count + 2.0)) DESC, s.updated_at DESC, b.name ASC`,
     [input.district, compatible],
   );
   return rows.map((r) => ({
@@ -140,5 +168,29 @@ export async function listMatchingBloodBankStock(input: {
     unitsAvailable: r.units_available,
     source: r.source,
     updatedAt: r.updated_at.toISOString(),
+    fallbackCount: r.fallback_count ?? 0,
+    fulfilledCount: r.fulfilled_count ?? 0,
   }));
+}
+
+export async function recordBloodBankFallback(bankId: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordBloodBankFallback(bankId);
+    return;
+  }
+  await getPool().query(
+    `UPDATE blood_bank_stock SET fallback_count = fallback_count + 1 WHERE bank_id = $1::uuid`,
+    [bankId],
+  );
+}
+
+export async function recordBloodBankFulfillment(bankId: string): Promise<void> {
+  if (!(await ready())) {
+    memRecordBloodBankFulfillment(bankId);
+    return;
+  }
+  await getPool().query(
+    `UPDATE blood_bank_stock SET fulfilled_count = fulfilled_count + 1 WHERE bank_id = $1::uuid`,
+    [bankId],
+  );
 }

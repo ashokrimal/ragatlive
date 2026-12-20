@@ -3,6 +3,8 @@ import { isAdminAuthorized } from "@/server/auth/admin";
 import {
   listApprovedBloodBanks,
   listBloodBankStock,
+  recordBloodBankFallback,
+  recordBloodBankFulfillment,
   upsertBloodBankStock,
 } from "@/server/db";
 import { isBloodGroup } from "@/shared/utils";
@@ -31,11 +33,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
   const bankId = String(body.bankId ?? "").trim();
-  const bloodGroup = String(body.bloodGroup ?? "").trim();
-  const unitsAvailable = Number(body.unitsAvailable ?? 0);
   if (!bankId) {
     return NextResponse.json({ error: "Missing bankId." }, { status: 400 });
   }
+  const action = String(body.action ?? "").trim().toUpperCase();
+  if (action === "FULFILLED") {
+    await recordBloodBankFulfillment(bankId);
+    return NextResponse.json({ ok: true });
+  }
+  if (action === "FALLBACK") {
+    await recordBloodBankFallback(bankId);
+    return NextResponse.json({ ok: true });
+  }
+  const bloodGroup = String(body.bloodGroup ?? "").trim();
+  const unitsAvailable = Number(body.unitsAvailable ?? 0);
   if (!isBloodGroup(bloodGroup)) {
     return NextResponse.json({ error: "Choose a valid blood group." }, { status: 400 });
   }

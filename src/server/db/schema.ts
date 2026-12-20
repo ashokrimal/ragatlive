@@ -570,4 +570,7 @@ CREATE TABLE IF NOT EXISTS blood_bank_stock (
   UNIQUE (bank_id, blood_group)
 );
 CREATE INDEX IF NOT EXISTS blood_bank_stock_group_idx ON blood_bank_stock (blood_group);
+-- Blood bank fallback reputation counts (issue #675).
+ALTER TABLE blood_bank_stock ADD COLUMN IF NOT EXISTS fallback_count integer NOT NULL DEFAULT 0;
+ALTER TABLE blood_bank_stock ADD COLUMN IF NOT EXISTS fulfilled_count integer NOT NULL DEFAULT 0;
 `;
