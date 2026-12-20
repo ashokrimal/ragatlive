@@ -51,7 +51,7 @@ This is the developer-facing list that used to sit on the public
 - [ ] SMS or bot provider for phone checks
 - [ ] Email sender on a real domain
 - [ ] Approved WhatsApp template
-- [x] Uptime, error and failed-message monitoring
+- [ ] Uptime, error and failed-message monitoring
 - [ ] Scheduled backups and a restore test
 - [ ] Legal entity and privacy contact
 - [x] Durable admin audit log
