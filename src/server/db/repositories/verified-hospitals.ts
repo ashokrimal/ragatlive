@@ -1,5 +1,6 @@
 import { DEFAULT_COUNTRY_CODE, getActiveCountryPack } from "@/data/countries";
-import { getPool, ready } from "../client";
+import { makeId } from "@/shared/utils";
+import { ready } from "../client";
 import { getPrisma } from "../prisma";
 import {
   memAddVerifiedHospital,
@@ -49,26 +50,42 @@ export async function addVerifiedHospital(
   district: string,
 ): Promise<VerifiedHospital> {
   if (!(await ready())) return memAddVerifiedHospital(name, district);
-  const { rows } = await getPool().query<{
-    id: string;
-    name: string;
-    district: string;
-    country_code?: string | null;
-    created_at: Date;
-  }>(
-    `INSERT INTO verified_hospitals (id, name, district, country_code)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     ON CONFLICT (lower(name), lower(district)) DO UPDATE SET name = EXCLUDED.name
-     RETURNING id, name, district, country_code, created_at`,
-    [name.trim(), district.trim(), getActiveCountryPack().code],
-  );
-  const r = rows[0];
+  const prisma = getPrisma();
+  const trimmedName = name.trim();
+  const trimmedDistrict = district.trim();
+  const existing = await prisma.verifiedHospital.findFirst({
+    where: {
+      name: { equals: trimmedName, mode: "insensitive" },
+      district: { equals: trimmedDistrict, mode: "insensitive" },
+    },
+  });
+  if (existing) {
+    const updated = await prisma.verifiedHospital.update({
+      where: { id: existing.id },
+      data: { name: trimmedName },
+    });
+    return {
+      id: updated.id,
+      name: updated.name,
+      district: updated.district,
+      countryCode: updated.countryCode ?? DEFAULT_COUNTRY_CODE,
+      createdAt: updated.createdAt.toISOString(),
+    };
+  }
+  const created = await prisma.verifiedHospital.create({
+    data: {
+      id: makeId(),
+      name: trimmedName,
+      district: trimmedDistrict,
+      countryCode: getActiveCountryPack().code,
+    },
+  });
   return {
-    id: r.id,
-    name: r.name,
-    district: r.district,
-    countryCode: r.country_code ?? DEFAULT_COUNTRY_CODE,
-    createdAt: r.created_at.toISOString(),
+    id: created.id,
+    name: created.name,
+    district: created.district,
+    countryCode: created.countryCode ?? DEFAULT_COUNTRY_CODE,
+    createdAt: created.createdAt.toISOString(),
   };
 }
 
