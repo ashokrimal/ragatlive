@@ -23,6 +23,7 @@ export const requestInputSchema = z.object({
   }),
   notes: z.string().trim().max(500).optional().nullable().transform((v) => v || null),
   source: z.enum(["WEB", "WHATSAPP"]).optional(),
+  idempotencyKey: z.string().trim().max(64).optional().nullable().transform((v) => v || null),
 });
 
 export type RequestInput = z.infer<typeof requestInputSchema>;

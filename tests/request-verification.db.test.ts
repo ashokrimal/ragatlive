@@ -132,6 +132,19 @@ test("the same hospital in a corrected district is a duplicate", { skip }, async
   assert.equal(await db.countActiveRequestsForPhone(`+977${PHONE}`), 1);
 });
 
+test("a retried POST with the same idempotency key returns the original", { skip }, async () => {
+  const key = "idemp-key-749-concurrent";
+  const [first, second] = await Promise.all([
+    post(payload({ idempotencyKey: key })),
+    post(payload({ idempotencyKey: key })),
+  ]);
+
+  assert.ok(first.body.request);
+  assert.ok(second.body.request);
+  assert.equal(first.body.request.shortCode, second.body.request.shortCode);
+  assert.equal(await db.countActiveRequestsForPhone(`+977${PHONE}`), 1);
+});
+
 test("a closed duplicate no longer blocks a repost", { skip }, async () => {
   const first = await post(payload());
   assert.equal(first.status, 201);

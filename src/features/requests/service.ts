@@ -4,10 +4,11 @@ import { dispatchDonorAlerts, type AlertDispatchResult } from "@/server/alerts";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import {
   countActiveRequestsForPhone,
-  createRequest,
+  createRequestDetailed,
   findRecentDuplicateRequest,
   isPhoneVerified,
   isVerifiedHospital,
+  findRequestByIdempotencyKey,
 } from "@/server/db";
 import { DEFAULT_BLOOD_COMPONENT, isBloodComponent } from "@/shared/blood-component";
 import type { BloodComponent, BloodGroup, BloodRequest, RequestSource, Urgency } from "@/shared/types";
@@ -43,6 +44,7 @@ export interface CreateRequestInput {
   district?: unknown;
   contactPhone?: unknown;
   notes?: unknown;
+  idempotencyKey?: unknown;
 }
 
 export interface ValidRequestInput {
@@ -57,10 +59,11 @@ export interface ValidRequestInput {
   contactPhone: string;
   notes: string | null;
   source: RequestSource;
+  idempotencyKey: string | null;
 }
 
 export type CreateRequestOutcome =
-  | { ok: true; request: BloodRequest; alerts: AlertDispatchResult }
+  | { ok: true; request: BloodRequest; alerts: AlertDispatchResult; idempotent?: boolean }
   | { ok: false; reason: "invalid"; fieldErrors: Record<string, string> }
   | { ok: false; reason: "duplicate"; duplicate: BloodRequest; message: string }
   | {
@@ -146,6 +149,7 @@ export function validateRequestInput(
   const city = text(input.city) || district;
   const notes = text(input.notes).slice(0, 300);
   const patientName = text(input.patientName).slice(0, 100);
+  const idempotencyKey = text(input.idempotencyKey).slice(0, 64) || null;
 
   return {
     ok: true,
@@ -161,6 +165,7 @@ export function validateRequestInput(
       contactPhone: phone,
       notes: notes || null,
       source: channel === "WEB" ? "WEB" : "WHATSAPP",
+      idempotencyKey,
     },
   };
 }
@@ -220,6 +225,30 @@ export async function createBloodRequest(
     }
   }
 
+  // Idempotency: a retried POST with the same client key must return the
+  // request that was already created instead of posting a second one.
+  if (value.idempotencyKey) {
+    const existing = await findRequestByIdempotencyKey(value.idempotencyKey);
+    if (existing) {
+      return {
+        ok: true,
+        request: existing,
+        alerts: {
+          configured: false,
+          matched: 0,
+          sent: 0,
+          failed: 0,
+          telegramSent: 0,
+          telegramFailed: 0,
+          discordSent: 0,
+          discordFailed: 0,
+          smsFallbackSent: 0,
+        } as AlertDispatchResult,
+        idempotent: true,
+      };
+    }
+  }
+
   // A second copy of the same request is noise on the board and wastes donor
   // alerts. Point the requester at the request they already have instead.
   const duplicate = await findRecentDuplicateRequest({
@@ -228,6 +257,26 @@ export async function createBloodRequest(
     district: value.district,
     hospitalName: value.hospitalName,
   });
+  // An idempotent retry may look like a content duplicate once the original
+  // is committed; treat it as success instead of a duplicate rejection.
+  if (duplicate && value.idempotencyKey && duplicate.idempotencyKey === value.idempotencyKey) {
+    return {
+      ok: true,
+      request: duplicate,
+      alerts: {
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        telegramSent: 0,
+        telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
+        smsFallbackSent: 0,
+      } as AlertDispatchResult,
+      idempotent: true,
+    };
+  }
   if (duplicate) {
     return {
       ok: false,
@@ -257,12 +306,35 @@ export async function createBloodRequest(
   const phoneVerified =
     value.source === "WHATSAPP" || (await isPhoneVerified(value.contactPhone));
 
-  const request = await createRequest({
+  const created = await createRequestDetailed({
     ...value,
     requesterWaId: options.requesterWaId ?? value.contactPhone,
     hospitalVerified,
     phoneVerified,
   });
+
+  // A concurrent retry may have won the insert race; in that case the row
+  // already exists and alerts were already dispatched by the winner.
+  if (value.idempotencyKey && !created.created) {
+    return {
+      ok: true,
+      request: created.request,
+      alerts: {
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        telegramSent: 0,
+        telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
+        smsFallbackSent: 0,
+      } as AlertDispatchResult,
+      idempotent: true,
+    };
+  }
+
+  const request = created.request;
 
   // Notify matching donors when a template is approved. A failed alert never
   // blocks the post itself.

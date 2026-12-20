@@ -595,4 +595,8 @@ ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS reserved_bank_id uuid REFERE
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS reserved_bank_group varchar(3) CHECK (reserved_bank_group IS NULL OR reserved_bank_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-'));
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS reserved_bank_units integer CHECK (reserved_bank_units IS NULL OR (reserved_bank_units BETWEEN 1 AND 10));
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_reserved_at timestamptz;
+-- Idempotency key for request creation: a client-supplied token so a retried
+-- POST never creates a second request. Only non-null keys are unique.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS idempotency_key varchar(64);
+CREATE UNIQUE INDEX IF NOT EXISTS blood_requests_idempotency_key_key ON blood_requests (idempotency_key) WHERE idempotency_key IS NOT NULL;
 `;

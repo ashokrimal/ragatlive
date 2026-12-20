@@ -54,8 +54,10 @@ import {
   memCountActiveRequestsForPhone,
   memCountDonorResponses,
   memCreateRequest,
+  memCreateRequestDetailed,
   memExpireStale,
   memFindRecentDuplicateRequest,
+  memFindRequestByIdempotencyKey,
   memGetActiveRequestForWaId,
   memGetAlertDeliverySummary,
   memGetDonorAlertByMessageId,
@@ -340,6 +342,18 @@ export async function findRecentDuplicateRequest(
   return rows[0] ? mapRequest(rows[0]) : null;
 }
 
+export async function findRequestByIdempotencyKey(
+  key: string,
+): Promise<BloodRequest | null> {
+  if (!key) return null;
+  if (!(await ready())) return memFindRequestByIdempotencyKey(key);
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests WHERE idempotency_key = $1 LIMIT 1`,
+    [key],
+  );
+  return rows[0] ? mapRequest(rows[0]) : null;
+}
+
 export interface CreateRequestInput {
   bloodGroup: BloodGroup;
   component?: BloodComponent;
@@ -356,12 +370,13 @@ export interface CreateRequestInput {
    hospitalVerified?: boolean;
    phoneVerified?: boolean;
    countryCode?: string;
+   idempotencyKey?: string | null;
 }
 
-export async function createRequest(
+export async function createRequestDetailed(
   input: CreateRequestInput,
-): Promise<BloodRequest> {
-  if (!(await ready())) return memCreateRequest(input);
+): Promise<{ request: BloodRequest; created: boolean }> {
+  if (!(await ready())) return memCreateRequestDetailed(input);
   const pool = getPool();
   const taken = await pool.query<{ short_code: string }>(
     `SELECT short_code FROM blood_requests`,
@@ -386,8 +401,9 @@ export async function createRequest(
            id, short_code, blood_group, units_needed, urgency, patient_name,
            hospital_name, city, district, contact_phone, requester_wa_id,
            status, source, notes, created_at, fulfilled_at, expires_at,
-           hospital_verified, phone_verified, component, close_token_hash, country_code
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18,$19,$20)
+           hospital_verified, phone_verified, component, close_token_hash, country_code,
+           idempotency_key
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18,$19,$20,$21)
          RETURNING *`,
         [
           makeId(),
@@ -410,14 +426,21 @@ export async function createRequest(
            input.component ?? "WHOLE_BLOOD",
            closeTokenHash,
            input.countryCode ?? getActiveCountryPack().code,
+           input.idempotencyKey ?? null,
          ],
       );
       const created = mapRequest(rows[0]);
       created.closeToken = closeToken;
-      return created;
+      return { request: created, created: true };
     } catch (error) {
-      // 23505 = unique_violation on the short code: draw another one.
+      // 23505 = unique_violation. On the short code: draw another one.
+      // On the idempotency key: a concurrent retry already created it;
+      // return that request instead of failing.
       if ((error as { code?: string }).code === "23505") {
+        if (input.idempotencyKey) {
+          const existing = await findRequestByIdempotencyKey(input.idempotencyKey);
+          if (existing) return { request: existing, created: false };
+        }
         codes.add(shortCode);
         continue;
       }
@@ -426,6 +449,13 @@ export async function createRequest(
   }
 
   throw new Error("Could not allocate a unique short code; please retry.");
+}
+
+export async function createRequest(
+  input: CreateRequestInput,
+): Promise<BloodRequest> {
+  const { request } = await createRequestDetailed(input);
+  return request;
 }
 
 export async function updateRequestManage(
