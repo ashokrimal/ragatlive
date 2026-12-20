@@ -41,7 +41,7 @@ import {
 } from "../client";
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
-import { recordBloodBankFulfillmentForRequest } from "./blood-bank-stock";
+import { creditRecordedBloodBankForRequest } from "./blood-bank-stock";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -476,10 +476,9 @@ export async function markRequestPhoneVerified(
 
 
 async function creditBankForOutcome(request: BloodRequest): Promise<void> {
-  await recordBloodBankFulfillmentForRequest({
-    district: request.district,
-    bloodGroup: request.bloodGroup,
-  }).catch(() => undefined);
+  await creditRecordedBloodBankForRequest(request.shortCode).catch(
+    () => undefined,
+  );
 }
 
 function normalizeOutcome(value: unknown): "ARRANGED" | "NOT_ARRANGED" | null {

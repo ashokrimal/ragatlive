@@ -1,13 +1,15 @@
 import { COMPATIBLE_DONORS } from "@/shared/blood-logic";
-import type { BloodGroup } from "@/shared/types";
-import { getPool, ready } from "../client";
+import type { BloodGroup, BloodRequest } from "@/shared/types";
+import { getPool, ready, mapRequest, type RequestRow } from "../client";
 import { makeId } from "@/shared/utils";
 import {
+  memCreditRecordedBloodBankForRequest,
   memListBloodBankStock,
   memListBloodBanks,
+  memListRequestsAwaitingFulfilledBank,
   memRecordBloodBankFallback,
   memRecordBloodBankFulfillment,
-  memRecordBloodBankFulfillmentForRequest,
+  memRecordRequestFulfilledBank,
   memUpsertBloodBankStock,
 } from "../memory";
 
@@ -208,28 +210,172 @@ export async function recordBloodBankFulfillment(
   );
 }
 
+function isFulfilledOrArranged(
+  status: string,
+  outcome: string | null | undefined,
+): boolean {
+  return status === "FULFILLED" || outcome === "ARRANGED";
+}
+
 /**
- * Credit approved blood-bank stock rows that can serve a request outcome.
- * Called when a request becomes FULFILLED or its outcome becomes ARRANGED.
+ * Record the blood bank and stock group that fulfilled a fallback request.
+ * Credits only that stock row, once. Changing the selection moves the credit.
  */
-export async function recordBloodBankFulfillmentForRequest(input: {
-  district: string;
+export async function recordRequestFulfilledBank(input: {
+  code: string;
+  bankId: string;
   bloodGroup: BloodGroup;
-}): Promise<void> {
+}): Promise<boolean> {
+  const code = input.code.trim().toUpperCase();
+  if (!code || !input.bankId) return false;
   if (!(await ready())) {
-    memRecordBloodBankFulfillmentForRequest(input);
+    return memRecordRequestFulfilledBank({ ...input, code });
+  }
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{
+      id: string;
+      blood_group: BloodGroup;
+      status: string;
+      outcome: string | null;
+      fulfilled_bank_id: string | null;
+      fulfilled_bank_group: BloodGroup | null;
+      bank_credited_at: Date | null;
+    }>(
+      `SELECT br.id, br.blood_group, br.status, br.outcome,
+              br.fulfilled_bank_id, br.fulfilled_bank_group, br.bank_credited_at
+         FROM blood_requests br
+         JOIN blood_banks b ON b.id = $2::uuid
+        WHERE upper(br.short_code) = $1
+          AND b.status = 'APPROVED'
+          AND b.district = br.district
+        FOR UPDATE OF br`,
+      [code, input.bankId],
+    );
+    const request = rows[0];
+    if (!request) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    const compatible = COMPATIBLE_DONORS[request.blood_group] ?? [];
+    if (!compatible.includes(input.bloodGroup)) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    const stock = await client.query(
+      `SELECT 1 FROM blood_bank_stock
+        WHERE bank_id = $1::uuid AND blood_group = $2`,
+      [input.bankId, input.bloodGroup],
+    );
+    if (!stock.rows[0]) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    const same =
+      request.fulfilled_bank_id === input.bankId &&
+      request.fulfilled_bank_group === input.bloodGroup;
+    const eligible = isFulfilledOrArranged(request.status, request.outcome);
+    if (same) {
+      if (eligible && !request.bank_credited_at) {
+        await client.query(
+          `UPDATE blood_requests SET bank_credited_at = now() WHERE id = $1::uuid`,
+          [request.id],
+        );
+        await client.query(
+          `UPDATE blood_bank_stock
+              SET fulfilled_count = fulfilled_count + 1
+            WHERE bank_id = $1::uuid AND blood_group = $2`,
+          [input.bankId, input.bloodGroup],
+        );
+      }
+    } else {
+      if (
+        request.bank_credited_at &&
+        request.fulfilled_bank_id &&
+        request.fulfilled_bank_group
+      ) {
+        await client.query(
+          `UPDATE blood_bank_stock
+              SET fulfilled_count = GREATEST(0, fulfilled_count - 1)
+            WHERE bank_id = $1::uuid AND blood_group = $2`,
+          [request.fulfilled_bank_id, request.fulfilled_bank_group],
+        );
+      }
+      await client.query(
+        `UPDATE blood_requests
+            SET fulfilled_bank_id = $2::uuid,
+                fulfilled_bank_group = $3,
+                bank_credited_at = CASE WHEN $4::boolean THEN now() ELSE NULL END
+          WHERE id = $1::uuid`,
+        [request.id, input.bankId, input.bloodGroup, eligible],
+      );
+      if (eligible) {
+        await client.query(
+          `UPDATE blood_bank_stock
+              SET fulfilled_count = fulfilled_count + 1
+            WHERE bank_id = $1::uuid AND blood_group = $2`,
+          [input.bankId, input.bloodGroup],
+        );
+      }
+    }
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Credit the bank recorded on a request, once, when the request becomes
+ * FULFILLED or its outcome becomes ARRANGED. No bank recorded means no credit.
+ */
+export async function creditRecordedBloodBankForRequest(
+  code: string,
+): Promise<void> {
+  const normalized = code.trim().toUpperCase();
+  if (!(await ready())) {
+    memCreditRecordedBloodBankForRequest(normalized);
     return;
   }
-  const compatible = (COMPATIBLE_DONORS[input.bloodGroup] ?? []) as BloodGroup[];
-  if (compatible.length === 0) return;
   await getPool().query(
-    `UPDATE blood_bank_stock s
+    `WITH claimed AS (
+       UPDATE blood_requests
+          SET bank_credited_at = now()
+        WHERE upper(short_code) = $1
+          AND fulfilled_bank_id IS NOT NULL
+          AND fulfilled_bank_group IS NOT NULL
+          AND bank_credited_at IS NULL
+          AND (status = 'FULFILLED' OR outcome = 'ARRANGED')
+        RETURNING fulfilled_bank_id, fulfilled_bank_group
+     )
+     UPDATE blood_bank_stock s
         SET fulfilled_count = s.fulfilled_count + 1
-       FROM blood_banks b
-      WHERE b.id = s.bank_id
-        AND b.status = 'APPROVED'
-        AND b.district = $1
-        AND s.blood_group = ANY($2::text[])`,
-    [input.district, compatible],
+       FROM claimed c
+      WHERE s.bank_id = c.fulfilled_bank_id
+        AND s.blood_group = c.fulfilled_bank_group`,
+    [normalized],
   );
+}
+
+/** Escalated requests closed as fulfilled or arranged with no bank recorded. */
+export async function listRequestsAwaitingFulfilledBank(
+  limit = 50,
+): Promise<Array<Pick<BloodRequest, "id" | "shortCode" | "bloodGroup" | "district" | "hospitalName" | "status" | "outcome" | "escalatedAt">>> {
+  if (!(await ready())) {
+    return memListRequestsAwaitingFulfilledBank(limit);
+  }
+  const { rows } = await getPool().query<RequestRow>(
+    `SELECT * FROM blood_requests
+      WHERE escalated_at IS NOT NULL
+        AND fulfilled_bank_id IS NULL
+        AND (status = 'FULFILLED' OR outcome = 'ARRANGED')
+      ORDER BY COALESCE(fulfilled_at, outcome_at, escalated_at) DESC
+      LIMIT $1`,
+    [Math.min(200, Math.max(1, limit))],
+  );
+  return rows.map(mapRequest);
 }

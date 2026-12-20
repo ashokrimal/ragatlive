@@ -55,6 +55,11 @@ export interface BloodRequest {
   renewalReminderSentAt?: string | null;
   /** When the request was escalated because no donor offered in time. */
   escalatedAt?: string | null;
+  /** Blood bank and stock group recorded as the source of a fallback fulfillment. */
+  fulfilledBankId?: string | null;
+  fulfilledBankGroup?: BloodGroup | null;
+  /** When the recorded bank was credited with a fulfillment. */
+  bankCreditedAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */
   renewTokenHash?: string | null;
   /** Short lease held while the reminder is being sent. */

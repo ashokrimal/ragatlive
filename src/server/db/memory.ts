@@ -541,6 +541,9 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     unitsArranged: 0,
     outcome: null,
     outcomeAt: null,
+    fulfilledBankId: null,
+    fulfilledBankGroup: null,
+    bankCreditedAt: null,
     urgency: input.urgency ?? "URGENT",
     patientName: input.patientName?.trim() || null,
     hospitalName: input.hospitalName.trim(),
@@ -3912,21 +3915,107 @@ export function memRecordBloodBankFulfillment(
   if (row) row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
 }
 
-export function memRecordBloodBankFulfillmentForRequest(input: {
-  district: string;
-  bloodGroup: string;
-}): void {
-  const compatible = (COMPATIBLE_GROUPS[input.bloodGroup as BloodGroup] ?? []) as string[];
-  if (compatible.length === 0) return;
+function memIsRequestBankEligible(r: BloodRequest): boolean {
+  return r.status === "FULFILLED" || r.outcome === "ARRANGED";
+}
+
+export function memRecordRequestFulfilledBank(input: {
+  code: string;
+  bankId: string;
+  bloodGroup: BloodGroup;
+}): boolean {
   const store = getStore();
-  const banks = new Map(
-    store.bloodBanks
-      .filter((b) => b.status === "APPROVED" && b.district === input.district)
-      .map((b) => [b.id, b]),
+  const code = input.code.trim().toUpperCase();
+  const found = store.requests.find(
+    (r) => r.shortCode.toUpperCase() === code,
   );
-  for (const row of store.bloodBankStock) {
-    if (!banks.has(row.bankId)) continue;
-    if (!compatible.includes(row.bloodGroup)) continue;
-    row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+  if (!found) return false;
+  const bank = store.bloodBanks.find(
+    (b) =>
+      b.id === input.bankId &&
+      b.status === "APPROVED" &&
+      b.district === found.district,
+  );
+  if (!bank) return false;
+  const compatible = (COMPATIBLE_GROUPS[found.bloodGroup] ?? []) as string[];
+  if (!compatible.includes(input.bloodGroup)) return false;
+  const newRow = store.bloodBankStock.find(
+    (s) => s.bankId === input.bankId && s.bloodGroup === input.bloodGroup,
+  );
+  if (!newRow) return false;
+  const same =
+    found.fulfilledBankId === input.bankId &&
+    found.fulfilledBankGroup === input.bloodGroup;
+  if (same) {
+    if (!found.bankCreditedAt && memIsRequestBankEligible(found)) {
+      newRow.fulfilledCount = (newRow.fulfilledCount ?? 0) + 1;
+      found.bankCreditedAt = new Date().toISOString();
+    }
+    return true;
   }
+  if (
+    found.bankCreditedAt &&
+    found.fulfilledBankId &&
+    found.fulfilledBankGroup
+  ) {
+    const oldRow = store.bloodBankStock.find(
+      (s) =>
+        s.bankId === found.fulfilledBankId &&
+        s.bloodGroup === found.fulfilledBankGroup,
+    );
+    if (oldRow) {
+      oldRow.fulfilledCount = Math.max(0, (oldRow.fulfilledCount ?? 0) - 1);
+    }
+  }
+  found.fulfilledBankId = input.bankId;
+  found.fulfilledBankGroup = input.bloodGroup;
+  found.bankCreditedAt = null;
+  if (memIsRequestBankEligible(found)) {
+    newRow.fulfilledCount = (newRow.fulfilledCount ?? 0) + 1;
+    found.bankCreditedAt = new Date().toISOString();
+  }
+  return true;
+}
+
+export function memCreditRecordedBloodBankForRequest(code: string): void {
+  const normalized = code.trim().toUpperCase();
+  const store = getStore();
+  const found = store.requests.find(
+    (r) => r.shortCode.toUpperCase() === normalized,
+  );
+  if (
+    !found ||
+    !found.fulfilledBankId ||
+    !found.fulfilledBankGroup ||
+    found.bankCreditedAt ||
+    !memIsRequestBankEligible(found)
+  ) {
+    return;
+  }
+  const row = store.bloodBankStock.find(
+    (s) =>
+      s.bankId === found.fulfilledBankId &&
+      s.bloodGroup === found.fulfilledBankGroup,
+  );
+  if (!row) return;
+  row.fulfilledCount = (row.fulfilledCount ?? 0) + 1;
+  found.bankCreditedAt = new Date().toISOString();
+}
+
+export function memListRequestsAwaitingFulfilledBank(
+  limit = 50,
+): BloodRequest[] {
+  const store = getStore();
+  const timestamp = (r: BloodRequest) =>
+    new Date(r.fulfilledAt ?? r.outcomeAt ?? r.escalatedAt ?? r.createdAt).getTime();
+  return store.requests
+    .filter(
+      (r) =>
+        Boolean(r.escalatedAt) &&
+        !r.fulfilledBankId &&
+        memIsRequestBankEligible(r),
+    )
+    .sort((a, b) => timestamp(b) - timestamp(a))
+    .slice(0, Math.max(1, limit))
+    .map(normalizeRequest);
 }
