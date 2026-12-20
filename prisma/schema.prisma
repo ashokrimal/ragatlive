@@ -45,3 +45,16 @@ model RequestStatusChange {
   @@index([requestId, createdAt(sort: Desc)], map: "request_status_changes_request_idx")
   @@map("request_status_changes")
 }
+
+// Admin audit log (issue #701).
+model AdminAuditLog {
+  id        String   @id @db.Uuid
+  actor     String   @db.VarChar(200)
+  action    String   @db.VarChar(120)
+  target    String?  @db.VarChar(200)
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)], map: "admin_audit_log_created_idx")
+  @@map("admin_audit_log")
+}

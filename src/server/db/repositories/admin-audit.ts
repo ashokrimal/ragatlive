@@ -1,4 +1,6 @@
-import { getPool, ready } from "../client";
+import { Prisma } from "@/generated/prisma/client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
 import { makeId } from "@/shared/utils";
 import { memListAdminAudit, memRecordAdminAudit } from "../memory";
 
@@ -22,43 +24,34 @@ export async function recordAdminAudit(entry: {
     memRecordAdminAudit(entry);
     return;
   }
-  await getPool().query(
-    `INSERT INTO admin_audit_log (id, actor, action, target, metadata, created_at)
-     VALUES ($1::uuid, $2, $3, $4, $5::jsonb, $6)`,
-    [
-      makeId(),
-      entry.actor,
-      entry.action,
-      entry.target,
-      entry.metadata ? JSON.stringify(entry.metadata) : null,
-      entry.at,
-    ],
-  );
+  await getPrisma().adminAuditLog.create({
+    data: {
+      id: makeId(),
+      actor: entry.actor,
+      action: entry.action,
+      target: entry.target,
+      ...(entry.metadata
+        ? { metadata: entry.metadata as Prisma.InputJsonValue }
+        : {}),
+      createdAt: new Date(entry.at),
+    },
+  });
 }
 
 export async function listAdminAudit(limit = 200): Promise<AdminAuditRecord[]> {
   const safeLimit = Math.min(1000, Math.max(1, limit));
   if (!(await ready())) return memListAdminAudit(safeLimit);
-  const { rows } = await getPool().query<{
-    id: string;
-    actor: string;
-    action: string;
-    target: string | null;
-    metadata: Record<string, unknown> | null;
-    created_at: Date;
-  }>(
-    `SELECT id, actor, action, target, metadata, created_at
-       FROM admin_audit_log
-      ORDER BY created_at DESC
-      LIMIT $1`,
-    [safeLimit],
-  );
+  const rows = await getPrisma().adminAuditLog.findMany({
+    orderBy: { createdAt: "desc" },
+    take: safeLimit,
+  });
   return rows.map((row) => ({
     id: row.id,
-    at: row.created_at.toISOString(),
+    at: row.createdAt.toISOString(),
     actor: row.actor,
     action: row.action,
     target: row.target,
-    metadata: row.metadata ?? undefined,
+    metadata:
+      (row.metadata as Record<string, unknown> | null) ?? undefined,
   }));
 }
