@@ -117,7 +117,14 @@ export function RequestForm({
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const [retryAvailable, setRetryAvailable] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string | null>(null);
   const [queuedOffline, setQueuedOffline] = useState(false);
+
+  // Any edit invalidates the idempotency key so a changed request is not
+  // mistaken for a retry of the previous one.
+  useEffect(() => {
+    setIdempotencyKey(null);
+  }, [form]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -337,9 +344,16 @@ export function RequestForm({
     setSubmitting(true);
     setFormError(null);
     setRetryAvailable(false);
+    const key =
+      idempotencyKey ??
+      (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    if (!idempotencyKey) setIdempotencyKey(key);
     const payload = {
       ...form,
       city: form.city || districtInfo?.cities[0] || form.district,
+      idempotencyKey: key,
     };
     try {
       const response = await fetch("/api/requests", {
@@ -380,6 +394,7 @@ export function RequestForm({
       }
 
       setVoiceConfirmed(false);
+      setIdempotencyKey(null);
       removeOfflineRequestsByPayload(payload);
       setQueuedOffline(false);
       if (typeof window !== "undefined") {
