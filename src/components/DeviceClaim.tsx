@@ -179,6 +179,40 @@ export function DeviceClaim() {
     }
   }
 
+  async function markDonated() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/donors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ donated: true }),
+      });
+      const data = (await res.json()) as {
+        donor?: Partial<ClaimedDonor>;
+        error?: string;
+      };
+      if (!res.ok || !data.donor) {
+        setError(
+          translateServerMessage(lang, data.error ?? t.donorForm.errGeneric),
+        );
+        return;
+      }
+      setDonor((current) => (current ? { ...current, ...data.donor } : current));
+      if (data.donor.availabilitySchedule !== undefined) {
+        setScheduleRows(scheduleToRows(data.donor.availabilitySchedule));
+      }
+      showToast({
+        title: t.donorForm.donationRecorded,
+        variant: "success",
+      });
+    } catch {
+      setError(t.donorForm.errNetwork);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveSchedule() {
     if (!scheduleRowsValid(scheduleRows)) {
       setError(t.donorForm.schedule.invalid);
@@ -376,6 +410,15 @@ export function DeviceClaim() {
               {donor.publicListed
                 ? "Hide from donor directory"
                 : "Show in donor directory"}
+            </button>
+            <button
+              type="button"
+              onClick={markDonated}
+              disabled={busy}
+              className="btn btn-outline min-h-11 justify-start px-4 text-[13px]"
+            >
+              <Check className="h-4 w-4 text-safe" />
+              {t.donorForm.markDonated}
             </button>
           </div>
 

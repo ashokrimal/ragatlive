@@ -10,6 +10,7 @@ import {
   isEmailVerified,
   isPhoneVerified,
   listDonors,
+  markDonorDonatedById,
   registerDonor,
   updateDonorAlertPreferences,
 } from "@/server/db";
@@ -326,6 +327,43 @@ export async function PATCH(request: Request) {
       },
       { status: 401 },
     );
+  }
+
+  const markDonated =
+    body.donated === true ||
+    body.markDonated === true ||
+    body.iDonated === true;
+  if (markDonated) {
+    const donor = await markDonorDonatedById(claim.donorId);
+    if (!donor) {
+      return NextResponse.json(
+        { error: "No donor found with that number. Register below first." },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json({
+      donor: {
+        donorCode: donor.donorCode ?? null,
+        name: donor.name,
+        bloodGroup: donor.bloodGroup,
+        district: donor.district,
+        city: donor.city,
+        isAvailable: donor.isAvailable,
+        availabilitySchedule: donor.availabilitySchedule ?? [],
+        availabilityUpdatedAt: donor.availabilityUpdatedAt ?? null,
+        emailOptIn: donor.emailOptIn,
+        whatsappOptIn: donor.whatsappOptIn,
+        smsOptIn: donor.smsOptIn ?? false,
+        predictiveOptIn: donor.predictiveOptIn ?? false,
+        alertPlatform: donor.alertPlatform ?? null,
+        publicListed: Boolean(donor.publicListed),
+        phoneVerified: Boolean(donor.phoneVerified),
+        emailVerified: Boolean(donor.emailVerified),
+        donationCount: donor.donationCount ?? 0,
+        lastDonatedAt: donor.lastDonatedAt,
+        emailMasked: maskEmail(donor.email),
+      },
+    });
   }
 
   const hasRawEmail = typeof body.email === "string";
