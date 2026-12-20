@@ -54,6 +54,7 @@ import {
   memCountActiveRequestsForPhone,
   memCountDonorResponses,
   memCreateRequest,
+  memCreateRequestDetailed,
   memExpireStale,
   memFindRecentDuplicateRequest,
   memFindRequestByIdempotencyKey,
@@ -372,10 +373,10 @@ export interface CreateRequestInput {
    idempotencyKey?: string | null;
 }
 
-export async function createRequest(
+export async function createRequestDetailed(
   input: CreateRequestInput,
-): Promise<BloodRequest> {
-  if (!(await ready())) return memCreateRequest(input);
+): Promise<{ request: BloodRequest; created: boolean }> {
+  if (!(await ready())) return memCreateRequestDetailed(input);
   const pool = getPool();
   const taken = await pool.query<{ short_code: string }>(
     `SELECT short_code FROM blood_requests`,
@@ -430,7 +431,7 @@ export async function createRequest(
       );
       const created = mapRequest(rows[0]);
       created.closeToken = closeToken;
-      return created;
+      return { request: created, created: true };
     } catch (error) {
       // 23505 = unique_violation. On the short code: draw another one.
       // On the idempotency key: a concurrent retry already created it;
@@ -438,7 +439,7 @@ export async function createRequest(
       if ((error as { code?: string }).code === "23505") {
         if (input.idempotencyKey) {
           const existing = await findRequestByIdempotencyKey(input.idempotencyKey);
-          if (existing) return existing;
+          if (existing) return { request: existing, created: false };
         }
         codes.add(shortCode);
         continue;
@@ -448,6 +449,13 @@ export async function createRequest(
   }
 
   throw new Error("Could not allocate a unique short code; please retry.");
+}
+
+export async function createRequest(
+  input: CreateRequestInput,
+): Promise<BloodRequest> {
+  const { request } = await createRequestDetailed(input);
+  return request;
 }
 
 export async function updateRequestManage(

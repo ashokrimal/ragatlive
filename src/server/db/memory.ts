@@ -532,13 +532,13 @@ export function memFindRequestByIdempotencyKey(
   return match ?? null;
 }
 
-export function memCreateRequest(input: CreateRequestInput): BloodRequest {
+export function memCreateRequestDetailed(input: CreateRequestInput): { request: BloodRequest; created: boolean } {
   const store = getStore();
   if (input.idempotencyKey) {
     const existing = store.requests
       .map(normalizeRequest)
       .find((r) => r.idempotencyKey === input.idempotencyKey);
-    if (existing) return { ...existing, closeToken: undefined };
+    if (existing) return { request: { ...existing, closeToken: undefined } as BloodRequest, created: false };
   }
   const codes = new Set(store.requests.map((r) => r.shortCode));
   const shortCode = makeShortCode(codes);
@@ -596,7 +596,11 @@ export function memCreateRequest(input: CreateRequestInput): BloodRequest {
     ).toISOString(),
   };
   store.requests.push(created);
-  return { ...created, closeToken };
+  return { request: { ...created, closeToken } as BloodRequest, created: true };
+}
+
+export function memCreateRequest(input: CreateRequestInput): BloodRequest {
+  return memCreateRequestDetailed(input).request;
 }
 
 export function memSetRequestStatus(

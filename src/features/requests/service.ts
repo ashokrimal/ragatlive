@@ -4,7 +4,7 @@ import { dispatchDonorAlerts, type AlertDispatchResult } from "@/server/alerts";
 import { LIMITS, rateLimit } from "@/server/rate-limit";
 import {
   countActiveRequestsForPhone,
-  createRequest,
+  createRequestDetailed,
   findRecentDuplicateRequest,
   isPhoneVerified,
   isVerifiedHospital,
@@ -257,6 +257,26 @@ export async function createBloodRequest(
     district: value.district,
     hospitalName: value.hospitalName,
   });
+  // An idempotent retry may look like a content duplicate once the original
+  // is committed; treat it as success instead of a duplicate rejection.
+  if (duplicate && value.idempotencyKey && duplicate.idempotencyKey === value.idempotencyKey) {
+    return {
+      ok: true,
+      request: duplicate,
+      alerts: {
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        telegramSent: 0,
+        telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
+        smsFallbackSent: 0,
+      } as AlertDispatchResult,
+      idempotent: true,
+    };
+  }
   if (duplicate) {
     return {
       ok: false,
@@ -286,12 +306,35 @@ export async function createBloodRequest(
   const phoneVerified =
     value.source === "WHATSAPP" || (await isPhoneVerified(value.contactPhone));
 
-  const request = await createRequest({
+  const created = await createRequestDetailed({
     ...value,
     requesterWaId: options.requesterWaId ?? value.contactPhone,
     hospitalVerified,
     phoneVerified,
   });
+
+  // A concurrent retry may have won the insert race; in that case the row
+  // already exists and alerts were already dispatched by the winner.
+  if (value.idempotencyKey && !created.created) {
+    return {
+      ok: true,
+      request: created.request,
+      alerts: {
+        configured: false,
+        matched: 0,
+        sent: 0,
+        failed: 0,
+        telegramSent: 0,
+        telegramFailed: 0,
+        discordSent: 0,
+        discordFailed: 0,
+        smsFallbackSent: 0,
+      } as AlertDispatchResult,
+      idempotent: true,
+    };
+  }
+
+  const request = created.request;
 
   // Notify matching donors when a template is approved. A failed alert never
   // blocks the post itself.
