@@ -41,7 +41,7 @@ import {
 } from "../client";
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
-import { creditRecordedBloodBankForRequest } from "./blood-bank-stock";
+import { creditRecordedBloodBankForRequest, releaseBankStockReservation } from "./blood-bank-stock";
 import {
   memCancelForAbuse,
   memClaimDonorAlerts,
@@ -129,6 +129,9 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
       WHERE status = 'ACTIVE'
         AND expires_at <= now()`,
   );
+  for (const row of rows) {
+    await releaseBankStockReservation(row.short_code).catch(() => undefined);
+  }
   await getPool()
     .query(
       `UPDATE blood_requests
@@ -138,7 +141,11 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
               contact_phone = 'purged',
               requester_wa_id = NULL,
               hospital_confirmation_token_hash = NULL,
-              hospital_confirmation_expires_at = NULL
+              hospital_confirmation_expires_at = NULL,
+              reserved_bank_id = NULL,
+              reserved_bank_group = NULL,
+              reserved_bank_units = NULL,
+              bank_reserved_at = NULL
         WHERE status = 'ACTIVE'
           AND expires_at <= now()`,
     )
@@ -155,6 +162,7 @@ async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
     )
     .catch(() => undefined);
   for (const row of rows) {
+    await releaseBankStockReservation(row.short_code).catch(() => undefined);
     await recordNoShowsForRequest(row.id).catch(() => undefined);
   }
   return rows.map((row) => ({
@@ -660,6 +668,9 @@ export async function setRequestStatus(
     }
     return updated;
   }
+  if (status !== "ACTIVE") {
+    await releaseBankStockReservation(code).catch(() => undefined);
+  }
   const { rows } = await getPool().query<RequestRow>(
     `UPDATE blood_requests
         SET status = $2::text,
@@ -669,7 +680,11 @@ export async function setRequestStatus(
             contact_phone = CASE WHEN $2::text = 'ACTIVE' THEN contact_phone ELSE 'purged' END,
             requester_wa_id = CASE WHEN $2::text = 'ACTIVE' THEN requester_wa_id ELSE NULL END,
             hospital_confirmation_token_hash = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_token_hash ELSE NULL END,
-            hospital_confirmation_expires_at = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_expires_at ELSE NULL END
+            hospital_confirmation_expires_at = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_expires_at ELSE NULL END,
+            reserved_bank_id = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_id ELSE NULL END,
+            reserved_bank_group = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_group ELSE NULL END,
+            reserved_bank_units = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_units ELSE NULL END,
+            bank_reserved_at = CASE WHEN $2::text = 'ACTIVE' THEN bank_reserved_at ELSE NULL END
       WHERE upper(short_code) = $1
       RETURNING *`,
     [code.trim().toUpperCase(), status],

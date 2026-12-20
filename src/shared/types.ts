@@ -60,6 +60,12 @@ export interface BloodRequest {
   fulfilledBankGroup?: BloodGroup | null;
   /** Units taken from the recorded bank stock row. */
   fulfilledBankUnits?: number | null;
+  /** Bank, stock group and units reserved for this request before fulfillment. */
+  reservedBankId?: string | null;
+  reservedBankGroup?: BloodGroup | null;
+  reservedBankUnits?: number | null;
+  /** When the bank stock was reserved for this request. */
+  bankReservedAt?: string | null;
   /** When the recorded bank was credited with a fulfillment. */
   bankCreditedAt?: string | null;
   /** Hash of the one-time renew token; cleared after a successful renew. */
