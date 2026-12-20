@@ -38,9 +38,9 @@ test("admin auth helpers issue and verify sessions", () => {
   }
 });
 
-test("admin audit log records actions", () => {
+test("admin audit log records actions", async () => {
   clearAdminAuditLog();
-  recordAdminAction("admin@example.com", "request.cancel_for_abuse", "R123");
+  await recordAdminAction("admin@example.com", "request.cancel_for_abuse", "R123");
   const entries = getAdminAuditLog();
   assert.equal(entries.length, 1);
   assert.equal(entries[0].action, "request.cancel_for_abuse");

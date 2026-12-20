@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   }
   const hospital = await addVerifiedHospital(name, district);
   const actor = getAdminSessionFromRequest(request) ?? "api";
-  recordAdminAction(actor, "hospital.add", hospital.id ?? null, { name, district });
+  await recordAdminAction(actor, "hospital.add", hospital.id ?? null, { name, district });
   return NextResponse.json({ hospital }, { status: 201 });
 }
 
@@ -62,7 +62,7 @@ export async function DELETE(request: Request) {
   }
   const removed = await removeVerifiedHospital(id);
   const actor = getAdminSessionFromRequest(request) ?? "api";
-  if (removed) recordAdminAction(actor, "hospital.remove", id);
+  if (removed) await recordAdminAction(actor, "hospital.remove", id);
   if (!removed) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }

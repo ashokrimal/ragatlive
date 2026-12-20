@@ -43,6 +43,6 @@ export async function POST(request: Request) {
     action === "RESOLVE" ? "RESOLVED" : "REJECTED",
   );
   const actor = getAdminSessionFromRequest(request) ?? "api";
-  recordAdminAction(actor, `no_show_dispute.${action.toLowerCase()}`, id);
+  await recordAdminAction(actor, `no_show_dispute.${action.toLowerCase()}`, id);
   return NextResponse.json({ ok, action: action.toLowerCase(), id });
 }

@@ -19,6 +19,6 @@ export async function GET(request: Request) {
   const value = createSessionValue(verified.email);
   const response = NextResponse.redirect(new URL(verified.next, request.url));
   response.cookies.set(sessionCookieOptions(value, 8 * 60 * 60));
-  recordAdminAction(verified.email, "admin.login", null);
+  await recordAdminAction(verified.email, "admin.login", null);
   return response;
 }

@@ -39,8 +39,8 @@ This is the developer-facing list that used to sit on the public
 - **Legal and financial form.** The project has no registered legal entity,
   privacy officer or funding structure yet.
 - **Admin sign-in.** Admin access uses approved email accounts with signed
-  session cookies and an audit log held in memory. A durable audit log is not
-  ready.
+  session cookies. Admin actions are written to PostgreSQL and read from there
+  on the audit page.
 
 ## Checklist before presenting a deployment as production
 
@@ -51,6 +51,6 @@ This is the developer-facing list that used to sit on the public
 - [ ] Uptime, error and failed-message monitoring
 - [ ] Scheduled backups and a restore test
 - [ ] Legal entity and privacy contact
-- [ ] Durable admin audit log
+- [x] Durable admin audit log
 - [ ] End-to-end browser tests
 - [ ] Accessibility audit with real users

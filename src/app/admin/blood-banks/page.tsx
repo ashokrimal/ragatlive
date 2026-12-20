@@ -43,7 +43,7 @@ export default async function AdminBloodBanksPage({ searchParams }: PageProps) {
       unitsAvailable,
       source: "Admin update",
     });
-    recordAdminAction(session ?? "admin", "blood_bank.stock_update", bankId, {
+    await recordAdminAction(session ?? "admin", "blood_bank.stock_update", bankId, {
       bloodGroup,
       unitsAvailable,
     });
@@ -70,7 +70,7 @@ export default async function AdminBloodBanksPage({ searchParams }: PageProps) {
       unitsUsed,
     });
     if (!ok) redirect("/admin/blood-banks?error=bank_fulfill");
-    recordAdminAction(session ?? "admin", "blood_bank.record_fulfillment", code, {
+    await recordAdminAction(session ?? "admin", "blood_bank.record_fulfillment", code, {
       bankId,
       bloodGroup,
       unitsUsed,

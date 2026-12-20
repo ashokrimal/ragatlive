@@ -195,12 +195,12 @@ export function clearSessionCookieOptions() {
   };
 }
 
-export function recordAdminAction(
+export async function recordAdminAction(
   actor: string,
   action: string,
   target: string | null = null,
   metadata?: Record<string, unknown>,
-): void {
+): Promise<void> {
   const entry: AdminAuditEntry = {
     at: new Date().toISOString(),
     actor,
@@ -210,7 +210,13 @@ export function recordAdminAction(
   };
   auditLog.push(entry);
   while (auditLog.length > MAX_AUDIT_ENTRIES) auditLog.shift();
-  void recordAdminAudit(entry).catch(() => undefined);
+  // Persist to PostgreSQL before returning so the write survives a restart.
+  // Fall back to the in-memory log when no database is configured.
+  try {
+    await recordAdminAudit(entry);
+  } catch (error) {
+    console.warn("[admin:audit] persist failed", error);
+  }
   console.info("[admin:audit]", JSON.stringify(entry));
 }
 
