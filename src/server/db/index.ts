@@ -28,3 +28,4 @@ export * from "./repositories/cron-runs";
 export * from "./repositories/data-requests";
 export * from "./repositories/admin-audit";
 export * from "./repositories/donor-proofs";
+export * from "./repositories/blood-bank-stock";

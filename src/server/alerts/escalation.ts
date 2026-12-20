@@ -1,4 +1,8 @@
-import { listEscalationCandidates, markRequestEscalated } from "@/server/db";
+import {
+  listEscalationCandidates,
+  listMatchingBloodBankStock,
+  markRequestEscalated,
+} from "@/server/db";
 import { dispatchDonorAlerts } from "@/server/alerts";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { sendTelegramMessage } from "@/features/telegram/client";
@@ -79,7 +83,21 @@ export async function escalateUnansweredRequests(): Promise<EscalationResult> {
         widened.smsFallbackSent;
     }
 
-    const text = `No donor has offered for your blood request ${request.shortCode} yet. We widened alerts to compatible donors outside your district. Please call your blood bank or coordinator, and share the request link again: ${origin}/r/${request.shortCode}`;
+    const bankStock = await listMatchingBloodBankStock({
+      district: request.district,
+      bloodGroup: request.bloodGroup,
+    }).catch(() => []);
+    const bankLine =
+      bankStock.length > 0
+        ? ` Matching blood bank stock: ${bankStock
+            .slice(0, 3)
+            .map(
+              (s) =>
+                `${s.bankName} (${s.bloodGroup}, ${s.unitsAvailable} units) ${s.phone}`,
+            )
+            .join("; ")}.`
+        : "";
+    const text = `No donor has offered for your blood request ${request.shortCode} yet. We widened alerts to compatible donors outside your district.${bankLine} Please call your blood bank or coordinator, and share the request link again: ${origin}/r/${request.shortCode}`;
     if (await notifyRequester(request, text)) requesterNotified += 1;
 
     const webhook =
