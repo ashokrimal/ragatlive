@@ -24,6 +24,9 @@ export interface DuplicateCandidate {
   bloodGroup: BloodGroup;
   district: string;
   hospitalName: string;
+  /** Optional patient name. When both sides name a different patient, the
+   *  requests are for different people and are not duplicates. */
+  patientName?: string | null;
 }
 
 /**
@@ -77,6 +80,15 @@ export function isDuplicateRequest(
   // A family that corrects the district, or types the hospital a little
   // differently, is still posting the same need, not new demand.
   if (!sameDistrict && !sameHospital(existing.hospitalName, candidate.hospitalName)) {
+    return false;
+  }
+
+  // Two requests that name different patients are for different people, even
+  // from the same number and hospital. Only treat them as duplicates when the
+  // patient is the same or at least one side left the name blank.
+  const existingPatient = existing.patientName?.trim().toLowerCase();
+  const candidatePatient = candidate.patientName?.trim().toLowerCase();
+  if (existingPatient && candidatePatient && existingPatient !== candidatePatient) {
     return false;
   }
 

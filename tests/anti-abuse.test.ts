@@ -167,3 +167,34 @@ test("the rejection names the request to close", () => {
   assert.match(duplicateRequestMessage(request()), /O\+/);
   assert.match(duplicateRequestMessage(request()), /Kathmandu/);
 });
+
+
+test("requests naming different patients are not duplicates", () => {
+  assert.equal(
+    isDuplicateRequest(
+      request({ patientName: "Sita Karki" }),
+      { ...candidate, patientName: "Ram Karki" },
+      now,
+    ),
+    false,
+  );
+});
+
+test("requests with a blank patient name still dedup normally", () => {
+  assert.equal(
+    isDuplicateRequest(
+      request({ patientName: "Sita Karki" }),
+      { ...candidate, patientName: null },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    isDuplicateRequest(
+      request({ patientName: null }),
+      { ...candidate, patientName: "Ram Karki" },
+      now,
+    ),
+    true,
+  );
+});
