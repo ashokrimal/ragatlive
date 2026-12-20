@@ -6,6 +6,7 @@ import {
   markDonorAlert,
 } from "@/server/db";
 import { bloodComponentWord } from "@/shared/blood-component";
+import { isRareBloodGroup } from "@/shared/donor-reputation";
 import type { BloodRequest } from "@/shared/types";
 import {
   dispatchEmailAlerts,
@@ -234,7 +235,13 @@ export async function dispatchDonorAlerts(
   }
 
   try {
-    const candidates = await listAlertCandidates(request, config.maxPerRequest, {
+    // Rare blood groups broadcast to every compatible donor in the district,
+    // not just the first configured batch, so a rare request reaches the whole
+    // local donor pool (subject to each donor's opt-in and consent).
+    const alertLimit = isRareBloodGroup(request.bloodGroup)
+      ? 1000
+      : config.maxPerRequest;
+    const candidates = await listAlertCandidates(request, alertLimit, {
       widen: widen,
     });
 
