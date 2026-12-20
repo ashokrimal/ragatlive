@@ -577,4 +577,6 @@ ALTER TABLE blood_bank_stock ADD COLUMN IF NOT EXISTS fulfilled_count integer NO
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS fulfilled_bank_id uuid REFERENCES blood_banks (id) ON DELETE SET NULL;
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS fulfilled_bank_group varchar(3) CHECK (fulfilled_bank_group IS NULL OR fulfilled_bank_group IN ('A+','A-','B+','B-','AB+','AB-','O+','O-'));
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_credited_at timestamptz;
+-- Units used when a blood bank fulfilled a request (issue #715).
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS fulfilled_bank_units integer CHECK (fulfilled_bank_units IS NULL OR (fulfilled_bank_units BETWEEN 1 AND 10));
 `;

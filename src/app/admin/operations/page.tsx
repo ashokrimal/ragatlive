@@ -222,6 +222,20 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
                             </select>
                           </label>
                         )}
+                        {bankMatches.length > 0 && (
+                          <label className="text-[11px] text-ink-soft">
+                            {t.admin.bloodBankFulfillUnits}
+                            <input
+                              name="unitsUsed"
+                              type="number"
+                              min={1}
+                              max={request.unitsNeeded}
+                              required
+                              defaultValue={request.unitsNeeded}
+                              className="mt-1 block min-h-11 w-20 rounded border border-line px-2 py-1 text-[12px]"
+                            />
+                          </label>
+                        )}
                         <button
                           type="submit"
                           className="btn btn-outline min-h-11 px-3 text-[12px]"
