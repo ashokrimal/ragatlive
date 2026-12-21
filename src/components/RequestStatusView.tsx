@@ -684,7 +684,7 @@ export function RequestStatusView({
                     }
                     placeholder={t.common.otpCode}
                     aria-label={t.common.otpCode}
-                    className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+                    className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] focus:outline-none focus:border-blood focus:ring-3 focus:ring-blood/15"
                   />
                   <button
                     type="button"

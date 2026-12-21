@@ -93,7 +93,7 @@ export function SiteHeader() {
           id="mobile-nav"
           ref={menuRef}
           tabIndex={-1}
-          className="border-t border-line bg-white outline-none md:hidden"
+          className="border-t border-line bg-white md:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={t.nav.mobileNav}

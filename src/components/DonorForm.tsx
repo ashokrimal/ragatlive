@@ -747,7 +747,7 @@ export function DonorForm({
             >
               <span
                 className={cn(
-                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all",
+                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[transform,opacity]",
                   available ? "left-6" : "left-1",
                 )}
               />
@@ -973,7 +973,7 @@ export function DonorForm({
                 setVerifyError(null);
               }}
               placeholder="98XXXXXXXX"
-              className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
+              className="h-11 w-full border-0 px-3 text-[15px] text-ink focus:outline-none placeholder:text-ink-soft focus:border-blood focus:ring-3 focus:ring-blood/15"
             />
           </div>
           {errors.contactPhone && <FieldError message={errors.contactPhone} />}
@@ -993,7 +993,7 @@ export function DonorForm({
                     setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   placeholder={t.common.otpCode}
-                  className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+                  className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] focus:outline-none focus:border-blood focus:ring-3 focus:ring-blood/15"
                 />
                 <button
                   type="button"
@@ -1287,7 +1287,7 @@ export function DonorForm({
                       }
                       placeholder={t.common.otpCode}
                       aria-label={t.donorForm.emailOtpVerified}
-                      className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] outline-none focus:border-blood"
+                      className="h-11 w-28 rounded-lg border border-line-strong bg-white px-2 text-[13px] focus:outline-none focus:border-blood focus:ring-3 focus:ring-blood/15"
                     />
                     <button
                       type="button"
@@ -1837,7 +1837,7 @@ export function ManageAlerts() {
             >
               <span
                 className={cn(
-                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all",
+                  "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[transform,opacity]",
                   predictiveOptIn ? "left-6" : "left-1",
                 )}
               />

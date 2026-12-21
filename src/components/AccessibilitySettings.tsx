@@ -60,7 +60,7 @@ export function AccessibilitySettings({
             aria-modal="true"
             aria-label={a.title}
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl outline-none"
+            className="w-full max-w-sm rounded-2xl border border-line bg-white p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-ink">{a.title}</h2>

@@ -781,7 +781,7 @@ export function RequestForm({
                     update("contactPhone", event.target.value)
                   }
                   placeholder="98XXXXXXXX"
-                  className="h-11 w-full border-0 px-3 text-[15px] text-ink outline-none placeholder:text-ink-soft"
+                  className="h-11 w-full border-0 px-3 text-[15px] text-ink focus:outline-none placeholder:text-ink-soft focus:border-blood focus:ring-3 focus:ring-blood/15"
                 />
               </div>
               {errors.contactPhone && <FieldError message={errors.contactPhone} />}
