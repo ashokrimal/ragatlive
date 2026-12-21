@@ -195,6 +195,31 @@ model AbuseReport {
   @@map("abuse_reports")
 }
 
+// Donor email alerts per request and email address.
+model DonorEmailAlert {
+  id        String   @id @db.Uuid
+  requestId String   @map("request_id") @db.Uuid
+  phone     String   @db.VarChar(20)
+  email     String   @db.VarChar(254)
+  status    String   @default("SENT") @db.VarChar(10)
+  messageId String?  @map("message_id") @db.VarChar(160)
+  error     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([requestId, email])
+  @@index([requestId], map: "donor_email_alerts_request_idx")
+  @@map("donor_email_alerts")
+}
+
+// Durable idempotency keys for donor alert dispatch.
+model AlertDispatch {
+  id             String   @id @db.Uuid
+  idempotencyKey String   @unique(map: "alert_dispatches_idempotency_key_key") @map("idempotency_key") @db.VarChar(64)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("alert_dispatches")
+}
+
 // Donor alerts per request, phone and channel. The partial unique index on
 // message_id stays in schema.ts.
 model DonorAlert {
