@@ -148,6 +148,19 @@ model PhoneVerification {
   @@map("phone_verifications")
 }
 
+// WhatsApp phone verification: the donor sends a one-time token from the number.
+model WhatsAppVerification {
+  id         String    @id @db.Uuid
+  tokenHash  String    @unique(map: "whatsapp_verifications_token_key") @map("token_hash") @db.VarChar(128)
+  phone      String    @db.VarChar(20)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt(sort: Desc)], map: "whatsapp_verifications_phone_idx")
+  @@map("whatsapp_verifications")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid

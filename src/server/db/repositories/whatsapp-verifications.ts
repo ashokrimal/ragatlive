@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { getPool, ready } from "../client";
-import { normalizePhone } from "@/shared/utils";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId, normalizePhone } from "@/shared/utils";
 
 /** The donor has ten minutes to send the message from their phone. */
 export const WHATSAPP_VERIFICATION_TTL_MS = 10 * 60 * 1000;
@@ -51,19 +52,20 @@ export async function startWhatsAppVerification(
     return { token, expiresAt: expiresAt.toISOString() };
   }
 
+  const prisma = getPrisma();
   // One live link per number: a new request replaces the old one.
-  await getPool().query(
-    `DELETE FROM whatsapp_verifications
-      WHERE phone = $1 AND verified_at IS NULL`,
-    [p],
-  );
-  const { rows } = await getPool().query<{ expires_at: Date }>(
-    `INSERT INTO whatsapp_verifications (id, token_hash, phone, expires_at)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     RETURNING expires_at`,
-    [tokenHash, p, expiresAt.toISOString()],
-  );
-  return { token, expiresAt: rows[0].expires_at.toISOString() };
+  await prisma.whatsAppVerification.deleteMany({
+    where: { phone: p, verifiedAt: null },
+  });
+  const created = await prisma.whatsAppVerification.create({
+    data: {
+      id: makeId(),
+      tokenHash,
+      phone: p,
+      expiresAt,
+    },
+  });
+  return { token, expiresAt: created.expiresAt.toISOString() };
 }
 
 export type WhatsAppVerifyOutcome =
@@ -93,34 +95,23 @@ export async function verifyWhatsAppToken(
     return { ok: true };
   }
 
-  const pool = getPool();
-  const { rows } = await pool.query<{
-    id: string;
-    phone: string;
-    expires_at: Date;
-    verified_at: Date | null;
-  }>(
-    `SELECT id, phone, expires_at, verified_at
-       FROM whatsapp_verifications
-      WHERE token_hash = $1
-      LIMIT 1`,
-    [tokenHash],
-  );
-  const row = rows[0];
+  const prisma = getPrisma();
+  const row = await prisma.whatsAppVerification.findUnique({
+    where: { tokenHash },
+    select: { id: true, phone: true, expiresAt: true, verifiedAt: true },
+  });
   if (!row) return { ok: false, reason: "invalid" };
-  if (row.verified_at) return { ok: false, reason: "used" };
-  if (row.expires_at.getTime() <= Date.now()) {
+  if (row.verifiedAt) return { ok: false, reason: "used" };
+  if (row.expiresAt.getTime() <= Date.now()) {
     return { ok: false, reason: "invalid" };
   }
   if (row.phone !== sender) return { ok: false, reason: "wrong-phone" };
 
-  const { rowCount } = await pool.query(
-    `UPDATE whatsapp_verifications
-        SET verified_at = now()
-      WHERE id = $1 AND verified_at IS NULL`,
-    [row.id],
-  );
-  return (rowCount ?? 0) > 0 ? { ok: true } : { ok: false, reason: "used" };
+  const result = await prisma.whatsAppVerification.updateMany({
+    where: { id: row.id, verifiedAt: null },
+    data: { verifiedAt: new Date() },
+  });
+  return result.count > 0 ? { ok: true } : { ok: false, reason: "used" };
 }
 
 /** The form polls this; a verified row is the only success signal. */
@@ -140,21 +131,14 @@ export async function whatsappVerificationStatus(
     };
   }
 
-  const { rows } = await getPool().query<{
-    expires_at: Date;
-    verified_at: Date | null;
-  }>(
-    `SELECT expires_at, verified_at
-       FROM whatsapp_verifications
-      WHERE token_hash = $1
-      LIMIT 1`,
-    [tokenHash],
-  );
-  const row = rows[0];
+  const row = await getPrisma().whatsAppVerification.findUnique({
+    where: { tokenHash },
+    select: { expiresAt: true, verifiedAt: true },
+  });
   if (!row) return null;
   return {
-    verified: row.verified_at !== null,
+    verified: row.verifiedAt !== null,
     expired:
-      row.verified_at === null && row.expires_at.getTime() <= Date.now(),
+      row.verifiedAt === null && row.expiresAt.getTime() <= Date.now(),
   };
 }
