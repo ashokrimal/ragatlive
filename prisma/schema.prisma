@@ -302,6 +302,21 @@ model Donor {
   @@map("donors")
 }
 
+// Telegram phone verification: the donor opens the bot and shares the number.
+model TelegramVerification {
+  id         String    @id @db.Uuid
+  tokenHash  String    @unique(map: "telegram_verifications_token_key") @map("token_hash") @db.VarChar(128)
+  phone      String    @db.VarChar(20)
+  chatId     BigInt?   @map("chat_id")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([chatId, createdAt(sort: Desc)], map: "telegram_verifications_chat_idx")
+  @@index([phone, createdAt(sort: Desc)], map: "telegram_verifications_phone_idx")
+  @@map("telegram_verifications")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
