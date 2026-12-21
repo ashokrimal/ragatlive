@@ -6,6 +6,7 @@ import { donorInputSchema } from "@/features/donors/schema";
 import { z } from "zod";
 import {
   confirmDonorEligibility,
+  deleteDonorByIdAndPhone,
   getDonorById,
   isEmailVerified,
   isPhoneVerified,
@@ -13,6 +14,7 @@ import {
   markDonorDonatedById,
   registerDonor,
   updateDonorAlertPreferences,
+  updateDonorLocationConsent,
 } from "@/server/db";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { validateSchedule, type AvailabilitySchedule } from "@/shared/availability";
@@ -29,7 +31,7 @@ import {
   normalizePhone,
 } from "@/shared/utils";
 import { donorFromRequest } from "@/server/donor-device";
-import { getPool, ready } from "@/server/db/client";
+import { ready } from "@/server/db/client";
 import { recordDataRequest } from "@/server/db";
 import { isSmsConfigured } from "@/server/sms";
 import { isVoiceConfigured } from "@/server/voice";
@@ -45,10 +47,7 @@ export async function DELETE(request: Request) {
   }
   if (await ready()) {
     await recordDataRequest("donor", claim.donorId, "delete");
-    await getPool().query(
-      `DELETE FROM donors WHERE id = $1::uuid AND phone = $2`,
-      [claim.donorId, claim.phone],
-    );
+    await deleteDonorByIdAndPhone(claim.donorId, claim.phone);
   }
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
@@ -529,10 +528,7 @@ export async function PATCH(request: Request) {
           : consent
             ? donor.locationLng ?? null
             : null;
-      await getPool().query(
-        `UPDATE donors SET location_consent = $1, location_lat = $2, location_lng = $3 WHERE phone = $4 OR wa_id = $4`,
-        [consent, lat, lng, phone],
-      );
+      await updateDonorLocationConsent(phone, consent, lat, lng);
     }
   }
 
