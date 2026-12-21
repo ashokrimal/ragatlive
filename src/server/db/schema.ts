@@ -110,11 +110,6 @@ ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS delivery_updated_at timestampt
 -- and that offer is recorded here, then surfaced to the requester.
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS donor_response varchar(12);
 ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS responded_at timestamptz;
--- Donor check-in at hospital: a donor who offered can mark "at hospital" and
--- "donated", optionally with proof. Feeds reputation and closes the loop.
-ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
-ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS check_in_proof_file_name varchar(255);
-CREATE INDEX IF NOT EXISTS donor_alerts_checked_in_idx ON donor_alerts (request_id, checked_in_at);
 CREATE UNIQUE INDEX IF NOT EXISTS donor_alerts_message_id_key
   ON donor_alerts (message_id) WHERE message_id IS NOT NULL;
 
@@ -431,8 +426,6 @@ DELETE FROM blood_requests
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS component varchar(20) NOT NULL DEFAULT 'WHOLE_BLOOD' CHECK (component IN ('WHOLE_BLOOD','PLATELETS','PLASMA'));
 -- Escalation: when a request with no donor offers was escalated to the requester and coordinator.
 ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS escalated_at timestamptz;
--- Blood-bank fallback: when the request's fallback was first recorded (idempotent).
-ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_fallback_recorded_at timestamptz;
 CREATE INDEX IF NOT EXISTS blood_requests_escalation_due_idx
   ON blood_requests (created_at)
   WHERE status = 'ACTIVE' AND escalated_at IS NULL;
@@ -629,4 +622,13 @@ CREATE TABLE IF NOT EXISTS request_status_changes (
 );
 CREATE INDEX IF NOT EXISTS request_status_changes_code_idx ON request_status_changes (upper(short_code), created_at DESC);
 CREATE INDEX IF NOT EXISTS request_status_changes_request_idx ON request_status_changes (request_id, created_at DESC);
+-- Donor check-in at hospital (issue #752): a donor who offered can mark
+-- "at hospital" and "donated", optionally with proof. Feeds reputation and
+-- closes the request loop.
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS checked_in_at timestamptz;
+ALTER TABLE donor_alerts ADD COLUMN IF NOT EXISTS check_in_proof_file_name varchar(255);
+CREATE INDEX IF NOT EXISTS donor_alerts_checked_in_idx ON donor_alerts (request_id, checked_in_at);
+-- Track when a request's blood-bank fallback was first recorded, so repeated
+-- reads of the fallback endpoint do not inflate bank fallback counts.
+ALTER TABLE blood_requests ADD COLUMN IF NOT EXISTS bank_fallback_recorded_at timestamptz;
 `;

@@ -117,6 +117,33 @@ export async function listDonors(): Promise<Donor[]> {
   return rows.map((row) => mapDonor(toDonorRow(row)));
 }
 
+/** Delete one donor row only when both the id and phone match the device claim. */
+export async function deleteDonorByIdAndPhone(
+  id: string,
+  phone: string,
+): Promise<boolean> {
+  if (!(await ready())) return false;
+  const result = await getPrisma().donor.deleteMany({
+    where: { id, phone },
+  });
+  return result.count > 0;
+}
+
+/** Save the donor's opt-in location consent and coarse coordinates. */
+export async function updateDonorLocationConsent(
+  phone: string,
+  consent: boolean,
+  locationLat: number | null,
+  locationLng: number | null,
+): Promise<number> {
+  if (!(await ready())) return 0;
+  const result = await getPrisma().donor.updateMany({
+    where: byPhoneOrWaId(phone),
+    data: { locationConsent: consent, locationLat, locationLng },
+  });
+  return result.count;
+}
+
 export interface RegisterDonorInput {
   name: string;
   bloodGroup: BloodGroup;
