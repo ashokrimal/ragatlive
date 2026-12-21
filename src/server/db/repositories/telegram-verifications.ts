@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { getPool, ready } from "../client";
-import { normalizePhone } from "@/shared/utils";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId, normalizePhone } from "@/shared/utils";
 
 /** The donor has ten minutes to open the bot and share the number. */
 export const TELEGRAM_VERIFICATION_TTL_MS = 10 * 60 * 1000;
@@ -31,18 +32,18 @@ function normalize(phone: string): string {
 function fromRow(row: {
   id: string;
   phone: string;
-  chat_id: string | number | null;
-  expires_at: Date;
-  verified_at: Date | null;
-  created_at: Date;
+  chatId: bigint | null;
+  expiresAt: Date;
+  verifiedAt: Date | null;
+  createdAt: Date;
 }): TelegramVerification {
   return {
     id: row.id,
     phone: row.phone,
-    chatId: row.chat_id === null ? null : String(row.chat_id),
-    expiresAt: row.expires_at.toISOString(),
-    verifiedAt: row.verified_at ? row.verified_at.toISOString() : null,
-    createdAt: row.created_at.toISOString(),
+    chatId: row.chatId === null ? null : String(row.chatId),
+    expiresAt: row.expiresAt.toISOString(),
+    verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
   };
 }
 
@@ -73,19 +74,20 @@ export async function startTelegramVerification(
     return { token, expiresAt: expiresAt.toISOString() };
   }
 
+  const prisma = getPrisma();
   // One live link per number: a new request replaces the old one.
-  await getPool().query(
-    `DELETE FROM telegram_verifications
-      WHERE phone = $1 AND verified_at IS NULL`,
-    [p],
-  );
-  const { rows } = await getPool().query<{ expires_at: Date }>(
-    `INSERT INTO telegram_verifications (id, token_hash, phone, expires_at)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     RETURNING expires_at`,
-    [tokenHash, p, expiresAt.toISOString()],
-  );
-  return { token, expiresAt: rows[0].expires_at.toISOString() };
+  await prisma.telegramVerification.deleteMany({
+    where: { phone: p, verifiedAt: null },
+  });
+  const created = await prisma.telegramVerification.create({
+    data: {
+      id: makeId(),
+      tokenHash,
+      phone: p,
+      expiresAt,
+    },
+  });
+  return { token, expiresAt: created.expiresAt.toISOString() };
 }
 
 /**
@@ -111,15 +113,15 @@ export async function attachTelegramVerification(
     return true;
   }
 
-  const { rowCount } = await getPool().query(
-    `UPDATE telegram_verifications
-        SET chat_id = $1
-      WHERE token_hash = $2
-        AND verified_at IS NULL
-        AND expires_at > now()`,
-    [id, tokenHash],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().telegramVerification.updateMany({
+    where: {
+      tokenHash,
+      verifiedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    data: { chatId: BigInt(id) },
+  });
+  return result.count > 0;
 }
 
 /** The newest live link for this chat, if any. */
@@ -140,24 +142,23 @@ export async function pendingTelegramVerificationForChat(
     return rows[0] ?? null;
   }
 
-  const { rows } = await getPool().query<{
-    id: string;
-    phone: string;
-    chat_id: string | null;
-    expires_at: Date;
-    verified_at: Date | null;
-    created_at: Date;
-  }>(
-    `SELECT id, phone, chat_id, expires_at, verified_at, created_at
-       FROM telegram_verifications
-      WHERE chat_id = $1
-        AND verified_at IS NULL
-        AND expires_at > now()
-      ORDER BY created_at DESC
-      LIMIT 1`,
-    [id],
-  );
-  return rows[0] ? fromRow(rows[0]) : null;
+  const row = await getPrisma().telegramVerification.findFirst({
+    where: {
+      chatId: BigInt(id),
+      verifiedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      phone: true,
+      chatId: true,
+      expiresAt: true,
+      verifiedAt: true,
+      createdAt: true,
+    },
+  });
+  return row ? fromRow(row) : null;
 }
 
 /** Mark the link used. False when another request already completed it. */
@@ -171,15 +172,15 @@ export async function completeTelegramVerification(id: string): Promise<boolean>
     return true;
   }
 
-  const { rowCount } = await getPool().query(
-    `UPDATE telegram_verifications
-        SET verified_at = now()
-      WHERE id = $1
-        AND verified_at IS NULL
-        AND expires_at > now()`,
-    [id],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().telegramVerification.updateMany({
+    where: {
+      id,
+      verifiedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    data: { verifiedAt: new Date() },
+  });
+  return result.count > 0;
 }
 
 /** The form polls this; a verified row is the only success signal. */
@@ -199,21 +200,14 @@ export async function telegramVerificationStatus(
     };
   }
 
-  const { rows } = await getPool().query<{
-    expires_at: Date;
-    verified_at: Date | null;
-  }>(
-    `SELECT expires_at, verified_at
-       FROM telegram_verifications
-      WHERE token_hash = $1
-      LIMIT 1`,
-    [tokenHash],
-  );
-  const row = rows[0];
+  const row = await getPrisma().telegramVerification.findUnique({
+    where: { tokenHash },
+    select: { expiresAt: true, verifiedAt: true },
+  });
   if (!row) return null;
   return {
-    verified: row.verified_at !== null,
+    verified: row.verifiedAt !== null,
     expired:
-      row.verified_at === null && row.expires_at.getTime() <= Date.now(),
+      row.verifiedAt === null && row.expiresAt.getTime() <= Date.now(),
   };
 }
