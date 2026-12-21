@@ -161,6 +161,21 @@ model WhatsAppVerification {
   @@map("whatsapp_verifications")
 }
 
+// Abuse reports from the request page. One report per reporter per request
+// is enforced by the expression unique index in schema.ts, not by Prisma.
+model AbuseReport {
+  id            String   @id @db.Uuid
+  requestId     String   @map("request_id") @db.Uuid
+  shortCode     String   @map("short_code") @db.VarChar(16)
+  reason        String   @db.VarChar(20)
+  details       String?
+  reporterPhone String?  @map("reporter_phone") @db.VarChar(20)
+  reporterKey   String   @map("reporter_key") @db.VarChar(80)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("abuse_reports")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
