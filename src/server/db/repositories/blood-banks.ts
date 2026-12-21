@@ -1,30 +1,16 @@
 import type { BloodBank } from "@/data/blood-banks";
+import type { BloodBank as PrismaBloodBank } from "@/generated/prisma/client";
 import { DEFAULT_COUNTRY_CODE, getActiveCountryPack } from "@/data/countries";
-import { getPool, ready } from "../client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId } from "@/shared/utils";
 import {
   memAddBloodBank,
   memApproveBloodBank,
   memListBloodBanks,
 } from "../memory";
 
-interface BloodBankRow {
-  id: string;
-  name: string;
-  district: string;
-  city: string;
-  address: string;
-  phone: string;
-  phone_alt: string | null;
-  hours: string | null;
-  lat: number | null;
-  lng: number | null;
-  status: "PENDING" | "APPROVED";
-  country_code?: string | null;
-  submitted_at: Date;
-  reviewed_at: Date | null;
-}
-
-export function mapBloodBank(row: BloodBankRow): BloodBank {
+export function mapBloodBank(row: PrismaBloodBank): BloodBank {
   return {
     id: row.id,
     name: row.name,
@@ -32,16 +18,16 @@ export function mapBloodBank(row: BloodBankRow): BloodBank {
     city: row.city,
     address: row.address,
     phone: row.phone,
-    phoneAlt: row.phone_alt ?? undefined,
+    phoneAlt: row.phoneAlt ?? undefined,
     hours: row.hours ?? undefined,
     lat: row.lat ?? 0,
     lng: row.lng ?? 0,
     source: "Community submission",
-    checkedOn: row.reviewed_at
-      ? row.reviewed_at.toISOString().slice(0, 7)
-      : row.submitted_at.toISOString().slice(0, 7),
+    checkedOn: row.reviewedAt
+      ? row.reviewedAt.toISOString().slice(0, 7)
+      : row.submittedAt.toISOString().slice(0, 7),
     community: true,
-    countryCode: row.country_code ?? DEFAULT_COUNTRY_CODE,
+    countryCode: row.countryCode ?? DEFAULT_COUNTRY_CODE,
   };
 }
 
@@ -60,9 +46,10 @@ export async function listApprovedBloodBanks(): Promise<BloodBank[]> {
   if (!(await ready())) {
     return memListBloodBanks().filter((b) => b.status === "APPROVED").map(mapMemory);
   }
-  const { rows } = await getPool().query<BloodBankRow>(
-    `SELECT * FROM blood_banks WHERE status = 'APPROVED' ORDER BY lower(district), lower(name)`,
-  );
+  const rows = await getPrisma().bloodBank.findMany({
+    where: { status: "APPROVED" },
+    orderBy: [{ district: "asc" }, { name: "asc" }],
+  });
   return rows.map(mapBloodBank);
 }
 
@@ -70,9 +57,10 @@ export async function listPendingBloodBanks(): Promise<BloodBank[]> {
   if (!(await ready())) {
     return memListBloodBanks().filter((b) => b.status === "PENDING").map(mapMemory);
   }
-  const { rows } = await getPool().query<BloodBankRow>(
-    `SELECT * FROM blood_banks WHERE status = 'PENDING' ORDER BY submitted_at ASC`,
-  );
+  const rows = await getPrisma().bloodBank.findMany({
+    where: { status: "PENDING" },
+    orderBy: { submittedAt: "asc" },
+  });
   return rows.map(mapBloodBank);
 }
 
@@ -80,32 +68,29 @@ export async function addPendingBloodBank(
   input: BloodBankInput,
 ): Promise<BloodBank> {
   if (!(await ready())) return mapMemory(memAddBloodBank(input));
-  const { rows } = await getPool().query<BloodBankRow>(
-    `INSERT INTO blood_banks (id, name, district, city, address, phone, phone_alt, hours, country_code)
-     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
-     RETURNING *`,
-    [
-      input.name.trim(),
-      input.district.trim(),
-      input.city.trim(),
-      input.address.trim(),
-      input.phone.trim(),
-      input.phoneAlt?.trim() || null,
-      input.hours?.trim() || null,
-      input.countryCode ?? getActiveCountryPack().code,
-    ],
-  );
-  return mapBloodBank(rows[0]);
+  const created = await getPrisma().bloodBank.create({
+    data: {
+      id: makeId(),
+      name: input.name.trim(),
+      district: input.district.trim(),
+      city: input.city.trim(),
+      address: input.address.trim(),
+      phone: input.phone.trim(),
+      phoneAlt: input.phoneAlt?.trim() || null,
+      hours: input.hours?.trim() || null,
+      countryCode: input.countryCode ?? getActiveCountryPack().code,
+    },
+  });
+  return mapBloodBank(created);
 }
 
 export async function approveBloodBank(id: string): Promise<boolean> {
   if (!(await ready())) return memApproveBloodBank(id);
-  const { rowCount } = await getPool().query(
-    `UPDATE blood_banks SET status = 'APPROVED', reviewed_at = now()
-      WHERE id = $1::uuid AND status = 'PENDING'`,
-    [id],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().bloodBank.updateMany({
+    where: { id, status: "PENDING" },
+    data: { status: "APPROVED", reviewedAt: new Date() },
+  });
+  return result.count > 0;
 }
 
 type MemoryBloodBank = {

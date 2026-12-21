@@ -112,3 +112,24 @@ model DataRequest {
   @@index([subjectType, subjectId, requestedAt(sort: Desc)], map: "data_requests_subject_idx")
   @@map("data_requests")
 }
+
+// Community blood bank entries. They stay PENDING until an admin checks them.
+model BloodBank {
+  id          String    @id @db.Uuid
+  name        String    @db.VarChar(150)
+  district    String    @db.VarChar(100)
+  city        String    @db.VarChar(100)
+  address     String    @db.VarChar(200)
+  phone       String    @db.VarChar(30)
+  phoneAlt    String?   @map("phone_alt") @db.VarChar(30)
+  hours       String?   @db.VarChar(120)
+  lat         Float?
+  lng         Float?
+  status      String    @default("PENDING") @db.VarChar(10)
+  submittedAt DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  reviewedAt  DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  countryCode String    @default("np") @map("country_code") @db.VarChar(2)
+
+  @@index([status, district], map: "blood_banks_status_idx")
+  @@map("blood_banks")
+}
