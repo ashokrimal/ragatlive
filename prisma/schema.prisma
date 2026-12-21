@@ -192,6 +192,116 @@ model SponsorReport {
   @@map("sponsor_reports")
 }
 
+// Blood requests. Expression and partial indexes stay in schema.ts.
+model BloodRequest {
+  id                              String    @id @db.Uuid
+  shortCode                       String    @map("short_code") @db.VarChar(16)
+  bloodGroup                      String    @map("blood_group") @db.VarChar(3)
+  unitsNeeded                     Int       @default(1) @map("units_needed")
+  urgency                         String    @default("URGENT") @db.VarChar(10)
+  patientName                     String?   @map("patient_name") @db.VarChar(100)
+  hospitalName                    String    @map("hospital_name") @db.VarChar(150)
+  city                            String    @db.VarChar(100)
+  district                        String    @db.VarChar(100)
+  contactPhone                    String    @map("contact_phone") @db.VarChar(20)
+  requesterWaId                   String?   @map("requester_wa_id") @db.VarChar(30)
+  status                          String    @default("ACTIVE") @db.VarChar(12)
+  source                          String    @default("WEB") @db.VarChar(10)
+  notes                           String?
+  createdAt                       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  fulfilledAt                     DateTime? @map("fulfilled_at") @db.Timestamptz(6)
+  expiresAt                       DateTime  @map("expires_at") @db.Timestamptz(6)
+  hospitalVerified                Boolean   @default(false) @map("hospital_verified")
+  phoneVerified                   Boolean   @default(false) @map("phone_verified")
+  closeTokenHash                  String?   @map("close_token_hash") @db.VarChar(128)
+  unitsArranged                   Int       @default(0) @map("units_arranged")
+  renewalReminderSentAt           DateTime? @map("renewal_reminder_sent_at") @db.Timestamptz(6)
+  renewTokenHash                  String?   @map("renew_token_hash") @db.VarChar(128)
+  renewalClaimExpiresAt           DateTime? @map("renewal_claim_expires_at") @db.Timestamptz(6)
+  renewedAt                       DateTime? @map("renewed_at") @db.Timestamptz(6)
+  countryCode                     String    @default("np") @map("country_code") @db.VarChar(2)
+  component                       String    @default("WHOLE_BLOOD") @db.VarChar(20)
+  escalatedAt                     DateTime? @map("escalated_at") @db.Timestamptz(6)
+  bankFallbackRecordedAt          DateTime? @map("bank_fallback_recorded_at") @db.Timestamptz(6)
+  outcome                         String?   @db.VarChar(16)
+  outcomeAt                       DateTime? @map("outcome_at") @db.Timestamptz(6)
+  fulfilledBankId                 String?   @map("fulfilled_bank_id") @db.Uuid
+  fulfilledBankGroup              String?   @map("fulfilled_bank_group") @db.VarChar(3)
+  bankCreditedAt                  DateTime? @map("bank_credited_at") @db.Timestamptz(6)
+  fulfilledBankUnits               Int?      @map("fulfilled_bank_units")
+  hospitalConfirmationTokenHash   String?   @map("hospital_confirmation_token_hash") @db.VarChar(128)
+  hospitalConfirmationExpiresAt   DateTime? @map("hospital_confirmation_expires_at") @db.Timestamptz(6)
+  hospitalConfirmedAt             DateTime? @map("hospital_confirmed_at") @db.Timestamptz(6)
+  hospitalConfirmedByName         String?   @map("hospital_confirmed_by_name") @db.VarChar(120)
+  hospitalConfirmedByRole         String?   @map("hospital_confirmed_by_role") @db.VarChar(120)
+  reservedBankId                  String?   @map("reserved_bank_id") @db.Uuid
+  reservedBankGroup               String?   @map("reserved_bank_group") @db.VarChar(3)
+  reservedBankUnits               Int?      @map("reserved_bank_units")
+  bankReservedAt                  DateTime? @map("bank_reserved_at") @db.Timestamptz(6)
+  idempotencyKey                  String?   @map("idempotency_key") @db.VarChar(64)
+  anomalyFlag                     Boolean   @default(false) @map("anomaly_flag")
+
+  @@map("blood_requests")
+}
+
+// Donors. Partial and expression indexes stay in schema.ts.
+model Donor {
+  id                        String    @id @db.Uuid
+  name                      String    @db.VarChar(100)
+  bloodGroup                String    @map("blood_group") @db.VarChar(3)
+  phone                     String    @unique @db.VarChar(20)
+  waId                      String?   @map("wa_id") @db.VarChar(30)
+  city                      String    @db.VarChar(100)
+  district                  String    @db.VarChar(100)
+  isAvailable               Boolean   @default(true) @map("is_available")
+  lastDonatedAt             DateTime? @map("last_donated_at") @db.Timestamptz(6)
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  email                     String?   @db.VarChar(254)
+  emailOptIn                Boolean   @default(false) @map("email_opt_in")
+  whatsappOptIn             Boolean   @default(true) @map("whatsapp_opt_in")
+  smsOptIn                  Boolean   @default(false) @map("sms_opt_in")
+  donorCode                 String?   @map("donor_code") @db.VarChar(12)
+  alertDistricts            String[]  @map("alert_districts") @db.Text
+  alertBloodGroups          String[]  @map("alert_blood_groups") @db.Text
+  locationConsent           Boolean   @default(false) @map("location_consent")
+  locationLat               Float?    @map("location_lat") @db.DoublePrecision
+  locationLng               Float?    @map("location_lng") @db.DoublePrecision
+  publicListed              Boolean   @default(false) @map("public_listed")
+  donationCount             Int       @default(0) @map("donation_count")
+  lastConfirmedAt           DateTime  @default(now()) @map("last_confirmed_at") @db.Timestamptz(6)
+  visibilityPromptedAt      DateTime? @map("visibility_prompted_at") @db.Timestamptz(6)
+  phoneVerifiedAt           DateTime? @map("phone_verified_at") @db.Timestamptz(6)
+  emailVerifiedAt           DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  discordUserId             String?   @map("discord_user_id") @db.VarChar(40)
+  telegramUserId            String?   @map("telegram_user_id") @db.VarChar(40)
+  alertPlatform             String?   @map("alert_platform") @db.VarChar(20)
+  countryCode               String    @default("np") @map("country_code") @db.VarChar(2)
+  predictiveOptIn           Boolean   @default(false) @map("predictive_opt_in")
+  availabilitySchedule      Json      @default("[]") @map("availability_schedule") @db.JsonB
+  availabilityUpdatedAt     DateTime? @map("availability_updated_at") @db.Timestamptz(6)
+  voiceOptIn                Boolean   @default(false) @map("voice_opt_in")
+  alertsPaused              Boolean   @default(false) @map("alerts_paused")
+  dailyAlertCap             Int?      @map("daily_alert_cap")
+  quietHoursStart           Int?      @map("quiet_hours_start")
+  quietHoursEnd             Int?      @map("quiet_hours_end")
+  reengagementSentAt        DateTime? @map("reengagement_sent_at") @db.Timestamptz(6)
+  offerCount                Int       @default(0) @map("offer_count")
+  fulfillmentCount          Int       @default(0) @map("fulfillment_count")
+  noShowCount               Int       @default(0) @map("no_show_count")
+  cooldownViolationCount    Int       @default(0) @map("cooldown_violation_count")
+  age                       Int?
+  weightKg                  Float?    @map("weight_kg") @db.DoublePrecision
+  healthOk                  Boolean?  @map("health_ok")
+  eligibilityConfirmedAt    DateTime? @map("eligibility_confirmed_at") @db.Timestamptz(6)
+  lastNoShowAt              DateTime? @map("last_no_show_at") @db.Timestamptz(6)
+  responseTimeMs            BigInt?   @map("response_time_ms")
+  avgResponseTimeMs         BigInt?   @map("avg_response_time_ms")
+  responseCount             Int?      @map("response_count")
+  helpfulCount              Int       @default(0) @map("helpful_count")
+
+  @@map("donors")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
