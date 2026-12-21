@@ -1,86 +1,7 @@
-import {
-  COMPATIBLE_DONORS as COMPATIBLE_GROUPS,
-  isReadyDonor,
-} from "@/shared/blood-logic";
-import type {
-  BloodGroup,
-  BloodRequest,
-  Database,
-  Donor,
-  MessageLog,
-  RequestSource,
-  RequestStatus,
-  Urgency,
-  WhatsAppSession,
-} from "@/shared/types";
-import {
-  DEFAULT_FILTERS,
-  MAX_PAGE_SIZE,
-  resolveRequestStatus,
-} from "@/shared/request-filters";
-import type { RequestFilters } from "@/shared/request-filters";
-import { makeId, makeShortCode } from "@/shared/utils";
-import {
-  DUPLICATE_REQUEST_WINDOW_MS,
-  normalizeText,
-  type DuplicateCandidate,
-} from "@/shared/anti-abuse";
-import {
-  getPool,
-  ready,
-  iso,
-  mapRequest,
-  mapDonor,
-  type RequestRow,
-  type DonorRow,
-  type SessionRow,
-  type MessageRow,
-} from "../client";
-import {
-  memCancelForAbuse,
-  memClaimDonorAlerts,
-  memClaimDonorEmailAlerts,
-  memClaimWhatsAppMessage,
-  memClearSession,
-  memCountAbuseReports,
-  memCountActiveRequestsForPhone,
-  memCountDonorResponses,
-  memCreateRequest,
-  memExpireStale,
-  memFindRecentDuplicateRequest,
-  memGetActiveRequestForWaId,
-  memGetAlertDeliverySummary,
-  memGetDonorAlertByMessageId,
-  memGetDonorByPhone,
-  memGetEmailAlertDeliverySummary,
-  memGetFulfilledTrend,
-  memGetLatestActiveAlertForDonor,
-  memGetRequestByCode,
-  memGetRequestById,
-  memGetSession,
-  memGetStats,
-  memListAbuseReports,
-  memListAlertCandidates,
-  memListDonorResponses,
-  memListDonors,
-  memListEmailAlertCandidates,
-  memListFailedDonorAlerts,
-  memListRequests,
-  memListRetryableDonorAlerts,
-  memLogMessage,
-  memMarkDonorAlert,
-  memMarkDonorDonated,
-  memMarkDonorEmailAlert,
-  memOptOutDonorEmail,
-  memRecordAbuseReport,
-  memRecordDonorResponse,
-  memRecordWhatsAppDelivery,
-  memRegisterDonor,
-  memSaveSession,
-  memSetDonorAvailability,
-  memSetRequestStatus,
-  memUpdateDonorAlertPreferences,
-} from "../memory";
+import { isReadyDonor } from "@/shared/blood-logic";
+import { iso, ready } from "../client";
+import { getPrisma } from "../prisma";
+import { memGetFulfilledTrend, memGetStats } from "../memory";
 
 export async function pingDatabase(): Promise<{
   ok: boolean;
@@ -98,7 +19,7 @@ export async function pingDatabase(): Promise<{
         latencyMs: Date.now() - startedAt,
       };
     }
-    await getPool().query("SELECT 1");
+    await getPrisma().$queryRaw`SELECT 1`;
     return {
       ok: true,
       mode: "postgres",
@@ -118,48 +39,72 @@ export async function pingDatabase(): Promise<{
 
 export async function getStats() {
   if (!(await ready())) return memGetStats();
-  const [{ rows }, donorResult] = await Promise.all([
-    getPool().query<{
-      active_requests: string;
-      critical_requests: string;
-      closed_requests: string;
-      expired_requests: string;
-      fulfilled_total: string;
-      districts_covered: string;
-    }>(
-      `SELECT
-         count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now())::text AS active_requests,
-         count(*) FILTER (WHERE status = 'ACTIVE' AND expires_at > now() AND urgency = 'CRITICAL')::text AS critical_requests,
-         count(*) FILTER (WHERE NOT (status = 'ACTIVE' AND expires_at > now()))::text AS closed_requests,
-         count(*) FILTER (WHERE status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))::text AS expired_requests,
-         count(*) FILTER (WHERE status = 'FULFILLED')::text AS fulfilled_total,
-         (SELECT count(DISTINCT district) FROM blood_requests)::text AS districts_covered
-       FROM blood_requests`,
-    ),
-    getPool().query<{ is_available: boolean; last_donated_at: Date | null }>(
-      `SELECT is_available, last_donated_at FROM donors`,
-    ),
+  const prisma = getPrisma();
+  const now = new Date();
+  const [
+    activeRequests,
+    criticalRequests,
+    closedRequests,
+    expiredRequests,
+    fulfilledTotal,
+    districts,
+    donors,
+  ] = await Promise.all([
+    prisma.bloodRequest.count({
+      where: { status: "ACTIVE", expiresAt: { gt: now } },
+    }),
+    prisma.bloodRequest.count({
+      where: { status: "ACTIVE", expiresAt: { gt: now }, urgency: "CRITICAL" },
+    }),
+    prisma.bloodRequest.count({
+      where: {
+        NOT: { status: "ACTIVE", expiresAt: { gt: now } },
+      },
+    }),
+    prisma.bloodRequest.count({
+      where: {
+        OR: [
+          { status: "EXPIRED" },
+          { status: "ACTIVE", expiresAt: { lte: now } },
+        ],
+      },
+    }),
+    prisma.bloodRequest.count({ where: { status: "FULFILLED" } }),
+    prisma.bloodRequest.findMany({
+      distinct: ["district"],
+      select: { district: true },
+    }),
+    prisma.donor.findMany({
+      select: { isAvailable: true, lastDonatedAt: true },
+    }),
   ]);
-  const row = rows[0];
-  const donors = donorResult.rows.map((donor) => ({
-    isAvailable: donor.is_available,
-    lastDonatedAt: donor.last_donated_at ? iso(donor.last_donated_at) : null,
+  const donorRows = donors.map((donor) => ({
+    isAvailable: donor.isAvailable,
+    lastDonatedAt: donor.lastDonatedAt ? iso(donor.lastDonatedAt) : null,
   }));
   return {
-    activeRequests: Number(row?.active_requests ?? 0),
-    criticalRequests: Number(row?.critical_requests ?? 0),
-    closedRequests: Number(row?.closed_requests ?? 0),
-    expiredRequests: Number(row?.expired_requests ?? 0),
-    donors: donors.length,
-    availableDonors: donors.filter((donor) => isReadyDonor(donor)).length,
-    districtsCovered: Number(row?.districts_covered ?? 0),
-    fulfilledTotal: Number(row?.fulfilled_total ?? 0),
+    activeRequests,
+    criticalRequests,
+    closedRequests,
+    expiredRequests,
+    donors: donorRows.length,
+    availableDonors: donorRows.filter((donor) => isReadyDonor(donor)).length,
+    districtsCovered: districts.length,
+    fulfilledTotal,
   };
 }
 
 export interface FulfilledTrendPoint {
   date: string;
   count: number;
+}
+
+function parseDate(value: string): Date {
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+function formatDay(value: Date): string {
+  return value.toISOString().slice(0, 10);
 }
 
 export async function getFulfilledTrend(
@@ -169,31 +114,42 @@ export async function getFulfilledTrend(
   const safeDays = Math.max(1, Math.min(90, Math.floor(days)));
   if (!(await ready())) return memGetFulfilledTrend(safeDays, filter);
 
-  const { rows } = await getPool().query<{ day: string; count: string }>(
-    `WITH series AS (
-       SELECT generate_series(
-         (CURRENT_DATE - ($1::integer - 1) * interval '1 day')::date,
-         CURRENT_DATE,
-         interval '1 day'
-       )::date AS day
-     )
-     SELECT to_char(s.day, 'YYYY-MM-DD') AS day,
-            count(br.id)::text AS count
-       FROM series s
-       LEFT JOIN blood_requests br
-         ON br.status = 'FULFILLED'
-        AND br.fulfilled_at IS NOT NULL
-        AND (br.fulfilled_at AT TIME ZONE 'UTC')::date = s.day
-        AND ($2::date IS NULL OR br.created_at >= $2::date)
-        AND ($3::date IS NULL OR br.created_at < $3::date + interval '1 day')
-        AND ($4::text IS NULL OR br.district = $4)
-      GROUP BY s.day
-      ORDER BY s.day ASC`,
-    [safeDays, filter.from || null, filter.to || null, filter.district || null],
-  );
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - (safeDays - 1));
 
-  return rows.map((row) => ({
-    date: row.day,
-    count: Number(row.count ?? 0),
-  }));
+  const createdAt: { gte?: Date; lt?: Date } = {};
+  if (filter.from) createdAt.gte = parseDate(filter.from);
+  if (filter.to) {
+    const to = parseDate(filter.to);
+    to.setUTCDate(to.getUTCDate() + 1);
+    createdAt.lt = to;
+  }
+
+  const rows = await getPrisma().bloodRequest.findMany({
+    where: {
+      status: "FULFILLED",
+      fulfilledAt: { not: null, gte: start },
+      ...(Object.keys(createdAt).length > 0 ? { createdAt } : {}),
+      ...(filter.district ? { district: filter.district } : {}),
+    },
+    select: { fulfilledAt: true },
+  });
+
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.fulfilledAt) continue;
+    const day = formatDay(row.fulfilledAt);
+    counts.set(day, (counts.get(day) ?? 0) + 1);
+  }
+
+  const points: FulfilledTrendPoint[] = [];
+  for (let i = 0; i < safeDays; i++) {
+    const day = new Date(start);
+    day.setUTCDate(start.getUTCDate() + i);
+    const key = formatDay(day);
+    points.push({ date: key, count: counts.get(key) ?? 0 });
+  }
+  return points;
 }
