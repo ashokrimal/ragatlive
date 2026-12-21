@@ -348,6 +348,47 @@ model WebhookDelivery {
   @@map("webhook_deliveries")
 }
 
+// Demand forecast snapshots written by the predictive alerts job.
+model DemandForecast {
+  id                    String   @id @db.Uuid
+  district              String   @db.VarChar(100)
+  bloodGroup            String   @map("blood_group") @db.VarChar(3)
+  predictedRequests     Int      @default(0) @map("predicted_requests")
+  predictedUnits        Int      @default(0) @map("predicted_units")
+  baselineRequestsPerWeek Float  @default(0) @map("baseline_requests_per_week")
+  recentRequestsPerWeek Float    @default(0) @map("recent_requests_per_week")
+  seasonalFactor        Float    @default(1) @map("seasonal_factor")
+  spikeRatio            Float    @default(0) @map("spike_ratio")
+  isSpike               Boolean  @default(false) @map("is_spike")
+  sampleSize            Int      @default(0) @map("sample_size")
+  confidence            String   @default("LOW") @db.VarChar(6)
+  horizonDays           Int      @default(7) @map("horizon_days")
+  generatedAt           DateTime @default(now()) @map("generated_at") @db.Timestamptz(6)
+
+  @@index([district, bloodGroup, generatedAt(sort: Desc)], map: "demand_forecasts_latest_idx")
+  @@map("demand_forecasts")
+}
+
+// One row per predictive alert, so frequency caps and responses can be measured.
+// The partial unique index on (forecast_id, donor_phone, channel) stays in schema.ts.
+model PredictiveAlert {
+  id            String    @id @db.Uuid
+  forecastId    String?   @map("forecast_id") @db.Uuid
+  donorPhone    String    @map("donor_phone") @db.VarChar(20)
+  district      String    @db.VarChar(100)
+  bloodGroup    String    @map("blood_group") @db.VarChar(3)
+  channel       String    @default("TELEGRAM") @db.VarChar(10)
+  status        String    @default("PENDING") @db.VarChar(10)
+  error         String?
+  donorResponse String?   @map("donor_response") @db.VarChar(12)
+  respondedAt   DateTime? @map("responded_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([donorPhone, createdAt(sort: Desc)], map: "predictive_alerts_phone_created_idx")
+  @@index([forecastId], map: "predictive_alerts_forecast_idx")
+  @@map("predictive_alerts")
+}
+
 // Masked donor/requester pairing for RELAY <code> messages.
 model ContactRelay {
   id            String   @id @db.Uuid

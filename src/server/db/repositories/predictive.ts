@@ -9,7 +9,9 @@ import {
   type DemandHistoryPoint,
   type PredictiveAlertCaps,
 } from "@/shared/demand-forecast";
-import { getPool, ready, iso } from "../client";
+import { makeId } from "@/shared/utils";
+import { ready, iso } from "../client";
+import { getPrisma } from "../prisma";
 import {
   memClaimPredictiveAlerts,
   memGetPredictiveAlertMetrics,
@@ -66,63 +68,63 @@ function rate(numerator: number, denominator: number): number {
   return Math.round((numerator / denominator) * 1000) / 1000;
 }
 
+const DAY_MS = 86_400_000;
+
 /** Historical requests the forecast job aggregates. Newest history first is not promised. */
 export async function listRequestHistoryForForecast(
   sinceIso: string,
 ): Promise<DemandHistoryPoint[]> {
   if (!(await ready())) return memListRequestHistoryForForecast(sinceIso);
-  const { rows } = await getPool().query<{
-    district: string;
-    blood_group: BloodGroup;
-    units_needed: number;
-    created_at: Date;
-  }>(
-    `SELECT district, blood_group, units_needed, created_at
-       FROM blood_requests
-      WHERE created_at >= $1::timestamptz`,
-    [sinceIso],
-  );
+  const rows = await getPrisma().bloodRequest.findMany({
+    where: { createdAt: { gte: new Date(sinceIso) } },
+    select: {
+      district: true,
+      bloodGroup: true,
+      unitsNeeded: true,
+      createdAt: true,
+    },
+  });
   return rows.map((row) => ({
     district: row.district,
-    bloodGroup: row.blood_group,
-    unitsNeeded: row.units_needed,
-    createdAt: iso(row.created_at),
+    bloodGroup: row.bloodGroup as BloodGroup,
+    unitsNeeded: row.unitsNeeded,
+    createdAt: iso(row.createdAt),
   }));
 }
 
-interface DemandForecastRow {
+interface ForecastLike {
   id: string;
   district: string;
-  blood_group: BloodGroup;
-  predicted_requests: number;
-  predicted_units: number;
-  baseline_requests_per_week: number;
-  recent_requests_per_week: number;
-  seasonal_factor: number;
-  spike_ratio: number;
-  is_spike: boolean;
-  sample_size: number;
-  confidence: DemandConfidence;
-  horizon_days: number;
-  generated_at: Date;
+  bloodGroup: string;
+  predictedRequests: number;
+  predictedUnits: number;
+  baselineRequestsPerWeek: number;
+  recentRequestsPerWeek: number;
+  seasonalFactor: number;
+  spikeRatio: number;
+  isSpike: boolean;
+  sampleSize: number;
+  confidence: string;
+  horizonDays: number;
+  generatedAt: Date;
 }
 
-function mapForecast(row: DemandForecastRow): SavedDemandForecast {
+function mapForecast(row: ForecastLike): SavedDemandForecast {
   return {
     id: row.id,
     district: row.district,
-    bloodGroup: row.blood_group,
-    predictedRequests: row.predicted_requests,
-    predictedUnits: row.predicted_units,
-    baselineRequestsPerWeek: row.baseline_requests_per_week,
-    recentRequestsPerWeek: row.recent_requests_per_week,
-    seasonalFactor: row.seasonal_factor,
-    spikeRatio: row.spike_ratio,
-    isSpike: row.is_spike,
-    sampleSize: row.sample_size,
-    confidence: row.confidence,
-    horizonDays: row.horizon_days,
-    generatedAt: iso(row.generated_at),
+    bloodGroup: row.bloodGroup as BloodGroup,
+    predictedRequests: row.predictedRequests,
+    predictedUnits: row.predictedUnits,
+    baselineRequestsPerWeek: row.baselineRequestsPerWeek,
+    recentRequestsPerWeek: row.recentRequestsPerWeek,
+    seasonalFactor: row.seasonalFactor,
+    spikeRatio: row.spikeRatio,
+    isSpike: row.isSpike,
+    sampleSize: row.sampleSize,
+    confidence: row.confidence as DemandConfidence,
+    horizonDays: row.horizonDays,
+    generatedAt: iso(row.generatedAt),
   };
 }
 
@@ -132,42 +134,30 @@ export async function saveDemandForecasts(
 ): Promise<SavedDemandForecast[]> {
   if (forecasts.length === 0) return [];
   if (!(await ready())) return memSaveDemandForecasts(forecasts);
-  const { rows } = await getPool().query<DemandForecastRow>(
-    `INSERT INTO demand_forecasts (
-       id, district, blood_group, predicted_requests, predicted_units,
-       baseline_requests_per_week, recent_requests_per_week, seasonal_factor,
-       spike_ratio, is_spike, sample_size, confidence, horizon_days, generated_at
-     )
-     SELECT gen_random_uuid(), t.district, t.blood_group, t.predicted_requests,
-            t.predicted_units, t.baseline_requests_per_week,
-            t.recent_requests_per_week, t.seasonal_factor, t.spike_ratio,
-            t.is_spike, t.sample_size, t.confidence, t.horizon_days, t.generated_at
-       FROM unnest(
-         $1::varchar[], $2::varchar[], $3::integer[], $4::integer[],
-         $5::double precision[], $6::double precision[], $7::double precision[],
-         $8::double precision[], $9::boolean[], $10::integer[], $11::varchar[],
-         $12::integer[], $13::timestamptz[]
-       ) AS t(district, blood_group, predicted_requests, predicted_units,
-              baseline_requests_per_week, recent_requests_per_week,
-              seasonal_factor, spike_ratio, is_spike, sample_size,
-              confidence, horizon_days, generated_at)
-     RETURNING *`,
-    [
-      forecasts.map((f) => f.district),
-      forecasts.map((f) => f.bloodGroup),
-      forecasts.map((f) => f.predictedRequests),
-      forecasts.map((f) => f.predictedUnits),
-      forecasts.map((f) => f.baselineRequestsPerWeek),
-      forecasts.map((f) => f.recentRequestsPerWeek),
-      forecasts.map((f) => f.seasonalFactor),
-      forecasts.map((f) => f.spikeRatio),
-      forecasts.map((f) => f.isSpike),
-      forecasts.map((f) => f.sampleSize),
-      forecasts.map((f) => f.confidence),
-      forecasts.map((f) => f.horizonDays),
-      forecasts.map((f) => f.generatedAt),
-    ],
-  );
+  const prisma = getPrisma();
+  const rows = [];
+  for (const forecast of forecasts) {
+    rows.push(
+      await prisma.demandForecast.create({
+        data: {
+          id: makeId(),
+          district: forecast.district,
+          bloodGroup: forecast.bloodGroup,
+          predictedRequests: forecast.predictedRequests,
+          predictedUnits: forecast.predictedUnits,
+          baselineRequestsPerWeek: forecast.baselineRequestsPerWeek,
+          recentRequestsPerWeek: forecast.recentRequestsPerWeek,
+          seasonalFactor: forecast.seasonalFactor,
+          spikeRatio: forecast.spikeRatio,
+          isSpike: forecast.isSpike,
+          sampleSize: forecast.sampleSize,
+          confidence: forecast.confidence,
+          horizonDays: forecast.horizonDays,
+          generatedAt: new Date(forecast.generatedAt),
+        },
+      }),
+    );
+  }
   return rows.map(mapForecast);
 }
 
@@ -176,12 +166,19 @@ export async function listLatestDemandForecasts(
   limit = 100,
 ): Promise<SavedDemandForecast[]> {
   if (!(await ready())) return memListLatestDemandForecasts(limit);
-  const { rows } = await getPool().query<DemandForecastRow>(
-    `SELECT DISTINCT ON (district, blood_group) *
-       FROM demand_forecasts
-      ORDER BY district ASC, blood_group ASC, generated_at DESC`,
-  );
-  return rows
+  const rows = await getPrisma().demandForecast.findMany({
+    orderBy: [
+      { district: "asc" },
+      { bloodGroup: "asc" },
+      { generatedAt: "desc" },
+    ],
+  });
+  const latest = new Map<string, ForecastLike>();
+  for (const row of rows) {
+    const key = `${row.district}\u0000${row.bloodGroup}`;
+    if (!latest.has(key)) latest.set(key, row);
+  }
+  return [...latest.values()]
     .map(mapForecast)
     .sort(
       (a, b) =>
@@ -212,94 +209,124 @@ export async function listPredictiveCandidates(
   const groups = COMPATIBLE_GROUPS[forecast.bloodGroup] ?? [];
   if (groups.length === 0) return [];
 
-  const { rows } = await getPool().query<{
-    phone: string;
-    wa_id: string | null;
-    discord_user_id: string | null;
-    telegram_user_id: string | null;
-    alert_platform: string | null;
-    blood_group: BloodGroup;
-    district: string;
-    last_donated_at: Date | null;
-    created_at: Date;
-    whatsapp_opt_in: boolean;
-  }>(
-    `SELECT phone, wa_id, discord_user_id, telegram_user_id, alert_platform,
-            blood_group, district, last_donated_at, created_at, whatsapp_opt_in
-       FROM donors d
-      WHERE predictive_opt_in
-        AND (
-              (cardinality(alert_districts) = 0 AND district = $1)
-           OR (cardinality(alert_districts) > 0 AND $1 = ANY(alert_districts))
-            )
-        AND is_available
-        AND blood_group = ANY($2::text[])
-        AND (last_donated_at IS NULL OR last_donated_at <= now() - interval '90 days')
-        AND last_confirmed_at > now() - interval '180 days'
-        AND (cardinality(alert_blood_groups) = 0 OR $3 = ANY(alert_blood_groups))
-        AND NOT EXISTS (
-              SELECT 1 FROM predictive_alerts pa
-               WHERE pa.donor_phone = d.phone
-                 AND pa.status = 'SENT'
-                 AND pa.created_at > $4::timestamptz - ($5::integer * interval '1 day')
-            )
-        AND (
-              SELECT count(*) FROM predictive_alerts pa
-               WHERE pa.donor_phone = d.phone
-                 AND pa.status = 'SENT'
-                 AND pa.created_at > $4::timestamptz - ($6::integer * interval '1 day')
-            ) < $7::integer
-        AND NOT EXISTS (
-              SELECT 1 FROM predictive_alerts pa
-               WHERE pa.forecast_id = $8::uuid AND pa.donor_phone = d.phone
-                 AND pa.status = 'SENT'
-            )
-      ORDER BY last_donated_at NULLS FIRST, created_at ASC`,
-    [
-      forecast.district,
-      groups,
-      forecast.bloodGroup,
-      new Date(now).toISOString(),
-      caps.minIntervalDays,
-      caps.windowDays,
-      caps.maxPerWindow,
-      forecast.id,
+  const prisma = getPrisma();
+  const current = new Date();
+  const cooldownCutoff = new Date(current.getTime() - 90 * DAY_MS);
+  const activeCutoff = new Date(current.getTime() - 180 * DAY_MS);
+  const rows = await prisma.donor.findMany({
+    where: {
+      predictiveOptIn: true,
+      OR: [
+        { alertDistricts: { isEmpty: true }, district: forecast.district },
+        { alertDistricts: { has: forecast.district } },
+      ],
+      isAvailable: true,
+      bloodGroup: { in: groups },
+      AND: [
+        {
+          OR: [
+            { lastDonatedAt: null },
+            { lastDonatedAt: { lte: cooldownCutoff } },
+          ],
+        },
+        { lastConfirmedAt: { gt: activeCutoff } },
+        {
+          OR: [
+            { alertBloodGroups: { isEmpty: true } },
+            { alertBloodGroups: { has: forecast.bloodGroup } },
+          ],
+        },
+      ],
+    },
+    select: {
+      phone: true,
+      waId: true,
+      discordUserId: true,
+      telegramUserId: true,
+      alertPlatform: true,
+      bloodGroup: true,
+      district: true,
+      whatsappOptIn: true,
+    },
+    orderBy: [
+      { lastDonatedAt: { sort: "asc", nulls: "first" } },
+      { createdAt: "asc" },
     ],
+  });
+  if (rows.length === 0) return [];
+
+  const phones = rows.map((row) => row.phone);
+  const nowDate = new Date(now);
+  const intervalCutoff = new Date(
+    nowDate.getTime() - caps.minIntervalDays * DAY_MS,
   );
+  const windowCutoff = new Date(nowDate.getTime() - caps.windowDays * DAY_MS);
+  const lookback = Math.max(caps.minIntervalDays, caps.windowDays);
+  const alerts = await prisma.predictiveAlert.findMany({
+    where: {
+      status: "SENT",
+      donorPhone: { in: phones },
+      OR: [
+        { createdAt: { gt: new Date(nowDate.getTime() - lookback * DAY_MS) } },
+        { forecastId: forecast.id },
+      ],
+    },
+    select: { donorPhone: true, createdAt: true, forecastId: true },
+  });
+  const recentByPhone = new Map<string, Date[]>();
+  const sentForForecast = new Set<string>();
+  for (const alert of alerts) {
+    if (alert.createdAt > intervalCutoff) {
+      const list = recentByPhone.get(alert.donorPhone) ?? [];
+      list.push(alert.createdAt);
+      recentByPhone.set(alert.donorPhone, list);
+    }
+    if (alert.forecastId === forecast.id) sentForForecast.add(alert.donorPhone);
+  }
 
   const candidates: PredictiveAlertCandidate[] = [];
   for (const row of rows) {
-    const pref = row.alert_platform;
+    if (sentForForecast.has(row.phone)) continue;
+    if (recentByPhone.has(row.phone)) continue;
+    const inWindow = alerts.filter(
+      (alert) =>
+        alert.donorPhone === row.phone &&
+        alert.createdAt > windowCutoff &&
+        alert.forecastId !== forecast.id,
+    ).length;
+    if (inWindow >= caps.maxPerWindow) continue;
+
+    const pref = row.alertPlatform;
     const include = (platform: PredictiveChannel) => !pref || pref === platform;
     const base = {
       phone: row.phone,
-      discordUserId: row.discord_user_id,
-      telegramUserId: row.telegram_user_id,
-      bloodGroup: row.blood_group,
+      discordUserId: row.discordUserId,
+      telegramUserId: row.telegramUserId,
+      bloodGroup: row.bloodGroup as BloodGroup,
       district: row.district,
     };
     if (
       include("WHATSAPP") &&
-      row.whatsapp_opt_in &&
-      row.wa_id &&
-      !row.wa_id.startsWith("tg:") &&
-      !row.wa_id.startsWith("web:")
+      row.whatsappOptIn &&
+      row.waId &&
+      !row.waId.startsWith("tg:") &&
+      !row.waId.startsWith("web:")
     ) {
-      candidates.push({ ...base, waId: row.wa_id, channel: "WHATSAPP" });
+      candidates.push({ ...base, waId: row.waId, channel: "WHATSAPP" });
     }
-    if (include("TELEGRAM") && (row.wa_id?.startsWith("tg:") || row.telegram_user_id)) {
+    if (include("TELEGRAM") && (row.waId?.startsWith("tg:") || row.telegramUserId)) {
       candidates.push({
         ...base,
-        waId: row.wa_id?.startsWith("tg:")
-          ? row.wa_id
-          : row.telegram_user_id
-            ? `tg:${row.telegram_user_id}`
+        waId: row.waId?.startsWith("tg:")
+          ? row.waId
+          : row.telegramUserId
+            ? `tg:${row.telegramUserId}`
             : null,
         channel: "TELEGRAM",
       });
     }
-    if (include("DISCORD") && row.discord_user_id) {
-      candidates.push({ ...base, waId: row.wa_id, channel: "DISCORD" });
+    if (include("DISCORD") && row.discordUserId) {
+      candidates.push({ ...base, waId: row.waId, channel: "DISCORD" });
     }
   }
   return candidates.slice(0, limit);
@@ -317,29 +344,46 @@ export async function claimPredictiveAlerts(
 ): Promise<Array<{ phone: string; channel: PredictiveChannel }>> {
   if (targets.length === 0) return [];
   if (!(await ready())) return memClaimPredictiveAlerts(forecast, targets);
-  const { rows } = await getPool().query<{
-    donor_phone: string;
-    channel: PredictiveChannel;
-  }>(
-    `INSERT INTO predictive_alerts (id, forecast_id, donor_phone, district, blood_group, channel, status)
-     SELECT gen_random_uuid(), $1::uuid, t.phone, $2, $3, t.channel, 'PENDING'
-       FROM unnest($4::varchar[], $5::varchar[]) AS t(phone, channel)
-     ON CONFLICT (forecast_id, donor_phone, channel) WHERE forecast_id IS NOT NULL
-     DO UPDATE SET status = 'PENDING', error = NULL, created_at = now()
-      WHERE predictive_alerts.status = 'FAILED'
-         OR (predictive_alerts.status = 'PENDING'
-             AND predictive_alerts.created_at < now() - ($6::integer * interval '1 minute'))
-     RETURNING donor_phone, channel`,
-    [
-      forecast.id,
-      forecast.district,
-      forecast.bloodGroup,
-      targets.map((t) => t.phone),
-      targets.map((t) => t.channel),
-      PREDICTIVE_CLAIM_STALE_MINUTES,
-    ],
+  const prisma = getPrisma();
+  const staleCutoff = new Date(
+    Date.now() - PREDICTIVE_CLAIM_STALE_MINUTES * 60_000,
   );
-  return rows.map((row) => ({ phone: row.donor_phone, channel: row.channel }));
+  const claimed: Array<{ phone: string; channel: PredictiveChannel }> = [];
+  for (const target of targets) {
+    const existing = await prisma.predictiveAlert.findFirst({
+      where: {
+        forecastId: forecast.id,
+        donorPhone: target.phone,
+        channel: target.channel,
+      },
+      select: { id: true, status: true, createdAt: true },
+    });
+    if (!existing) {
+      await prisma.predictiveAlert.create({
+        data: {
+          id: makeId(),
+          forecastId: forecast.id,
+          donorPhone: target.phone,
+          district: forecast.district,
+          bloodGroup: forecast.bloodGroup,
+          channel: target.channel,
+          status: "PENDING",
+        },
+      });
+      claimed.push({ phone: target.phone, channel: target.channel });
+      continue;
+    }
+    const reclaimable =
+      existing.status === "FAILED" ||
+      (existing.status === "PENDING" && existing.createdAt < staleCutoff);
+    if (!reclaimable) continue;
+    await prisma.predictiveAlert.update({
+      where: { id: existing.id },
+      data: { status: "PENDING", error: null, createdAt: new Date() },
+    });
+    claimed.push({ phone: target.phone, channel: target.channel });
+  }
+  return claimed;
 }
 
 export async function markPredictiveAlert(
@@ -353,12 +397,13 @@ export async function markPredictiveAlert(
     memMarkPredictiveAlert(forecastId, phone, channel, ok, error);
     return;
   }
-  await getPool().query(
-    `UPDATE predictive_alerts
-        SET status = $4::varchar, error = $5
-      WHERE forecast_id = $1::uuid AND donor_phone = $2 AND channel = $3`,
-    [forecastId, phone, channel, ok ? "SENT" : "FAILED", error?.slice(0, 500) ?? null],
-  );
+  await getPrisma().predictiveAlert.updateMany({
+    where: { forecastId, donorPhone: phone, channel },
+    data: {
+      status: ok ? "SENT" : "FAILED",
+      error: error?.slice(0, 500) ?? null,
+    },
+  });
 }
 
 /**
@@ -372,80 +417,85 @@ export async function recordPredictiveResponse(
   response: "OFFERED" | "DECLINED",
 ): Promise<boolean> {
   if (!(await ready())) return memRecordPredictiveResponse(phone, response);
-  const { rowCount } = await getPool().query(
-    `UPDATE predictive_alerts
-        SET donor_response = $2::varchar, responded_at = now()
-      WHERE id = (
-              SELECT id FROM predictive_alerts
-               WHERE donor_phone = $1
-                 AND status = 'SENT'
-                 AND created_at > now() - ($3::integer * interval '1 day')
-                 AND donor_response IS NULL
-               ORDER BY created_at DESC
-               LIMIT 1
-            )`,
-    [phone, response, PREDICTIVE_RESPONSE_WINDOW_DAYS],
+  const prisma = getPrisma();
+  const cutoff = new Date(
+    Date.now() - PREDICTIVE_RESPONSE_WINDOW_DAYS * DAY_MS,
   );
-  return (rowCount ?? 0) > 0;
+  const row = await prisma.predictiveAlert.findFirst({
+    where: {
+      donorPhone: phone,
+      status: "SENT",
+      createdAt: { gt: cutoff },
+      donorResponse: null,
+    },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  if (!row) return false;
+  const updated = await prisma.predictiveAlert.updateMany({
+    where: { id: row.id, donorResponse: null },
+    data: { donorResponse: response, respondedAt: new Date() },
+  });
+  return updated.count > 0;
 }
 
 /** Alert-to-response conversion for predictive alerts, overall and per cell. */
 export async function getPredictiveAlertMetrics(): Promise<PredictiveAlertMetrics> {
   if (!(await ready())) return memGetPredictiveAlertMetrics();
-  const [{ rows: totals }, { rows: cells }] = await Promise.all([
-    getPool().query<{
-      sent: string;
-      failed: string;
-      offered: string;
-      declined: string;
-    }>(
-      `SELECT
-         count(*) FILTER (WHERE status = 'SENT')::text AS sent,
-         count(*) FILTER (WHERE status = 'FAILED')::text AS failed,
-         count(*) FILTER (WHERE status = 'SENT' AND donor_response = 'OFFERED')::text AS offered,
-         count(*) FILTER (WHERE status = 'SENT' AND donor_response = 'DECLINED')::text AS declined
-       FROM predictive_alerts`,
-    ),
-    getPool().query<{
-      district: string;
-      blood_group: string;
-      sent: string;
-      offered: string;
-      declined: string;
-    }>(
-      `SELECT district, blood_group,
-         count(*)::text AS sent,
-         count(*) FILTER (WHERE donor_response = 'OFFERED')::text AS offered,
-         count(*) FILTER (WHERE donor_response = 'DECLINED')::text AS declined
-       FROM predictive_alerts
-      WHERE status = 'SENT'
-      GROUP BY district, blood_group
-      ORDER BY district ASC, blood_group ASC`,
-    ),
+  const prisma = getPrisma();
+  const [failed, sentRows] = await Promise.all([
+    prisma.predictiveAlert.count({ where: { status: "FAILED" } }),
+    prisma.predictiveAlert.findMany({
+      where: { status: "SENT" },
+      select: { district: true, bloodGroup: true, donorResponse: true },
+    }),
   ]);
-  const total = totals[0];
-  const sent = Number(total?.sent ?? 0);
-  const offered = Number(total?.offered ?? 0);
-  const declined = Number(total?.declined ?? 0);
+  let offered = 0;
+  let declined = 0;
+  const cells = new Map<
+    string,
+    { district: string; bloodGroup: string; sent: number; offered: number; declined: number }
+  >();
+  for (const row of sentRows) {
+    if (row.donorResponse === "OFFERED") offered++;
+    if (row.donorResponse === "DECLINED") declined++;
+    const key = `${row.district}\u0000${row.bloodGroup}`;
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = {
+        district: row.district,
+        bloodGroup: row.bloodGroup,
+        sent: 0,
+        offered: 0,
+        declined: 0,
+      };
+      cells.set(key, cell);
+    }
+    cell.sent++;
+    if (row.donorResponse === "OFFERED") cell.offered++;
+    if (row.donorResponse === "DECLINED") cell.declined++;
+  }
+  const sent = sentRows.length;
   return {
     sent,
-    failed: Number(total?.failed ?? 0),
+    failed,
     offered,
     declined,
     responded: offered + declined,
     conversionRate: rate(offered, sent),
     responseRate: rate(offered + declined, sent),
-    byDistrictBloodGroup: cells.map((row) => {
-      const cellSent = Number(row.sent ?? 0);
-      const cellOffered = Number(row.offered ?? 0);
-      return {
-        district: row.district,
-        bloodGroup: row.blood_group,
-        sent: cellSent,
-        offered: cellOffered,
-        declined: Number(row.declined ?? 0),
-        conversionRate: rate(cellOffered, cellSent),
-      };
-    }),
+    byDistrictBloodGroup: [...cells.values()]
+      .sort((a, b) => {
+        if (a.district !== b.district) return a.district < b.district ? -1 : 1;
+        return a.bloodGroup < b.bloodGroup ? -1 : a.bloodGroup > b.bloodGroup ? 1 : 0;
+      })
+      .map((cell) => ({
+        district: cell.district,
+        bloodGroup: cell.bloodGroup,
+        sent: cell.sent,
+        offered: cell.offered,
+        declined: cell.declined,
+        conversionRate: rate(cell.offered, cell.sent),
+      })),
   };
 }
