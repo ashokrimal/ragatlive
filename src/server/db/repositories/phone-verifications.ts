@@ -1,6 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
-import { getPool, ready } from "../client";
-import { normalizePhone } from "@/shared/utils";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId, normalizePhone } from "@/shared/utils";
 import {
   memIssuePhoneOtp,
   memVerifyPhoneOtp,
@@ -33,21 +34,23 @@ export async function issuePhoneOtp(
 ): Promise<{ code: string; expiresAt: string }> {
   const p = normalizePhone(phone) || phone.trim();
   if (!(await ready())) return memIssuePhoneOtp(p);
+  const prisma = getPrisma();
   const code = generateOtpCode();
   const hash = hashCode(code, p);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
   // Invalidate any outstanding unverified codes for this number.
-  await getPool().query(
-    `DELETE FROM phone_verifications WHERE phone = $1 AND verified_at IS NULL`,
-    [p],
-  );
-  const { rows } = await getPool().query<{ expires_at: Date }>(
-    `INSERT INTO phone_verifications (id, phone, code_hash, expires_at)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     RETURNING expires_at`,
-    [p, hash, expiresAt.toISOString()],
-  );
-  return { code, expiresAt: rows[0].expires_at.toISOString() };
+  await prisma.phoneVerification.deleteMany({
+    where: { phone: p, verifiedAt: null },
+  });
+  const created = await prisma.phoneVerification.create({
+    data: {
+      id: makeId(),
+      phone: p,
+      codeHash: hash,
+      expiresAt,
+    },
+  });
+  return { code, expiresAt: created.expiresAt.toISOString() };
 }
 
 export async function verifyPhoneOtp(
@@ -56,37 +59,28 @@ export async function verifyPhoneOtp(
 ): Promise<{ ok: boolean; reason?: string }> {
   const p = normalizePhone(phone) || phone.trim();
   if (!(await ready())) return memVerifyPhoneOtp(p, code);
-  const pool = getPool();
-  const { rows } = await pool.query<{
-    id: string;
-    code_hash: string;
-    expires_at: Date;
-    attempts: number;
-  }>(
-    `SELECT id, code_hash, expires_at, attempts
-       FROM phone_verifications
-      WHERE phone = $1
-      ORDER BY created_at DESC
-      LIMIT 1`,
-    [p],
-  );
-  const row = rows[0];
+  const prisma = getPrisma();
+  const row = await prisma.phoneVerification.findFirst({
+    where: { phone: p },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, codeHash: true, expiresAt: true, attempts: true },
+  });
   if (!row) return { ok: false, reason: "no-code" };
   if (row.attempts >= 5) return { ok: false, reason: "too-many-attempts" };
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  if (row.expiresAt.getTime() < Date.now()) {
     return { ok: false, reason: "expired" };
   }
-  await pool.query(
-    `UPDATE phone_verifications SET attempts = attempts + 1 WHERE id = $1`,
-    [row.id],
-  );
-  if (hashCode(code.trim(), p) !== row.code_hash) {
+  await prisma.phoneVerification.update({
+    where: { id: row.id },
+    data: { attempts: { increment: 1 } },
+  });
+  if (hashCode(code.trim(), p) !== row.codeHash) {
     return { ok: false, reason: "invalid-code" };
   }
-  await pool.query(
-    `UPDATE phone_verifications SET verified_at = now() WHERE id = $1`,
-    [row.id],
-  );
+  await prisma.phoneVerification.update({
+    where: { id: row.id },
+    data: { verifiedAt: new Date() },
+  });
   return { ok: true };
 }
 
@@ -100,30 +94,29 @@ export async function markPhoneVerifiedFromChannel(phone: string): Promise<void>
     memMarkPhoneVerified(p);
     return;
   }
-  await getPool().query(
-    `INSERT INTO phone_verifications (id, phone, code_hash, expires_at, verified_at)
-     VALUES (gen_random_uuid(), $1, $2, now(), now())`,
-    [
-      p,
-      createHash("sha256")
+  const now = new Date();
+  await getPrisma().phoneVerification.create({
+    data: {
+      id: makeId(),
+      phone: p,
+      codeHash: createHash("sha256")
         .update(`telegram:${p}:${Date.now()}`)
         .digest("hex"),
-    ],
-  );
+      expiresAt: now,
+      verifiedAt: now,
+    },
+  });
 }
 
 export async function isPhoneVerified(phone: string): Promise<boolean> {
   const p = normalizePhone(phone) || phone.trim();
   if (!(await ready())) return memIsPhoneVerified(p);
-  const { rows } = await getPool().query<{ exists: boolean }>(
-    `SELECT EXISTS (
-       SELECT 1 FROM phone_verifications
-        WHERE phone = $1 AND verified_at IS NOT NULL
-          AND verified_at > now() - interval '30 days'
-     ) AS exists`,
-    [p],
-  );
-  return Boolean(rows[0]?.exists);
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const found = await getPrisma().phoneVerification.findFirst({
+    where: { phone: p, verifiedAt: { gt: cutoff } },
+    select: { id: true },
+  });
+  return Boolean(found);
 }
 
 export async function listPhoneVerifications(
@@ -131,25 +124,16 @@ export async function listPhoneVerifications(
 ): Promise<PhoneVerification[]> {
   const p = normalizePhone(phone) || phone.trim();
   if (!(await ready())) return memListPhoneVerifications(p);
-  const { rows } = await getPool().query<{
-    id: string;
-    phone: string;
-    expires_at: Date;
-    attempts: number;
-    verified_at: Date | null;
-    created_at: Date;
-  }>(
-    `SELECT id, phone, expires_at, attempts, verified_at, created_at
-       FROM phone_verifications WHERE phone = $1
-       ORDER BY created_at DESC`,
-    [p],
-  );
+  const rows = await getPrisma().phoneVerification.findMany({
+    where: { phone: p },
+    orderBy: { createdAt: "desc" },
+  });
   return rows.map((r) => ({
     id: r.id,
     phone: r.phone,
-    expiresAt: r.expires_at.toISOString(),
+    expiresAt: r.expiresAt.toISOString(),
     attempts: r.attempts,
-    verifiedAt: r.verified_at ? r.verified_at.toISOString() : null,
-    createdAt: r.created_at.toISOString(),
+    verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
+    createdAt: r.createdAt.toISOString(),
   }));
 }

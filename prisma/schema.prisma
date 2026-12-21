@@ -134,6 +134,20 @@ model BloodBank {
   @@map("blood_banks")
 }
 
+// Phone OTP: one row per issued code, consumed on successful verify.
+model PhoneVerification {
+  id         String    @id @db.Uuid
+  phone      String    @db.VarChar(20)
+  codeHash   String    @map("code_hash") @db.VarChar(128)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  attempts   Int       @default(0)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt(sort: Desc)], map: "phone_verifications_phone_idx")
+  @@map("phone_verifications")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
