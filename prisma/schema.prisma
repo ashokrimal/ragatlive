@@ -129,9 +129,28 @@ model BloodBank {
   submittedAt DateTime  @default(now()) @map("submitted_at") @db.Timestamptz(6)
   reviewedAt  DateTime? @map("reviewed_at") @db.Timestamptz(6)
   countryCode String    @default("np") @map("country_code") @db.VarChar(2)
+  stock       BloodBankStock[]
 
   @@index([status, district], map: "blood_banks_status_idx")
   @@map("blood_banks")
+}
+
+// Blood-bank stock per blood group, with fallback reputation and reservations.
+model BloodBankStock {
+  id              String    @id @db.Uuid
+  bankId          String    @map("bank_id") @db.Uuid
+  bloodGroup      String    @map("blood_group") @db.VarChar(3)
+  unitsAvailable  Int       @default(0) @map("units_available")
+  source          String?   @db.VarChar(120)
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  fallbackCount   Int       @default(0) @map("fallback_count")
+  fulfilledCount  Int       @default(0) @map("fulfilled_count")
+  reservedUnits   Int       @default(0) @map("reserved_units")
+  bank            BloodBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+
+  @@unique([bankId, bloodGroup])
+  @@index([bloodGroup], map: "blood_bank_stock_group_idx")
+  @@map("blood_bank_stock")
 }
 
 // Phone OTP: one row per issued code, consumed on successful verify.
