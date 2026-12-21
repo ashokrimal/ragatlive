@@ -369,7 +369,7 @@ export function ChatBot() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={chat.askPlaceholder}
                 aria-label={chat.askPlaceholder}
-                className="h-11 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink outline-none placeholder:text-ink-soft focus:border-blood"
+                className="h-11 flex-1 rounded-lg border border-line bg-paper px-3 text-[13px] text-ink focus:outline-none placeholder:text-ink-soft focus:border-blood focus:ring-3 focus:ring-blood/15"
               />
               <button
                 type="submit"
