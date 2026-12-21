@@ -274,9 +274,7 @@ export function LiveBoard({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-blood">
-            {stats.activeRequests > 0
-              ? t.board.liveAcrossNepal
-              : t.board.quietEyebrow}
+            {t.board.liveAcrossNepal}
           </p>
           <h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t.board.title}
