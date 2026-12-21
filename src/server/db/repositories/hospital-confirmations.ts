@@ -1,5 +1,6 @@
-import { getPool, ready, iso, mapRequest, type RequestRow } from "../client";
 import crypto from "node:crypto";
+import { ready, iso } from "../client";
+import { getPrisma } from "../prisma";
 import {
   memIssueHospitalConfirmation,
   memConfirmHospitalRequest,
@@ -13,6 +14,10 @@ export interface HospitalConfirmationResult {
   expiresAt: string;
 }
 
+const byShortCode = (code: string) => ({
+  shortCode: { equals: code.trim().toUpperCase(), mode: "insensitive" as const },
+});
+
 export async function issueHospitalConfirmation(
   code: string,
   ttlMs = 24 * 60 * 60 * 1000,
@@ -25,30 +30,28 @@ export async function issueHospitalConfirmation(
       ? { token, expiresAt: (request as any)?.hospitalConfirmationExpiresAt ?? new Date(Date.now() + ttlMs).toISOString() }
       : null;
   }
+  const prisma = getPrisma();
   const normalized = code.trim().toUpperCase();
-  const { rows } = await getPool().query<{ id: string; status: string; expires_at: Date }>(
-    `SELECT id, status, expires_at FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
-    [normalized],
-  );
-  const row = rows[0];
+  const row = await prisma.bloodRequest.findFirst({
+    where: byShortCode(normalized),
+    select: { id: true, status: true },
+  });
   if (!row || row.status !== "ACTIVE") return null;
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   const expiresAt = new Date(Date.now() + ttlMs);
-  const updated = await getPool().query(
-    `UPDATE blood_requests
-        SET hospital_confirmation_token_hash = $2,
-            hospital_confirmation_expires_at = $3,
-            hospital_confirmed_at = NULL,
-            hospital_confirmed_by_name = NULL,
-            hospital_confirmed_by_role = NULL
-      WHERE upper(short_code) = $1
-        AND status = 'ACTIVE'
-      RETURNING hospital_confirmation_expires_at`,
-    [normalized, tokenHash, expiresAt.toISOString()],
-  );
-  if (!updated.rows[0]) return null;
-  return { token, expiresAt: iso(updated.rows[0].hospital_confirmation_expires_at) };
+  const updated = await prisma.bloodRequest.updateMany({
+    where: { ...byShortCode(normalized), status: "ACTIVE" },
+    data: {
+      hospitalConfirmationTokenHash: tokenHash,
+      hospitalConfirmationExpiresAt: expiresAt,
+      hospitalConfirmedAt: null,
+      hospitalConfirmedByName: null,
+      hospitalConfirmedByRole: null,
+    },
+  });
+  if (updated.count === 0) return null;
+  return { token, expiresAt: iso(expiresAt) };
 }
 
 export async function confirmHospitalRequest(
@@ -64,23 +67,23 @@ export async function confirmHospitalRequest(
   const trimmed = token.trim();
   if (!trimmed || !name.trim() || !role.trim()) return false;
   const tokenHash = crypto.createHash("sha256").update(trimmed).digest("hex");
-  const { rows } = await getPool().query<{ id: string }>(
-    `UPDATE blood_requests
-        SET hospital_confirmed_at = now(),
-            hospital_confirmed_by_name = $3,
-            hospital_confirmed_by_role = $4,
-            hospital_verified = true,
-            hospital_confirmation_token_hash = NULL,
-            hospital_confirmation_expires_at = NULL
-      WHERE upper(short_code) = $1
-        AND status = 'ACTIVE'
-        AND hospital_confirmation_token_hash = $2
-        AND hospital_confirmation_expires_at IS NOT NULL
-        AND hospital_confirmation_expires_at > now()
-      RETURNING id`,
-    [normalized, tokenHash, name.trim().slice(0, 120), role.trim().slice(0, 120)],
-  );
-  return rows.length > 0;
+  const updated = await getPrisma().bloodRequest.updateMany({
+    where: {
+      ...byShortCode(normalized),
+      status: "ACTIVE",
+      hospitalConfirmationTokenHash: tokenHash,
+      hospitalConfirmationExpiresAt: { not: null, gt: new Date() },
+    },
+    data: {
+      hospitalConfirmedAt: new Date(),
+      hospitalConfirmedByName: name.trim().slice(0, 120),
+      hospitalConfirmedByRole: role.trim().slice(0, 120),
+      hospitalVerified: true,
+      hospitalConfirmationTokenHash: null,
+      hospitalConfirmationExpiresAt: null,
+    },
+  });
+  return updated.count > 0;
 }
 
 export async function revokeHospitalConfirmation(code: string): Promise<void> {
@@ -88,22 +91,22 @@ export async function revokeHospitalConfirmation(code: string): Promise<void> {
     memRevokeHospitalConfirmation(code);
     return;
   }
-  await getPool().query(
-    `UPDATE blood_requests
-        SET hospital_confirmation_token_hash = NULL,
-            hospital_confirmation_expires_at = NULL
-      WHERE upper(short_code) = $1`,
-    [code.trim().toUpperCase()],
-  );
+  await getPrisma().bloodRequest.updateMany({
+    where: byShortCode(code),
+    data: {
+      hospitalConfirmationTokenHash: null,
+      hospitalConfirmationExpiresAt: null,
+    },
+  });
 }
 
 export async function isHospitalConfirmed(code: string): Promise<boolean> {
   if (!(await ready())) return memIsHospitalConfirmed(code);
-  const { rows } = await getPool().query<{ hospital_confirmed_at: Date | null }>(
-    `SELECT hospital_confirmed_at FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
-    [code.trim().toUpperCase()],
-  );
-  return Boolean(rows[0]?.hospital_confirmed_at);
+  const row = await getPrisma().bloodRequest.findFirst({
+    where: byShortCode(code),
+    select: { hospitalConfirmedAt: true },
+  });
+  return Boolean(row?.hospitalConfirmedAt);
 }
 
 export async function getHospitalConfirmation(code: string): Promise<{
@@ -125,17 +128,24 @@ export async function getHospitalConfirmation(code: string): Promise<{
       expiresAt: r?.hospitalConfirmationExpiresAt ?? null,
     };
   }
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
-    [code.trim().toUpperCase()],
-  );
-  const r = rows[0] ? mapRequest(rows[0]) : null;
+  const r = await getPrisma().bloodRequest.findFirst({
+    where: byShortCode(code),
+    select: {
+      hospitalConfirmedAt: true,
+      hospitalConfirmedByName: true,
+      hospitalConfirmedByRole: true,
+      hospitalConfirmationTokenHash: true,
+      hospitalConfirmationExpiresAt: true,
+    },
+  });
   return {
     confirmed: Boolean(r?.hospitalConfirmedAt),
-    confirmedAt: r?.hospitalConfirmedAt ?? null,
+    confirmedAt: r?.hospitalConfirmedAt ? iso(r.hospitalConfirmedAt) : null,
     confirmedByName: r?.hospitalConfirmedByName ?? null,
     confirmedByRole: r?.hospitalConfirmedByRole ?? null,
     pending: Boolean(r?.hospitalConfirmationTokenHash),
-    expiresAt: r?.hospitalConfirmationExpiresAt ?? null,
+    expiresAt: r?.hospitalConfirmationExpiresAt
+      ? iso(r.hospitalConfirmationExpiresAt)
+      : null,
   };
 }
