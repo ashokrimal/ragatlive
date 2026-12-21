@@ -317,6 +317,37 @@ model TelegramVerification {
   @@map("telegram_verifications")
 }
 
+// WhatsApp bot conversation state, one row per sender.
+model WhatsAppSession {
+  waId          String   @id @map("wa_id") @db.VarChar(30)
+  currentIntent String   @map("current_intent") @db.VarChar(50)
+  draftPayload  Json     @map("draft_payload") @db.JsonB
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("whatsapp_sessions")
+}
+
+// WhatsApp message log, trimmed to the newest 500 rows.
+model MessageLog {
+  id        String   @id @db.Uuid
+  waId      String   @map("wa_id") @db.VarChar(30)
+  direction String   @db.VarChar(3)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)], map: "message_logs_created_idx")
+  @@index([waId], map: "message_logs_wa_id_idx")
+  @@map("message_logs")
+}
+
+// One row per inbound WhatsApp message id, so a Meta retry is a no-op.
+model WebhookDelivery {
+  messageId  String   @id @map("message_id") @db.VarChar(120)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  @@map("webhook_deliveries")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
