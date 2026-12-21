@@ -1,4 +1,4 @@
-import { getPool, ready } from "../client";
+import { ready } from "../client";
 import { getPrisma } from "../prisma";
 import { makeId } from "@/shared/utils";
 import {
@@ -56,14 +56,14 @@ export async function countAbuseReports(shortCode: string): Promise<number> {
 /** Hide an abusive/fake request: CANCELLED closes it and hides its number. */
 export async function cancelForAbuse(shortCode: string): Promise<boolean> {
   if (!(await ready())) return memCancelForAbuse(shortCode);
-  // blood_requests is not migrated to Prisma yet, so this stays on `pg`.
-  const { rowCount } = await getPool().query(
-    `UPDATE blood_requests
-        SET status = 'CANCELLED'
-      WHERE upper(short_code) = upper($1) AND status = 'ACTIVE'`,
-    [shortCode],
-  );
-  return (rowCount ?? 0) > 0;
+  const updated = await getPrisma().bloodRequest.updateMany({
+    where: {
+      shortCode: { equals: shortCode, mode: "insensitive" },
+      status: "ACTIVE",
+    },
+    data: { status: "CANCELLED" },
+  });
+  return updated.count > 0;
 }
 
 export interface AbuseReportRow {
