@@ -70,3 +70,17 @@ model DonorOffer {
   @@index([requestId, createdAt(sort: Desc)], map: "donor_offers_request_idx")
   @@map("donor_offers")
 }
+
+// Requests from the /support page to change or remove a supporter name.
+model SupporterNameRequest {
+  id          String    @id @db.Uuid
+  currentName String    @map("current_name") @db.VarChar(60)
+  newName     String?   @map("new_name") @db.VarChar(60)
+  reason      String?   @db.VarChar(200)
+  status      String    @default("PENDING") @db.VarChar(10)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt  DateTime? @map("reviewed_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)], map: "supporter_name_requests_status_idx")
+  @@map("supporter_name_requests")
+}

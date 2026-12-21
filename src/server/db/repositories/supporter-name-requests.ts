@@ -1,4 +1,7 @@
-import { getPool, ready } from "../client";
+import type { SupporterNameRequest as PrismaSupporterNameRequest } from "@/generated/prisma/client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId } from "@/shared/utils";
 import {
   memAddSupporterNameRequest,
   memDoneSupporterNameRequest,
@@ -29,27 +32,15 @@ export interface SupporterNameRequest {
   reviewedAt: string | null;
 }
 
-interface SupporterNameRequestRow {
-  id: string;
-  current_name: string;
-  new_name: string | null;
-  reason: string | null;
-  status: string;
-  created_at: Date;
-  reviewed_at: Date | null;
-}
-
-const SELECT_COLUMNS = `id, current_name, new_name, reason, status, created_at, reviewed_at`;
-
-function mapRow(row: SupporterNameRequestRow): SupporterNameRequest {
+function mapRow(row: PrismaSupporterNameRequest): SupporterNameRequest {
   return {
     id: row.id,
-    currentName: row.current_name,
-    newName: row.new_name,
+    currentName: row.currentName,
+    newName: row.newName,
     reason: row.reason,
     status: row.status as SupporterNameRequestStatus,
-    createdAt: new Date(row.created_at).toISOString(),
-    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
   };
 }
 
@@ -62,13 +53,15 @@ export async function addSupporterNameRequest(
   if (!(await ready())) {
     return memAddSupporterNameRequest({ currentName, newName, reason });
   }
-  const { rows } = await getPool().query<SupporterNameRequestRow>(
-    `INSERT INTO supporter_name_requests (id, current_name, new_name, reason)
-     VALUES (gen_random_uuid(), $1, $2, $3)
-     RETURNING ${SELECT_COLUMNS}`,
-    [currentName, newName, reason],
-  );
-  return mapRow(rows[0]);
+  const created = await getPrisma().supporterNameRequest.create({
+    data: {
+      id: makeId(),
+      currentName,
+      newName,
+      reason,
+    },
+  });
+  return mapRow(created);
 }
 
 export async function listSupporterNameRequests(
@@ -77,23 +70,21 @@ export async function listSupporterNameRequests(
   if (!(await ready())) {
     return memListSupporterNameRequests(status);
   }
-  const { rows } = await getPool().query<SupporterNameRequestRow>(
-    status
-      ? `SELECT ${SELECT_COLUMNS} FROM supporter_name_requests
-          WHERE status = $1 ORDER BY created_at DESC`
-      : `SELECT ${SELECT_COLUMNS} FROM supporter_name_requests
-          ORDER BY created_at DESC`,
-    status ? [status] : [],
-  );
+  const rows = await getPrisma().supporterNameRequest.findMany({
+    where: status ? { status } : undefined,
+    orderBy: { createdAt: "desc" },
+  });
   return rows.map(mapRow);
 }
 
 export async function doneSupporterNameRequest(id: string): Promise<boolean> {
   if (!(await ready())) return memDoneSupporterNameRequest(id);
-  const { rowCount } = await getPool().query(
-    `UPDATE supporter_name_requests SET status = 'DONE', reviewed_at = now()
-      WHERE id::text = $1 AND status = 'PENDING'`,
-    [id],
-  );
-  return (rowCount ?? 0) > 0;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    return false;
+  }
+  const result = await getPrisma().supporterNameRequest.updateMany({
+    where: { id, status: "PENDING" },
+    data: { status: "DONE", reviewedAt: new Date() },
+  });
+  return result.count > 0;
 }
