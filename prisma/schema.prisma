@@ -58,3 +58,15 @@ model AdminAuditLog {
   @@index([createdAt(sort: Desc)], map: "admin_audit_log_created_idx")
   @@map("admin_audit_log")
 }
+
+// Web donors who offered to donate on an active request page.
+model DonorOffer {
+  id         String   @id @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  donorName  String   @map("donor_name") @db.VarChar(100)
+  etaMinutes Int      @default(60) @map("eta_minutes")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([requestId, createdAt(sort: Desc)], map: "donor_offers_request_idx")
+  @@map("donor_offers")
+}
