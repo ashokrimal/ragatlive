@@ -1,4 +1,5 @@
-import { getPool, ready } from "../client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
 import { makeId } from "@/shared/utils";
 import {
   memDeleteDonorProof,
@@ -30,65 +31,65 @@ export async function upsertDonorProof(input: {
     memUpsertDonorProof(input);
     return;
   }
-  await getPool().query(
-    `INSERT INTO donor_proofs (id, donor_id, file_name, mime_type, size_bytes, data)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6)
-     ON CONFLICT (donor_id) DO UPDATE SET
-       id = EXCLUDED.id,
-       file_name = EXCLUDED.file_name,
-       mime_type = EXCLUDED.mime_type,
-       size_bytes = EXCLUDED.size_bytes,
-       data = EXCLUDED.data,
-       uploaded_at = now(),
-       viewed_at = NULL`,
-    [makeId(), input.donorId, input.fileName, input.mimeType, input.sizeBytes, input.data],
-  );
+  const id = makeId();
+  const data = Uint8Array.from(input.data);
+  await getPrisma().donorProof.upsert({
+    where: { donorId: input.donorId },
+    create: {
+      id,
+      donorId: input.donorId,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      data,
+    },
+    update: {
+      id,
+      fileName: input.fileName,
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      data,
+      uploadedAt: new Date(),
+      viewedAt: null,
+    },
+  });
 }
 
 export async function getDonorProof(donorId: string) {
   if (!(await ready())) {
     return memGetDonorProof(donorId);
   }
-  const { rows } = await getPool().query<{
-    id: string;
-    donor_id: string;
-    file_name: string;
-    mime_type: string;
-    size_bytes: number;
-    data: Buffer;
-    uploaded_at: Date;
-    viewed_at: Date | null;
-  }>(`SELECT * FROM donor_proofs WHERE donor_id = $1::uuid`, [donorId]);
-  const row = rows[0];
+  const row = await getPrisma().donorProof.findUnique({
+    where: { donorId },
+  });
   if (!row) return null;
   return {
     id: row.id,
-    donorId: row.donor_id,
-    fileName: row.file_name,
-    mimeType: row.mime_type,
-    sizeBytes: row.size_bytes,
-    data: row.data,
-    uploadedAt: row.uploaded_at.toISOString(),
-    viewedAt: row.viewed_at ? row.viewed_at.toISOString() : null,
+    donorId: row.donorId,
+    fileName: row.fileName,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    data: Buffer.from(row.data),
+    uploadedAt: row.uploadedAt.toISOString(),
+    viewedAt: row.viewedAt ? row.viewedAt.toISOString() : null,
   };
 }
 
 export async function deleteDonorProof(donorId: string): Promise<boolean> {
   if (!(await ready())) return memDeleteDonorProof(donorId);
-  const { rowCount } = await getPool().query(
-    `DELETE FROM donor_proofs WHERE donor_id = $1::uuid`,
-    [donorId],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().donorProof.deleteMany({
+    where: { donorId },
+  });
+  return result.count > 0;
 }
 
 export async function donorHasProof(donorId: string): Promise<boolean> {
   if (!(await ready())) return memDonorHasProof(donorId);
-  const { rows } = await getPool().query<{ ok: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM donor_proofs WHERE donor_id = $1::uuid) AS ok`,
-    [donorId],
-  );
-  return Boolean(rows[0]?.ok);
+  const found = await getPrisma().donorProof.findUnique({
+    where: { donorId },
+    select: { id: true },
+  });
+  return Boolean(found);
 }
 
 export async function listDonorProofs(): Promise<DonorProofMeta[]> {
@@ -103,26 +104,26 @@ export async function listDonorProofs(): Promise<DonorProofMeta[]> {
       viewedAt: p.viewedAt,
     }));
   }
-  const { rows } = await getPool().query<{
-    id: string;
-    donor_id: string;
-    file_name: string;
-    mime_type: string;
-    size_bytes: number;
-    uploaded_at: Date;
-    viewed_at: Date | null;
-  }>(
-    `SELECT id, donor_id, file_name, mime_type, size_bytes, uploaded_at, viewed_at
-       FROM donor_proofs ORDER BY uploaded_at DESC`,
-  );
+  const rows = await getPrisma().donorProof.findMany({
+    orderBy: { uploadedAt: "desc" },
+    select: {
+      id: true,
+      donorId: true,
+      fileName: true,
+      mimeType: true,
+      sizeBytes: true,
+      uploadedAt: true,
+      viewedAt: true,
+    },
+  });
   return rows.map((row) => ({
     id: row.id,
-    donorId: row.donor_id,
-    fileName: row.file_name,
-    mimeType: row.mime_type,
-    sizeBytes: row.size_bytes,
-    uploadedAt: row.uploaded_at.toISOString(),
-    viewedAt: row.viewed_at ? row.viewed_at.toISOString() : null,
+    donorId: row.donorId,
+    fileName: row.fileName,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    uploadedAt: row.uploadedAt.toISOString(),
+    viewedAt: row.viewedAt ? row.viewedAt.toISOString() : null,
   }));
 }
 
@@ -131,8 +132,8 @@ export async function markDonorProofViewed(donorId: string): Promise<void> {
     memMarkDonorProofViewed(donorId);
     return;
   }
-  await getPool().query(
-    `UPDATE donor_proofs SET viewed_at = now() WHERE donor_id = $1::uuid`,
-    [donorId],
-  );
+  await getPrisma().donorProof.updateMany({
+    where: { donorId },
+    data: { viewedAt: new Date() },
+  });
 }
