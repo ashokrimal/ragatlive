@@ -1,3 +1,5 @@
+<p align="center"><img src="public/icons/icon.svg" alt="RagatLive icon" width="96" height="96" /></p>
+
 <h1 align="center">🩸 RagatLive</h1>
 
 <p align="center"><strong>Blood found in minutes, not hours of calls.</strong></p>
@@ -19,6 +21,13 @@
   <img src="https://img.shields.io/badge/Region-Nepal-red?style=for-the-badge" alt="Nepal" />
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js" alt="Next.js 16" />
+  <img src="https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Prisma-ORM-2D3748?style=flat-square&logo=prisma" alt="Prisma" />
+</p>
+
 ---
 
 ## What is RagatLive?
@@ -36,6 +45,17 @@ WhatsApp, Telegram or Discord.
 > ⚠️ **In a medical emergency, call the hospital or a blood bank first.**
 > RagatLive is a coordination tool. It is not a hospital, a blood bank or a
 > medical service. Do not delay treatment while you wait for a reply here.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Family posts a request] --> B[Live link is created]
+  B --> C[Compatible donors nearby get an alert]
+  C --> D[Donor opens the request]
+  D --> E[Blood is arranged]
+  E --> F[Request is closed and contact is hidden]
+```
 
 ## Project status
 
