@@ -316,6 +316,19 @@ model BloodRequest {
   @@map("blood_requests")
 }
 
+// Requester feedback on donors, one row per request and donor phone.
+model DonorFeedback {
+  id         String   @id @db.Uuid
+  requestId  String   @map("request_id") @db.Uuid
+  donorPhone String   @map("donor_phone") @db.VarChar(20)
+  helpful    Boolean
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([requestId, donorPhone])
+  @@index([requestId], map: "donor_feedback_request_idx")
+  @@map("donor_feedback")
+}
+
 // Email suppression list for hard bounces and complaints.
 model EmailSuppression {
   email     String   @id @db.VarChar(254)

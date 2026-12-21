@@ -1,22 +1,18 @@
 export const REQUEST_TTL_HOURS = 24;
 
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import { Prisma, type BloodRequest as PrismaBloodRequest } from "@/generated/prisma/client";
 import type {
   BloodComponent,
   BloodGroup,
   BloodRequest,
   Database,
-  Donor,
-  MessageLog,
   RequestSource,
   RequestStatus,
   Urgency,
-  WhatsAppSession,
 } from "@/shared/types";
 import {
   DEFAULT_FILTERS,
   MAX_PAGE_SIZE,
-  resolveRequestStatus,
 } from "@/shared/request-filters";
 import type { RequestFilters } from "@/shared/request-filters";
 import crypto from "node:crypto";
@@ -28,87 +24,96 @@ import {
   normalizeText,
   type DuplicateCandidate,
 } from "@/shared/anti-abuse";
-import {
-  getPool,
-  ready,
-  iso,
-  mapRequest,
-  mapDonor,
-  type RequestRow,
-  type DonorRow,
-  type SessionRow,
-  type MessageRow,
-} from "../client";
+import { ready, iso, mapRequest, type RequestRow } from "../client";
+import { getPrisma } from "../prisma";
 import { listDonorResponses } from "./alerts";
 import { recordNoShowsForRequest } from "./donors";
 import { creditRecordedBloodBankForRequest, releaseBankStockReservation } from "./blood-bank-stock";
 import { recordRequestStatusChange } from "./request-status-audit";
 import { notifyRequesterStatusChange } from "@/server/notifications/request-status";
 import {
-  memCancelForAbuse,
-  memClaimDonorAlerts,
-  memClaimDonorEmailAlerts,
+  memAnonymizeRequestsByContactPhone,
   memClaimRenewalReminders,
-  memClaimWhatsAppMessage,
-  memClearSession,
-  memCountAbuseReports,
   memCountActiveRequestsForPhone,
-  memCountDonorResponses,
-  memCreateRequest,
   memCreateRequestDetailed,
   memExpireStale,
   memFindRecentDuplicateRequest,
   memFindRequestByIdempotencyKey,
   memGetActiveRequestForWaId,
-  memGetAlertDeliverySummary,
-  memGetDonorAlertByMessageId,
-  memGetDonorByPhone,
-  memGetEmailAlertDeliverySummary,
-  memGetFulfilledTrend,
-  memGetLatestActiveAlertForDonor,
   memGetRequestByCode,
   memGetRequestById,
   memGetRequestsByContactPhone,
-  memAnonymizeRequestsByContactPhone,
-  memGetSession,
-  memGetStats,
-  memListAbuseReports,
-  memListAlertCandidates,
-  memListDonorResponses,
   memListEscalationCandidates,
-  memListDonors,
-  memListEmailAlertCandidates,
-  memListFailedDonorAlerts,
   memListRequests,
-  memListRetryableDonorAlerts,
-  memLogMessage,
-  memMarkDonorAlert,
-  memMarkDonorDonated,
-  memMarkDonorEmailAlert,
-  memMarkRequestEscalated,
   memMarkBankFallbackRecorded,
-  memMarkRequestPhoneVerified,
   memMarkRenewalReminderSent,
-  memOptOutDonorEmail,
-  memRecordAbuseReport,
-  memRecordDonorFulfillment,
-  memSubmitDonorFeedback,
-  memRecordDonorResponse,
-  memRecordWhatsAppDelivery,
-  memRegisterDonor,
+  memMarkRequestEscalated,
+  memMarkRequestPhoneVerified,
   memReleaseRenewalReminder,
   memRenewRequestByToken,
-  memSaveSession,
-  memSetDonorAvailability,
-  memSetRequestStatus,
   memSetRequestOutcome,
   memSetRequestOutcomeByDonor,
-  memMarkRequestOutcome,
-  memRecordRequestOutcome,
-  memUpdateRequestOutcome,
+  memSetRequestStatus,
+  memSubmitDonorFeedback,
   memUpdateRequestManage,
-  memUpdateDonorAlertPreferences,
 } from "../memory";
+
+const DAY_MS = 86_400_000;
+
+function toRequestRow(row: PrismaBloodRequest): RequestRow {
+  return {
+    id: row.id,
+    short_code: row.shortCode,
+    blood_group: row.bloodGroup as BloodGroup,
+    component: row.component as BloodComponent,
+    units_needed: row.unitsNeeded,
+    units_arranged: row.unitsArranged,
+    outcome: row.outcome,
+    outcome_at: row.outcomeAt,
+    urgency: row.urgency as Urgency,
+    patient_name: row.patientName,
+    hospital_name: row.hospitalName,
+    city: row.city,
+    district: row.district,
+    contact_phone: row.contactPhone,
+    country_code: row.countryCode,
+    requester_wa_id: row.requesterWaId,
+    status: row.status as RequestStatus,
+    source: row.source as RequestSource,
+    notes: row.notes,
+    created_at: row.createdAt,
+    fulfilled_at: row.fulfilledAt,
+    expires_at: row.expiresAt,
+    hospital_verified: row.hospitalVerified,
+    phone_verified: row.phoneVerified,
+    close_token_hash: row.closeTokenHash,
+    renewal_reminder_sent_at: row.renewalReminderSentAt,
+    escalated_at: row.escalatedAt,
+    bank_fallback_recorded_at: row.bankFallbackRecordedAt,
+    fulfilled_bank_id: row.fulfilledBankId,
+    fulfilled_bank_group: row.fulfilledBankGroup as BloodGroup | null,
+    fulfilled_bank_units: row.fulfilledBankUnits,
+    bank_credited_at: row.bankCreditedAt,
+    renew_token_hash: row.renewTokenHash,
+    renewal_claim_expires_at: row.renewalClaimExpiresAt,
+    renewed_at: row.renewedAt,
+    reserved_bank_id: row.reservedBankId,
+    reserved_bank_group: row.reservedBankGroup as BloodGroup | null,
+    reserved_bank_units: row.reservedBankUnits,
+    bank_reserved_at: row.bankReservedAt,
+    hospital_confirmation_token_hash: row.hospitalConfirmationTokenHash,
+    hospital_confirmation_expires_at: row.hospitalConfirmationExpiresAt,
+    hospital_confirmed_at: row.hospitalConfirmedAt,
+    hospital_confirmed_by_name: row.hospitalConfirmedByName,
+    hospital_confirmed_by_role: row.hospitalConfirmedByRole,
+    idempotency_key: row.idempotencyKey,
+    anomaly_flag: row.anomalyFlag,
+  };
+}
+
+const byShortCode = (code: string) => ({
+  shortCode: { equals: code.trim().toUpperCase(), mode: "insensitive" as const },
+});
 
 /** Expire stale ACTIVE requests (24h TTL) in memory. Kept for callers/tests. */
 export function expireStaleRequests(db: Database, now = Date.now()): boolean {
@@ -123,86 +128,98 @@ export function expireStaleRequests(db: Database, now = Date.now()): boolean {
 }
 
 async function expireDueRequests(): Promise<ExpiredRequestInfo[]> {
-  const { rows } = await getPool().query<{
-    id: string;
-    short_code: string;
-    requester_wa_id: string | null;
-    contact_phone: string;
-  }>(
-    `SELECT id, short_code, requester_wa_id, contact_phone
-       FROM blood_requests
-      WHERE status = 'ACTIVE'
-        AND expires_at <= now()`,
-  );
+  const prisma = getPrisma();
+  const now = new Date();
+  const rows = await prisma.bloodRequest.findMany({
+    where: { status: "ACTIVE", expiresAt: { lte: now } },
+    select: {
+      id: true,
+      shortCode: true,
+      requesterWaId: true,
+      contactPhone: true,
+    },
+  });
   for (const row of rows) {
-    await releaseBankStockReservation(row.short_code).catch(() => undefined);
+    await releaseBankStockReservation(row.shortCode).catch(() => undefined);
   }
-  await getPool()
-    .query(
-      `UPDATE blood_requests
-          SET status = 'EXPIRED',
-              patient_name = NULL,
-              notes = NULL,
-              contact_phone = 'purged',
-              requester_wa_id = NULL,
-              hospital_confirmation_token_hash = NULL,
-              hospital_confirmation_expires_at = NULL,
-              hospital_confirmed_at = NULL,
-              hospital_confirmed_by_name = NULL,
-              hospital_confirmed_by_role = NULL,
-              reserved_bank_id = NULL,
-              reserved_bank_group = NULL,
-              reserved_bank_units = NULL,
-              bank_reserved_at = NULL
-        WHERE status = 'ACTIVE'
-          AND expires_at <= now()`,
-    )
+  await prisma.bloodRequest
+    .updateMany({
+      where: { status: "ACTIVE", expiresAt: { lte: now } },
+      data: {
+        status: "EXPIRED",
+        patientName: null,
+        notes: null,
+        contactPhone: "purged",
+        requesterWaId: null,
+        hospitalConfirmationTokenHash: null,
+        hospitalConfirmationExpiresAt: null,
+        hospitalConfirmedAt: null,
+        hospitalConfirmedByName: null,
+        hospitalConfirmedByRole: null,
+        reservedBankId: null,
+        reservedBankGroup: null,
+        reservedBankUnits: null,
+        bankReservedAt: null,
+      },
+    })
     .catch(() => undefined);
-  await getPool()
-    .query(
-      `UPDATE contact_relays
-          SET status = 'CLOSED'
-        WHERE request_id IN (
-              SELECT id FROM blood_requests
-               WHERE status = 'EXPIRED'
-            )
-          AND status = 'OPEN'`,
-    )
-    .catch(() => undefined);
+  if (rows.length > 0) {
+    await prisma.contactRelay
+      .updateMany({
+        where: {
+          requestId: { in: rows.map((row) => row.id) },
+          status: "OPEN",
+        },
+        data: { status: "CLOSED" },
+      })
+      .catch(() => undefined);
+  }
   for (const row of rows) {
-    await releaseBankStockReservation(row.short_code).catch(() => undefined);
+    await releaseBankStockReservation(row.shortCode).catch(() => undefined);
     await recordNoShowsForRequest(row.id).catch(() => undefined);
   }
   return rows.map((row) => ({
-    shortCode: row.short_code,
-    requesterWaId: row.requester_wa_id,
-    contactPhone: row.contact_phone,
+    shortCode: row.shortCode,
+    requesterWaId: row.requesterWaId,
+    contactPhone: row.contactPhone,
   }));
 }
 
 /**
- * SQL predicate for each status view. ACTIVE rows are matched against their
+ * Prisma filter for each status view. ACTIVE rows are matched against their
  * TTL, so an expired request stops being active the moment its 24 hours are up
  * even if the cron sweep has not stamped it yet — no write on the read path.
  */
-function statusPredicate(status: RequestFilters["status"]): string {
+function statusWhere(
+  status: RequestFilters["status"],
+  now: Date,
+): Prisma.BloodRequestWhereInput {
   switch (status) {
     case "all":
-      return "TRUE";
+      return {};
     case "active":
     case "ACTIVE":
-      return "(status = 'ACTIVE' AND expires_at > now())";
+      return { status: "ACTIVE", expiresAt: { gt: now } };
     case "fulfilled":
     case "FULFILLED":
-      return "status = 'FULFILLED'";
+      return { status: "FULFILLED" };
     case "expired":
     case "EXPIRED":
-      return "(status = 'EXPIRED' OR (status = 'ACTIVE' AND expires_at <= now()))";
+      return {
+        OR: [
+          { status: "EXPIRED" },
+          { status: "ACTIVE", expiresAt: { lte: now } },
+        ],
+      };
     case "closed":
-      return "(status <> 'ACTIVE' OR expires_at <= now())";
+      return {
+        OR: [
+          { status: { not: "ACTIVE" } },
+          { expiresAt: { lte: now } },
+        ],
+      };
     default:
-      // CANCELLED: a whitelisted literal, never caller text.
-      return `status = '${status}'`;
+      return { status: String(status) };
   }
 }
 
@@ -213,79 +230,66 @@ export interface RequestPage {
 }
 
 /**
- * One page of the board, filtered and paged in SQL. `count(*) OVER ()` returns
- * the filtered total in the same round trip, so the client can say "x of y"
- * and ask for the next page without a second query.
+ * One page of the board, filtered and paged. The active-first ordering depends
+ * on the TTL, so the rows are sorted before the page slice.
  */
 export async function listRequests(
   filters: RequestFilters = DEFAULT_FILTERS,
 ): Promise<RequestPage> {
   if (!(await ready())) return memListRequests(filters);
-
-  const conditions = [statusPredicate(filters.status)];
-  const values: unknown[] = [];
-
-  if (filters.district) {
-    values.push(filters.district);
-    conditions.push(`district = $${values.length}`);
-  }
-  if (filters.bloodGroup) {
-    values.push(filters.bloodGroup);
-    conditions.push(`blood_group = $${values.length}`);
-  }
-  if (filters.urgency) {
-    values.push(filters.urgency);
-    conditions.push(`urgency = $${values.length}`);
-  }
-
-  // Clamp again here: this is where the SQL LIMIT is decided, whatever the
-  // caller passed (the query-string parser already normalises the URL).
-  values.push(Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit)));
-  const limitParam = `$${values.length}`;
-  values.push(Math.max(0, filters.offset));
-  const offsetParam = `$${values.length}`;
-
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT blood_requests.*, count(*) OVER () AS total_count
-       FROM blood_requests
-      WHERE ${conditions.join(" AND ")}
-      ORDER BY (status = 'ACTIVE' AND expires_at > now()) DESC,
-               phone_verified DESC,
-               created_at DESC
-      LIMIT ${limitParam} OFFSET ${offsetParam}`,
-    values,
-  );
-
+  const now = new Date();
+  const where: Prisma.BloodRequestWhereInput = {
+    AND: [
+      statusWhere(filters.status, now),
+      ...(filters.district ? [{ district: filters.district }] : []),
+      ...(filters.bloodGroup ? [{ bloodGroup: filters.bloodGroup }] : []),
+      ...(filters.urgency ? [{ urgency: filters.urgency }] : []),
+    ],
+  };
+  const rows = await getPrisma().bloodRequest.findMany({ where });
+  const ranked = rows
+    .map((row) => ({
+      row,
+      active: row.status === "ACTIVE" && row.expiresAt > now ? 1 : 0,
+      verified: row.phoneVerified ? 1 : 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.active - a.active ||
+        b.verified - a.verified ||
+        b.row.createdAt.getTime() - a.row.createdAt.getTime(),
+    );
+  const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, filters.limit));
+  const offset = Math.max(0, filters.offset);
   return {
-    requests: rows.map(mapRequest),
-    total: Number(rows[0]?.total_count ?? 0),
+    requests: ranked
+      .slice(offset, offset + limit)
+      .map(({ row }) => mapRequest(toRequestRow(row))),
+    total: ranked.length,
   };
 }
 
 export async function getRequestByCode(code: string): Promise<BloodRequest | null> {
   if (!(await ready())) return memGetRequestByCode(code);
-  const normalized = code.trim().toUpperCase();
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests WHERE upper(short_code) = $1 LIMIT 1`,
-    [normalized],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const row = await getPrisma().bloodRequest.findFirst({
+    where: byShortCode(code),
+  });
+  return row ? mapRequest(toRequestRow(row)) : null;
 }
 
 export async function getActiveRequestForWaId(
   waId: string,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memGetActiveRequestForWaId(waId);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests
-      WHERE requester_wa_id = $1
-        AND status = 'ACTIVE'
-        AND expires_at > now()
-      ORDER BY created_at DESC
-      LIMIT 1`,
-    [waId],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const row = await getPrisma().bloodRequest.findFirst({
+    where: {
+      requesterWaId: waId,
+      status: "ACTIVE",
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  return row ? mapRequest(toRequestRow(row)) : null;
 }
 
 /**
@@ -294,15 +298,13 @@ export async function getActiveRequestForWaId(
  */
 export async function countActiveRequestsForPhone(phone: string): Promise<number> {
   if (!(await ready())) return memCountActiveRequestsForPhone(phone);
-  const { rows } = await getPool().query<{ count: string }>(
-    `SELECT count(*)::text AS count
-       FROM blood_requests
-      WHERE status = 'ACTIVE'
-        AND expires_at > now()
-        AND (contact_phone = $1 OR requester_wa_id = $1)`,
-    [phone],
-  );
-  return Number(rows[0]?.count ?? 0);
+  return getPrisma().bloodRequest.count({
+    where: {
+      status: "ACTIVE",
+      expiresAt: { gt: new Date() },
+      OR: [{ contactPhone: phone }, { requesterWaId: phone }],
+    },
+  });
 }
 
 /**
@@ -316,38 +318,45 @@ export async function findRecentDuplicateRequest(
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memFindRecentDuplicateRequest(candidate, windowMs);
   const hospitalKey = normalizeText(candidate.hospitalName);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT *
-       FROM (
-         SELECT *,
-                btrim(regexp_replace(lower(hospital_name), '[^a-z0-9]+', ' ', 'g')) AS hospital_key
-           FROM blood_requests
-          WHERE status = 'ACTIVE'
-            AND expires_at > now()
-            AND created_at > now() - ($4::int * interval '1 millisecond')
-            AND blood_group = $2
-            AND (contact_phone = $1 OR requester_wa_id = $1)
-            AND ($6::text IS NULL OR patient_name IS NULL
-                 OR lower(btrim(patient_name)) = lower(btrim($6::text)))
-       ) candidates
-      WHERE lower(district) = lower($3)
-         OR (
-           length($5) >= 5
-           AND length(hospital_key) >= 5
-           AND (hospital_key LIKE '%' || $5 || '%' OR $5 LIKE '%' || hospital_key || '%')
-         )
-      ORDER BY created_at DESC
-      LIMIT 1`,
-    [
-      candidate.phone,
-      candidate.bloodGroup,
-      candidate.district.trim(),
-      Math.max(1, Math.round(windowMs)),
-      hospitalKey,
-      candidate.patientName?.trim() || null,
-    ],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const patientName = candidate.patientName?.trim() || null;
+  const district = candidate.district.trim();
+  const rows = await getPrisma().bloodRequest.findMany({
+    where: {
+      status: "ACTIVE",
+      expiresAt: { gt: new Date() },
+      createdAt: {
+        gt: new Date(Date.now() - Math.max(1, Math.round(windowMs))),
+      },
+      bloodGroup: candidate.bloodGroup,
+      OR: [
+        { contactPhone: candidate.phone },
+        { requesterWaId: candidate.phone },
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  for (const row of rows) {
+    if (patientName !== null) {
+      if (row.patientName !== null) {
+        if (
+          row.patientName.trim().toLowerCase() !== patientName.toLowerCase()
+        ) {
+          continue;
+        }
+      }
+    }
+    const sameDistrict =
+      row.district.trim().toLowerCase() === district.toLowerCase();
+    const rowKey = normalizeText(row.hospitalName);
+    const similarHospital =
+      hospitalKey.length >= 5 &&
+      rowKey.length >= 5 &&
+      (rowKey.includes(hospitalKey) || hospitalKey.includes(rowKey));
+    if (sameDistrict || similarHospital) {
+      return mapRequest(toRequestRow(row));
+    }
+  }
+  return null;
 }
 
 export async function findRequestByIdempotencyKey(
@@ -355,11 +364,10 @@ export async function findRequestByIdempotencyKey(
 ): Promise<BloodRequest | null> {
   if (!key) return null;
   if (!(await ready())) return memFindRequestByIdempotencyKey(key);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests WHERE idempotency_key = $1 LIMIT 1`,
-    [key],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const row = await getPrisma().bloodRequest.findFirst({
+    where: { idempotencyKey: key },
+  });
+  return row ? mapRequest(toRequestRow(row)) : null;
 }
 
 export interface CreateRequestInput {
@@ -372,25 +380,25 @@ export interface CreateRequestInput {
   city: string;
   district: string;
   contactPhone: string;
-     requesterWaId?: string | null;
-   source?: RequestSource;
-   notes?: string | null;
-   hospitalVerified?: boolean;
-   phoneVerified?: boolean;
-   countryCode?: string;
-   idempotencyKey?: string | null;
-   anomalyFlag?: boolean;
+  requesterWaId?: string | null;
+  source?: RequestSource;
+  notes?: string | null;
+  hospitalVerified?: boolean;
+  phoneVerified?: boolean;
+  countryCode?: string;
+  idempotencyKey?: string | null;
+  anomalyFlag?: boolean;
 }
 
 export async function createRequestDetailed(
   input: CreateRequestInput,
 ): Promise<{ request: BloodRequest; created: boolean }> {
   if (!(await ready())) return memCreateRequestDetailed(input);
-  const pool = getPool();
-  const taken = await pool.query<{ short_code: string }>(
-    `SELECT short_code FROM blood_requests`,
-  );
-  const codes = new Set(taken.rows.map((row) => row.short_code));
+  const prisma = getPrisma();
+  const taken = await prisma.bloodRequest.findMany({
+    select: { shortCode: true },
+  });
+  const codes = new Set(taken.map((row) => row.shortCode));
   const now = new Date();
   const unitsNeeded = Math.min(10, Math.max(1, Math.round(input.unitsNeeded ?? 1)));
 
@@ -405,48 +413,42 @@ export async function createRequestDetailed(
   for (let attempt = 0; attempt < 5; attempt++) {
     const shortCode = makeShortCode(codes);
     try {
-      const { rows } = await pool.query<RequestRow>(
-        `INSERT INTO blood_requests (
-           id, short_code, blood_group, units_needed, urgency, patient_name,
-           hospital_name, city, district, contact_phone, requester_wa_id,
-           status, source, notes, created_at, fulfilled_at, expires_at,
-           hospital_verified, phone_verified, component, close_token_hash, country_code,
-           idempotency_key, anomaly_flag
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'ACTIVE',$12,$13,$14,NULL,$15,$16,$17,$18,$19,$20,$21,$22)
-         RETURNING *`,
-        [
-          makeId(),
+      const row = await prisma.bloodRequest.create({
+        data: {
+          id: makeId(),
           shortCode,
-          input.bloodGroup,
+          bloodGroup: input.bloodGroup,
           unitsNeeded,
-          input.urgency ?? "URGENT",
-          input.patientName?.trim() || null,
-          input.hospitalName.trim(),
-          input.city.trim(),
-          input.district.trim(),
-          input.contactPhone,
-          input.requesterWaId ?? input.contactPhone,
-          input.source ?? "WEB",
-                     input.notes?.trim() || null,
-           now.toISOString(),
-           new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000).toISOString(),
-           input.hospitalVerified ?? false,
-           input.phoneVerified ?? false,
-           input.component ?? "WHOLE_BLOOD",
-           closeTokenHash,
-           input.countryCode ?? getActiveCountryPack().code,
-           input.idempotencyKey ?? null,
-           input.anomalyFlag ?? false,
-         ],
-      );
-      const created = mapRequest(rows[0]);
+          urgency: input.urgency ?? "URGENT",
+          patientName: input.patientName?.trim() || null,
+          hospitalName: input.hospitalName.trim(),
+          city: input.city.trim(),
+          district: input.district.trim(),
+          contactPhone: input.contactPhone,
+          requesterWaId: input.requesterWaId ?? input.contactPhone,
+          status: "ACTIVE",
+          source: input.source ?? "WEB",
+          notes: input.notes?.trim() || null,
+          createdAt: now,
+          fulfilledAt: null,
+          expiresAt: new Date(now.getTime() + REQUEST_TTL_HOURS * 3600_000),
+          hospitalVerified: input.hospitalVerified ?? false,
+          phoneVerified: input.phoneVerified ?? false,
+          component: input.component ?? "WHOLE_BLOOD",
+          closeTokenHash,
+          countryCode: input.countryCode ?? getActiveCountryPack().code,
+          idempotencyKey: input.idempotencyKey ?? null,
+          anomalyFlag: input.anomalyFlag ?? false,
+        },
+      });
+      const created = mapRequest(toRequestRow(row));
       created.closeToken = closeToken;
       return { request: created, created: true };
     } catch (error) {
-      // 23505 = unique_violation. On the short code: draw another one.
+      // P2002 = unique constraint. On the short code: draw another one.
       // On the idempotency key: a concurrent retry already created it;
       // return that request instead of failing.
-      if ((error as { code?: string }).code === "23505") {
+      if ((error as { code?: string }).code === "P2002") {
         if (input.idempotencyKey) {
           const existing = await findRequestByIdempotencyKey(input.idempotencyKey);
           if (existing) return { request: existing, created: false };
@@ -473,37 +475,47 @@ export async function updateRequestManage(
   patch: { unitsNeeded?: number; unitsArranged?: number; extendHours?: number },
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memUpdateRequestManage(code, patch);
-  const sets: string[] = [];
-  const params: unknown[] = [code.trim().toUpperCase()];
+  const prisma = getPrisma();
+  const normalized = code.trim().toUpperCase();
+  const hasSets =
+    typeof patch.unitsNeeded === "number" ||
+    typeof patch.unitsArranged === "number" ||
+    Boolean(patch.extendHours && patch.extendHours > 0);
+  if (!hasSets) {
+    const row = await prisma.bloodRequest.findFirst({
+      where: byShortCode(normalized),
+    });
+    return row ? mapRequest(toRequestRow(row)) : null;
+  }
+  const existing = await prisma.bloodRequest.findFirst({
+    where: { ...byShortCode(normalized), status: "ACTIVE" },
+  });
+  if (!existing) return null;
+  const data: Prisma.BloodRequestUpdateInput = {};
   if (typeof patch.unitsNeeded === "number") {
-    params.push(Math.min(10, Math.max(1, Math.round(patch.unitsNeeded))));
-    sets.push(`units_needed = $${params.length}`);
+    data.unitsNeeded = Math.min(10, Math.max(1, Math.round(patch.unitsNeeded)));
   }
   if (typeof patch.unitsArranged === "number") {
-    params.push(Math.max(0, Math.round(patch.unitsArranged)));
-    sets.push(
-      `units_arranged = LEAST(units_needed, $${params.length}::int)`,
+    // PostgreSQL SET expressions all see the old row, so clamp to the old value.
+    data.unitsArranged = Math.max(
+      0,
+      Math.min(
+        existing.unitsNeeded,
+        Math.round(patch.unitsArranged),
+      ),
     );
   }
   if (patch.extendHours && patch.extendHours > 0) {
-    sets.push(`expires_at = GREATEST(expires_at, now()) + interval '${patch.extendHours} hours'`);
-  }
-  if (sets.length === 0) {
-    const { rows } = await getPool().query<RequestRow>(
-      `SELECT * FROM blood_requests WHERE upper(short_code) = $1`,
-      [code.trim().toUpperCase()],
+    data.expiresAt = new Date(
+      Math.max(existing.expiresAt.getTime(), Date.now()) +
+        patch.extendHours * 3600_000,
     );
-    return rows[0] ? mapRequest(rows[0]) : null;
   }
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET ${sets.join(", ")}
-      WHERE upper(short_code) = $1
-        AND status = 'ACTIVE'
-      RETURNING *`,
-    params,
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const row = await prisma.bloodRequest.update({
+    where: { id: existing.id },
+    data,
+  });
+  return mapRequest(toRequestRow(row));
 }
 
 /**
@@ -514,17 +526,18 @@ export async function markRequestPhoneVerified(
   code: string,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memMarkRequestPhoneVerified(code);
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET phone_verified = true
-      WHERE upper(short_code) = $1
-        AND status = 'ACTIVE'
-      RETURNING *`,
-    [code.trim().toUpperCase()],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.bloodRequest.findFirst({
+    where: { ...byShortCode(code), status: "ACTIVE" },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id: existing.id },
+    data: { phoneVerified: true },
+  });
+  return mapRequest(toRequestRow(row));
 }
-
 
 async function creditBankForOutcome(request: BloodRequest): Promise<void> {
   await creditRecordedBloodBankForRequest(request.shortCode).catch(
@@ -541,7 +554,6 @@ function normalizeOutcome(value: unknown): "ARRANGED" | "NOT_ARRANGED" | null {
   if (["NOT_ARRANGED", "NOT-ARRANGED", "CANCELLED", "NO", "FALSE", "0", "FAILED"].includes(v)) return "NOT_ARRANGED";
   return null;
 }
-
 
 export async function setRequestOutcome(
   code: string,
@@ -562,27 +574,28 @@ export async function setRequestOutcome(
     }
     return updated;
   }
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET outcome = $2::text,
-            outcome_at = now()
-      WHERE upper(short_code) = $1
-      RETURNING *`,
-    [code.trim().toUpperCase(), value],
-  );
-  if (rows[0] && value === "ARRANGED" && existing?.outcome !== "ARRANGED") {
-    const { rows: offerRows } = await getPool().query<{ phone: string }>(
-      `SELECT DISTINCT phone FROM donor_alerts
-        WHERE request_id = $1::uuid AND donor_response = 'OFFERED'`,
-      [rows[0].id],
-    );
+  const prisma = getPrisma();
+  const found = await prisma.bloodRequest.findFirst({
+    where: byShortCode(code),
+    select: { id: true },
+  });
+  if (!found) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id: found.id },
+    data: { outcome: value, outcomeAt: new Date() },
+  });
+  if (value === "ARRANGED" && existing?.outcome !== "ARRANGED") {
+    const offerRows = await prisma.donorAlert.findMany({
+      where: { requestId: row.id, donorResponse: "OFFERED" },
+      distinct: ["phone"],
+      select: { phone: true },
+    });
     for (const offer of offerRows) {
       await recordDonorFulfillment(offer.phone).catch(() => undefined);
     }
   }
-  const updated = rows[0] ? mapRequest(rows[0]) : null;
+  const updated = mapRequest(toRequestRow(row));
   if (
-    updated &&
     value === "ARRANGED" &&
     existing?.outcome !== "ARRANGED" &&
     existing?.status !== "FULFILLED"
@@ -602,7 +615,6 @@ export async function markRequestArranged(
 ): Promise<BloodRequest | null> {
   return setRequestOutcome(code, arranged ? "ARRANGED" : "NOT_ARRANGED");
 }
-
 
 export async function setRequestOutcomeByDonor(
   code: string,
@@ -631,20 +643,21 @@ export async function setRequestOutcomeByDonor(
     (response) => (normalizePhone(response.phone) || response.phone.trim()) === normalizedDonor,
   );
   if (!responded) return null;
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET outcome = $2::text,
-            outcome_at = now()
-      WHERE upper(short_code) = $1
-      RETURNING *`,
-    [code.trim().toUpperCase(), value],
-  );
-  if (rows[0] && value === "ARRANGED" && found.outcome !== "ARRANGED") {
+  const prisma = getPrisma();
+  const target = await prisma.bloodRequest.findFirst({
+    where: byShortCode(code),
+    select: { id: true },
+  });
+  if (!target) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id: target.id },
+    data: { outcome: value, outcomeAt: new Date() },
+  });
+  if (value === "ARRANGED" && found.outcome !== "ARRANGED") {
     await recordDonorFulfillment(donorPhone).catch(() => undefined);
   }
-  const updated = rows[0] ? mapRequest(rows[0]) : null;
+  const updated = mapRequest(toRequestRow(row));
   if (
-    updated &&
     value === "ARRANGED" &&
     found.outcome !== "ARRANGED" &&
     found.status !== "FULFILLED"
@@ -661,49 +674,68 @@ export async function listEscalationCandidates(
   now = Date.now(),
 ): Promise<BloodRequest[]> {
   if (!(await ready())) return memListEscalationCandidates(now);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT br.*
-       FROM blood_requests br
-      WHERE br.status = 'ACTIVE'
-        AND br.escalated_at IS NULL
-        AND (
-          (br.urgency = 'CRITICAL' AND br.created_at <= now() - interval '20 minutes')
-          OR (br.urgency <> 'CRITICAL' AND br.created_at <= now() - interval '60 minutes')
-        )
-        AND NOT EXISTS (
-          SELECT 1 FROM donor_offers d WHERE d.request_id = br.id
-        )
-      ORDER BY br.created_at ASC`,
-  );
-  return rows.map(mapRequest);
+  const prisma = getPrisma();
+  const rows = await prisma.bloodRequest.findMany({
+    where: {
+      status: "ACTIVE",
+      escalatedAt: null,
+      OR: [
+        {
+          urgency: "CRITICAL",
+          createdAt: { lte: new Date(now - 20 * 60_000) },
+        },
+        {
+          urgency: { not: "CRITICAL" },
+          createdAt: { lte: new Date(now - 60 * 60_000) },
+        },
+      ],
+    },
+    orderBy: { createdAt: "asc" },
+  });
+  if (rows.length === 0) return [];
+  const offers = await prisma.donorOffer.findMany({
+    where: { requestId: { in: rows.map((row) => row.id) } },
+    distinct: ["requestId"],
+    select: { requestId: true },
+  });
+  const withOffers = new Set(offers.map((row) => row.requestId));
+  return rows
+    .filter((row) => !withOffers.has(row.id))
+    .map((row) => mapRequest(toRequestRow(row)));
 }
 
 export async function markRequestEscalated(
   id: string,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memMarkRequestEscalated(id);
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET escalated_at = now()
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [id],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.bloodRequest.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id },
+    data: { escalatedAt: new Date() },
+  });
+  return mapRequest(toRequestRow(row));
 }
 
 export async function markBankFallbackRecorded(
   id: string,
 ): Promise<BloodRequest | null> {
   if (!(await ready())) return memMarkBankFallbackRecorded(id);
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET bank_fallback_recorded_at = now()
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [id],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.bloodRequest.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id },
+    data: { bankFallbackRecordedAt: new Date() },
+  });
+  return mapRequest(toRequestRow(row));
 }
 
 export async function setRequestStatus(
@@ -730,43 +762,51 @@ export async function setRequestStatus(
   if (status !== "ACTIVE") {
     await releaseBankStockReservation(code).catch(() => undefined);
   }
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET status = $2::text,
-            fulfilled_at = CASE WHEN $2::text = 'FULFILLED' THEN now() ELSE NULL END,
-            patient_name = CASE WHEN $2::text = 'ACTIVE' THEN patient_name ELSE NULL END,
-            notes = CASE WHEN $2::text = 'ACTIVE' THEN notes ELSE NULL END,
-            contact_phone = CASE WHEN $2::text = 'ACTIVE' THEN contact_phone ELSE 'purged' END,
-            requester_wa_id = CASE WHEN $2::text = 'ACTIVE' THEN requester_wa_id ELSE NULL END,
-            hospital_confirmation_token_hash = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_token_hash ELSE NULL END,
-            hospital_confirmation_expires_at = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmation_expires_at ELSE NULL END,
-            hospital_confirmed_at = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmed_at ELSE NULL END,
-            hospital_confirmed_by_name = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmed_by_name ELSE NULL END,
-            hospital_confirmed_by_role = CASE WHEN $2::text = 'ACTIVE' THEN hospital_confirmed_by_role ELSE NULL END,
-            reserved_bank_id = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_id ELSE NULL END,
-            reserved_bank_group = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_group ELSE NULL END,
-            reserved_bank_units = CASE WHEN $2::text = 'ACTIVE' THEN reserved_bank_units ELSE NULL END,
-            bank_reserved_at = CASE WHEN $2::text = 'ACTIVE' THEN bank_reserved_at ELSE NULL END
-      WHERE upper(short_code) = $1
-      RETURNING *`,
-    [code.trim().toUpperCase(), status],
-  );
-  if (rows[0] && status !== "ACTIVE") {
-    await getPool()
-      .query(
-        `UPDATE contact_relays
-            SET status = 'CLOSED'
-          WHERE request_id = $1::uuid
-            AND status = 'OPEN'`,
-        [rows[0].id],
-      )
+  const prisma = getPrisma();
+  const found = await prisma.bloodRequest.findFirst({
+    where: byShortCode(code),
+    select: { id: true },
+  });
+  if (!found) return null;
+  const data: Prisma.BloodRequestUpdateInput = {
+    status,
+    fulfilledAt: status === "FULFILLED" ? new Date() : null,
+  };
+  if (status !== "ACTIVE") {
+    data.patientName = null;
+    data.notes = null;
+    data.contactPhone = "purged";
+    data.requesterWaId = null;
+    data.hospitalConfirmationTokenHash = null;
+    data.hospitalConfirmationExpiresAt = null;
+    data.hospitalConfirmedAt = null;
+    data.hospitalConfirmedByName = null;
+    data.hospitalConfirmedByRole = null;
+    data.reservedBankId = null;
+    data.reservedBankGroup = null;
+    data.reservedBankUnits = null;
+    data.bankReservedAt = null;
+  }
+  const row = await prisma.bloodRequest.update({
+    where: { id: found.id },
+    data,
+  });
+  if (status !== "ACTIVE") {
+    await prisma.contactRelay
+      .updateMany({
+        where: { requestId: row.id, status: "OPEN" },
+        data: { status: "CLOSED" },
+      })
       .catch(() => undefined);
-    if ((status === "EXPIRED" || status === "CANCELLED") && existing?.status === "ACTIVE") {
-      await recordNoShowsForRequest(rows[0].id).catch(() => undefined);
+    if (
+      (status === "EXPIRED" || status === "CANCELLED") &&
+      existing?.status === "ACTIVE"
+    ) {
+      await recordNoShowsForRequest(row.id).catch(() => undefined);
     }
   }
-  const updated = rows[0] ? mapRequest(rows[0]) : null;
-  if (updated && existing?.status && existing.status !== status) {
+  const updated = mapRequest(toRequestRow(row));
+  if (existing?.status && existing.status !== status) {
     await recordRequestStatusChange({
       shortCode: updated.shortCode,
       requestId: updated.id,
@@ -776,14 +816,13 @@ export async function setRequestStatus(
     }).catch(() => undefined);
   }
   if (
-    updated &&
     status === "FULFILLED" &&
     existing?.status === "ACTIVE" &&
     existing.outcome !== "ARRANGED"
   ) {
     await creditBankForOutcome(updated);
   }
-  if (updated && status !== "ACTIVE" && existing?.status === "ACTIVE") {
+  if (status !== "ACTIVE" && existing?.status === "ACTIVE") {
     await notifyRequesterStatusChange(existing, status).catch(() => undefined);
   }
   return updated;
@@ -822,62 +861,73 @@ export async function claimRenewalReminders(
   channels: { whatsapp?: boolean; telegram?: boolean } = {},
 ): Promise<RenewalReminder[]> {
   if (!(await ready())) return memClaimRenewalReminders(limit, now, channels);
-
+  void now;
+  const prisma = getPrisma();
   const allowWhatsApp = channels.whatsapp ?? true;
   const allowTelegram = channels.telegram ?? true;
-  const pool = getPool();
-  const { rows } = await pool.query<{
-    id: string;
-    short_code: string;
-    requester_wa_id: string | null;
-    contact_phone: string;
-    expires_at: Date;
-  }>(
-    `SELECT id, short_code, requester_wa_id, contact_phone, expires_at
-       FROM blood_requests
-      WHERE status = 'ACTIVE'
-        AND expires_at > now()
-        AND expires_at <= now() + interval '2 hours'
-        AND renewal_reminder_sent_at IS NULL
-        AND (
-          renewal_claim_expires_at IS NULL
-          OR renewal_claim_expires_at < now()
-        )
-        AND (
-          ($2::boolean AND (requester_wa_id IS NULL OR requester_wa_id NOT LIKE 'tg:%'))
-          OR ($3::boolean AND requester_wa_id LIKE 'tg:%')
-        )
-      ORDER BY expires_at ASC
-      LIMIT $1
-      FOR UPDATE SKIP LOCKED`,
-    [Math.min(200, Math.max(1, limit)), allowWhatsApp, allowTelegram],
-  );
-
+  const channelConditions: Prisma.BloodRequestWhereInput[] = [];
+  if (allowWhatsApp) {
+    channelConditions.push({
+      OR: [
+        { requesterWaId: null },
+        { requesterWaId: { not: { startsWith: "tg:" } } },
+      ],
+    });
+  }
+  if (allowTelegram) {
+    channelConditions.push({ requesterWaId: { startsWith: "tg:" } });
+  }
+  if (channelConditions.length === 0) return [];
+  const current = new Date();
+  const soon = new Date(current.getTime() + 2 * 3600_000);
+  const rows = await prisma.bloodRequest.findMany({
+    where: {
+      status: "ACTIVE",
+      expiresAt: { gt: current, lte: soon },
+      renewalReminderSentAt: null,
+      OR: [
+        { renewalClaimExpiresAt: null },
+        { renewalClaimExpiresAt: { lt: current } },
+      ],
+      AND: [{ OR: channelConditions }],
+    },
+    orderBy: { expiresAt: "asc" },
+    take: Math.min(200, Math.max(1, limit)),
+    select: {
+      id: true,
+      shortCode: true,
+      requesterWaId: true,
+      contactPhone: true,
+      expiresAt: true,
+    },
+  });
   const claimed: RenewalReminder[] = [];
   for (const row of rows) {
     const token = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-    const updated = await pool.query(
-      `UPDATE blood_requests
-          SET renewal_claim_expires_at = now() + interval '10 minutes',
-              renew_token_hash = $2
-        WHERE id = $1
-          AND status = 'ACTIVE'
-          AND renewal_reminder_sent_at IS NULL
-          AND (
-            renewal_claim_expires_at IS NULL
-            OR renewal_claim_expires_at < now()
-          )
-        RETURNING id`,
-      [row.id, tokenHash],
-    );
-    if ((updated.rowCount ?? 0) !== 1) continue;
+    const leaseNow = new Date();
+    const updated = await prisma.bloodRequest.updateMany({
+      where: {
+        id: row.id,
+        status: "ACTIVE",
+        renewalReminderSentAt: null,
+        OR: [
+          { renewalClaimExpiresAt: null },
+          { renewalClaimExpiresAt: { lt: leaseNow } },
+        ],
+      },
+      data: {
+        renewalClaimExpiresAt: new Date(leaseNow.getTime() + 10 * 60_000),
+        renewTokenHash: tokenHash,
+      },
+    });
+    if (updated.count !== 1) continue;
     claimed.push({
       id: row.id,
-      shortCode: row.short_code,
-      requesterWaId: row.requester_wa_id,
-      contactPhone: row.contact_phone,
-      expiresAt: iso(row.expires_at),
+      shortCode: row.shortCode,
+      requesterWaId: row.requesterWaId,
+      contactPhone: row.contactPhone,
+      expiresAt: iso(row.expiresAt),
       token,
     });
   }
@@ -891,16 +941,15 @@ export async function markRenewalReminderSent(
 ): Promise<boolean> {
   if (!(await ready())) return memMarkRenewalReminderSent(id, token);
   const tokenHash = crypto.createHash("sha256").update(token.trim()).digest("hex");
-  const { rowCount } = await getPool().query(
-    `UPDATE blood_requests
-        SET renewal_reminder_sent_at = now(),
-            renewal_claim_expires_at = NULL
-      WHERE id = $1
-        AND renew_token_hash = $2
-        AND renewal_reminder_sent_at IS NULL`,
-    [id, tokenHash],
-  );
-  return (rowCount ?? 0) === 1;
+  const updated = await getPrisma().bloodRequest.updateMany({
+    where: {
+      id,
+      renewTokenHash: tokenHash,
+      renewalReminderSentAt: null,
+    },
+    data: { renewalReminderSentAt: new Date(), renewalClaimExpiresAt: null },
+  });
+  return updated.count === 1;
 }
 
 /** Release a failed claim so the next sweep can retry it. */
@@ -913,16 +962,15 @@ export async function releaseRenewalReminder(
     return;
   }
   const tokenHash = crypto.createHash("sha256").update(token.trim()).digest("hex");
-  await getPool()
-    .query(
-      `UPDATE blood_requests
-          SET renewal_claim_expires_at = NULL,
-              renew_token_hash = NULL
-        WHERE id = $1
-          AND renew_token_hash = $2
-          AND renewal_reminder_sent_at IS NULL`,
-      [id, tokenHash],
-    )
+  await getPrisma()
+    .bloodRequest.updateMany({
+      where: {
+        id,
+        renewTokenHash: tokenHash,
+        renewalReminderSentAt: null,
+      },
+      data: { renewalClaimExpiresAt: null, renewTokenHash: null },
+    })
     .catch(() => undefined);
 }
 
@@ -938,66 +986,74 @@ export async function renewRequestByToken(
   const trimmed = token.trim();
   if (!trimmed) return null;
   const tokenHash = crypto.createHash("sha256").update(trimmed).digest("hex");
-  const { rows } = await getPool().query<RequestRow>(
-    `UPDATE blood_requests
-        SET expires_at = GREATEST(expires_at, now()) + interval '24 hours',
-            renew_token_hash = NULL,
-            renewed_at = now()
-      WHERE upper(short_code) = $1
-        AND status = 'ACTIVE'
-        AND renew_token_hash = $2
-      RETURNING *`,
-    [code.trim().toUpperCase(), tokenHash],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.bloodRequest.findFirst({
+    where: {
+      ...byShortCode(code),
+      status: "ACTIVE",
+      renewTokenHash: tokenHash,
+    },
+  });
+  if (!existing) return null;
+  const row = await prisma.bloodRequest.update({
+    where: { id: existing.id },
+    data: {
+      expiresAt: new Date(
+        Math.max(existing.expiresAt.getTime(), Date.now()) + 24 * 3600_000,
+      ),
+      renewTokenHash: null,
+      renewedAt: new Date(),
+    },
+  });
+  return mapRequest(toRequestRow(row));
 }
 
 /** Health-check probe: one round trip that also creates the schema if needed. */
 export async function getRequestById(id: string): Promise<BloodRequest | null> {
   if (!(await ready())) return memGetRequestById(id);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests WHERE id = $1::uuid LIMIT 1`,
-    [id],
-  );
-  return rows[0] ? mapRequest(rows[0]) : null;
+  const row = await getPrisma().bloodRequest.findUnique({ where: { id } });
+  return row ? mapRequest(toRequestRow(row)) : null;
 }
 
 export async function getRequestsByContactPhone(
   phone: string,
 ): Promise<BloodRequest[]> {
   if (!(await ready())) return memGetRequestsByContactPhone(phone);
-  const { rows } = await getPool().query<RequestRow>(
-    `SELECT * FROM blood_requests WHERE contact_phone = $1 ORDER BY created_at DESC`,
-    [phone],
-  );
-  return rows.map(mapRequest);
+  const rows = await getPrisma().bloodRequest.findMany({
+    where: { contactPhone: phone },
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map((row) => mapRequest(toRequestRow(row)));
 }
 
 export async function anonymizeRequestsByContactPhone(
   phone: string,
 ): Promise<number> {
   if (!(await ready())) return memAnonymizeRequestsByContactPhone(phone);
-  const { rowCount } = await getPool().query(
-    `UPDATE blood_requests
-        SET contact_phone = 'purged',
-            requester_wa_id = NULL,
-            patient_name = NULL,
-            notes = NULL,
-            status = CASE WHEN status = 'ACTIVE' THEN 'CANCELLED' ELSE status END
-      WHERE contact_phone = $1`,
-    [phone],
-  );
-  return rowCount ?? 0;
+  const prisma = getPrisma();
+  return prisma.$transaction(async (tx) => {
+    const active = await tx.bloodRequest.updateMany({
+      where: { contactPhone: phone, status: "ACTIVE" },
+      data: {
+        contactPhone: "purged",
+        requesterWaId: null,
+        patientName: null,
+        notes: null,
+        status: "CANCELLED",
+      },
+    });
+    const others = await tx.bloodRequest.updateMany({
+      where: { contactPhone: phone, status: { not: "ACTIVE" } },
+      data: {
+        contactPhone: "purged",
+        requesterWaId: null,
+        patientName: null,
+        notes: null,
+      },
+    });
+    return active.count + others.count;
+  });
 }
-
-/**
- * Record a `statuses` callback against the alert that produced the message.
- *
- * Meta retries callbacks and can deliver them out of order, so a status is
- * applied only when its timestamp is at least the one already stored: a replay
- * changes nothing and an older event never overwrites a newer one. The update
- * is matched by message id — the caller never passes a phone number or a body.
- */
 
 export async function submitDonorFeedback(
   requestId: string,
@@ -1008,22 +1064,26 @@ export async function submitDonorFeedback(
   if (!(await ready())) {
     return memSubmitDonorFeedback(requestId, normalized, helpful);
   }
+  const prisma = getPrisma();
   try {
-    await getPool().query(
-      `INSERT INTO donor_feedback (id, request_id, donor_phone, helpful)
-       VALUES ($1::uuid, $2::uuid, $3, $4)`,
-      [makeId(), requestId, normalized, helpful],
-    );
+    await prisma.donorFeedback.create({
+      data: {
+        id: makeId(),
+        requestId,
+        donorPhone: normalized,
+        helpful,
+      },
+    });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505") return "duplicate";
+    if ((error as { code?: string }).code === "P2002") return "duplicate";
     return "error";
   }
   if (helpful) {
-    await getPool()
-      .query(
-        `UPDATE donors SET helpful_count = helpful_count + 1 WHERE phone = $1 OR wa_id = $1`,
-        [normalized],
-      )
+    await prisma.donor
+      .updateMany({
+        where: { OR: [{ phone: normalized }, { waId: normalized }] },
+        data: { helpfulCount: { increment: 1 } },
+      })
       .catch(() => undefined);
   }
   return "saved";
@@ -1041,16 +1101,13 @@ export async function listDonorFeedback(
         createdAt: f.createdAt,
       })) ?? [];
   }
-  const { rows } = await getPool().query<{
-    donor_phone: string;
-    helpful: boolean;
-    created_at: Date;
-  }>(`SELECT donor_phone, helpful, created_at FROM donor_feedback WHERE request_id = $1::uuid`, [
-    requestId,
-  ]);
+  const rows = await getPrisma().donorFeedback.findMany({
+    where: { requestId },
+    select: { donorPhone: true, helpful: true, createdAt: true },
+  });
   return rows.map((r) => ({
-    donorPhone: r.donor_phone,
+    donorPhone: r.donorPhone,
     helpful: r.helpful,
-    createdAt: r.created_at.toISOString(),
+    createdAt: r.createdAt.toISOString(),
   }));
 }
