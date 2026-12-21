@@ -57,6 +57,12 @@ flowchart LR
   E --> F[Request is closed and contact is hidden]
 ```
 
+## Screenshots
+
+![Request flow](docs/images/request-flow.svg)
+
+![Donor page](docs/images/donor-page.svg)
+
 ## Project status
 
 RagatLive is **in development**. You can use it today, but some parts are
