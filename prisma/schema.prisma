@@ -133,3 +133,18 @@ model BloodBank {
   @@index([status, district], map: "blood_banks_status_idx")
   @@map("blood_banks")
 }
+
+// Donor blood-group proof uploads (issue #142). Stored in a private table.
+model DonorProof {
+  id         String    @id @db.Uuid
+  donorId    String    @unique @map("donor_id") @db.Uuid
+  fileName   String    @map("file_name") @db.VarChar(200)
+  mimeType   String    @map("mime_type") @db.VarChar(80)
+  sizeBytes  Int       @map("size_bytes")
+  data       Bytes
+  uploadedAt DateTime  @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  viewedAt   DateTime? @map("viewed_at") @db.Timestamptz(6)
+
+  @@index([donorId], map: "donor_proofs_donor_idx")
+  @@map("donor_proofs")
+}
