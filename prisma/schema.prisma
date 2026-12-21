@@ -84,3 +84,17 @@ model SupporterNameRequest {
   @@index([status, createdAt(sort: Desc)], map: "supporter_name_requests_status_idx")
   @@map("supporter_name_requests")
 }
+
+// Email OTP: one row per issued code, consumed on success.
+model EmailVerification {
+  id         String    @id @db.Uuid
+  email      String    @db.VarChar(254)
+  codeHash   String    @map("code_hash") @db.VarChar(128)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  attempts   Int       @default(0)
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email, createdAt(sort: Desc)], map: "email_verifications_email_idx")
+  @@map("email_verifications")
+}
