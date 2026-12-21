@@ -195,6 +195,34 @@ model AbuseReport {
   @@map("abuse_reports")
 }
 
+// Donor alerts per request, phone and channel. The partial unique index on
+// message_id stays in schema.ts.
+model DonorAlert {
+  id                    String    @id @db.Uuid
+  requestId             String    @map("request_id") @db.Uuid
+  phone                 String    @db.VarChar(20)
+  status                String    @default("SENT") @db.VarChar(10)
+  error                 String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  messageId             String?   @map("message_id") @db.VarChar(120)
+  deliveryStatus        String?   @map("delivery_status") @db.VarChar(12)
+  deliveryError         String?   @map("delivery_error") @db.VarChar(160)
+  deliveryUpdatedAt     DateTime? @map("delivery_updated_at") @db.Timestamptz(6)
+  donorResponse         String?   @map("donor_response") @db.VarChar(12)
+  respondedAt           DateTime? @map("responded_at") @db.Timestamptz(6)
+  checkedInAt           DateTime? @map("checked_in_at") @db.Timestamptz(6)
+  checkInProofFileName  String?   @map("check_in_proof_file_name") @db.VarChar(255)
+  channel               String    @default("WHATSAPP") @db.VarChar(10)
+  retryCount            Int       @default(0) @map("retry_count")
+  lastRetryAt           DateTime? @map("last_retry_at") @db.Timestamptz(6)
+  lastRetryError        String?   @map("last_retry_error")
+
+  @@unique([requestId, phone, channel], map: "donor_alerts_request_phone_channel_key")
+  @@index([requestId], map: "donor_alerts_request_idx")
+  @@index([requestId, checkedInAt], map: "donor_alerts_checked_in_idx")
+  @@map("donor_alerts")
+}
+
 // Payment reports from the /support page, pending until the owner approves them.
 model SponsorReport {
   id         String    @id @db.Uuid
