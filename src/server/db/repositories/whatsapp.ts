@@ -1,99 +1,30 @@
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
-import type {
-  BloodGroup,
-  BloodRequest,
-  Database,
-  Donor,
-  MessageLog,
-  RequestSource,
-  RequestStatus,
-  Urgency,
-  WhatsAppSession,
-} from "@/shared/types";
+import { Prisma } from "@/generated/prisma/client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { iso } from "../client";
+import { makeId } from "@/shared/utils";
+import type { MessageLog, WhatsAppSession } from "@/shared/types";
 import {
-  DEFAULT_FILTERS,
-  MAX_PAGE_SIZE,
-  resolveRequestStatus,
-} from "@/shared/request-filters";
-import type { RequestFilters } from "@/shared/request-filters";
-import { makeId, makeShortCode } from "@/shared/utils";
-import {
-  DUPLICATE_REQUEST_WINDOW_MS,
-  normalizeText,
-  type DuplicateCandidate,
-} from "@/shared/anti-abuse";
-import {
-  getPool,
-  ready,
-  iso,
-  mapRequest,
-  mapDonor,
-  type RequestRow,
-  type DonorRow,
-  type SessionRow,
-  type MessageRow,
-} from "../client";
-import {
-  memCancelForAbuse,
-  memClaimDonorAlerts,
-  memClaimDonorEmailAlerts,
   memClaimWhatsAppMessage,
   memClearSession,
-  memCountAbuseReports,
-  memCountActiveRequestsForPhone,
-  memCountDonorResponses,
-  memCreateRequest,
-  memExpireStale,
-  memFindRecentDuplicateRequest,
-  memGetActiveRequestForWaId,
-  memGetAlertDeliverySummary,
-  memGetDonorAlertByMessageId,
-  memGetDonorByPhone,
-  memGetEmailAlertDeliverySummary,
-  memGetFulfilledTrend,
-  memGetLatestActiveAlertForDonor,
-  memGetRequestByCode,
-  memGetRequestById,
   memGetSession,
-  memGetStats,
-  memListAbuseReports,
-  memListAlertCandidates,
-  memListDonorResponses,
-  memListDonors,
-  memListEmailAlertCandidates,
-  memListFailedDonorAlerts,
-  memListRequests,
-  memListRetryableDonorAlerts,
   memLogMessage,
-  memMarkDonorAlert,
-  memMarkDonorDonated,
-  memMarkDonorEmailAlert,
-  memOptOutDonorEmail,
-  memRecordAbuseReport,
-  memRecordDonorResponse,
-  memRecordWhatsAppDelivery,
-  memRegisterDonor,
   memSaveSession,
-  memSetDonorAvailability,
-  memSetRequestStatus,
-  memUpdateDonorAlertPreferences,
 } from "../memory";
 
 export async function getSession(
   waId: string,
 ): Promise<WhatsAppSession | null> {
   if (!(await ready())) return memGetSession(waId);
-  const { rows } = await getPool().query<SessionRow>(
-    `SELECT * FROM whatsapp_sessions WHERE wa_id = $1`,
-    [waId],
-  );
-  const row = rows[0];
+  const row = await getPrisma().whatsAppSession.findUnique({
+    where: { waId },
+  });
   if (!row) return null;
   return {
-    waId: row.wa_id,
-    currentIntent: row.current_intent,
-    draftPayload: row.draft_payload ?? {},
-    updatedAt: iso(row.updated_at),
+    waId: row.waId,
+    currentIntent: row.currentIntent as WhatsAppSession["currentIntent"],
+    draftPayload: (row.draftPayload ?? {}) as Record<string, unknown>,
+    updatedAt: iso(row.updatedAt),
   };
 }
 
@@ -106,15 +37,22 @@ export async function saveSession(
     memSaveSession(waId, intent, draftPayload);
     return;
   }
-  await getPool().query(
-    `INSERT INTO whatsapp_sessions (wa_id, current_intent, draft_payload, updated_at)
-     VALUES ($1, $2, $3::jsonb, now())
-     ON CONFLICT (wa_id) DO UPDATE SET
-       current_intent = EXCLUDED.current_intent,
-       draft_payload = EXCLUDED.draft_payload,
-       updated_at = now()`,
-    [waId, intent, JSON.stringify(draftPayload ?? {})],
-  );
+  const payload = (draftPayload ?? {}) as Prisma.InputJsonValue;
+  const now = new Date();
+  await getPrisma().whatsAppSession.upsert({
+    where: { waId },
+    create: {
+      waId,
+      currentIntent: intent,
+      draftPayload: payload,
+      updatedAt: now,
+    },
+    update: {
+      currentIntent: intent,
+      draftPayload: payload,
+      updatedAt: now,
+    },
+  });
 }
 
 export async function clearSession(waId: string): Promise<void> {
@@ -122,7 +60,7 @@ export async function clearSession(waId: string): Promise<void> {
     memClearSession(waId);
     return;
   }
-  await getPool().query(`DELETE FROM whatsapp_sessions WHERE wa_id = $1`, [waId]);
+  await getPrisma().whatsAppSession.deleteMany({ where: { waId } });
 }
 
 export async function logMessage(
@@ -134,19 +72,26 @@ export async function logMessage(
     memLogMessage(waId, direction, body);
     return;
   }
-  const pool = getPool();
-  await pool.query<MessageRow>(
-    `INSERT INTO message_logs (id, wa_id, direction, body, created_at)
-     VALUES ($1, $2, $3, $4, now())`,
-    [makeId(), waId, direction, body],
-  );
+  const prisma = getPrisma();
+  await prisma.messageLog.create({
+    data: {
+      id: makeId(),
+      waId,
+      direction,
+      body,
+    },
+  });
   // Keep the log small, as the file store did (last 500 messages).
-  await pool.query(
-    `DELETE FROM message_logs
-      WHERE id IN (
-        SELECT id FROM message_logs ORDER BY created_at DESC, id DESC OFFSET 500
-      )`,
-  );
+  const old = await prisma.messageLog.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: 500,
+    select: { id: true },
+  });
+  if (old.length > 0) {
+    await prisma.messageLog.deleteMany({
+      where: { id: { in: old.map((row) => row.id) } },
+    });
+  }
 }
 
 /**
@@ -157,18 +102,15 @@ export async function logMessage(
  */
 export async function claimWhatsAppMessage(messageId: string): Promise<boolean> {
   if (!(await ready())) return memClaimWhatsAppMessage(messageId);
-  const { rows } = await getPool().query<{ claimed: boolean }>(
-    `WITH claimed AS (
-       INSERT INTO webhook_deliveries (message_id) VALUES ($1)
-       ON CONFLICT (message_id) DO NOTHING
-       RETURNING 1
-     ), pruned AS (
-       DELETE FROM webhook_deliveries
-        WHERE received_at < now() - interval '7 days'
-     )
-     SELECT EXISTS (SELECT 1 FROM claimed) AS claimed`,
-    [messageId.slice(0, 120)],
-  );
-  return rows[0]?.claimed ?? false;
+  const prisma = getPrisma();
+  const claimed = await prisma.webhookDelivery.createMany({
+    data: [{ messageId: messageId.slice(0, 120) }],
+    skipDuplicates: true,
+  });
+  await prisma.webhookDelivery.deleteMany({
+    where: {
+      receivedAt: { lt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+    },
+  });
+  return claimed.count > 0;
 }
-
