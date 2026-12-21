@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="240" viewBox="0 0 960 240" role="img" aria-label="Request flow: post, share, alert, close">
+  <rect width="960" height="240" fill="#fff5f5"/>
+  <g font-family="system-ui, sans-serif" font-size="18" fill="#1f2937">
+    <rect x="40" y="60" width="180" height="120" rx="16" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="130" y="110" text-anchor="middle" font-weight="700">1. Post</text>
+    <text x="130" y="138" text-anchor="middle" font-size="14">request</text>
+
+    <rect x="260" y="60" width="180" height="120" rx="16" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="350" y="110" text-anchor="middle" font-weight="700">2. Share</text>
+    <text x="350" y="138" text-anchor="middle" font-size="14">live link</text>
+
+    <rect x="480" y="60" width="180" height="120" rx="16" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="570" y="110" text-anchor="middle" font-weight="700">3. Alert</text>
+    <text x="570" y="138" text-anchor="middle" font-size="14">donors nearby</text>
+
+    <rect x="700" y="60" width="180" height="120" rx="16" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="790" y="110" text-anchor="middle" font-weight="700">4. Close</text>
+    <text x="790" y="138" text-anchor="middle" font-size="14">hide contact</text>
+  </g>
+  <g stroke="#dc2626" stroke-width="3" fill="none">
+    <path d="M220 120 H260"/>
+    <path d="M440 120 H480"/>
+    <path d="M660 120 H700"/>
+  </g>
+</svg>
