@@ -176,6 +176,22 @@ model AbuseReport {
   @@map("abuse_reports")
 }
 
+// Payment reports from the /support page, pending until the owner approves them.
+model SponsorReport {
+  id         String    @id @db.Uuid
+  method     String    @db.VarChar(20)
+  amount     Int?
+  donorName  String?   @map("donor_name") @db.VarChar(60)
+  message    String?   @db.VarChar(140)
+  reportedOn DateTime  @map("reported_on") @db.Date
+  status     String    @default("PENDING") @db.VarChar(10)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
+
+  @@index([status, reportedOn(sort: Desc)], map: "sponsor_reports_status_idx")
+  @@map("sponsor_reports")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid

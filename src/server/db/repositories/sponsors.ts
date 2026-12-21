@@ -2,7 +2,9 @@ import {
   tierForAmount,
   type Supporter,
 } from "@/data/supporters";
-import { getPool, ready } from "../client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId } from "@/shared/utils";
 import {
   memAddSponsorReport,
   memApproveSponsorReport,
@@ -54,16 +56,26 @@ export interface SponsorReport {
   reviewedAt: string | null;
 }
 
+// `reported_on` is a date, not a timestamp. Keep it at UTC midnight and read it
+// back as YYYY-MM-DD so a server in another timezone never shifts the day.
+function parseReportedOn(value: string): Date {
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+function formatReportedOn(value: Date): string {
+  return value.toISOString().slice(0, 10);
+}
+
 interface SponsorReportRow {
   id: string;
   method: string;
   amount: number | null;
-  donor_name: string | null;
+  donorName: string | null;
   message: string | null;
-  reported_on: string;
+  reportedOn: Date;
   status: string;
-  created_at: Date;
-  reviewed_at: Date | null;
+  createdAt: Date;
+  reviewedAt: Date | null;
 }
 
 function mapReport(row: SponsorReportRow): SponsorReport {
@@ -71,12 +83,12 @@ function mapReport(row: SponsorReportRow): SponsorReport {
     id: row.id,
     method: row.method as SponsorMethod,
     amount: row.amount ?? null,
-    donorName: row.donor_name ?? null,
+    donorName: row.donorName ?? null,
     message: row.message ?? null,
-    reportedOn: row.reported_on,
+    reportedOn: formatReportedOn(row.reportedOn),
     status: row.status as SponsorReportStatus,
-    createdAt: new Date(row.created_at).toISOString(),
-    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
   };
 }
 
@@ -107,11 +119,6 @@ function mapMemoryReport(row: MemorySponsorReport): SponsorReport {
   };
 }
 
-// `reported_on` is a date, not a timestamp. Read it as text so a server in
-// another timezone never shifts the day the donor chose.
-const SELECT_COLUMNS = `id, method, amount, donor_name, message,
-  to_char(reported_on, 'YYYY-MM-DD') AS reported_on, status, created_at, reviewed_at`;
-
 export async function addSponsorReport(
   input: SponsorReportInput,
 ): Promise<SponsorReport> {
@@ -126,19 +133,17 @@ export async function addSponsorReport(
       }),
     );
   }
-  const { rows } = await getPool().query<SponsorReportRow>(
-    `INSERT INTO sponsor_reports (id, method, amount, donor_name, message, reported_on)
-     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5::date)
-     RETURNING ${SELECT_COLUMNS}`,
-    [
-      input.method,
-      input.amount ?? null,
-      input.donorName?.trim() || null,
-      input.message?.trim() || null,
-      input.reportedOn,
-    ],
-  );
-  return mapReport(rows[0]);
+  const row = await getPrisma().sponsorReport.create({
+    data: {
+      id: makeId(),
+      method: input.method,
+      amount: input.amount ?? null,
+      donorName: input.donorName?.trim() || null,
+      message: input.message?.trim() || null,
+      reportedOn: parseReportedOn(input.reportedOn),
+    },
+  });
+  return mapReport(row);
 }
 
 export async function listSponsorReports(
@@ -147,35 +152,29 @@ export async function listSponsorReports(
   if (!(await ready())) {
     return memListSponsorReports(status).map(mapMemoryReport);
   }
-  const { rows } = await getPool().query<SponsorReportRow>(
-    status
-      ? `SELECT ${SELECT_COLUMNS} FROM sponsor_reports
-          WHERE status = $1 ORDER BY reported_on DESC, created_at DESC`
-      : `SELECT ${SELECT_COLUMNS} FROM sponsor_reports
-          ORDER BY reported_on DESC, created_at DESC`,
-    status ? [status] : [],
-  );
+  const rows = await getPrisma().sponsorReport.findMany({
+    where: status ? { status } : undefined,
+    orderBy: [{ reportedOn: "desc" }, { createdAt: "desc" }],
+  });
   return rows.map(mapReport);
 }
 
 export async function approveSponsorReport(id: string): Promise<boolean> {
   if (!(await ready())) return memApproveSponsorReport(id);
-  const { rowCount } = await getPool().query(
-    `UPDATE sponsor_reports SET status = 'APPROVED', reviewed_at = now()
-      WHERE id = $1::uuid AND status = 'PENDING'`,
-    [id],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().sponsorReport.updateMany({
+    where: { id, status: "PENDING" },
+    data: { status: "APPROVED", reviewedAt: new Date() },
+  });
+  return result.count > 0;
 }
 
 export async function hideSponsorReport(id: string): Promise<boolean> {
   if (!(await ready())) return memHideSponsorReport(id);
-  const { rowCount } = await getPool().query(
-    `UPDATE sponsor_reports SET status = 'HIDDEN', reviewed_at = now()
-      WHERE id = $1::uuid AND status <> 'HIDDEN'`,
-    [id],
-  );
-  return (rowCount ?? 0) > 0;
+  const result = await getPrisma().sponsorReport.updateMany({
+    where: { id, status: { not: "HIDDEN" } },
+    data: { status: "HIDDEN", reviewedAt: new Date() },
+  });
+  return result.count > 0;
 }
 
 /**
