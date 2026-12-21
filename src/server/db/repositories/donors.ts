@@ -1,121 +1,120 @@
-import { COMPATIBLE_DONORS as COMPATIBLE_GROUPS } from "@/shared/blood-logic";
+import { Prisma, type Donor as PrismaDonor } from "@/generated/prisma/client";
 import {
   DONOR_FRESHNESS,
   DONOR_REENGAGEMENT,
 } from "@/server/donor-freshness";
 import type { AvailabilitySchedule } from "@/shared/availability";
-import type {
-  BloodGroup,
-  BloodRequest,
-  Database,
-  Donor,
-  MessageLog,
-  RequestSource,
-  RequestStatus,
-  Urgency,
-  WhatsAppSession,
-} from "@/shared/types";
-import {
-  DEFAULT_FILTERS,
-  MAX_PAGE_SIZE,
-  resolveRequestStatus,
-} from "@/shared/request-filters";
-import type { RequestFilters } from "@/shared/request-filters";
+import type { BloodGroup, Donor } from "@/shared/types";
 import { getActiveCountryPack } from "@/data/countries";
-import { makeDonorCode, makeId, makeShortCode, normalizePhone } from "@/shared/utils";
+import { makeDonorCode, makeId, normalizePhone } from "@/shared/utils";
+import { ready, mapDonor, type DonorRow } from "../client";
+import { getPrisma } from "../prisma";
 import {
-  DUPLICATE_REQUEST_WINDOW_MS,
-  normalizeText,
-  type DuplicateCandidate,
-} from "@/shared/anti-abuse";
-import {
-  getPool,
-  ready,
-  iso,
-  mapRequest,
-  mapDonor,
-  type RequestRow,
-  type DonorRow,
-  type SessionRow,
-  type MessageRow,
-} from "../client";
-import {
-  memCancelForAbuse,
-  memClaimDonorAlerts,
-  memClaimDonorEmailAlerts,
-  memClaimWhatsAppMessage,
-  memClearSession,
-  memCountAbuseReports,
-  memCountActiveRequestsForPhone,
-  memCountDonorResponses,
-  memCreateRequest,
-  memExpireStale,
-  memFindRecentDuplicateRequest,
-  memGetActiveRequestForWaId,
-  memGetAlertDeliverySummary,
-  memGetDonorAlertByMessageId,
+  memConfirmDonorEligibility,
+  memCreateNoShowDispute,
+  memDeactivateStaleDonors,
   memGetDonorByCode,
   memGetDonorById,
   memGetDonorByPhone,
   memGetDonorByDiscordId,
   memGetDonorByTelegramId,
-  memSetDonorDiscordId,
-  memSetDonorTelegramIdByCode,
-  memGetEmailAlertDeliverySummary,
-  memGetFulfilledTrend,
-  memGetLatestActiveAlertForDonor,
-  memGetRequestByCode,
-  memGetRequestById,
-  memGetSession,
-  memGetStats,
-  memListAbuseReports,
-  memListAlertCandidates,
-  memListDonorResponses,
   memListDonors,
-  memListEmailAlertCandidates,
-  memListFailedDonorAlerts,
-  memListRequests,
-  memListRetryableDonorAlerts,
-  memLogMessage,
-  memMarkDonorAlert,
-  memConfirmDonorEligibility,
+  memListNoShowDisputes,
+  memListReengagementCandidates,
   memMarkDonorDonated,
   memMarkDonorDonatedById,
-  memCreateNoShowDispute,
-  memListNoShowDisputes,
-  memResolveNoShowDispute,
-  memRecordDonorOffer,
+  memMarkDonorPhoneVerified,
+  memMarkDonorReengagementSent,
+  memOptOutDonorEmail,
+  memRecordDonorCooldownViolation,
   memRecordDonorFulfillment,
   memRecordDonorNoShow,
-  memRecordDonorCooldownViolation,
-  memMarkDonorPhoneVerified,
-  memMarkDonorEmailAlert,
-  memOptOutDonorEmail,
-  memSuppressDonorEmail,
-  memRecordAbuseReport,
-  memRecordDonorResponse,
-  memRecordWhatsAppDelivery,
-  memRegisterDonor,
-  memDeactivateStaleDonors,
-  memListReengagementCandidates,
-  memMarkDonorReengagementSent,
-  memSetDonorVisibility,
-  memSetDonorVisibilityById,
-  memSaveSession,
+  memRecordDonorOffer,
+  memResolveNoShowDispute,
   memSetDonorAvailability,
   memSetDonorAvailabilityById,
+  memSetDonorDiscordId,
   memSetDonorTelegramId,
-  memSetRequestStatus,
+  memSetDonorTelegramIdByCode,
+  memSetDonorVisibility,
+  memSetDonorVisibilityById,
+  memSuppressDonorEmail,
+  memRegisterDonor,
   memUpdateDonorAlertPreferences,
   memUpdateDonorAlertPreferencesById,
 } from "../memory";
 
+const DAY_MS = 86_400_000;
+
+function toDonorRow(row: PrismaDonor): DonorRow {
+  return {
+    id: row.id,
+    donor_code: row.donorCode,
+    name: row.name,
+    blood_group: row.bloodGroup as BloodGroup,
+    phone: row.phone,
+    wa_id: row.waId,
+    discord_user_id: row.discordUserId,
+    telegram_user_id: row.telegramUserId,
+    alert_platform: row.alertPlatform,
+    email: row.email,
+    email_opt_in: row.emailOptIn,
+    whatsapp_opt_in: row.whatsappOptIn,
+    sms_opt_in: row.smsOptIn,
+    voice_opt_in: row.voiceOptIn,
+    predictive_opt_in: row.predictiveOptIn,
+    alerts_paused: row.alertsPaused,
+    daily_alert_cap: row.dailyAlertCap,
+    quiet_hours_start: row.quietHoursStart,
+    quiet_hours_end: row.quietHoursEnd,
+    alert_districts: row.alertDistricts,
+    alert_blood_groups: row.alertBloodGroups,
+    city: row.city,
+    district: row.district,
+    country_code: row.countryCode,
+    is_available: row.isAvailable,
+    availability_schedule: row.availabilitySchedule,
+    availability_updated_at: row.availabilityUpdatedAt,
+    last_donated_at: row.lastDonatedAt,
+    created_at: row.createdAt,
+    location_consent: row.locationConsent,
+    location_lat: row.locationLat,
+    location_lng: row.locationLng,
+    public_listed: row.publicListed,
+    donation_count: row.donationCount,
+    helpful_count: row.helpfulCount,
+    offer_count: row.offerCount,
+    fulfillment_count: row.fulfillmentCount,
+    no_show_count: row.noShowCount,
+    cooldown_violation_count: row.cooldownViolationCount,
+    age: row.age,
+    weight_kg: row.weightKg,
+    health_ok: row.healthOk,
+    eligibility_confirmed_at: row.eligibilityConfirmedAt,
+    last_no_show_at: row.lastNoShowAt,
+    response_time_ms:
+      row.responseTimeMs === null ? null : Number(row.responseTimeMs),
+    avg_response_time_ms:
+      row.avgResponseTimeMs === null ? null : Number(row.avgResponseTimeMs),
+    response_count: row.responseCount,
+    last_confirmed_at: row.lastConfirmedAt,
+    reengagement_sent_at: row.reengagementSentAt,
+    visibility_prompted_at: row.visibilityPromptedAt,
+    phone_verified_at: row.phoneVerifiedAt,
+    email_verified_at: row.emailVerifiedAt,
+  };
+}
+
+const byPhoneOrWaId = (phone: string) => ({
+  OR: [{ phone }, { waId: phone }],
+});
+
 export async function listDonors(): Promise<Donor[]> {
   if (!(await ready())) return memListDonors();
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors ORDER BY created_at DESC`,
-  );
-  return rows.map(mapDonor);
+  const rows = await getPrisma().donor.findMany({
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map((row) => mapDonor(toDonorRow(row)));
 }
 
 export interface RegisterDonorInput {
@@ -157,143 +156,122 @@ export async function registerDonor(
   const hasEmail = input.email !== undefined;
   const hasEmailOptIn = input.emailOptIn !== undefined;
   const hasWhatsappOptIn = input.whatsappOptIn !== undefined;
-  const hasSmsOptIn = input.smsOptIn !== undefined;
-  const hasVoiceOptIn = input.voiceOptIn !== undefined;
+  const hasLocation = input.locationConsent !== undefined;
+  const hasPublicListed = input.publicListed !== undefined;
   const normalizedEmail = input.email ? input.email.trim().toLowerCase() : null;
   const emailOptIn = Boolean(input.emailOptIn && normalizedEmail);
   const whatsappOptIn = input.whatsappOptIn ?? true;
   const smsOptIn = input.smsOptIn ?? false;
-  const now = new Date().toISOString();
-
+  const now = new Date();
   const consent = Boolean(input.locationConsent);
-  const lat = consent && typeof input.locationLat === "number" ? input.locationLat : null;
-  const lng = consent && typeof input.locationLng === "number" ? input.locationLng : null;
-  const hasLocation = input.locationConsent !== undefined;
+  const lat =
+    consent && typeof input.locationLat === "number" ? input.locationLat : null;
+  const lng =
+    consent && typeof input.locationLng === "number" ? input.locationLng : null;
   const phoneVerified = input.phoneVerified === true;
   const emailVerified = input.emailVerified === true;
   const verified = phoneVerified || emailVerified;
-  // Public listing is only allowed for a verified donor. An unverified request
-  // is stored as false instead of being rejected, so the donor row is still
-  // created and can be listed after verification.
   const insertPublicListed = input.publicListed === true && verified;
-  const hasPublicListed = input.publicListed !== undefined;
-
-  const { rows } = await getPool().query<DonorRow>(
-    `INSERT INTO donors (
-       id, name, blood_group, phone, wa_id, email, email_opt_in, whatsapp_opt_in,
-       city, district, is_available, last_donated_at, created_at,
-       location_consent, location_lat, location_lng, public_listed, phone_verified_at,
-       email_verified_at, discord_user_id, telegram_user_id, donor_code, country_code
-     ) VALUES ($1, COALESCE(NULLIF($2::text, ''), 'Volunteer donor'), $3, $4, $5, $6, $7, $8, $9, $10, true, $11, $12, $13, $14, $15, $16, CASE WHEN $23 THEN now() ELSE NULL END, CASE WHEN $24 THEN now() ELSE NULL END, $25, $26, $27, $28)
-     ON CONFLICT (phone) DO UPDATE SET
-       name = CASE WHEN $2::text <> '' THEN EXCLUDED.name ELSE donors.name END,
-       blood_group = EXCLUDED.blood_group,
-       city = EXCLUDED.city,
-       district = EXCLUDED.district,
-       wa_id = CASE
-         WHEN donors.wa_id IS NULL OR donors.wa_id LIKE 'web:%'
-         THEN COALESCE(EXCLUDED.wa_id, donors.wa_id)
-         ELSE donors.wa_id
-       END,
-       donor_code = COALESCE(donors.donor_code, EXCLUDED.donor_code),
-       country_code = COALESCE(EXCLUDED.country_code, donors.country_code),
-       discord_user_id = COALESCE(EXCLUDED.discord_user_id, donors.discord_user_id),
-       telegram_user_id = COALESCE(EXCLUDED.telegram_user_id, donors.telegram_user_id),
-       email = CASE WHEN $17 THEN EXCLUDED.email ELSE donors.email END,
-       email_opt_in = CASE WHEN $18 THEN EXCLUDED.email_opt_in ELSE donors.email_opt_in END,
-       whatsapp_opt_in = CASE WHEN $19 THEN EXCLUDED.whatsapp_opt_in ELSE donors.whatsapp_opt_in END,
-       is_available = true,
-       last_confirmed_at = now(),
-       last_donated_at = CASE WHEN $20 THEN EXCLUDED.last_donated_at ELSE donors.last_donated_at END,
-       location_consent = CASE WHEN $21 THEN EXCLUDED.location_consent ELSE donors.location_consent END,
-       location_lat = CASE WHEN $21 THEN EXCLUDED.location_lat ELSE donors.location_lat END,
-       location_lng = CASE WHEN $21 THEN EXCLUDED.location_lng ELSE donors.location_lng END,
-       public_listed = CASE WHEN $22 THEN CASE WHEN ($23 OR $24 OR donors.phone_verified_at IS NOT NULL OR donors.email_verified_at IS NOT NULL) THEN EXCLUDED.public_listed ELSE false END ELSE donors.public_listed END,
-       phone_verified_at = CASE WHEN $23 THEN now() ELSE donors.phone_verified_at END,
-       email_verified_at = CASE WHEN $24 THEN now() ELSE donors.email_verified_at END
-     RETURNING *`,
-    [
-      makeId(),
-      name,
-      input.bloodGroup,
-      input.phone,
-      input.waId ?? input.phone,
-      normalizedEmail,
+  const waId = input.waId ?? input.phone;
+  const countryCode = input.countryCode ?? getActiveCountryPack().code;
+  const donorCode = makeDonorCode();
+  const optional: Prisma.DonorUpdateInput = {};
+  if (input.alertPlatform !== undefined) optional.alertPlatform = input.alertPlatform;
+  if (input.smsOptIn !== undefined) optional.smsOptIn = input.smsOptIn;
+  if (input.voiceOptIn !== undefined) optional.voiceOptIn = input.voiceOptIn;
+  if (input.alertsPaused !== undefined) optional.alertsPaused = input.alertsPaused;
+  if (input.dailyAlertCap !== undefined) optional.dailyAlertCap = input.dailyAlertCap;
+  if (input.quietHoursStart !== undefined) optional.quietHoursStart = input.quietHoursStart;
+  if (input.quietHoursEnd !== undefined) optional.quietHoursEnd = input.quietHoursEnd;
+  if (input.predictiveOptIn !== undefined) optional.predictiveOptIn = input.predictiveOptIn;
+  const prisma = getPrisma();
+  const row = await prisma.$transaction(async (tx) => {
+    const existing = await tx.donor.findUnique({ where: { phone: input.phone } });
+    const update: Prisma.DonorUpdateInput = {
+      ...optional,
+      bloodGroup: input.bloodGroup,
+      city: input.city,
+      district: input.district,
+      waId:
+        existing?.waId === null ||
+        existing?.waId === undefined ||
+        existing.waId.startsWith("web:")
+          ? waId
+          : existing.waId,
+      donorCode: existing?.donorCode ?? donorCode,
+      countryCode,
+      discordUserId: input.discordUserId ?? existing?.discordUserId ?? null,
+      telegramUserId: input.telegramUserId ?? existing?.telegramUserId ?? null,
+      isAvailable: true,
+      lastConfirmedAt: now,
+    };
+    if (name !== "") update.name = name;
+    if (hasEmail) update.email = normalizedEmail;
+    if (hasEmailOptIn) update.emailOptIn = emailOptIn;
+    if (hasWhatsappOptIn) update.whatsappOptIn = whatsappOptIn;
+    if (hasLastDonated) {
+      update.lastDonatedAt = input.lastDonatedAt
+        ? new Date(input.lastDonatedAt)
+        : null;
+    }
+    if (hasLocation) {
+      update.locationConsent = consent;
+      update.locationLat = lat;
+      update.locationLng = lng;
+    }
+    if (hasPublicListed) {
+      const canList =
+        phoneVerified ||
+        emailVerified ||
+        Boolean(existing?.phoneVerifiedAt) ||
+        Boolean(existing?.emailVerifiedAt);
+      update.publicListed = canList ? insertPublicListed : false;
+    }
+    if (phoneVerified) update.phoneVerifiedAt = now;
+    if (emailVerified) update.emailVerifiedAt = now;
+    const create: Prisma.DonorCreateInput = {
+      id: makeId(),
+      name: name || "Volunteer donor",
+      bloodGroup: input.bloodGroup,
+      phone: input.phone,
+      waId,
+      city: input.city,
+      district: input.district,
+      email: normalizedEmail,
       emailOptIn,
       whatsappOptIn,
-      input.city,
-      input.district,
-      input.lastDonatedAt ?? null,
-      now,
-      consent,
-      lat,
-      lng,
-      insertPublicListed,
-      hasEmail,
-      hasEmailOptIn,
-      hasWhatsappOptIn,
-      hasLastDonated,
-      hasLocation,
-      hasPublicListed,
-      phoneVerified,
-      emailVerified,
-      input.discordUserId ?? null,
-      input.telegramUserId ?? null,
-      makeDonorCode(),
-      input.countryCode ?? getActiveCountryPack().code,
-    ],
-  );
-  if (input.alertPlatform !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET alert_platform = $1 WHERE id = $2::uuid`,
-      [input.alertPlatform, rows[0].id],
-    );
-  }
-  if (input.smsOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
-      [input.smsOptIn, rows[0].id],
-    );
-  }
-  if (input.voiceOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET voice_opt_in = $1 WHERE id = $2::uuid`,
-      [input.voiceOptIn, rows[0].id],
-    );
-  }
-  if (input.alertsPaused !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET alerts_paused = $1 WHERE id = $2::uuid`,
-      [input.alertsPaused, rows[0].id],
-    );
-  }
-  if (input.dailyAlertCap !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET daily_alert_cap = $1 WHERE id = $2::uuid`,
-      [input.dailyAlertCap, rows[0].id],
-    );
-  }
-  if (input.quietHoursStart !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_start = $1 WHERE id = $2::uuid`,
-      [input.quietHoursStart, rows[0].id],
-    );
-  }
-  if (input.quietHoursEnd !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_end = $1 WHERE id = $2::uuid`,
-      [input.quietHoursEnd, rows[0].id],
-    );
-  }
-  if (input.predictiveOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET predictive_opt_in = $1 WHERE id = $2::uuid`,
-      [input.predictiveOptIn, rows[0].id],
-    );
-  }
-  const refreshed = await getDonorById(rows[0].id);
-  if (refreshed) return refreshed;
-  return mapDonor(rows[0]);
+      smsOptIn,
+      voiceOptIn: input.voiceOptIn ?? false,
+      predictiveOptIn: input.predictiveOptIn ?? false,
+      alertsPaused: input.alertsPaused ?? false,
+      dailyAlertCap: input.dailyAlertCap ?? null,
+      quietHoursStart: input.quietHoursStart ?? null,
+      quietHoursEnd: input.quietHoursEnd ?? null,
+      alertPlatform: input.alertPlatform ?? null,
+      lastDonatedAt: input.lastDonatedAt ? new Date(input.lastDonatedAt) : null,
+      createdAt: now,
+      lastConfirmedAt: now,
+      isAvailable: true,
+      locationConsent: consent,
+      locationLat: lat,
+      locationLng: lng,
+      publicListed: insertPublicListed,
+      phoneVerifiedAt: phoneVerified ? now : null,
+      emailVerifiedAt: emailVerified ? now : null,
+      discordUserId: input.discordUserId ?? null,
+      telegramUserId: input.telegramUserId ?? null,
+      donorCode,
+      countryCode,
+      alertDistricts: [],
+      alertBloodGroups: [],
+    };
+    return tx.donor.upsert({
+      where: { phone: input.phone },
+      create,
+      update,
+    });
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 /**
@@ -303,34 +281,29 @@ export async function registerDonor(
  */
 export async function markDonorPhoneVerified(phone: string): Promise<void> {
   if (!(await ready())) return memMarkDonorPhoneVerified(phone);
-  await getPool().query(
-    `UPDATE donors
-        SET phone_verified_at = now()
-      WHERE (phone = $1 OR wa_id = $1)
-        AND phone_verified_at IS NULL`,
-    [phone],
-  );
+  await getPrisma().donor.updateMany({
+    where: { ...byPhoneOrWaId(phone), phoneVerifiedAt: null },
+    data: { phoneVerifiedAt: new Date() },
+  });
 }
 
 export async function getDonorByPhone(phone: string): Promise<Donor | null> {
   const normalized = normalizePhone(phone) ?? phone.trim();
   if (!(await ready())) return memGetDonorByPhone(normalized);
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors WHERE phone = $1 OR wa_id = $1 LIMIT 1`,
-    [normalized],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await getPrisma().donor.findFirst({
+    where: byPhoneOrWaId(normalized),
+  });
+  return row ? mapDonor(toDonorRow(row)) : null;
 }
 
 export async function getDonorByCode(code: string): Promise<Donor | null> {
   const normalized = code.trim().toUpperCase();
   if (!normalized) return null;
   if (!(await ready())) return memGetDonorByCode(normalized);
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors WHERE upper(donor_code) = $1 LIMIT 1`,
-    [normalized],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await getPrisma().donor.findFirst({
+    where: { donorCode: { equals: normalized, mode: "insensitive" } },
+  });
+  return row ? mapDonor(toDonorRow(row)) : null;
 }
 
 export async function setDonorDiscordId(
@@ -339,15 +312,17 @@ export async function setDonorDiscordId(
 ): Promise<Donor | null> {
   const normalized = code.trim().toUpperCase();
   if (!(await ready())) return memSetDonorDiscordId(normalized, discordUserId);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET discord_user_id = $2,
-            last_confirmed_at = now()
-      WHERE upper(donor_code) = $1
-      RETURNING *`,
-    [normalized, discordUserId],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: { donorCode: { equals: normalized, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { discordUserId, lastConfirmedAt: new Date() },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function setDonorTelegramIdByCode(
@@ -356,33 +331,33 @@ export async function setDonorTelegramIdByCode(
 ): Promise<Donor | null> {
   const normalized = code.trim().toUpperCase();
   if (!(await ready())) return memSetDonorTelegramIdByCode(normalized, telegramUserId);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET telegram_user_id = $2,
-            last_confirmed_at = now()
-      WHERE upper(donor_code) = $1
-      RETURNING *`,
-    [normalized, telegramUserId],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: { donorCode: { equals: normalized, mode: "insensitive" } },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { telegramUserId, lastConfirmedAt: new Date() },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function getDonorByDiscordId(userId: string): Promise<Donor | null> {
   if (!(await ready())) return memGetDonorByDiscordId(userId);
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors WHERE discord_user_id = $1 LIMIT 1`,
-    [userId],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await getPrisma().donor.findFirst({
+    where: { discordUserId: userId },
+  });
+  return row ? mapDonor(toDonorRow(row)) : null;
 }
 
 export async function getDonorByTelegramId(userId: string): Promise<Donor | null> {
   if (!(await ready())) return memGetDonorByTelegramId(userId);
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors WHERE telegram_user_id = $1 LIMIT 1`,
-    [userId],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await getPrisma().donor.findFirst({
+    where: { telegramUserId: userId },
+  });
+  return row ? mapDonor(toDonorRow(row)) : null;
 }
 
 export async function setDonorAvailability(
@@ -390,15 +365,20 @@ export async function setDonorAvailability(
   isAvailable: boolean,
 ): Promise<Donor | null> {
   if (!(await ready())) return memSetDonorAvailability(phone, isAvailable);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET is_available = $2,
-            last_confirmed_at = CASE WHEN $2 THEN now() ELSE last_confirmed_at END
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone, isAvailable],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: {
+      isAvailable,
+      ...(isAvailable ? { lastConfirmedAt: new Date() } : {}),
+    },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function setDonorTelegramId(
@@ -406,24 +386,23 @@ export async function setDonorTelegramId(
   telegramUserId: string,
 ): Promise<Donor | null> {
   if (!(await ready())) return memSetDonorTelegramId(phone, telegramUserId);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET telegram_user_id = $2,
-            last_confirmed_at = now()
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone, telegramUserId],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { telegramUserId, lastConfirmedAt: new Date() },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function getDonorById(id: string): Promise<Donor | null> {
   if (!(await ready())) return memGetDonorById(id);
-  const { rows } = await getPool().query<DonorRow>(
-    `SELECT * FROM donors WHERE id = $1::uuid LIMIT 1`,
-    [id],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await getPrisma().donor.findUnique({ where: { id } });
+  return row ? mapDonor(toDonorRow(row)) : null;
 }
 
 export async function setDonorVisibility(
@@ -431,15 +410,17 @@ export async function setDonorVisibility(
   publicListed: boolean,
 ): Promise<Donor | null> {
   if (!(await ready())) return memSetDonorVisibility(phone, publicListed);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET public_listed = $2,
-            visibility_prompted_at = now()
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone, publicListed],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { publicListed, visibilityPromptedAt: new Date() },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 /** Switch off donors who have not confirmed availability for a year. */
@@ -447,14 +428,14 @@ export async function deactivateStaleDonors(
   now: Date = new Date(),
 ): Promise<number> {
   if (!(await ready())) return memDeactivateStaleDonors(now);
-  const { rowCount } = await getPool().query(
-    `UPDATE donors
-        SET is_available = false
-      WHERE is_available
-        AND last_confirmed_at < $1::timestamptz - ($2::int * interval '1 day')`,
-    [now.toISOString(), DONOR_FRESHNESS.deactivateAfterDays],
+  const cutoff = new Date(
+    now.getTime() - DONOR_FRESHNESS.deactivateAfterDays * DAY_MS,
   );
-  return rowCount ?? 0;
+  const result = await getPrisma().donor.updateMany({
+    where: { isAvailable: true, lastConfirmedAt: { lt: cutoff } },
+    data: { isAvailable: false },
+  });
+  return result.count;
 }
 
 export type ReengagementChannel = "WHATSAPP" | "TELEGRAM" | "DISCORD";
@@ -478,65 +459,93 @@ export async function listReengagementCandidates(
 ): Promise<ReengagementCandidate[]> {
   if (limit <= 0) return [];
   if (!(await ready())) return memListReengagementCandidates(limit, now);
-  const { rows } = await getPool().query<{
-    phone: string;
-    wa_id: string | null;
-    telegram_user_id: string | null;
-    discord_user_id: string | null;
-    whatsapp_opt_in: boolean;
-  }>(
-    `SELECT phone, wa_id, telegram_user_id, discord_user_id, whatsapp_opt_in
-       FROM donors
-      WHERE is_available
-        AND COALESCE(alerts_paused, false) = false
-        AND last_confirmed_at <= $1::timestamptz - ($2::int * interval '1 day')
-        AND last_confirmed_at > $1::timestamptz - ($3::int * interval '1 day')
-        AND (last_donated_at IS NULL OR last_donated_at <= $1::timestamptz - ($4::int * interval '1 day'))
-        AND (reengagement_sent_at IS NULL OR reengagement_sent_at <= $1::timestamptz - ($5::int * interval '1 day'))
-        AND NOT (
-              quiet_hours_start IS NOT NULL AND quiet_hours_end IS NOT NULL AND
-              CASE WHEN quiet_hours_start < quiet_hours_end
-                   THEN EXTRACT(HOUR FROM $1::timestamptz)::int >= quiet_hours_start AND EXTRACT(HOUR FROM $1::timestamptz)::int < quiet_hours_end
-                   WHEN quiet_hours_start > quiet_hours_end
-                   THEN EXTRACT(HOUR FROM $1::timestamptz)::int >= quiet_hours_start OR EXTRACT(HOUR FROM $1::timestamptz)::int < quiet_hours_end
-                   ELSE false
-              END
-            )
-        AND (whatsapp_opt_in OR telegram_user_id IS NOT NULL OR discord_user_id IS NOT NULL OR wa_id LIKE 'tg:%')
-      ORDER BY last_confirmed_at ASC
-      LIMIT $6`,
-    [
-      new Date(now).toISOString(),
-      DONOR_REENGAGEMENT.afterDays,
-      DONOR_FRESHNESS.alertAfterDays,
-      DONOR_REENGAGEMENT.cooldownDays,
-      DONOR_REENGAGEMENT.repeatAfterDays,
-      Math.max(1, limit * 2),
-    ],
+  const nowDate = new Date(now);
+  const afterCutoff = new Date(
+    nowDate.getTime() - DONOR_REENGAGEMENT.afterDays * DAY_MS,
   );
+  const staleCutoff = new Date(
+    nowDate.getTime() - DONOR_FRESHNESS.alertAfterDays * DAY_MS,
+  );
+  const cooldownCutoff = new Date(
+    nowDate.getTime() - DONOR_REENGAGEMENT.cooldownDays * DAY_MS,
+  );
+  const repeatCutoff = new Date(
+    nowDate.getTime() - DONOR_REENGAGEMENT.repeatAfterDays * DAY_MS,
+  );
+  const rows = await getPrisma().donor.findMany({
+    where: {
+      isAvailable: true,
+      alertsPaused: false,
+      lastConfirmedAt: { lte: afterCutoff, gt: staleCutoff },
+      AND: [
+        {
+          OR: [
+            { lastDonatedAt: null },
+            { lastDonatedAt: { lte: cooldownCutoff } },
+          ],
+        },
+        {
+          OR: [
+            { reengagementSentAt: null },
+            { reengagementSentAt: { lte: repeatCutoff } },
+          ],
+        },
+      ],
+      OR: [
+        { whatsappOptIn: true },
+        { telegramUserId: { not: null } },
+        { discordUserId: { not: null } },
+        { waId: { startsWith: "tg:" } },
+      ],
+    },
+    select: {
+      phone: true,
+      waId: true,
+      telegramUserId: true,
+      discordUserId: true,
+      whatsappOptIn: true,
+      quietHoursStart: true,
+      quietHoursEnd: true,
+    },
+    orderBy: { lastConfirmedAt: "asc" },
+  });
+  const hour = nowDate.getUTCHours();
   const candidates: ReengagementCandidate[] = [];
   for (const row of rows) {
+    if (row.quietHoursStart !== null && row.quietHoursEnd !== null) {
+      const start = row.quietHoursStart;
+      const end = row.quietHoursEnd;
+      if (
+        start < end
+          ? hour >= start && hour < end
+          : start > end
+            ? hour >= start || hour < end
+            : false
+      ) {
+        continue;
+      }
+    }
     const channels: ReengagementChannel[] = [];
     if (
-      row.whatsapp_opt_in &&
-      row.wa_id &&
-      !row.wa_id.startsWith("tg:") &&
-      !row.wa_id.startsWith("web:")
+      row.whatsappOptIn &&
+      row.waId &&
+      !row.waId.startsWith("tg:") &&
+      !row.waId.startsWith("web:")
     ) {
       channels.push("WHATSAPP");
     }
-    if (row.wa_id?.startsWith("tg:") || row.telegram_user_id) {
+    if (row.waId?.startsWith("tg:") || row.telegramUserId) {
       channels.push("TELEGRAM");
     }
-    if (row.discord_user_id) {
+    if (row.discordUserId) {
       channels.push("DISCORD");
     }
     if (channels.length === 0) continue;
     candidates.push({
       phone: row.phone,
-      waId: row.wa_id,
-      telegramUserId: row.telegram_user_id,
-      discordUserId: row.discord_user_id,
+      waId: row.waId,
+      telegramUserId: row.telegramUserId,
+      discordUserId: row.discordUserId,
       channels,
     });
     if (candidates.length >= limit) break;
@@ -549,14 +558,17 @@ export async function markDonorReengagementSent(
   now: number = Date.now(),
 ): Promise<Donor | null> {
   if (!(await ready())) return memMarkDonorReengagementSent(phone, now);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET reengagement_sent_at = $2::timestamptz
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone, new Date(now).toISOString()],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { reengagementSentAt: new Date(now) },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export interface UpdateDonorAlertPreferencesInput {
@@ -578,104 +590,63 @@ export interface UpdateDonorAlertPreferencesInput {
   availabilitySchedule?: AvailabilitySchedule;
 }
 
+function preferenceUpdate(
+  prefs: UpdateDonorAlertPreferencesInput,
+): Prisma.DonorUpdateInput {
+  const data: Prisma.DonorUpdateInput = { lastConfirmedAt: new Date() };
+  if (prefs.isAvailable !== undefined) data.isAvailable = prefs.isAvailable;
+  if (prefs.email !== undefined) {
+    data.email = prefs.email ? prefs.email.trim().toLowerCase() : null;
+  }
+  if (prefs.emailOptIn !== undefined) data.emailOptIn = Boolean(prefs.emailOptIn);
+  if (prefs.whatsappOptIn !== undefined) {
+    data.whatsappOptIn = Boolean(prefs.whatsappOptIn);
+  }
+  if (prefs.alertPlatform !== undefined) data.alertPlatform = prefs.alertPlatform;
+  if (prefs.alertDistricts !== undefined) {
+    data.alertDistricts = prefs.alertDistricts ?? [];
+  }
+  if (prefs.alertBloodGroups !== undefined) {
+    data.alertBloodGroups = prefs.alertBloodGroups ?? [];
+  }
+  if (prefs.publicListed !== undefined) {
+    data.publicListed = Boolean(prefs.publicListed);
+  }
+  if (prefs.availabilitySchedule !== undefined) {
+    data.availabilitySchedule = (prefs.availabilitySchedule ??
+      []) as unknown as Prisma.InputJsonValue;
+    data.availabilityUpdatedAt = new Date();
+  }
+  if (prefs.smsOptIn !== undefined) data.smsOptIn = prefs.smsOptIn;
+  if (prefs.voiceOptIn !== undefined) data.voiceOptIn = prefs.voiceOptIn;
+  if (prefs.alertsPaused !== undefined) data.alertsPaused = prefs.alertsPaused;
+  if (prefs.dailyAlertCap !== undefined) data.dailyAlertCap = prefs.dailyAlertCap;
+  if (prefs.quietHoursStart !== undefined) {
+    data.quietHoursStart = prefs.quietHoursStart;
+  }
+  if (prefs.quietHoursEnd !== undefined) data.quietHoursEnd = prefs.quietHoursEnd;
+  if (prefs.predictiveOptIn !== undefined) {
+    data.predictiveOptIn = prefs.predictiveOptIn;
+  }
+  return data;
+}
+
 export async function updateDonorAlertPreferences(
   phone: string,
   prefs: UpdateDonorAlertPreferencesInput,
 ): Promise<Donor | null> {
   if (!(await ready())) return memUpdateDonorAlertPreferences(phone, prefs);
-  const hasAvailable = prefs.isAvailable !== undefined;
-  const hasEmail = prefs.email !== undefined;
-  const hasEmailOptIn = prefs.emailOptIn !== undefined;
-  const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
-  const hasAlertPlatform = prefs.alertPlatform !== undefined;
-  const hasAlertDistricts = prefs.alertDistricts !== undefined;
-  const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
-  const hasPublicListed = prefs.publicListed !== undefined;
-  const hasSchedule = prefs.availabilitySchedule !== undefined;
-  const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
-
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
-            email = CASE WHEN $4 THEN $5::varchar ELSE email END,
-            email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
-            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
-            alert_platform = CASE WHEN $10 THEN $11::varchar ELSE alert_platform END,
-            alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
-            alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
-            public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
-            availability_schedule = CASE WHEN $18 THEN $19::jsonb ELSE availability_schedule END,
-            availability_updated_at = CASE WHEN $18 THEN now() ELSE availability_updated_at END,
-            last_confirmed_at = now()
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [
-      phone,
-      hasAvailable,
-      Boolean(prefs.isAvailable),
-      hasEmail,
-      normalizedEmail,
-      hasEmailOptIn,
-      Boolean(prefs.emailOptIn),
-      hasWhatsappOptIn,
-      Boolean(prefs.whatsappOptIn),
-      hasAlertPlatform,
-      prefs.alertPlatform ?? null,
-      hasAlertDistricts,
-      prefs.alertDistricts ?? [],
-      hasAlertBloodGroups,
-      prefs.alertBloodGroups ?? [],
-      hasPublicListed,
-      Boolean(prefs.publicListed),
-      hasSchedule,
-      JSON.stringify(prefs.availabilitySchedule ?? []),
-    ],
-  );
-  if (prefs.smsOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET sms_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.smsOptIn, phone],
-    );
-  }
-  if (prefs.voiceOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET voice_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.voiceOptIn, phone],
-    );
-  }
-  if (prefs.alertsPaused !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET alerts_paused = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.alertsPaused, phone],
-    );
-  }
-  if (prefs.dailyAlertCap !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET daily_alert_cap = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.dailyAlertCap, phone],
-    );
-  }
-  if (prefs.quietHoursStart !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_start = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.quietHoursStart, phone],
-    );
-  }
-  if (prefs.quietHoursEnd !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_end = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.quietHoursEnd, phone],
-    );
-  }
-  if (prefs.predictiveOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET predictive_opt_in = $1 WHERE phone = $2 OR wa_id = $2`,
-      [prefs.predictiveOptIn, phone],
-    );
-  }
-  const refreshed = await getDonorByPhone(phone);
-  if (refreshed) return refreshed;
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: preferenceUpdate(prefs),
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function updateDonorAlertPreferencesById(
@@ -683,99 +654,17 @@ export async function updateDonorAlertPreferencesById(
   prefs: UpdateDonorAlertPreferencesInput,
 ): Promise<Donor | null> {
   if (!(await ready())) return memUpdateDonorAlertPreferencesById(id, prefs);
-  const hasAvailable = prefs.isAvailable !== undefined;
-  const hasEmail = prefs.email !== undefined;
-  const hasEmailOptIn = prefs.emailOptIn !== undefined;
-  const hasWhatsappOptIn = prefs.whatsappOptIn !== undefined;
-  const hasAlertPlatform = prefs.alertPlatform !== undefined;
-  const hasAlertDistricts = prefs.alertDistricts !== undefined;
-  const hasAlertBloodGroups = prefs.alertBloodGroups !== undefined;
-  const hasPublicListed = prefs.publicListed !== undefined;
-  const hasSchedule = prefs.availabilitySchedule !== undefined;
-  const normalizedEmail = prefs.email ? prefs.email.trim().toLowerCase() : null;
-
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET is_available = CASE WHEN $2 THEN $3::boolean ELSE is_available END,
-            email = CASE WHEN $4 THEN $5::varchar ELSE email END,
-            email_opt_in = CASE WHEN $6 THEN $7::boolean ELSE email_opt_in END,
-            whatsapp_opt_in = CASE WHEN $8 THEN $9::boolean ELSE whatsapp_opt_in END,
-            alert_platform = CASE WHEN $10 THEN $11::varchar ELSE alert_platform END,
-            alert_districts = CASE WHEN $12 THEN $13::text[] ELSE alert_districts END,
-            alert_blood_groups = CASE WHEN $14 THEN $15::text[] ELSE alert_blood_groups END,
-            public_listed = CASE WHEN $16 THEN $17::boolean ELSE public_listed END,
-            availability_schedule = CASE WHEN $18 THEN $19::jsonb ELSE availability_schedule END,
-            availability_updated_at = CASE WHEN $18 THEN now() ELSE availability_updated_at END,
-            last_confirmed_at = now()
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [
-      id,
-      hasAvailable,
-      Boolean(prefs.isAvailable),
-      hasEmail,
-      normalizedEmail,
-      hasEmailOptIn,
-      Boolean(prefs.emailOptIn),
-      hasWhatsappOptIn,
-      Boolean(prefs.whatsappOptIn),
-      hasAlertPlatform,
-      prefs.alertPlatform ?? null,
-      hasAlertDistricts,
-      prefs.alertDistricts ?? [],
-      hasAlertBloodGroups,
-      prefs.alertBloodGroups ?? [],
-      hasPublicListed,
-      Boolean(prefs.publicListed),
-      hasSchedule,
-      JSON.stringify(prefs.availabilitySchedule ?? []),
-    ],
-  );
-  if (prefs.smsOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET sms_opt_in = $1 WHERE id = $2::uuid`,
-      [prefs.smsOptIn, id],
-    );
-  }
-  if (prefs.voiceOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET voice_opt_in = $1 WHERE id = $2::uuid`,
-      [prefs.voiceOptIn, id],
-    );
-  }
-  if (prefs.alertsPaused !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET alerts_paused = $1 WHERE id = $2::uuid`,
-      [prefs.alertsPaused, id],
-    );
-  }
-  if (prefs.dailyAlertCap !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET daily_alert_cap = $1 WHERE id = $2::uuid`,
-      [prefs.dailyAlertCap, id],
-    );
-  }
-  if (prefs.quietHoursStart !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_start = $1 WHERE id = $2::uuid`,
-      [prefs.quietHoursStart, id],
-    );
-  }
-  if (prefs.quietHoursEnd !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET quiet_hours_end = $1 WHERE id = $2::uuid`,
-      [prefs.quietHoursEnd, id],
-    );
-  }
-  if (prefs.predictiveOptIn !== undefined) {
-    await getPool().query(
-      `UPDATE donors SET predictive_opt_in = $1 WHERE id = $2::uuid`,
-      [prefs.predictiveOptIn, id],
-    );
-  }
-  const refreshed = await getDonorById(id);
-  if (refreshed) return refreshed;
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: preferenceUpdate(prefs),
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function suppressDonorEmail(
@@ -784,18 +673,19 @@ export async function suppressDonorEmail(
 ): Promise<number> {
   if (!(await ready())) return memSuppressDonorEmail(email, reason);
   const normalized = email.trim().toLowerCase();
-  await getPool().query(
-    `INSERT INTO email_suppressions (email, reason)
-     VALUES ($1, $2)
-     ON CONFLICT (email) DO NOTHING`,
-    [normalized, reason],
-  );
-  const { rowCount } = await getPool().query(
-    `UPDATE donors SET email_opt_in = false
-      WHERE lower(email) = $1 AND email_opt_in = true`,
-    [normalized],
-  );
-  return rowCount ?? 0;
+  const prisma = getPrisma();
+  await prisma.emailSuppression.createMany({
+    data: [{ email: normalized, reason }],
+    skipDuplicates: true,
+  });
+  const result = await prisma.donor.updateMany({
+    where: {
+      email: { equals: normalized, mode: "insensitive" },
+      emailOptIn: true,
+    },
+    data: { emailOptIn: false },
+  });
+  return result.count;
 }
 
 export async function optOutDonorEmail(
@@ -803,15 +693,20 @@ export async function optOutDonorEmail(
   email: string,
 ): Promise<Donor | null> {
   if (!(await ready())) return memOptOutDonorEmail(phone, email);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET email_opt_in = false
-      WHERE (phone = $1 OR wa_id = $1)
-        AND lower(email) = lower($2)
-      RETURNING *`,
-    [phone, email.trim().toLowerCase()],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: {
+      ...byPhoneOrWaId(phone),
+      email: { equals: email.trim().toLowerCase(), mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id: existing.id },
+    data: { emailOptIn: false },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 /**
@@ -824,91 +719,96 @@ export async function confirmDonorEligibility(
   screening?: { age?: number | null; weightKg?: number | null; healthOk?: boolean | null },
 ): Promise<Donor | null> {
   if (!(await ready())) return memConfirmDonorEligibility(phone, screening);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET age = COALESCE($2, age),
-            weight_kg = COALESCE($3, weight_kg),
-            health_ok = COALESCE($4, health_ok),
-            eligibility_confirmed_at = now(),
-            last_confirmed_at = now()
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone, screening?.age ?? null, screening?.weightKg ?? null, screening?.healthOk ?? null],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const data: Prisma.DonorUpdateInput = {
+    eligibilityConfirmedAt: new Date(),
+    lastConfirmedAt: new Date(),
+  };
+  if (screening?.age !== undefined && screening?.age !== null) data.age = screening.age;
+  if (screening?.weightKg !== undefined && screening?.weightKg !== null) {
+    data.weightKg = screening.weightKg;
+  }
+  if (screening?.healthOk !== undefined && screening?.healthOk !== null) {
+    data.healthOk = screening.healthOk;
+  }
+  const row = await prisma.donor.update({ where: { id: existing.id }, data });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function markDonorDonated(
   phone: string,
 ): Promise<Donor | null> {
   if (!(await ready())) return memMarkDonorDonated(phone);
-  const existing = await getDonorByPhone(phone);
-  if (existing?.lastDonatedAt) {
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findFirst({
+    where: byPhoneOrWaId(phone),
+    select: { id: true, lastDonatedAt: true },
+  });
+  if (!existing) return null;
+  const now = new Date();
+  const data: Prisma.DonorUpdateInput = {
+    lastDonatedAt: now,
+    lastConfirmedAt: now,
+    donationCount: { increment: 1 },
+    fulfillmentCount: { increment: 1 },
+  };
+  if (existing.lastDonatedAt) {
     const days =
-      (Date.now() - new Date(existing.lastDonatedAt).getTime()) / 86_400_000;
-    if (days < 90) {
-      await getPool().query(
-        `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1
-          WHERE phone = $1 OR wa_id = $1`,
-        [phone],
-      );
-    }
+      (Date.now() - existing.lastDonatedAt.getTime()) / 86_400_000;
+    if (days < 90) data.cooldownViolationCount = { increment: 1 };
   }
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET last_donated_at = now(),
-            last_confirmed_at = now(),
-            donation_count = donation_count + 1,
-            fulfillment_count = fulfillment_count + 1
-      WHERE phone = $1 OR wa_id = $1
-      RETURNING *`,
-    [phone],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await prisma.donor.update({ where: { id: existing.id }, data });
+  return mapDonor(toDonorRow(row));
 }
-
 
 export async function setDonorAvailabilityById(
   id: string,
   isAvailable: boolean,
 ): Promise<Donor | null> {
   if (!(await ready())) return memSetDonorAvailabilityById(id, isAvailable);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET is_available = $2,
-            last_confirmed_at = CASE WHEN $2 THEN now() ELSE last_confirmed_at END
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [id, isAvailable],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id },
+    data: {
+      isAvailable,
+      ...(isAvailable ? { lastConfirmedAt: new Date() } : {}),
+    },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function markDonorDonatedById(id: string): Promise<Donor | null> {
   if (!(await ready())) return memMarkDonorDonatedById(id);
-  const existing = await getDonorById(id);
-  if (existing?.lastDonatedAt) {
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findUnique({
+    where: { id },
+    select: { id: true, lastDonatedAt: true },
+  });
+  if (!existing) return null;
+  const now = new Date();
+  const data: Prisma.DonorUpdateInput = {
+    lastDonatedAt: now,
+    lastConfirmedAt: now,
+    donationCount: { increment: 1 },
+    fulfillmentCount: { increment: 1 },
+  };
+  if (existing.lastDonatedAt) {
     const days =
-      (Date.now() - new Date(existing.lastDonatedAt).getTime()) / 86_400_000;
-    if (days < 90) {
-      await getPool().query(
-        `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1
-          WHERE id = $1::uuid`,
-        [id],
-      );
-    }
+      (Date.now() - existing.lastDonatedAt.getTime()) / 86_400_000;
+    if (days < 90) data.cooldownViolationCount = { increment: 1 };
   }
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET last_donated_at = now(),
-            last_confirmed_at = now(),
-            donation_count = donation_count + 1,
-            fulfillment_count = fulfillment_count + 1
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [id],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const row = await prisma.donor.update({ where: { id }, data });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function setDonorVisibilityById(
@@ -916,15 +816,17 @@ export async function setDonorVisibilityById(
   publicListed: boolean,
 ): Promise<Donor | null> {
   if (!(await ready())) return memSetDonorVisibilityById(id, publicListed);
-  const { rows } = await getPool().query<DonorRow>(
-    `UPDATE donors
-        SET public_listed = $2,
-            visibility_prompted_at = now()
-      WHERE id = $1::uuid
-      RETURNING *`,
-    [id, publicListed],
-  );
-  return rows[0] ? mapDonor(rows[0]) : null;
+  const prisma = getPrisma();
+  const existing = await prisma.donor.findUnique({
+    where: { id },
+    select: { id: true },
+  });
+  if (!existing) return null;
+  const row = await prisma.donor.update({
+    where: { id },
+    data: { publicListed, visibilityPromptedAt: new Date() },
+  });
+  return mapDonor(toDonorRow(row));
 }
 
 export async function recordDonorOffer(phone: string): Promise<void> {
@@ -932,10 +834,10 @@ export async function recordDonorOffer(phone: string): Promise<void> {
     memRecordDonorOffer(phone);
     return;
   }
-  await getPool().query(
-    `UPDATE donors SET offer_count = offer_count + 1 WHERE phone = $1 OR wa_id = $1`,
-    [phone],
-  );
+  await getPrisma().donor.updateMany({
+    where: byPhoneOrWaId(phone),
+    data: { offerCount: { increment: 1 } },
+  });
 }
 
 export async function recordDonorFulfillment(phone: string): Promise<void> {
@@ -943,10 +845,10 @@ export async function recordDonorFulfillment(phone: string): Promise<void> {
     memRecordDonorFulfillment(phone);
     return;
   }
-  await getPool().query(
-    `UPDATE donors SET fulfillment_count = fulfillment_count + 1 WHERE phone = $1 OR wa_id = $1`,
-    [phone],
-  );
+  await getPrisma().donor.updateMany({
+    where: byPhoneOrWaId(phone),
+    data: { fulfillmentCount: { increment: 1 } },
+  });
 }
 
 export async function recordDonorNoShow(phone: string): Promise<void> {
@@ -954,10 +856,10 @@ export async function recordDonorNoShow(phone: string): Promise<void> {
     memRecordDonorNoShow(phone);
     return;
   }
-  await getPool().query(
-    `UPDATE donors SET no_show_count = no_show_count + 1, last_no_show_at = now() WHERE phone = $1 OR wa_id = $1`,
-    [phone],
-  );
+  await getPrisma().donor.updateMany({
+    where: byPhoneOrWaId(phone),
+    data: { noShowCount: { increment: 1 }, lastNoShowAt: new Date() },
+  });
 }
 
 export async function recordDonorCooldownViolation(phone: string): Promise<void> {
@@ -965,19 +867,19 @@ export async function recordDonorCooldownViolation(phone: string): Promise<void>
     memRecordDonorCooldownViolation(phone);
     return;
   }
-  await getPool().query(
-    `UPDATE donors SET cooldown_violation_count = cooldown_violation_count + 1 WHERE phone = $1 OR wa_id = $1`,
-    [phone],
-  );
+  await getPrisma().donor.updateMany({
+    where: byPhoneOrWaId(phone),
+    data: { cooldownViolationCount: { increment: 1 } },
+  });
 }
 
 export async function recordNoShowsForRequest(requestId: string): Promise<void> {
   if (!(await ready())) return;
-  const { rows } = await getPool().query<{ phone: string }>(
-    `SELECT DISTINCT phone FROM donor_alerts
-      WHERE request_id = $1::uuid AND donor_response = 'OFFERED'`,
-    [requestId],
-  );
+  const rows = await getPrisma().donorAlert.findMany({
+    where: { requestId, donorResponse: "OFFERED" },
+    distinct: ["phone"],
+    select: { phone: true },
+  });
   for (const row of rows) {
     await recordDonorNoShow(row.phone);
   }
@@ -1011,29 +913,22 @@ export async function createNoShowDispute(
       resolvedAt: null,
     };
   }
-  const id = makeId();
-  await getPool().query(
-    `INSERT INTO no_show_disputes (id, donor_id, phone, reason) VALUES ($1::uuid, $2::uuid, $3, $4)`,
-    [id, donor?.id ?? null, normalized, reason],
-  );
-  const { rows } = await getPool().query<{
-    id: string;
-    donor_id: string | null;
-    phone: string;
-    reason: string | null;
-    status: string;
-    created_at: Date;
-    resolved_at: Date | null;
-  }>(`SELECT * FROM no_show_disputes WHERE id = $1::uuid`, [id]);
-  const row = rows[0];
+  const row = await getPrisma().noShowDispute.create({
+    data: {
+      id: makeId(),
+      donorId: donor?.id ?? null,
+      phone: normalized,
+      reason,
+    },
+  });
   return {
     id: row.id,
-    donorId: row.donor_id,
+    donorId: row.donorId,
     phone: row.phone,
     reason: row.reason,
     status: row.status,
-    createdAt: row.created_at.toISOString(),
-    resolvedAt: row.resolved_at ? row.resolved_at.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    resolvedAt: row.resolvedAt ? row.resolvedAt.toISOString() : null,
   };
 }
 
@@ -1051,29 +946,18 @@ export async function listNoShowDisputes(
       resolvedAt: d.resolvedAt,
     }));
   }
-  const params: unknown[] = [];
-  let where = "";
-  if (status) {
-    params.push(status);
-    where = "WHERE status = $1";
-  }
-  const { rows } = await getPool().query<{
-    id: string;
-    donor_id: string | null;
-    phone: string;
-    reason: string | null;
-    status: string;
-    created_at: Date;
-    resolved_at: Date | null;
-  }>(`SELECT * FROM no_show_disputes ${where} ORDER BY created_at DESC`, params);
+  const rows = await getPrisma().noShowDispute.findMany({
+    where: status ? { status } : undefined,
+    orderBy: { createdAt: "desc" },
+  });
   return rows.map((r) => ({
     id: r.id,
-    donorId: r.donor_id,
+    donorId: r.donorId,
     phone: r.phone,
     reason: r.reason,
     status: r.status,
-    createdAt: r.created_at.toISOString(),
-    resolvedAt: r.resolved_at ? r.resolved_at.toISOString() : null,
+    createdAt: r.createdAt.toISOString(),
+    resolvedAt: r.resolvedAt ? r.resolvedAt.toISOString() : null,
   }));
 }
 
@@ -1082,23 +966,31 @@ export async function resolveNoShowDispute(
   decision: "RESOLVED" | "REJECTED",
 ): Promise<boolean> {
   if (!(await ready())) return memResolveNoShowDispute(id, decision);
-  const { rows } = await getPool().query<{ phone: string; status: string }>(
-    `SELECT phone, status FROM no_show_disputes WHERE id = $1::uuid`,
-    [id],
-  );
-  const dispute = rows[0];
+  const prisma = getPrisma();
+  const dispute = await prisma.noShowDispute.findUnique({
+    where: { id },
+    select: { phone: true, status: true },
+  });
   if (!dispute || dispute.status !== "PENDING") return false;
-  await getPool().query(
-    `UPDATE no_show_disputes SET status = $2, resolved_at = now() WHERE id = $1::uuid`,
-    [id, decision],
-  );
+  await prisma.noShowDispute.update({
+    where: { id },
+    data: { status: decision, resolvedAt: new Date() },
+  });
   if (decision === "RESOLVED") {
-    await getPool()
-      .query(
-        `UPDATE donors SET no_show_count = GREATEST(no_show_count - 1, 0) WHERE phone = $1 OR wa_id = $1`,
-        [dispute.phone],
-      )
-      .catch(() => undefined);
+    try {
+      const donor = await prisma.donor.findFirst({
+        where: byPhoneOrWaId(dispute.phone),
+        select: { id: true, noShowCount: true },
+      });
+      if (donor) {
+        await prisma.donor.update({
+          where: { id: donor.id },
+          data: { noShowCount: Math.max(0, donor.noShowCount - 1) },
+        });
+      }
+    } catch {
+      // Best effort, as before.
+    }
   }
   return true;
 }

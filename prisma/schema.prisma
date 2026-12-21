@@ -291,6 +291,29 @@ model BloodRequest {
   @@map("blood_requests")
 }
 
+// Email suppression list for hard bounces and complaints.
+model EmailSuppression {
+  email     String   @id @db.VarChar(254)
+  reason    String   @db.VarChar(40)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("email_suppressions")
+}
+
+// Donor no-show disputes.
+model NoShowDispute {
+  id         String    @id @db.Uuid
+  donorId    String?   @map("donor_id") @db.Uuid
+  phone      String    @db.VarChar(20)
+  reason     String?
+  status     String    @default("PENDING") @db.VarChar(12)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)], map: "no_show_disputes_status_idx")
+  @@map("no_show_disputes")
+}
+
 // Donors. Partial and expression indexes stay in schema.ts.
 model Donor {
   id                        String    @id @db.Uuid
