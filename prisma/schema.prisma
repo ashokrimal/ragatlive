@@ -348,6 +348,36 @@ model WebhookDelivery {
   @@map("webhook_deliveries")
 }
 
+// Masked donor/requester pairing for RELAY <code> messages.
+model ContactRelay {
+  id            String   @id @db.Uuid
+  code          String   @unique @db.VarChar(12)
+  requestId     String   @map("request_id") @db.Uuid
+  donorPhone    String   @map("donor_phone") @db.VarChar(20)
+  donorWaId     String?  @map("donor_wa_id") @db.VarChar(30)
+  requesterWaId String?  @map("requester_wa_id") @db.VarChar(30)
+  status        String   @default("OPEN") @db.VarChar(10)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([code], map: "contact_relays_code_idx")
+  @@index([requestId], map: "contact_relays_request_idx")
+  @@map("contact_relays")
+}
+
+// Hashed, minimal audit of messages forwarded through a relay.
+model RelayMessage {
+  id         String   @id @db.Uuid
+  relayId    String   @map("relay_id") @db.Uuid
+  senderWaId String   @map("sender_wa_id") @db.VarChar(30)
+  bodyHash   String   @map("body_hash") @db.VarChar(64)
+  bodyLength Int      @map("body_length")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([relayId, createdAt(sort: Desc)], map: "relay_messages_relay_created_idx")
+  @@index([createdAt(sort: Desc)], map: "relay_messages_created_idx")
+  @@map("relay_messages")
+}
+
 // Donor blood-group proof uploads (issue #142). Stored in a private table.
 model DonorProof {
   id         String    @id @db.Uuid
