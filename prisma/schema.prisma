@@ -98,3 +98,17 @@ model EmailVerification {
   @@index([email, createdAt(sort: Desc)], map: "email_verifications_email_idx")
   @@map("email_verifications")
 }
+
+// Self-service data requests: an export or delete of a donor record.
+model DataRequest {
+  id          String    @id @db.Uuid
+  subjectType String    @map("subject_type") @db.VarChar(20)
+  subjectId   String?   @map("subject_id")
+  action      String    @db.VarChar(20)
+  status      String    @default("COMPLETED") @db.VarChar(20)
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  @@index([subjectType, subjectId, requestedAt(sort: Desc)], map: "data_requests_subject_idx")
+  @@map("data_requests")
+}

@@ -1,4 +1,6 @@
-import { getPool, ready } from "../client";
+import { ready } from "../client";
+import { getPrisma } from "../prisma";
+import { makeId } from "@/shared/utils";
 
 export async function recordDataRequest(
   subjectType: string,
@@ -6,9 +8,13 @@ export async function recordDataRequest(
   action: string,
 ): Promise<void> {
   if (!(await ready())) return;
-  await getPool().query(
-    `INSERT INTO data_requests (subject_type, subject_id, action, completed_at)
-     VALUES ($1, $2, $3, now())`,
-    [subjectType, subjectId, action],
-  );
+  await getPrisma().dataRequest.create({
+    data: {
+      id: makeId(),
+      subjectType,
+      subjectId,
+      action,
+      completedAt: new Date(),
+    },
+  });
 }
