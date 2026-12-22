@@ -51,12 +51,16 @@ WhatsApp, Telegram or Discord.
 RagatLive is **in development**. You can use it today, but some parts are
 limited:
 
-- Phone verification needs an SMS provider. Until then, a code may not arrive.
-- Email alerts are new and not yet tested with a real mail domain.
+- Phone verification needs an SMS, Telegram or WhatsApp provider. Until one is
+  configured, a code may not arrive.
+- Email alerts work in tests but still need a verified sending domain for heavy
+  use.
 - The WhatsApp, Telegram and Discord bots are in beta. A channel may be
   offline on a given deployment.
-- Some deployments may store data in a temporary store, so a record can be lost
-  after a restart.
+- Production requires PostgreSQL. Local development and tests can use an
+  in-memory store.
+- Live requests need a network connection. Typed drafts are kept for 24 hours,
+  and a request saved offline is sent after you reconnect.
 
 Read the [public limitations page](https://ragatlive.vercel.app/limitations)
 for plain facts for families. Developers can read the
