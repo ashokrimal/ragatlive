@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getActiveRequestForWaId, getDonorByPhone, getRequestAlertDelivery, getRequestByCode, listDonorResponses, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
+import { closeContactRelaysForRequest, countDonorOffers, countDonorResponses, getDonorByPhone, getRequestAlertDelivery, getRequestByCode, listDonorResponses, setRequestStatus, setRequestOutcome, setRequestOutcomeByDonor, updateRequestManage } from "@/server/db";
 import { sendWhatsAppText } from "@/features/whatsapp/client";
 import { dictionaries } from "@/shared/i18n";
 import { toPublicRequest } from "@/shared/serialize";
@@ -237,22 +237,4 @@ export async function PATCH(request: Request, { params }: Context) {
     request: toPublicRequest(updated, (await countDonorResponses(updated.id).catch(() => 0)) + (await countDonorOffers(updated.id).catch(() => 0))),
     shareMessage: buildShareMessage(updated, origin),
   });
-}
-
-/** Used by the WhatsApp bot to close the sender's live request without a code. */
-export async function POST(request: Request) {
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-  const waId = String(body.waId ?? "");
-  const found = await getActiveRequestForWaId(waId);
-  if (!found) {
-    return NextResponse.json({ error: "No active request for this number." }, { status: 404 });
-  }
-  const updated = await setRequestStatus(found.shortCode, "FULFILLED");
-  await closeContactRelaysForRequest(found.id).catch(() => undefined);
-  return NextResponse.json({ request: updated ? toPublicRequest(updated) : null });
 }
