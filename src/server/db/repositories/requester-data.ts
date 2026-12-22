@@ -66,10 +66,22 @@ function toRequestRow(row: PrismaBloodRequest): RequestRow {
   };
 }
 
+function withoutTokenHashes(
+  request: Record<string, unknown>,
+): Record<string, unknown> {
+  const exported = { ...request };
+  delete exported.closeTokenHash;
+  delete exported.renewTokenHash;
+  delete exported.hospitalConfirmationTokenHash;
+  return exported;
+}
+
 export async function exportRequestData(code: string): Promise<Record<string, unknown> | null> {
   if (!(await ready())) {
     const r = memExportRequestData(code);
-    return r ? (r as unknown as Record<string, unknown>) : null;
+    return r
+      ? withoutTokenHashes(r as unknown as Record<string, unknown>)
+      : null;
   }
   const row = await getPrisma().bloodRequest.findFirst({
     where: {
@@ -77,7 +89,9 @@ export async function exportRequestData(code: string): Promise<Record<string, un
     },
   });
   return row
-    ? (mapRequest(toRequestRow(row)) as unknown as Record<string, unknown>)
+    ? withoutTokenHashes(
+        mapRequest(toRequestRow(row)) as unknown as Record<string, unknown>,
+      )
     : null;
 }
 
