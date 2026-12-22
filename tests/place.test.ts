@@ -3,7 +3,11 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { formatPlace } from "../src/shared/place";
+import {
+  distanceKmIfKnown,
+  formatPlace,
+  hasCoordinates,
+} from "../src/shared/place";
 import { en } from "../src/shared/i18n/locales/en";
 import { ne } from "../src/shared/i18n/locales/ne";
 
@@ -47,6 +51,33 @@ test("a place does not repeat a district that is already in the address", () => 
   );
   assert.equal(formatPlace("Soalteemode, Kathmandu", "Kathmandu"), "Soalteemode, Kathmandu");
   assert.equal(formatPlace("Amarpath, Butwal-6", "Rupandehi"), "Amarpath, Butwal-6, Rupandehi");
+});
+
+test("a community bank without coordinates gets no distance", () => {
+  const origin = { lat: 27.7172, lng: 85.324 };
+  const seed = { lat: 27.671, lng: 85.4298 };
+  const community = { lat: 0, lng: 0 };
+
+  assert.equal(hasCoordinates(community), false);
+  assert.equal(distanceKmIfKnown(origin, community), Number.POSITIVE_INFINITY);
+  assert.equal(distanceKmIfKnown(null, seed), Number.POSITIVE_INFINITY);
+
+  const distance = distanceKmIfKnown(origin, seed);
+  assert.ok(distance > 5 && distance < 20, `unexpected distance ${distance}`);
+});
+
+test("both blood bank lists use the shared coordinate guard", async () => {
+  for (const file of [
+    "src/components/NearbyBloodBanks.tsx",
+    "src/components/BloodBankDirectory.tsx",
+  ]) {
+    const source = await readFile(path.join(process.cwd(), file), "utf8");
+    assert.match(
+      source,
+      /distanceKmIfKnown\(origin, bank\)/,
+      `${file} should use distanceKmIfKnown`,
+    );
+  }
 });
 
 test("the blood bank card prints the place through formatPlace", async () => {
