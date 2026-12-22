@@ -31,10 +31,11 @@ test("request lifecycle: post, view status, submit a donor offer", async ({ page
   await expect(page).toHaveURL(/\/r\/[A-Z0-9]+/);
 
   // Status page renders the request as active.
-  await expect(page.getByText(/I can donate/i)).toBeVisible();
+  const donateButton = page.getByRole("button", { name: /I can donate/i });
+  await expect(donateButton).toBeVisible();
 
   // Submit a donor offer.
-  await page.getByRole("button", { name: /I can donate/i }).click();
+  await donateButton.click();
   await page.getByPlaceholder(/Your name/i).fill("Playwright Donor");
   await page.getByRole("button", { name: /Send offer/i }).click();
 
