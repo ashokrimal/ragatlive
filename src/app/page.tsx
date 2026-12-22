@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
+  const now = Date.now();
   const stats = await getStats();
   const whatsapp = whatsappBot();
   const [page, trend] = await Promise.all([
@@ -46,6 +47,7 @@ export default async function HomePage() {
           initialRequests={publicRequests}
           initialStats={stats}
           initialTotal={page.total}
+          initialNow={now}
         />
         <FulfilledTrendChart data={trend} />
         <HomeMechanism whatsappHref={whatsapp?.href} />

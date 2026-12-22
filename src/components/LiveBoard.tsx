@@ -85,10 +85,12 @@ export function LiveBoard({
   initialRequests,
   initialStats,
   initialTotal,
+  initialNow,
 }: {
   initialRequests: PublicRequest[];
   initialStats: BoardStats;
   initialTotal: number;
+  initialNow: number;
 }) {
   const [requests, setRequests] = useState(initialRequests);
   const [stats, setStats] = useState(initialStats);
@@ -99,13 +101,14 @@ export function LiveBoard({
   const [searchQuery, setSearchQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
   const [tab, setTab] = useState<BoardTab>("active");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(initialNow);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
-  const [offline, setOffline] = useState(
-    typeof navigator !== "undefined" ? !navigator.onLine : false,
-  );
+  // Start online on both server and client, then read the real state in an
+  // effect. Reading navigator.onLine during render can differ between the
+  // server and the browser and causes a hydration mismatch.
+  const [offline, setOffline] = useState(false);
   const [cachedAt, setCachedAt] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
@@ -154,6 +157,7 @@ export function LiveBoard({
 
   useEffect(() => {
     const updateStatus = () => setOffline(!navigator.onLine);
+    updateStatus();
     window.addEventListener("online", updateStatus);
     window.addEventListener("offline", updateStatus);
     if (typeof navigator !== "undefined" && !navigator.onLine) {

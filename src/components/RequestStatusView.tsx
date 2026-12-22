@@ -64,17 +64,19 @@ function prettyPhone(phone: string) {
 
 export function RequestStatusView({
   initialRequest,
+  initialNow,
   justCreated = false,
   whatsappHref,
   contactPhoneFull,
 }: {
   initialRequest: PublicRequest;
+  initialNow: number;
   justCreated?: boolean;
   whatsappHref?: string | null;
   contactPhoneFull?: string | null;
 }) {
   const [request, setRequest] = useState(initialRequest);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(initialNow);
   const [copied, setCopied] = useState(false);
   const [showNewBadge, setShowNewBadge] = useState(justCreated);
   const [verifyOpen, setVerifyOpen] = useState(false);
@@ -558,7 +560,7 @@ export function RequestStatusView({
         wrapper: "border-blood-dark bg-gradient-to-br from-blood to-blood-dark text-white",
         icon: <span className="live-dot text-white" />,
         title: t.requestStatus.bannerActiveTitle,
-        subtitle: `${request.urgency === "CRITICAL" ? t.requestStatus.bannerCritical : t.requestStatus.bannerOpen} · ${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`,
+        subtitle: `${request.urgency === "CRITICAL" ? t.requestStatus.bannerCritical : t.requestStatus.bannerOpen} · ${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang, now)})`,
       }
     : fulfilled
       ? {
@@ -934,7 +936,7 @@ export function RequestStatusView({
                 {fulfilled && request.fulfilledAt
                   ? relativeTime(lang, request.fulfilledAt, now, t)
                   : isActive
-                    ? `${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang)})`
+                    ? `${fill(t.card.expiresIn, { n: hoursLeft(request.expiresAt, now) })} (${formatExpiryTime(request.expiresAt, lang, now)})`
                     : t.requestStatus.windowClosed}
               </dd>
             </div>
