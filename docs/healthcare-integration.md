@@ -29,6 +29,10 @@ The current badge means "this hospital is on the admin list". It does **not**
 mean hospital staff confirmed the request. Any pilot must make that difference
 clear in the label.
 
+- The public `/blood-bank-stock` page lists nearby blood banks and links to the
+  Ministry portal for live stock and to Hamro LifeBank's request form and
+  hotline. It does not copy or cache partner stock data.
+
 ## Partner landscape
 
 - The Ministry of Health runs a public [Blood Information Portal](https://freehealth.mohp.gov.np/blood-bank).
@@ -148,4 +152,4 @@ Ship this only after one hospital agrees to a pilot:
 - Nepal Privacy Act, 2075 (2018). Get the official text and legal review before
   a donor-data pilot.
 
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-22

@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/request",
     "/donor",
     "/blood-banks",
+    "/blood-bank-stock",
     "/support",
     "/bots",
     "/telegram",

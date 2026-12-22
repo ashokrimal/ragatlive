@@ -27,6 +27,7 @@ const PAGES = [
   "/request",
   "/donor",
   "/donors",
+  "/blood-bank-stock",
   "/bots",
   "/whatsapp",
   "/contributors",

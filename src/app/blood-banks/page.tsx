@@ -1,7 +1,9 @@
 import { pageMetadata } from "@/shared/seo";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { SEED_BLOOD_BANKS } from "@/data/blood-banks";
+import { getServerDict } from "@/shared/i18n/server";
 import { BloodBankDirectory } from "@/components/BloodBankDirectory";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -17,7 +19,10 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function BloodBanksPage() {
-  const community = await listApprovedBloodBanks();
+  const [community, t] = await Promise.all([
+    listApprovedBloodBanks(),
+    getServerDict(),
+  ]);
   const banks = [...SEED_BLOOD_BANKS, ...community];
 
   return (
@@ -54,10 +59,18 @@ export default async function BloodBanksPage() {
               >
                 Call 102
               </a>{" "}
-              for an ambulance, or go to the nearest hospital. This page does
-              not check blood stock. Call the bank to ask what is available.
-            </p>
-          </div>
+                              for an ambulance, or go to the nearest hospital. This page does
+                not check blood stock. Call the bank to ask what is available.
+              </p>
+              <p className="mt-3">
+                <Link
+                  href="/blood-bank-stock"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-blood underline underline-offset-4"
+                >
+                  {t.nav.bloodBankStock}
+                </Link>
+              </p>
+            </div>
         </section>
 
         <div className="mt-6">
