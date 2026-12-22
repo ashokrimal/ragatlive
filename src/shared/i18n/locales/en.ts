@@ -120,6 +120,7 @@ export const en = {
     becomeDonor: "Become a donor",
     findDonors: "Find donors",
     bloodBanks: "Blood banks",
+    bloodBankStock: "Blood bank stock",
     whatsapp: "WhatsApp",
     bots: "Bots",
     contributors: "Contributors",
@@ -1316,6 +1317,33 @@ export const en = {
     errSend: "Could not send the entry. Try again.",
     errNetwork: "Network error. Check your connection and try again.",
     thanks: "Thank you. A volunteer will check it.",
+  },
+  bloodBankStock: {
+    eyebrow: "Blood bank stock",
+    title: "Find a blood bank and check live stock.",
+    lead: "RagatLive does not show live blood stock. Use the Ministry of Health portal to see stock by blood group, component and district. Call the bank before you travel.",
+    emergencyTitle: "In an emergency",
+    emergencyCall: "Call 102 for an ambulance",
+    emergencyAfter:
+      "or go to the nearest hospital. This page does not show live stock and cannot reserve blood.",
+    ministryTitle: "Live stock on the Ministry portal",
+    ministryBody:
+      "The Ministry of Health and Population runs the Blood Information Portal. It shows units available at blood banks across Nepal, with the last update time.",
+    ministryCta: "Open the Ministry blood stock portal",
+    ministryNote: "External website, not run by RagatLive.",
+    nearbyTitle: "Nearby blood banks",
+    nearbyBody:
+      "Share your location to see the nearest banks first, or choose a district. Numbers change, so call the bank to confirm before you travel.",
+    nearbyHint: ". Use Near me to sort by distance.",
+    directoryLink: "See the full blood bank directory",
+    hamroTitle: "Need help from Hamro LifeBank?",
+    hamroBody:
+      "Hamro LifeBank is an independent blood donation group in Nepal. Use its request form or call its hotline for help finding blood.",
+    hamroFormCta: "Open the Hamro LifeBank request form",
+    hamroHotlineLabel: "Hotline",
+    hamroHotline: "+977 9801230045",
+    hamroNote: "External website and phone number, not run by RagatLive.",
+    sourceNote: "Links checked December 2026.",
   },
   certificate: {
     title: "Your donation certificate",

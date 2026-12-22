@@ -127,6 +127,10 @@ district, or share your location to see the nearest first. Call the bank to
 check stock and opening hours. Anyone can add a missing number; a volunteer
 calls it before it appears on the page.
 
+The [blood bank stock page](https://ragatlive.vercel.app/blood-bank-stock) lists
+nearby blood banks and links to the Ministry of Health Blood Information Portal
+for live stock. It also links to the Hamro LifeBank request form and hotline.
+
 ### I use a chat app
 
 The same bot answers on WhatsApp, Telegram and Discord, but the bots are in

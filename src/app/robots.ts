@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         "/request",
         "/donor",
         "/blood-banks",
+        "/blood-bank-stock",
         "/support",
         "/bots",
         "/telegram",
