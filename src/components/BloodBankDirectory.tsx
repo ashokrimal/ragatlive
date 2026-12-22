@@ -17,22 +17,8 @@ const DISTRICTS = COUNTRY.districts;
 import type { BloodBank } from "@/data/blood-banks";
 import { cn } from "@/shared/utils";
 import { fill } from "@/shared/i18n";
-import { formatPlace } from "@/shared/place";
+import { distanceKmIfKnown, formatPlace } from "@/shared/place";
 import { useLang } from "./LanguageProvider";
-
-function distanceKm(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const R = 6371;
-  const toRad = (x: number) => (x * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 function dial(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
@@ -76,10 +62,7 @@ export function BloodBankDirectory({ banks }: { banks: BloodBank[] }) {
       .filter((bank) => (q ? bankText(bank).includes(q) : true))
       .map((bank) => ({
         bank,
-        away:
-          origin && bank.lat && bank.lng
-            ? distanceKm(origin, bank)
-            : Number.POSITIVE_INFINITY,
+        away: distanceKmIfKnown(origin, bank),
       }));
     if (origin) list.sort((a, b) => a.away - b.away);
     else

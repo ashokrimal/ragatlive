@@ -6,24 +6,10 @@ import { MapPin, Navigation, Phone } from "lucide-react";
 import { getActiveCountryPack } from "@/data/countries";
 import type { BloodBank } from "@/data/blood-banks";
 import { fill } from "@/shared/i18n";
-import { formatPlace } from "@/shared/place";
+import { distanceKmIfKnown, formatPlace } from "@/shared/place";
 import { useLang } from "./LanguageProvider";
 
 const DISTRICTS = getActiveCountryPack().districts;
-
-function distanceKm(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  const R = 6371;
-  const toRad = (x: number) => (x * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 function dial(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
@@ -47,7 +33,7 @@ export function NearbyBloodBanks({ banks }: { banks: BloodBank[] }) {
       .filter((bank) => (district ? bank.district === district : true))
       .map((bank) => ({
         bank,
-        away: origin ? distanceKm(origin, bank) : Number.POSITIVE_INFINITY,
+        away: distanceKmIfKnown(origin, bank),
       }));
     if (origin) list.sort((a, b) => a.away - b.away);
     else

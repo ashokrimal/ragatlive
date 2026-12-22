@@ -1,3 +1,45 @@
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+/**
+ * True when a point has a real location. Community submissions use 0,0 as a
+ * placeholder because the form does not ask for coordinates.
+ */
+export function hasCoordinates(
+  point: Partial<Coordinates> | null | undefined,
+): point is Coordinates {
+  return Boolean(
+    point &&
+      Number.isFinite(point.lat) &&
+      Number.isFinite(point.lng) &&
+      (point.lat !== 0 || point.lng !== 0),
+  );
+}
+
+export function distanceKm(a: Coordinates, b: Coordinates): number {
+  const radius = 6371;
+  const toRad = (x: number) => (x * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * radius * Math.asin(Math.sqrt(h));
+}
+
+/** Distance from an origin, or Infinity when either point has no location. */
+export function distanceKmIfKnown(
+  origin: Partial<Coordinates> | null | undefined,
+  place: Partial<Coordinates> | null | undefined,
+): number {
+  if (!hasCoordinates(origin) || !hasCoordinates(place)) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return distanceKm(origin, place);
+}
+
 /**
  * Place text for display.
  *
