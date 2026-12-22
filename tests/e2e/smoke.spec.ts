@@ -15,7 +15,11 @@ test("smoke: post a request, register a donor, see it on the board", async ({
     }
   });
   page.on("pageerror", (error) => consoleErrors.push(error.message));
-  page.on("requestfailed", (request) => failedRequests.push(request.url()));
+  page.on("requestfailed", (request) => {
+    // A test navigation can abort a background fetch that is still running.
+    if (request.failure()?.errorText === "net::ERR_ABORTED") return;
+    failedRequests.push(request.url());
+  });
 
   const token = `smoke-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
