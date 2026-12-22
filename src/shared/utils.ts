@@ -85,19 +85,37 @@ export function hoursLeft(iso: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - now) / 3600000));
 }
 
-export function formatExpiryTime(iso: string, lang = "en"): string {
+function expiryTimeZone(): string {
+  return getActiveCountryPack().code === "in" ? "Asia/Kolkata" : "Asia/Kathmandu";
+}
+
+export function formatExpiryTime(
+  iso: string,
+  lang = "en",
+  now = Date.now(),
+): string {
   const date = new Date(iso);
-  const now = new Date();
+  const current = new Date(now);
   const locale = lang === "ne" ? "ne-NP" : "en-GB";
+  const timeZone = expiryTimeZone();
   const time = new Intl.DateTimeFormat(locale, {
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   }).format(date);
-  if (date.toDateString() === now.toDateString()) {
+  const dayKey = (value: Date) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(value);
+  if (dayKey(date) === dayKey(current)) {
     return `${lang === "ne" ? "आज" : "today"} ${time}`;
   }
   return new Intl.DateTimeFormat(locale, {
+    timeZone,
     day: "numeric",
     month: "short",
     hour: "2-digit",

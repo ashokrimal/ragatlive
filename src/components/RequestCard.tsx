@@ -163,7 +163,7 @@ export function RequestCard({
                     {fill(t.card.expiresIn, {
                       n: hoursLeft(request.expiresAt, now),
                     })}{" "}
-                    ({formatExpiryTime(request.expiresAt, lang)})
+                    ({formatExpiryTime(request.expiresAt, lang, now)})
                   </span>
                 </>
               )}

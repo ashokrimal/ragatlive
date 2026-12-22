@@ -49,6 +49,7 @@ export async function generateMetadata({
 }
 
 export default async function RequestPage({ params, searchParams }: PageProps) {
+  const now = Date.now();
   const { code } = await params;
   const { new: isNew } = await searchParams;
   const request = await getRequestByCode(code);
@@ -64,6 +65,7 @@ export default async function RequestPage({ params, searchParams }: PageProps) {
       <SiteHeader />
       <RequestStatusView
         initialRequest={toPublicRequest(request, responded)}
+        initialNow={now}
         justCreated={isNew === "1"}
         whatsappHref={whatsapp?.href}
         contactPhoneFull={request.contactPhone}

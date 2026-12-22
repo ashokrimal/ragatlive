@@ -57,7 +57,7 @@ test("smoke: post a request, register a donor, see it on the board", async ({
 
   // The new request shows up on the live board.
   await page.goto("/");
-  await expect(page.getByText(token)).toBeVisible();
+  await expect(page.getByText(token).first()).toBeVisible();
 
   expect(consoleErrors, consoleErrors.join("\n")).toEqual([]);
   expect(failedRequests, failedRequests.join("\n")).toEqual([]);
