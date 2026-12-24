@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getRequestByCode } from "@/server/db";
+import { getDonorById, getRequestByCode } from "@/server/db";
+import { donorFromRequest } from "@/server/donor-device";
 import { recordDonorCheckInAtHospital } from "@/features/requests/service";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,17 @@ type Context = { params: Promise<{ code: string }> };
 
 export async function POST(request: Request, { params }: Context) {
   const { code } = await params;
+
+  const claim = donorFromRequest(request);
+  if (!claim) {
+    return NextResponse.json({ error: "Verify your phone first." }, { status: 401 });
+  }
+
+  const donor = await getDonorById(claim.donorId);
+  if (!donor || donor.phone !== claim.phone) {
+    return NextResponse.json({ error: "Verify your phone first." }, { status: 401 });
+  }
+
   let body: Record<string, unknown> = {};
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -30,6 +42,9 @@ export async function POST(request: Request, { params }: Context) {
   const donorPhone = String(body.donorPhone ?? body.phone ?? "").trim();
   if (!donorPhone) {
     return NextResponse.json({ error: "Missing donorPhone." }, { status: 400 });
+  }
+  if (donorPhone !== claim.phone) {
+    return NextResponse.json({ error: "Verify your phone first." }, { status: 401 });
   }
 
   const statusRaw = String(body.status ?? "AT_HOSPITAL").toUpperCase();
