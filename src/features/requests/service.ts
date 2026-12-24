@@ -11,6 +11,7 @@ import {
   isVerifiedHospital,
   findRequestByIdempotencyKey,
   recordDonorNoShow,
+  listDonorResponses,
   recordDonorCheckIn,
   recordDonorFulfillment,
   setRequestOutcomeByDonor,
@@ -373,6 +374,17 @@ export async function reportDonorNoShow(
 ): Promise<{ request: BloodRequest; alerts: AlertDispatchResult } | null> {
   const request = await getRequestByCode(requestCode);
   if (!request || request.status !== "ACTIVE") return null;
+  // Only a donor who actually offered for this request can be reported as a
+  // no-show; otherwise a requester with the close token could damage any
+  // donor's reputation and trigger spurious re-alerts.
+  const responses = await listDonorResponses(request.id);
+  const normalizedDonor = normalizePhone(donorPhone) || donorPhone.trim();
+  const offered = responses.some(
+    (response) =>
+      (normalizePhone(response.phone) || response.phone.trim()) ===
+      normalizedDonor,
+  );
+  if (!offered) return null;
   await recordDonorNoShow(donorPhone);
   const alerts = await dispatchDonorAlerts(request, origin);
   return { request, alerts };
