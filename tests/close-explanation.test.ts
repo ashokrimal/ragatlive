@@ -62,6 +62,13 @@ test("the API needs the close token, with last-4 digits only for legacy rows", a
   assert.match(route, /body\.verifyLast4/);
 });
 
+test("the request route has no unauthenticated close-by-phone POST handler", async () => {
+  const route = await read("src/app/api/requests/[code]/route.ts");
+  assert.doesNotMatch(route, /export async function POST\b/);
+  assert.doesNotMatch(route, /getActiveRequestForWaId/);
+  assert.doesNotMatch(route, /body\.waId/);
+});
+
 test("docs explain the private close link and the legacy fallback", async () => {
   const readme = await read("README.md");
   assert.match(readme, /private close link you got when you posted/);
