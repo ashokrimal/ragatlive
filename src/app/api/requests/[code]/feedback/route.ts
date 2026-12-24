@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizePhone } from "@/shared/utils";
 import {
   getDonorByPhone,
   getRequestByCode,
@@ -86,6 +87,13 @@ export async function POST(request: Request, { params }: Context) {
   const provided = String(body.closeToken ?? "").trim();
   if (!closeTokenMatches(found.closeTokenHash ?? "", provided)) {
     return NextResponse.json({ error: "Invalid close token." }, { status: 403 });
+  }
+
+  // Only donors who actually offered for this request may receive feedback.
+  const normalizedDonor = normalizePhone(donorPhone) ?? donorPhone.trim();
+  const offered = await listDonorResponses(found.id);
+  if (!offered.some((r) => (normalizePhone(r.phone) ?? r.phone.trim()) === normalizedDonor)) {
+    return NextResponse.json({ error: "Donor did not offer for this request." }, { status: 400 });
   }
 
   const result = await submitDonorFeedback(found.id, donorPhone, helpful);
