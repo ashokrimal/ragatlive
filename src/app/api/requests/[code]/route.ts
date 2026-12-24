@@ -125,13 +125,7 @@ export async function PATCH(request: Request, { params }: Context) {
         { status: 403 },
       );
     }
-  }
-  } else if (!isClose && !useDonorMarking) {
-    return NextResponse.json(
-      { error: "This request predates manage links." },
-      { status: 403 },
-    );
-  } else if (isClose && action === "FULFILLED") {
+  } else if (isClose) {
     const attempt = await rateLimit(
       `verify:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,
@@ -154,6 +148,12 @@ export async function PATCH(request: Request, { params }: Context) {
         { status: 403 },
       );
     }
+  } else {
+    return NextResponse.json(
+      { error: "This request predates manage links." },
+      { status: 403 },
+    );
+  }
   }
 
   let updated: Awaited<ReturnType<typeof setRequestStatus>> = null;
