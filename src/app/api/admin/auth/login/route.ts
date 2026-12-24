@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     html: `<p>Sign in to RagatLive admin:</p><p><a href="${link.toString()}">${link.toString()}</a></p><p>This link expires in 15 minutes.</p>`,
   });
 
-  if (!result.ok && process.env.NODE_ENV !== "production") {
+  if (!result.ok && process.env.NODE_ENV === "development") {
     return NextResponse.json({ ok: true, devLink: link.toString() });
   }
   if (!result.ok) {
