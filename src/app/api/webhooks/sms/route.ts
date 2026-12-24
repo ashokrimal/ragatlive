@@ -41,11 +41,15 @@ export async function POST(request: Request) {
   }
 
   const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
-  if (authToken) {
-    const signature = request.headers.get("x-twilio-signature");
-    if (!verifyTwilioSignature(request.url, params, signature, authToken)) {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
+  if (!authToken) {
+    console.error(
+      "[ragatlive] TWILIO_AUTH_TOKEN is not set; refusing an unverified webhook POST",
+    );
+    return new NextResponse("Webhook is not configured.", { status: 503 });
+  }
+  const signature = request.headers.get("x-twilio-signature");
+  if (!verifyTwilioSignature(request.url, params, signature, authToken)) {
+    return new NextResponse("Forbidden", { status: 403 });
   }
 
   const from = normalizePhone(params.From ?? "") ?? params.From?.trim() ?? "";
