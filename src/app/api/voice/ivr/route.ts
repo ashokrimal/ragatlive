@@ -61,12 +61,16 @@ export async function POST(request: Request) {
 async function handle(request: Request) {
   const params = await readParams(request);
   const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
-  if (authToken) {
-    const signature = request.headers.get("x-twilio-signature");
-    const allParams = Object.fromEntries(params.entries());
-    if (!verifyTwilioSignature(request.url, allParams, signature, authToken)) {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
+  if (!authToken) {
+    console.error(
+      "[ragatlive] TWILIO_AUTH_TOKEN is not set; refusing an unverified webhook",
+    );
+    return new NextResponse("Webhook is not configured.", { status: 503 });
+  }
+  const signature = request.headers.get("x-twilio-signature");
+  const allParams = Object.fromEntries(params.entries());
+  if (!verifyTwilioSignature(request.url, allParams, signature, authToken)) {
+    return new NextResponse("Forbidden", { status: 403 });
   }
 
   const code = params.get("code")?.trim().toUpperCase() ?? "";
