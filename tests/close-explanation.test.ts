@@ -58,7 +58,7 @@ test("the API needs the close token, with last-4 digits only for legacy rows", a
   assert.match(route, /const hasToken = Boolean\(existing\.closeTokenHash\);/);
   assert.match(route, /if \(hasToken\)/);
   assert.match(route, /body\.closeToken/);
-  assert.match(route, /\} else if \(isClose && action === "FULFILLED"\) \{/);
+  assert.match(route, /\} else if \(isClose\) \{/);
   assert.match(route, /body\.verifyLast4/);
 });
 
