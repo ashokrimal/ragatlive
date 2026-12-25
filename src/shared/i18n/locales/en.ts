@@ -251,7 +251,7 @@ export const en = {
     seeBoard: "See the live board",
     worksTitle: "What works today",
     works: [
-      "Post a request in four fields and share one live link.",
+      "Post a request with a short form and share one live link.",
       "Mark it fulfilled and the contact number is hidden everywhere.",
       "Register as a donor with your group and district, privately.",
       "Requests expire on their own after 24 hours.",
@@ -300,7 +300,7 @@ export const en = {
     step1Num: "01.",
     step1Title: "Post in 30 seconds on the web",
     step1Body:
-      "Fill four fields on the web. When a chat channel is open, a bot can also take a request from a message in Nepali, Roman Nepali or English and extract the blood group, hospital and contact.",
+      "Fill in a short form on the web. When a chat channel is open, a bot can also take a request from a message in Nepali, Roman Nepali or English and extract the blood group, hospital and contact.",
     step2Num: "02.",
     step2Title: "Share one self-updating link",
     step2Body:
@@ -349,7 +349,7 @@ export const en = {
     items: [
       {
         q: "How do I post or close a request without creating an account?",
-        a: "Fill four short fields on the Request page. Every request gets a live link immediately. Web posts also get a private close link with a secret close token. When blood is arranged, open that private link and tap Mark as fulfilled. If you posted in a chat bot, reply DONE in that chat, or use /done where supported.",
+        a: "Fill in the short form on the Request page. Every request gets a live link immediately. Web posts also get a private close link with a secret close token. When blood is arranged, open that private link and tap Mark as fulfilled. If you posted in a chat bot, reply DONE in that chat, or use /done where supported.",
       },
       {
         q: "Is my family's or donor's phone number kept private?",
