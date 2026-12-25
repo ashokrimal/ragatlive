@@ -290,7 +290,7 @@ export const en = {
     statCritical: "Critical now",
     statDonors: "Ready donors",
     statFulfilled: "Fulfilled total",
-    mechanismEyebrow: "Three steps, thirty seconds",
+    mechanismEyebrow: "Three steps to a live request",
     mechanismTitle: "Built for the hospital gate",
     mechanismLead:
       "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
@@ -298,7 +298,7 @@ export const en = {
       "Illustration of a family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
     mechanismWhatsappLink: "See chat bot instructions",
     step1Num: "01.",
-    step1Title: "Post in 30 seconds on the web",
+    step1Title: "Post a request on the web",
     step1Body:
       "Fill four fields on the web. When a chat channel is open, a bot can also take a request from a message in Nepali, Roman Nepali or English and extract the blood group, hospital and contact.",
     step2Num: "02.",
@@ -493,7 +493,7 @@ export const en = {
     plasma: "Plasma",
   },
   requestPage: {
-    pill: "Takes 30 seconds",
+    pill: "A short form",
     title: "Post a blood request",
     lead: "No account, no app. Fill in the details below and share the live link with your groups. Close it the moment blood is arranged.",
     chipSpeed: "Live in seconds",
@@ -1087,7 +1087,7 @@ export const en = {
     quickGroups: "Blood compatibility",
     quickExpiry: "How long does it stay?",
     needNow:
-      "You can post an emergency blood request in 30 seconds without logging in, or check active requests on the live board.",
+      "You can post an emergency blood request without logging in, or check active requests on the live board.",
     donorAnswer:
       "Register in under a minute with your blood group, district, and phone number. Your number stays private and a 90-day cooldown protects your health.",
     closeAnswer:

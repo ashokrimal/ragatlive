@@ -10,7 +10,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 export const metadata: Metadata = pageMetadata({
   title: "Post a blood request",
   description:
-    "Post an emergency blood request in 30 seconds. No account, no app — a live shareable status link is created instantly.",
+    "Post an emergency blood request. No account, no app — a live shareable status link is created instantly.",
   path: "/request",
 });
 
