@@ -29,6 +29,13 @@ test("the post-request labels are short and natural in Nepali", () => {
   assert.equal(ne.board?.postARequest, "अनुरोध राख्नुहोस्");
 });
 
+test("home copy does not promise no verification next to the optional phone check", () => {
+  const en = localeSources.en;
+  const lead = String(en.home?.mechanismLead);
+  assert.match(lead, /No passwords/);
+  assert.doesNotMatch(lead, /verification/i);
+});
+
 test("the home hero has one tagline and no Nepali subtitle tagline", async () => {
   const sections = await read("src/components/HomeSections.tsx");
   assert.match(sections, /t\.home\.heroTitle/);

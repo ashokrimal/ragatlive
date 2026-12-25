@@ -293,7 +293,7 @@ export const en = {
     mechanismEyebrow: "Three steps to a live request",
     mechanismTitle: "Built for the hospital gate",
     mechanismLead:
-      "No passwords, no verification queue. Just a phone number and one live link everyone can trust.",
+      "No passwords, no waiting for approval. Just a phone number and one live link everyone can trust.",
     mechanismImageAlt:
       "Illustration of a family member coordinating an urgent blood request on a mobile phone outside a hospital entrance in Nepal",
     mechanismWhatsappLink: "See chat bot instructions",
