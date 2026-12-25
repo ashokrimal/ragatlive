@@ -27,6 +27,10 @@ test("board tabs and exact statuses are both accepted", () => {
   assert.equal(parseRequestFilters(params({ status: "active" })).status, "active");
   assert.equal(parseRequestFilters(params({ status: "fulfilled" })).status, "fulfilled");
   assert.equal(parseRequestFilters(params({ status: "expired" })).status, "expired");
+  assert.equal(
+    parseRequestFilters(params({ status: "cancelled" })).status,
+    "cancelled",
+  );
   // `ACTIVE` is the same view as the board's `active` tab, and reads as such.
   assert.equal(parseRequestFilters(params({ status: "ACTIVE" })).status, "active");
   assert.equal(

@@ -446,6 +446,9 @@ function matchesStatus(
     case "expired":
     case "EXPIRED":
       return status === "EXPIRED";
+    case "cancelled":
+    case "CANCELLED":
+      return status === "CANCELLED";
     case "closed":
       return status !== "ACTIVE";
     default:
@@ -2555,6 +2558,9 @@ export function memGetStats() {
   const fulfilledTotal = normalized.filter(
     (r) => r.status === "FULFILLED",
   ).length;
+  const cancelledRequests = normalized.filter(
+    (r) => r.status === "CANCELLED",
+  ).length;
   const donors = store.donors.length;
   const availableDonors = store.donors.filter((d) => isReadyDonor(d)).length;
   const districtsCovered = new Set(normalized.map((r) => r.district)).size;
@@ -2568,6 +2574,7 @@ export function memGetStats() {
     availableDonors,
     districtsCovered,
     fulfilledTotal,
+    cancelledRequests,
   };
 }
 

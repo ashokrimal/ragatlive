@@ -36,8 +36,10 @@ test("the board shows an honest empty state with a blood bank action", async () 
   assert.doesNotMatch(board, />\s*Become a donor\s*</);
   assert.doesNotMatch(board, />\s*Find a blood bank\s*</);
 
-  // The All tab count matches the rows the Showing line counts.
+  // The All tab count matches the rows the Showing line counts, and every
+  // status tab (including cancelled) has a count so they add up to All.
   assert.match(board, /t\.board\.tabAll, \{ n: activeCount \+ closedCount \}/);
+  assert.match(board, /t\.board\.tabCancelled, \{ n: cancelledCount \}/);
 });
 
 test("the hero caption no longer repeats the empty state or a post button", async () => {
