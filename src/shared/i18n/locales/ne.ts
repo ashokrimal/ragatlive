@@ -381,6 +381,7 @@ export const ne: PartialDict = {
     tabActive: "सक्रिय ({n})",
     tabFulfilled: "पूरा ({n})",
     tabExpired: "समाप्त ({n})",
+    tabCancelled: "रद्द ({n})",
     tabAll: "सबै ({n})",
     filter: "छान्नुहोस्",
     showMap: "नक्सा देखाउनुहोस्",

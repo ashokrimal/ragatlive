@@ -47,6 +47,7 @@ export async function getStats() {
     closedRequests,
     expiredRequests,
     fulfilledTotal,
+    cancelledRequests,
     districts,
     donors,
   ] = await Promise.all([
@@ -70,6 +71,7 @@ export async function getStats() {
       },
     }),
     prisma.bloodRequest.count({ where: { status: "FULFILLED" } }),
+    prisma.bloodRequest.count({ where: { status: "CANCELLED" } }),
     prisma.bloodRequest.findMany({
       distinct: ["district"],
       select: { district: true },
@@ -91,6 +93,7 @@ export async function getStats() {
     availableDonors: donorRows.filter((donor) => isReadyDonor(donor)).length,
     districtsCovered: districts.length,
     fulfilledTotal,
+    cancelledRequests,
   };
 }
 

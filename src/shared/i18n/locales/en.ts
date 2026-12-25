@@ -384,6 +384,7 @@ export const en = {
     tabActive: "Active ({n})",
     tabFulfilled: "Fulfilled ({n})",
     tabExpired: "Expired ({n})",
+    tabCancelled: "Cancelled ({n})",
     tabAll: "All ({n})",
     filter: "Filter",
     showMap: "Show map",

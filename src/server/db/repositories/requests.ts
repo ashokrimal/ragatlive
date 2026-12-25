@@ -211,6 +211,9 @@ function statusWhere(
           { status: "ACTIVE", expiresAt: { lte: now } },
         ],
       };
+    case "cancelled":
+    case "CANCELLED":
+      return { status: "CANCELLED" };
     case "closed":
       return {
         OR: [

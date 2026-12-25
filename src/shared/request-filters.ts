@@ -17,8 +17,14 @@ import {
 export const DEFAULT_PAGE_SIZE = 60;
 export const MAX_PAGE_SIZE = 200;
 
-/** Board tabs: live requests, everything closed, or both. */
-export type BoardTab = "active" | "fulfilled" | "expired" | "closed" | "all";
+/** Board tabs: one per status, all closed requests, or both. */
+export type BoardTab =
+  | "active"
+  | "fulfilled"
+  | "expired"
+  | "cancelled"
+  | "closed"
+  | "all";
 export type StatusFilter = BoardTab | RequestStatus;
 
 export interface RequestFilters {
@@ -49,6 +55,7 @@ function parseStatus(value: string | null): StatusFilter {
     raw === "active" ||
     raw === "fulfilled" ||
     raw === "expired" ||
+    raw === "cancelled" ||
     raw === "closed" ||
     raw === "all" ||
     raw.toUpperCase() === "ACTIVE"

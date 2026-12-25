@@ -35,6 +35,7 @@ export interface BoardStats {
   criticalRequests: number;
   closedRequests: number;
   expiredRequests: number;
+  cancelledRequests: number;
   donors: number;
   availableDonors: number;
   fulfilledTotal: number;
@@ -263,6 +264,7 @@ export function LiveBoard({
   const activeCount = stats.activeRequests;
   const fulfilledCount = stats.fulfilledTotal;
   const expiredCount = stats.expiredRequests;
+  const cancelledCount = stats.cancelledRequests ?? 0;
   const closedCount = stats.closedRequests;
   const activeEmpty = tab === "active" && !hasFilters;
 
@@ -311,6 +313,7 @@ export function LiveBoard({
             ["active", fill(t.board.tabActive, { n: activeCount })],
             ["fulfilled", fill(t.board.tabFulfilled, { n: fulfilledCount })],
             ["expired", fill(t.board.tabExpired, { n: expiredCount })],
+            ["cancelled", fill(t.board.tabCancelled, { n: cancelledCount })],
             ["all", fill(t.board.tabAll, { n: activeCount + closedCount })],
           ] as const
         ).map(([value, label]) => {
