@@ -270,8 +270,8 @@ export const en = {
   },
   home: {
     eyebrow: "Nepal emergency blood network · 77 districts",
-    heroTitle: "Blood found in minutes, not hours of calls.",
-    heroNepali: "रगत, मिनेटभरमै। अवस्था प्रत्यक्ष हेर्नुहोस्।",
+    heroTitle: "One live link for every blood request.",
+    heroNepali: "रगत अनुरोध। अवस्था प्रत्यक्ष हेर्नुहोस्।",
     heroBody:
       "Post a request on the web with no account. Share one live link with your groups — when blood is arranged, the page updates automatically to Fulfilled and hides the family's phone number.",
     ctaNeedBlood: "Post a blood request",

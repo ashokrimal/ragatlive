@@ -2,7 +2,7 @@
 
 <h1 align="center">🩸 RagatLive</h1>
 
-<p align="center"><strong>Blood found in minutes, not hours of calls.</strong></p>
+<p align="center"><strong>One live link for every blood request.</strong></p>
 
 <p align="center">
   A free, open-source way to ask for blood and to find a donor in Nepal.
