@@ -9,14 +9,13 @@ const url = process.env.TEST_DATABASE_URL?.trim();
 
 /**
  * The close-out path is a route handler wrapping SQL, so a unit test of the
- * status column alone would not prove it: the wrong-digits check reads the
- * stored contact number, and the 409 is decided from the stored status. This
- * file drives the real handler against a real PostgreSQL and is skipped unless
+ * status column alone would not prove it: the token check reads the stored
+ * hash, and the 409 is decided from the stored status. This file drives the
+ * real handler against a real PostgreSQL and is skipped unless
  * TEST_DATABASE_URL is set. CI runs it against a postgres service.
  */
 const skip = url ? false : "TEST_DATABASE_URL is not set";
 
-/** Last four digits of this number are 0001. */
 const PHONE = "+9779800000001";
 
 let db: typeof import("../src/server/db");
@@ -84,7 +83,7 @@ after(async () => {
   await admin.end();
 });
 
-test("the wrong last four digits are refused and the request stays live", { skip }, async () => {
+test("a wrong close token is refused and the request stays live", { skip }, async () => {
   const request = await newRequest();
 
   const { status, body } = await patch(request.shortCode, {
@@ -102,7 +101,27 @@ test("the wrong last four digits are refused and the request stays live", { skip
   assert.equal(toPublicRequest(stored).contactPhone, "+977 98******01");
 });
 
-test("the correct last four digits fulfil the request and hide the number", { skip }, async () => {
+test("a legacy row without a close token cannot close with the phone digits", { skip }, async () => {
+  const request = await newRequest();
+  await admin.query(
+    "UPDATE blood_requests SET close_token_hash = NULL WHERE short_code = $1",
+    [request.shortCode],
+  );
+
+  const { status, body } = await patch(request.shortCode, {
+    action: "FULFILLED",
+    verifyLast4: "0001",
+  });
+
+  assert.equal(status, 403);
+  assert.equal(body.field, "closeToken");
+
+  const stored = await db.getRequestByCode(request.shortCode);
+  assert.ok(stored);
+  assert.equal(stored.status, "ACTIVE");
+});
+
+test("the correct close token fulfils the request and hides the number", { skip }, async () => {
   const request = await newRequest();
 
   const { status, body } = await patch(request.shortCode, {
@@ -152,7 +171,7 @@ test("a closed request answers 409 instead of changing again", { skip }, async (
     200,
   );
 
-  // Even with the right digits, a second close-out is a conflict, not a write.
+  // Even with the right token, a second close-out is a conflict, not a write.
   const afterFulfil = await patch(fulfilled.shortCode, {
     action: "CANCELLED",
     closeToken: fulfilled.closeToken,
