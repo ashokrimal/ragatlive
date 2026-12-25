@@ -307,7 +307,7 @@ export function LiveBoard({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-line bg-white p-1 sm:flex sm:items-center">
+      <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl border border-line bg-white p-1 min-[390px]:flex min-[390px]:items-center">
         {(
           [
             ["active", fill(t.board.tabActive, { n: activeCount })],
