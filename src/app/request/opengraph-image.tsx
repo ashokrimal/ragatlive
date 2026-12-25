@@ -83,7 +83,7 @@ export default function Image() {
               letterSpacing: "-0.03em",
             }}
           >
-            Post a blood request in 30 seconds.
+            Post a blood request in three steps.
           </div>
           <div
             style={{
