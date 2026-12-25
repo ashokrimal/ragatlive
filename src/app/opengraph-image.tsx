@@ -84,7 +84,7 @@ export default function Image() {
               letterSpacing: "-0.03em",
             }}
           >
-            Blood found in minutes, not hours of calls.
+            One live link for every blood request.
           </div>
           <div
             style={{
