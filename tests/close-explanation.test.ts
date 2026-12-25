@@ -52,14 +52,13 @@ test("the status page uses the shared close help keys", async () => {
   assert.doesNotMatch(view, /This uses the secret close token saved in your link/);
 });
 
-test("the API needs the close token, with last-4 digits only for legacy rows", async () => {
+test("the API needs the close token for every close, including legacy rows", async () => {
   const route = await read("src/app/api/requests/[code]/route.ts");
   assert.match(route, /const isClose = action === "FULFILLED" \|\| action === "CANCELLED";/);
-  assert.match(route, /const hasToken = Boolean\(existing\.closeTokenHash\);/);
-  assert.match(route, /if \(hasToken\)/);
   assert.match(route, /body\.closeToken/);
-  assert.match(route, /\} else if \(isClose\) \{/);
-  assert.match(route, /body\.verifyLast4/);
+  assert.match(route, /closeTokenMatches\(existing\.closeTokenHash \?\? "", provided\)/);
+  assert.doesNotMatch(route, /verifyLast4/);
+  assert.doesNotMatch(route, /lastFour/);
 });
 
 test("the request route has no unauthenticated close-by-phone POST handler", async () => {
@@ -69,7 +68,7 @@ test("the request route has no unauthenticated close-by-phone POST handler", asy
   assert.doesNotMatch(route, /body\.waId/);
 });
 
-test("docs explain the private close link and the legacy fallback", async () => {
+test("docs explain the private close link and do not offer a last-4 fallback", async () => {
   const readme = await read("README.md");
   assert.match(readme, /private close link you got when you posted/);
   assert.match(readme, /reply \*\*DONE\*\*/);
@@ -78,11 +77,11 @@ test("docs explain the private close link and the legacy fallback", async () => 
   const reference = await read("docs/reference.md");
   assert.match(reference, /private close link/);
   assert.match(reference, /close_token_hash/);
-  assert.match(reference, /fall back to entering the last 4 digits/);
+  assert.doesNotMatch(reference, /last 4 digits/i);
 
   const developers = await read("DEVELOPERS.md");
   assert.match(developers, /private `closeToken`/);
-  assert.match(developers, /verifyLast4/);
+  assert.doesNotMatch(developers, /verifyLast4/);
 });
 
 test("the WhatsApp wrong-number reply points to the private close link, not a public link", async () => {

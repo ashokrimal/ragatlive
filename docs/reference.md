@@ -230,7 +230,7 @@ ragatlive/
   * Webhook matches `requester_wa_id` to their active request, updates `status = 'FULFILLED'`, sets `fulfilled_at = NOW()`, and replies: *"Thank you! Your request R482 is now marked FULFILLED on the website and your phone number has been hidden."*
 * **Path B (Via Web App):**
   * Requester opens the private close link returned when posting (`https://ragat.live/r/R482?token=...`), taps **"Mark as fulfilled"**, and confirms.
-  * Old rows created before close tokens (`close_token_hash` is null) fall back to entering the last 4 digits of the contact number to mark the request `FULFILLED`.
+  * Old rows created before close tokens (`close_token_hash` is null) cannot be closed from the public page. An admin can close them from `/admin/operations`, and the chat bot that posted the request can still use `DONE` or `/done`.
   * Database updates `status = 'FULFILLED'`, and the bot sends a confirmation message to the requester's WhatsApp.
 
 ### 6.3 Workflow 3: Donor Registration & Smart Matching

@@ -385,7 +385,7 @@ without `TELEGRAM_WEBHOOK_SECRET`.
 | `GET` | `/api/requests` | List filtered, paginated requests |
 | `POST` | `/api/requests` | Create a request |
 | `GET` | `/api/requests/[code]` | Read one request |
-| `PATCH` | `/api/requests/[code]` | Update, fulfil or cancel a request. Closing (`FULFILLED` or `CANCELLED`) needs the private `closeToken` returned when the request was created. The status page keeps this token in session storage for the poster and never includes it in public share links. Legacy rows created before close tokens (`close_token_hash` is null) fall back to `verifyLast4` (the last 4 digits of the contact phone) for `FULFILLED` only. |
+| `PATCH` | `/api/requests/[code]` | Update, fulfil or cancel a request. Every close (`FULFILLED` or `CANCELLED`) and manage action needs the private `closeToken` returned when the request was created. The status page keeps this token in session storage for the poster and never includes it in public share links. Legacy rows created before close tokens (`close_token_hash` is null) cannot be closed from the public page; an admin can close them from `/admin/operations`, and a bot chat can use `DONE` or `/done`. |
 | `GET` | `/api/donors` | Donor aggregates |
 | `POST` | `/api/donors` | Register a donor |
 | `PATCH` | `/api/donors` | Update availability, weekly schedule and preferences. Needs the signed device cookie from `POST /api/donors/claim`; a phone number alone is rejected with `401`. |
@@ -475,4 +475,4 @@ Known production gaps, each with an issue:
 
 ---
 
-Last reviewed: 2026-12-20
+Last reviewed: 2026-12-25

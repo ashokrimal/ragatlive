@@ -5,8 +5,8 @@ import { dictionaries } from "@/shared/i18n";
 import { toPublicRequest } from "@/shared/serialize";
 import { clientIp, LIMITS, rateLimit, rateLimited } from "@/server/rate-limit";
 import { buildShareMessage } from "@/shared/share";
-import crypto from "node:crypto";
-import { lastFour, requestOrigin } from "@/shared/utils";
+import { closeTokenMatches } from "@/server/close-token";
+import { requestOrigin } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -87,13 +87,15 @@ export async function PATCH(request: Request, { params }: Context) {
   const donorPhone = String(body.donorPhone ?? body.phone ?? "").trim();
   const isOutcomeAction = outcomeActions.has(action);
 
-  // Closing a request is gated on a secret token issued at creation time.
-  // Legacy rows that predate the token (close_token_hash is null) fall back
-  // to the old last-4-digits check so they can still be closed.
-  const hasToken = Boolean(existing.closeTokenHash);
-  const useDonorMarking = isOutcomeAction && donorPhone.length > 0 && !String(body.closeToken ?? "").trim();
+  // Closing and managing a request is gated on the secret token issued at
+  // creation time. Legacy rows without a token cannot be managed from the
+  // public page; an admin can still close them, and a bot chat can still use
+  // DONE or /done.
+  const useDonorMarking =
+    isOutcomeAction &&
+    donorPhone.length > 0 &&
+    !String(body.closeToken ?? "").trim();
   if (!useDonorMarking) {
-    if (hasToken) {
     const attempt = await rateLimit(
       `close:${existing.shortCode}:${clientIp(request)}`,
       LIMITS.fulfilAttemptPerCode,
@@ -106,17 +108,10 @@ export async function PATCH(request: Request, { params }: Context) {
     }
 
     const provided = String(body.closeToken ?? "").trim();
-    const providedHash = provided
-      ? crypto.createHash("sha256").update(provided).digest("hex")
-      : "";
-    const stored = existing.closeTokenHash ?? "";
-    const match =
-      providedHash.length === stored.length &&
-      crypto.timingSafeEqual(
-        Buffer.from(providedHash, "hex"),
-        Buffer.from(stored, "hex"),
-      );
-    if (!provided || !match) {
+    if (
+      !provided ||
+      !closeTokenMatches(existing.closeTokenHash ?? "", provided)
+    ) {
       return NextResponse.json(
         {
           error: "This link is missing the secret close token for the request.",
@@ -125,35 +120,6 @@ export async function PATCH(request: Request, { params }: Context) {
         { status: 403 },
       );
     }
-  } else if (isClose) {
-    const attempt = await rateLimit(
-      `verify:${existing.shortCode}:${clientIp(request)}`,
-      LIMITS.fulfilAttemptPerCode,
-    );
-    if (!attempt.allowed) {
-      return rateLimited(
-        attempt,
-        "Too many attempts for this request. Please wait a few minutes.",
-      );
-    }
-
-    const verify = String(body.verifyLast4 ?? "").replace(/\D/g, "");
-    if (!verify || verify !== lastFour(existing.contactPhone)) {
-      return NextResponse.json(
-        {
-          error:
-            "Those digits don't match the contact number used to post this request.",
-          field: "verifyLast4",
-        },
-        { status: 403 },
-      );
-    }
-  } else {
-    return NextResponse.json(
-      { error: "This request predates manage links." },
-      { status: 403 },
-    );
-  }
   }
 
   let updated: Awaited<ReturnType<typeof setRequestStatus>> = null;
